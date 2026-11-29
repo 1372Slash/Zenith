@@ -43,6 +43,14 @@ class ZenithApplication : Application(), ImageLoaderFactory {
         UserPreferencesRepository(this)
     }
 
+    val recapRepository: com.etrisad.zenith.data.repository.RecapRepository by lazy {
+        com.etrisad.zenith.data.repository.RecapRepository(
+            this,
+            ZenithDatabase.getDatabase(this).recapDao(),
+            userPreferencesRepository
+        )
+    }
+
     val shieldRepository: ShieldRepository by lazy {
         try {
             DbLogBuffer.d("ZenithDB", "Initializing database...")
