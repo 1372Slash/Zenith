@@ -24,6 +24,7 @@ object FeatureInfoRegistry {
         route == Screen.Profile.route -> profile
         route == Screen.Achievements.route -> achievements
         route == Screen.Level.route -> level
+        route == Screen.Recap.route -> recap
         route?.startsWith("pause_point_type") == true -> pausePointType
         route == Screen.OverlayAppearance.route -> overlayAppearance
         route == Screen.GSFlexCustomizer.route -> gsFlexCustomizer
@@ -405,6 +406,24 @@ object FeatureInfoRegistry {
             ),
             FeatureInfoSections.tips(
                 "New unlocks also pop up as a springy banner on the Profile screen."
+            )
+        )
+    )
+
+    private val recap = FeatureInfo(
+        title = "Recap",
+        summary = "Your month in focus: personalized Zenith Focus Capsule card, tabbed summaries, and an immersive story playback.",
+        sections = listOf(
+            FeatureInfoSections.whatItDoes(
+                "Builds a personalized Focus Capsule card for the current month or earlier periods from recorded usage data.",
+                "Unlocks once the period has at least 7 tracked days and 3 apps.",
+                "Play the recap story directly from the card to experience an immersive animated wrapped presentation of your screen time, app highlights, and habits.",
+                "Everything is derived on read, so data repairs, restored backups, or deleted apps are instantly reflected."
+            ),
+            FeatureInfoSections.whatYoullSee(
+                "A personalized Focus Capsule card with your equipped profile shape, custom banner, and period label, accompanied by tabbed summary cards (Time, Apps, Categories, Habits).",
+                "An archive of earlier periods to explore past recaps and insights.",
+                "Share or copy a text summary of the period from the hub, and manage monthly recap notifications in features."
             )
         )
     )

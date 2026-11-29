@@ -30,6 +30,7 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -59,6 +60,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Android
 import androidx.compose.material.icons.outlined.ChevronRight
 import androidx.compose.material.icons.outlined.Close
@@ -227,7 +229,8 @@ fun ProfileScreen(
     onAppClick: (AppClickTarget) -> Unit,
     onSeeAllAchievements: () -> Unit = {},
     onOpenLevel: () -> Unit = {},
-    onOpenGuidedPathHub: () -> Unit = {}
+    onOpenGuidedPathHub: () -> Unit = {},
+    onOpenRecap: () -> Unit = {}
 ) {
     val state by profileViewModel.uiState.collectAsState()
     val preferences by preferencesRepository.userPreferencesFlow.collectAsState(
@@ -505,6 +508,11 @@ fun ProfileScreen(
                             currentStreak = state.streakCurrent,
                             bestStreak = state.streakBest,
                             expressiveColors = preferences.expressiveColors,
+                            shape = StatsGroupMiddleShape,
+                            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+                        )
+                        RecapEntryRow(
+                            onClick = onOpenRecap,
                             shape = StatsGroupBottomShape
                         )
                     }
@@ -867,6 +875,56 @@ fun AchievementUnlockBanner(
 }
 
 private fun PendingUnlock.fallbackIcon() = Icons.Outlined.EmojiEvents
+
+@Composable
+private fun RecapEntryRow(
+    onClick: () -> Unit,
+    shape: Shape = StatsGroupBottomShape
+) {
+    Card(
+        onClick = onClick,
+        shape = shape,
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+        ),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 14.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(40.dp)
+                    .background(MaterialTheme.colorScheme.primaryContainer, CircleShape),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    Icons.Outlined.CalendarMonth,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
+            Spacer(Modifier.width(16.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text("Recap", fontWeight = FontWeight.Bold)
+                Text(
+                    "Your month and year, told as a story",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            Icon(
+                Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
+}
 
 @Composable
 private fun DefaultAvatarIcon() {

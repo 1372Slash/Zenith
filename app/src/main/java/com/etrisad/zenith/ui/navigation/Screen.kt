@@ -4,6 +4,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.automirrored.outlined.List
 import androidx.compose.material.icons.filled.Alarm
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Bedtime
 import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.FreeBreakfast
@@ -12,6 +13,7 @@ import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.outlined.Alarm
+import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Bedtime
 import androidx.compose.material.icons.outlined.EmojiEvents
 import androidx.compose.material.icons.outlined.FreeBreakfast
@@ -119,6 +121,9 @@ sealed class Screen(
 
     object Profile :
         Screen("profile", "Profile", Icons.Filled.Person, Icons.Outlined.PersonOutline)
+
+    object Recap :
+        Screen("recap", "Recap", Icons.Filled.AutoAwesome, Icons.Outlined.AutoAwesome)
 
     object Achievements :
         Screen("achievements?highlightId={highlightId}", "Achievements", Icons.Filled.EmojiEvents, Icons.Outlined.EmojiEvents) {

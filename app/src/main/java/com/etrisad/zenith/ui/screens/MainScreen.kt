@@ -115,6 +115,9 @@ import com.etrisad.zenith.ui.screens.profile.requiredFor
 import com.etrisad.zenith.ui.screens.profile.tierCountFor
 import com.etrisad.zenith.ui.screens.profile.tierDisplayName
 import com.etrisad.zenith.ui.screens.profile.tierIconsForLevel
+import com.etrisad.zenith.ui.screens.recap.RecapScreen
+import com.etrisad.zenith.ui.viewmodel.RecapViewModel
+import com.etrisad.zenith.ui.viewmodel.RecapViewModelFactory
 import com.etrisad.zenith.ui.screens.settings.EyeCareScreen
 import com.etrisad.zenith.ui.screens.settings.LockdownSettings
 import com.etrisad.zenith.ui.screens.settings.TamperProtectionSettings
@@ -175,7 +178,9 @@ fun MainScreen(
     userPreferencesRepository: UserPreferencesRepository,
     windowSizeClass: WindowSizeClass,
     initialPackageName: String? = null,
-    onInitialPackageHandled: () -> Unit = {}
+    onInitialPackageHandled: () -> Unit = {},
+    initialRecap: Boolean = false,
+    onInitialRecapHandled: () -> Unit = {}
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val bedtimeViewModel: BedtimeViewModel = androidx.lifecycle.viewmodel.compose.viewModel(
@@ -252,6 +257,13 @@ fun MainScreen(
         }
     }
 
+    LaunchedEffect(initialRecap) {
+        if (initialRecap) {
+            navController.navigate(Screen.Recap.route) { launchSingleTop = true }
+            onInitialRecapHandled()
+        }
+    }
+
     val isDeepScreen =
         currentRoute == Screen.UsageStats.route ||
                 currentRoute == Screen.Bedtime.route ||
@@ -264,6 +276,7 @@ fun MainScreen(
                 currentRoute == Screen.Lockdown.route ||
                 currentRoute == Screen.TamperProtection.route ||
                 currentRoute == Screen.Pomodoro.route ||
+                currentRoute == Screen.Recap.route ||
                 currentRoute == Screen.Profile.route ||
                 currentRoute == Screen.Achievements.route ||
                 currentRoute == Screen.Level.route ||
@@ -610,6 +623,7 @@ fun MainScreen(
                     currentRoute != Screen.Lockdown.route &&
                     currentRoute != Screen.TamperProtection.route &&
                     currentRoute != Screen.Pomodoro.route &&
+                    currentRoute != Screen.Recap.route &&
                     currentRoute != Screen.Profile.route &&
                     currentRoute != Screen.Achievements.route &&
                     currentRoute != Screen.Level.route &&
@@ -1119,6 +1133,7 @@ fun MainScreen(
                                     targetRoute == Screen.Pomodoro.route ||
                                     targetRoute == Screen.Profile.route ||
                                     targetRoute == Screen.Achievements.route ||
+                                    targetRoute == Screen.Recap.route ||
                             targetRoute == Screen.Level.route ||
                                     targetRoute == Screen.PausePoint.route ||
                                     targetRoute?.startsWith("pause_point_type") == true ||
@@ -1145,6 +1160,7 @@ fun MainScreen(
                                     initialRoute == Screen.Pomodoro.route ||
                                     initialRoute == Screen.Profile.route ||
                                     initialRoute == Screen.Achievements.route ||
+                                    initialRoute == Screen.Recap.route ||
                             initialRoute == Screen.Level.route ||
                                     initialRoute == Screen.PausePoint.route ||
                                     initialRoute?.startsWith("pause_point_type") == true ||
@@ -1215,6 +1231,7 @@ fun MainScreen(
                                     targetRoute == Screen.Pomodoro.route ||
                                     targetRoute == Screen.Profile.route ||
                                     targetRoute == Screen.Achievements.route ||
+                                    targetRoute == Screen.Recap.route ||
                             targetRoute == Screen.Level.route ||
                                     targetRoute == Screen.PausePoint.route ||
                                     targetRoute?.startsWith("pause_point_type") == true ||
@@ -1241,6 +1258,7 @@ fun MainScreen(
                                     initialRoute == Screen.Pomodoro.route ||
                                     initialRoute == Screen.Profile.route ||
                                     initialRoute == Screen.Achievements.route ||
+                                    initialRoute == Screen.Recap.route ||
                             initialRoute == Screen.Level.route ||
                                     initialRoute == Screen.PausePoint.route ||
                                     initialRoute?.startsWith("pause_point_type") == true ||
@@ -1504,6 +1522,9 @@ fun MainScreen(
                                 onOpenLevel = {
                                     navController.navigate(Screen.Level.route)
                                 },
+                                onOpenRecap = {
+                                    navController.navigate(Screen.Recap.route)
+                                },
                                 onOpenGuidedPathHub = {
                                     showGuidedPathHub = true
                                 }
@@ -1568,6 +1589,18 @@ fun MainScreen(
                         } else {
                             LaunchedEffect(Unit) { navController.popBackStack() }
                         }
+                    }
+                    composable(Screen.Recap.route) {
+                        val app = context.applicationContext as com.etrisad.zenith.ZenithApplication
+                        val recapViewModel: RecapViewModel =
+                            androidx.lifecycle.viewmodel.compose.viewModel(
+                                factory = RecapViewModelFactory(app, app.recapRepository)
+                            )
+                        RecapScreen(
+                            viewModel = recapViewModel,
+                            preferencesRepository = userPreferencesRepository,
+                            innerPadding = innerPadding
+                        )
                     }
                     composable(Screen.UsageStats.route) {
                         CompositionLocalProvider(LocalSharedTransitionAnimationScope provides this) {
@@ -1760,6 +1793,7 @@ fun MainScreen(
                             currentRoute != Screen.SystemUsageDebug.route &&
                             currentRoute != Screen.OverlayAppearance.route &&
                             currentRoute != Screen.Pomodoro.route &&
+                            currentRoute != Screen.Recap.route &&
                             currentRoute != Screen.Profile.route &&
                             currentRoute != Screen.Achievements.route &&
                     currentRoute != Screen.Level.route &&

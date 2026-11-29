@@ -137,7 +137,8 @@ fun StreakCard(
     bestLabel: String = "Best Personal Streak",
     currentLabel: String = "days today",
     showDivider: Boolean = true,
-    footer: (@Composable () -> Unit)? = null
+    footer: (@Composable () -> Unit)? = null,
+    containerColor: Color? = null
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
@@ -147,9 +148,13 @@ fun StreakCard(
         label = "scale"
     )
 
-    val containerColor by animateColorAsState(
-        targetValue = if (expressiveColors) MaterialTheme.colorScheme.surfaceContainerHighest
-        else MaterialTheme.colorScheme.surfaceContainerHigh,
+    val targetContainerColor = containerColor ?: if (expressiveColors) {
+        MaterialTheme.colorScheme.surfaceContainerHighest
+    } else {
+        MaterialTheme.colorScheme.surfaceContainerHigh
+    }
+    val animatedContainerColor by animateColorAsState(
+        targetValue = targetContainerColor,
         animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
         label = "containerColor"
     )
@@ -162,7 +167,7 @@ fun StreakCard(
             .scale(scale)
             .clip(shape),
         shape = shape,
-        colors = CardDefaults.cardColors(containerColor = containerColor)
+        colors = CardDefaults.cardColors(containerColor = animatedContainerColor)
     ) {
         Column(
             modifier = Modifier
