@@ -95,6 +95,7 @@ import com.etrisad.zenith.ui.components.ZenithButtonWeighted
 import com.etrisad.zenith.ui.components.ZenithButtonType
 import com.etrisad.zenith.ui.components.ZenithGroupedButton
 import com.etrisad.zenith.ui.components.appCategoryColor
+import com.etrisad.zenith.ui.navigation.Screen
 import com.etrisad.zenith.data.local.entity.ShieldEntity
 import com.etrisad.zenith.ui.components.ShieldSortHeader
 import com.etrisad.zenith.ui.components.UsageHistoryCard
@@ -125,9 +126,11 @@ import kotlin.math.pow
 import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextAlign
+import com.etrisad.zenith.data.model.recap.RecapRange
 import com.etrisad.zenith.data.preferences.HomeQuickActionsDefaults
 import com.etrisad.zenith.data.preferences.UserPreferences
 import com.etrisad.zenith.data.preferences.UserPreferencesRepository
+import java.time.LocalDate
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
@@ -417,6 +420,19 @@ fun HomeScreenContent(
                     dataReady = !uiState.isLoading,
                     todayCategoryUsage = todayCategoryUsage
                 )
+                val today = remember { LocalDate.now() }
+                val lastDayOfMonth = today.lengthOfMonth()
+                val isInLastWeekOfMonth = today.dayOfMonth > (lastDayOfMonth - 7)
+                val currentMonthKey = remember(today) { RecapRange.monthOf(today).key }
+                val hasOpenedThisMonthRecap = preferences.recapLastOpened == currentMonthKey
+                val showRecapBanner = preferences.recapDebugForce || (isInLastWeekOfMonth && !hasOpenedThisMonthRecap)
+
+                if (showRecapBanner) {
+                    Spacer(modifier = Modifier.height(4.dp))
+                    RecapBanner(
+                        onClick = { onNavigateRoute(Screen.Recap.route) }
+                    )
+                }
                 Spacer(modifier = Modifier.height(4.dp))
             }
 
@@ -848,6 +864,65 @@ fun HomeScreenContent(
                 customizeState.targetOpen = false
             }
         )
+    }
+}
+
+@Composable
+private fun RecapBanner(onClick: () -> Unit) {
+    Card(
+        onClick = onClick,
+        shape = RoundedCornerShape(8.dp),
+        colors = CardDefaults.cardColors(containerColor = Color.Transparent),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(
+                    Brush.horizontalGradient(
+                        listOf(
+                            MaterialTheme.colorScheme.primaryContainer,
+                            MaterialTheme.colorScheme.tertiaryContainer
+                        )
+                    )
+                )
+                .padding(horizontal = 16.dp, vertical = 14.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(38.dp)
+                    .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.45f), CircleShape),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.CalendarMonth,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
+            Spacer(modifier = Modifier.width(14.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = "Your recap is here",
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer
+                )
+                Text(
+                    text = "Your month, told as a story",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.75f)
+                )
+            }
+            Icon(
+                imageVector = Icons.AutoMirrored.Outlined.ArrowForward,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                modifier = Modifier.size(20.dp)
+            )
+        }
     }
 }
 
