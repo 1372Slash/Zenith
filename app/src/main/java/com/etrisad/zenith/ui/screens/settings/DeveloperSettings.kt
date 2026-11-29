@@ -1,5 +1,6 @@
 package com.etrisad.zenith.ui.screens.settings
 
+import android.widget.Toast
 import androidx.compose.animation.*
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
@@ -71,7 +72,9 @@ fun DeveloperSettings(
     onTestAlarmOverlay: () -> Unit,
     onTestAchievementBanner: () -> Unit = {},
     onShowDbLogViewer: () -> Unit = {},
-    onShowOverlayLogViewer: () -> Unit = {}
+    onShowOverlayLogViewer: () -> Unit = {},
+    onSetRecapDebugForce: (Boolean) -> Unit = {},
+    onResetRecapLastOpened: () -> Unit = {}
 ) {
     var showAppPickerForStreak by remember { mutableStateOf(false) }
     var showAppPickerForUsage by remember { mutableStateOf(false) }
@@ -263,6 +266,31 @@ fun DeveloperSettings(
                 summary = "Manually verify and restore streaks from system history",
                 onClick = onResetStreakRecovery,
                 icon = Icons.Outlined.RestartAlt,
+                shape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
+            )
+
+            Spacer(modifier = Modifier.height(16.dp))
+            PreferenceCategory(title = "Recap & Story Testing")
+
+            SettingsToggle(
+                title = "Force Unlock Recap",
+                description = "Bypass rules and force monthly/yearly recap to be unlocked and playable",
+                checked = preferences.recapDebugForce,
+                onCheckedChange = onSetRecapDebugForce,
+                icon = Icons.Outlined.LockOpen,
+                shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
+            )
+
+            Spacer(modifier = Modifier.height(4.dp))
+            val toastContext = LocalContext.current
+            SettingsActionItem(
+                title = "Reset Recap Last Opened",
+                summary = "Clear last opened record so 'Your recap is here' banner appears on HomeScreen (last week test)",
+                onClick = {
+                    onResetRecapLastOpened()
+                    Toast.makeText(toastContext, "Recap last opened reset", Toast.LENGTH_SHORT).show()
+                },
+                icon = Icons.Outlined.Restore,
                 shape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
             )
 

@@ -429,6 +429,8 @@ fun SettingsCategoryScreen(
                         onSearchQueryChange = { focusViewModel.onSearchQueryChange(it) },
                         onShowDatabaseIndicatorChange = { enabled -> coroutineScope.launch { preferencesRepository.setShowDatabaseIndicator(enabled) } },
                         onSmartRepairOnRefreshChange = { enabled -> coroutineScope.launch { preferencesRepository.setSmartRepairOnRefresh(enabled) } },
+                        onSetRecapDebugForce = { enabled -> coroutineScope.launch { preferencesRepository.setRecapDebugForce(enabled) } },
+                        onResetRecapLastOpened = { coroutineScope.launch { preferencesRepository.setRecapLastOpened("") } },
                         onNavigateToDatabaseDebug = { navController.navigate(Screen.DatabaseDebug.route) },
                         onNavigateToDataRepairment = { navController.navigate(Screen.DataRepairment.route) },
                         onTestGoalOverlay = { showGoalTestSheet = true },
