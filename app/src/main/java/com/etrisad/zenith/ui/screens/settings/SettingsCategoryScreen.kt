@@ -279,6 +279,7 @@ fun SettingsCategoryScreen(
                         onDailyRecapEnabledChange = { enabled -> coroutineScope.launch { preferencesRepository.setDailyRecapEnabled(enabled) } },
                         onWeeklyInsightEnabledChange = { enabled -> coroutineScope.launch { preferencesRepository.setWeeklyInsightEnabled(enabled) } },
                         onTrendMilestoneEnabledChange = { enabled -> coroutineScope.launch { preferencesRepository.setTrendMilestoneEnabled(enabled) } },
+                        onRecapNotificationEnabledChange = { enabled -> coroutineScope.launch { preferencesRepository.setRecapNotificationEnabled(enabled) } },
                         onIncentiveLockEnabledChange = { enabled -> coroutineScope.launch { preferencesRepository.setIncentiveLockEnabled(enabled) } },
                         onIncentiveLockDisableRequest = { coroutineScope.launch { preferencesRepository.setIncentiveLockDisableRequestTimestamp(System.currentTimeMillis()) } },
                         onIncentiveLockCancelDisableRequest = { coroutineScope.launch { preferencesRepository.setIncentiveLockDisableRequestTimestamp(0L) } },

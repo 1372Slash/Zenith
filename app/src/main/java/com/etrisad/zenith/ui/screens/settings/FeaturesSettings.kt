@@ -68,6 +68,7 @@ fun FeaturesSettings(
     onDailyRecapEnabledChange: (Boolean) -> Unit,
     onWeeklyInsightEnabledChange: (Boolean) -> Unit,
     onTrendMilestoneEnabledChange: (Boolean) -> Unit,
+    onRecapNotificationEnabledChange: (Boolean) -> Unit,
     onIncentiveLockEnabledChange: (Boolean) -> Unit,
     onIncentiveLockDisableRequest: () -> Unit,
     onIncentiveLockCancelDisableRequest: () -> Unit,
@@ -239,6 +240,18 @@ fun FeaturesSettings(
             onCheckedChange = onTrendMilestoneEnabledChange,
             icon = Icons.Outlined.EmojiEvents,
             shape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
+        )
+
+        Spacer(modifier = Modifier.height(16.dp))
+        PreferenceCategory(title = "Recap")
+
+        SettingsToggle(
+            title = "Monthly Recap",
+            description = "Tell me on the 3rd when last month's recap card is ready to scratch",
+            checked = preferences.recapNotificationEnabled,
+            onCheckedChange = onRecapNotificationEnabledChange,
+            icon = Icons.Outlined.AutoAwesome,
+            shape = RoundedCornerShape(24.dp)
         )
 
         Spacer(modifier = Modifier.height(16.dp))

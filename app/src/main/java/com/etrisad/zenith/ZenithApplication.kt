@@ -148,6 +148,9 @@ class ZenithApplication : Application(), ImageLoaderFactory {
                     if (prefs.weeklyInsightEnabled) {
                         com.etrisad.zenith.worker.NotificationInsightsWorker.scheduleWeeklyInsight(this@ZenithApplication)
                     }
+                    if (prefs.recapNotificationEnabled) {
+                        com.etrisad.zenith.worker.NotificationInsightsWorker.scheduleMonthlyRecap(this@ZenithApplication)
+                    }
                     if (prefs.alarmMasterEnabled) {
                         com.etrisad.zenith.worker.AlarmWatchdogWorker.enqueue(this@ZenithApplication)
                     }
