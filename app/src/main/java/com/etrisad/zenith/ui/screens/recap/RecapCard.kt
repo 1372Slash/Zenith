@@ -31,6 +31,7 @@ import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
@@ -40,7 +41,9 @@ import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.etrisad.zenith.data.model.recap.RecapRange
 import com.etrisad.zenith.data.model.recap.RecapStats
+import com.etrisad.zenith.ui.screens.profile.AVATAR_BORDERS
 import com.etrisad.zenith.ui.screens.profile.PROFILE_SHAPES
+import com.etrisad.zenith.ui.screens.profile.avatarRing
 import com.etrisad.zenith.ui.screens.profile.resolveShape
 import java.io.File
 
@@ -56,6 +59,7 @@ internal fun RecapCard(
     avatarUri: String = "",
     bannerUri: String = "",
     profileShapeId: String = "circle",
+    avatarBorderId: String = "",
     isInProgress: Boolean = false
 ) {
     val name = username.trim().ifEmpty { "You" }
@@ -65,6 +69,9 @@ internal fun RecapCard(
         PROFILE_SHAPES.find { it.id == profileShapeId } ?: PROFILE_SHAPES.first()
     }
     val profileShape: Shape = equippedDef.resolveShape()
+    val avatarBorder = remember(avatarBorderId) {
+        AVATAR_BORDERS.find { it.id == avatarBorderId }
+    }
     val cardShape: Shape = RoundedCornerShape(24.dp)
 
     Box(
@@ -142,6 +149,21 @@ internal fun RecapCard(
                 Box(
                     modifier = Modifier
                         .size(70.dp)
+                        .then(
+                            if (avatarBorder != null) {
+                                Modifier
+                                    .avatarRing(
+                                        border = avatarBorder,
+                                        width = 3.dp,
+                                        fallback = SolidColor(cs.primary.copy(alpha = 0.3f)),
+                                        animate = true,
+                                        shape = profileShape
+                                    )
+                                    .padding(3.dp)
+                            } else {
+                                Modifier
+                            }
+                        )
                         .clip(profileShape)
                         .background(cs.primaryContainer),
                     contentAlignment = Alignment.Center

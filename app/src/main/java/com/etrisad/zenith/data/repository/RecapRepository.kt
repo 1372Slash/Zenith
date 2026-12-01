@@ -146,6 +146,35 @@ class RecapRepository(
         }
     }
 
+    suspend fun trailingDailyTotals(
+        days: Int = 365,
+        today: LocalDate = LocalDate.now()
+    ): List<Pair<LocalDate, Long>> = withContext(Dispatchers.IO) {
+        val start = today.minusDays((days - 1).toLong())
+        val rows = recapDao.dailyTotals(start.toString(), today.toString())
+        val byDate = rows.mapNotNull { row ->
+            runCatching { LocalDate.parse(row.date) }.getOrNull()?.let { it to row.totalMillis }
+        }.toMap()
+        (0 until days).map { offset ->
+            val date = start.plusDays(offset.toLong())
+            date to (byDate[date] ?: 0L)
+        }
+    }
+
+    suspend fun rangeDailyTotals(range: RecapRange): List<Pair<LocalDate, Long>> = withContext(Dispatchers.IO) {
+        val start = range.start.toString()
+        val end = range.endExclusive.minusDays(1).toString()
+        val rows = recapDao.dailyTotals(start, end)
+        val byDate = rows.mapNotNull { row ->
+            runCatching { LocalDate.parse(row.date) }.getOrNull()?.let { it to row.totalMillis }
+        }.toMap()
+        val daysCount = java.time.temporal.ChronoUnit.DAYS.between(range.start, range.endExclusive).toInt()
+        (0 until daysCount).map { offset ->
+            val date = range.start.plusDays(offset.toLong())
+            date to (byDate[date] ?: 0L)
+        }
+    }
+
     private suspend fun byTheRules(today: LocalDate): RecapAvailability {
         if (today.dayOfMonth < RecapFirstDay) {
             val previous = RecapRange.monthOf(today.minusMonths(1))

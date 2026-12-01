@@ -2,6 +2,8 @@ package com.etrisad.zenith.ui.screens.recap
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -36,6 +38,7 @@ import androidx.compose.material.icons.outlined.Apps
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Category
 import androidx.compose.material.icons.outlined.ContentCopy
+import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.DonutLarge
 import androidx.compose.material.icons.outlined.EventRepeat
 import androidx.compose.material.icons.outlined.GridView
@@ -61,6 +64,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -91,6 +95,7 @@ import com.etrisad.zenith.data.preferences.UserPreferences
 import com.etrisad.zenith.data.preferences.UserPreferencesRepository
 import com.etrisad.zenith.data.repository.RecapArchiveEntry
 import com.etrisad.zenith.ui.viewmodel.RecapViewModel
+import kotlinx.coroutines.launch
 import java.time.format.DateTimeFormatter
 import kotlin.math.roundToInt
 
@@ -127,6 +132,12 @@ fun RecapScreen(
     var story by remember { mutableStateOf<Pair<RecapStoryData, RecapAnchors>?>(null) }
     var covering by remember { mutableStateOf(false) }
     var cardRect by remember { mutableStateOf(Rect.Zero) }
+    var sharingCard by remember { mutableStateOf(false) }
+    var showExportRatioSheet by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    val shareColors = MaterialTheme.colorScheme
+    val shareTypography = MaterialTheme.typography
+    val shareShapes = MaterialTheme.shapes
 
     LaunchedEffect(preferences.recapDebugForce) {
         viewModel.setDebugForce(preferences.recapDebugForce)
@@ -147,6 +158,7 @@ fun RecapScreen(
             avatarUri = preferences.userAvatarUri,
             bannerUri = preferences.userBannerUri,
             profileShapeId = preferences.userProfileShape,
+            avatarBorderId = preferences.userAvatarBorder,
             expressiveColors = preferences.expressiveColors
         ) to RecapAnchors(
             card = cardRect,
@@ -232,6 +244,7 @@ fun RecapScreen(
                         avatarUri = preferences.userAvatarUri,
                         bannerUri = preferences.userBannerUri,
                         profileShapeId = preferences.userProfileShape,
+                        avatarBorderId = preferences.userAvatarBorder,
                         periodLabel = range?.label ?: "no recap yet",
                         stats = stats,
                         time = time,
@@ -290,10 +303,21 @@ fun RecapScreen(
                             )
                         }
                         Spacer(Modifier.height(12.dp))
-                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                            modifier = Modifier.horizontalScroll(rememberScrollState())
+                        ) {
                             RecapAction("Share", Icons.Outlined.Share) { shareRecap(context, stats) }
                             RecapAction("Copy summary", Icons.Outlined.ContentCopy) {
                                 copyRecap(context, stats)
+                            }
+                            RecapAction(
+                                label = if (sharingCard) "Rendering..." else "Share card",
+                                icon = Icons.Outlined.Image
+                            ) {
+                                if (!sharingCard) {
+                                    showExportRatioSheet = true
+                                }
                             }
                         }
                     } else if (!state.isLoading) {
@@ -344,6 +368,41 @@ fun RecapScreen(
                     covering = false
                     stage = CardStage.Idle
                     viewModel.refresh()
+                }
+            )
+        }
+
+        if (showExportRatioSheet) {
+            ExportRatioBottomSheet(
+                title = "Share Recap Card",
+                onDismiss = { showExportRatioSheet = false },
+                onExport = { _isYouTubeMusic ->
+                    showExportRatioSheet = false
+                    sharingCard = true
+                    scope.launch {
+                        val ok = shareRecapCardImage(
+                            context = context,
+                            colors = shareColors,
+                            typography = shareTypography,
+                            shapes = shareShapes,
+                            username = preferences.userName,
+                            avatarUri = preferences.userAvatarUri,
+                            bannerUri = preferences.userBannerUri,
+                            profileShapeId = preferences.userProfileShape,
+                            avatarBorderId = preferences.userAvatarBorder,
+                            periodLabel = range?.label ?: "recap",
+                            stats = stats,
+                            isInProgress = isInProgress
+                        )
+                        sharingCard = false
+                        if (!ok) {
+                            Toast.makeText(
+                                context,
+                                "Could not share the recap card",
+                                Toast.LENGTH_SHORT
+                            ).show()
+                        }
+                    }
                 }
             )
         }

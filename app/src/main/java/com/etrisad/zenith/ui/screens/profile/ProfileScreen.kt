@@ -1,14 +1,11 @@
 package com.etrisad.zenith.ui.screens.profile
 
+import com.etrisad.zenith.ui.screens.recap.ExportRatioBottomSheet
 import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
 import android.content.Intent
-import android.graphics.Bitmap
 import android.net.Uri
-import android.graphics.Canvas
-import android.graphics.Paint
-import android.graphics.Typeface
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -131,7 +128,6 @@ import androidx.lifecycle.LifecycleOwner
 import kotlinx.coroutines.flow.MutableStateFlow
 import com.etrisad.zenith.ui.onboarding.LocalOnboardingScroll
 import com.etrisad.zenith.ui.onboarding.onboardingAnchor
-import androidx.core.content.FileProvider
 import coil.compose.AsyncImage
 import coil.compose.SubcomposeAsyncImage
 import coil.request.ImageRequest
@@ -238,6 +234,9 @@ fun ProfileScreen(
     )
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val shareColors = MaterialTheme.colorScheme
+    val shareTypography = MaterialTheme.typography
+    val shareShapes = MaterialTheme.shapes
 
     val hostLifecycleOwner = LocalActivity.current as? LifecycleOwner
     val hostLifecycleFlow = remember(hostLifecycleOwner) {
@@ -249,6 +248,7 @@ fun ProfileScreen(
     var showNameDialog by remember { mutableStateOf(false) }
     var showBioDialog by remember { mutableStateOf(false) }
     var isSharing by remember { mutableStateOf(false) }
+    var showExportRatioSheet by remember { mutableStateOf(false) }
     var isEditing by rememberSaveable { mutableStateOf(false) }
     var selectedAchId by remember { mutableStateOf<String?>(null) }
     var installedPackages by remember { mutableStateOf<Set<String>>(emptySet()) }
@@ -645,30 +645,12 @@ fun ProfileScreen(
                 staggerStage = staggerStage,
                 modifier = Modifier.padding(horizontal = 16.dp)
             ) {
+                val shareColors = MaterialTheme.colorScheme
+                val shareTypography = MaterialTheme.typography
+                val shareShapes = MaterialTheme.shapes
                 ZenithButton(
                     onClick = {
-                        scope.launch {
-                            isSharing = true
-                            val ok = withContext(Dispatchers.IO) {
-                                renderAndShareProfile(
-                                    context = context,
-                                    userName = preferences.userName.ifBlank { "User" },
-                                    level = state.level,
-                                    xpTotal = state.xpTotal,
-                                    userTitle = LEVEL_TITLES.find { it.id == preferences.userTitle }
-                                        ?.takeIf { it.requiredLevel <= state.level }?.name ?: "",
-                                    streakBest = state.streakBest,
-                                    topApps = state.topApps,
-                                    achievements = state.achievements
-                                )
-                            }
-                            isSharing = false
-                            if (!ok) {
-                                Toast.makeText(context, "Could not share profile", Toast.LENGTH_SHORT).show()
-                            } else {
-                                preferencesRepository.setUserSharedProfile(true)
-                            }
-                        }
+                        showExportRatioSheet = true
                     },
                     text = if (isSharing) "Rendering card..." else "Share Your Profile",
                     icon = Icons.Outlined.Share,
@@ -796,6 +778,46 @@ fun ProfileScreen(
                 onOpenGuidedPathHub = { onOpenGuidedPathHub(); selectedAchId = null }
             )
         }
+    }
+
+    if (showExportRatioSheet) {
+        ExportRatioBottomSheet(
+            title = "Share Profile Card",
+            onDismiss = { showExportRatioSheet = false },
+            onExport = { isYouTubeMusic ->
+                showExportRatioSheet = false
+                scope.launch {
+                    isSharing = true
+                    val ok = shareProfileImage(
+                        context = context,
+                        colors = shareColors,
+                        typography = shareTypography,
+                        shapes = shareShapes,
+                        userName = preferences.userName.ifBlank { "User" },
+                        level = state.level,
+                        xpTotal = state.xpTotal,
+                        userTitle = LEVEL_TITLES.find { it.id == preferences.userTitle }
+                            ?.takeIf { it.requiredLevel <= state.level }?.name ?: "",
+                        userBio = preferences.userBio,
+                        streakBest = state.streakBest,
+                        topApps = state.topApps,
+                        achievements = state.achievements,
+                        avatarUri = preferences.userAvatarUri,
+                        bannerUri = preferences.userBannerUri,
+                        profileShapeId = preferences.userProfileShape,
+                        avatarBorderId = preferences.userAvatarBorder,
+                        heroShapeId = preferences.userHeroShape,
+                        isYouTubeMusicRatio = isYouTubeMusic
+                    )
+                    isSharing = false
+                    if (!ok) {
+                        Toast.makeText(context, "Could not share profile", Toast.LENGTH_SHORT).show()
+                    } else {
+                        preferencesRepository.setUserSharedProfile(true)
+                    }
+                }
+            }
+        )
     }
 
 }
@@ -2407,118 +2429,5 @@ fun prettyProfileDate(raw: String): String {
         java.text.SimpleDateFormat("d MMM yyyy", java.util.Locale.ENGLISH).format(parsed)
     } catch (_: Exception) {
         raw
-    }
-}
-
-private fun formatShareDuration(millis: Long): String {
-    if (millis <= 0L) return "0m"
-    val mins = millis / 60_000L
-    val h = mins / 60
-    return if (h > 0) "${h}h ${mins % 60}m" else "${mins}m"
-}
-private fun renderAndShareProfile(
-    context: android.content.Context,
-    userName: String,
-    level: Int,
-    xpTotal: Long,
-    userTitle: String,
-    streakBest: Int,
-    topApps: List<LifetimeApp>,
-    achievements: List<AchievementState>
-): Boolean {
-    return try {
-        val width = 1080
-        val rowH = 90
-        val height = 980 + topApps.size * rowH + if (userTitle.isNotBlank()) 70 else 0
-        val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
-        val canvas = Canvas(bitmap)
-
-        val bg = Paint().apply { color = android.graphics.Color.parseColor("#141318") }
-        val banner = Paint().apply { color = android.graphics.Color.parseColor("#4F378B") }
-        val accent = Paint().apply { color = android.graphics.Color.parseColor("#D0BCFF") }
-        val title = Paint().apply {
-            color = android.graphics.Color.WHITE
-            textSize = 64f
-            typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-        }
-        val sub = Paint().apply {
-            color = android.graphics.Color.parseColor("#CAC4D0")
-            textSize = 38f
-        }
-        val section = Paint().apply {
-            color = android.graphics.Color.parseColor("#D0BCFF")
-            textSize = 36f
-            typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-        }
-        val body = Paint().apply {
-            color = android.graphics.Color.WHITE
-            textSize = 40f
-        }
-        val faint = Paint().apply {
-            color = android.graphics.Color.parseColor("#938F99")
-            textSize = 34f
-        }
-
-        canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), bg)
-        canvas.drawRect(0f, 0f, width.toFloat(), 300f, banner)
-        var y = 140f
-        canvas.drawText("ZENITH PROFILE", 64f, y, accent)
-        y += 100f
-        canvas.drawText(userName.take(24), 64f, y, title)
-        y += 70f
-        if (userTitle.isNotBlank()) {
-            canvas.drawText(userTitle, 64f, y, accent)
-            y += 70f
-        }
-        canvas.drawText("Level $level  -  ${formatXp(xpTotal)} XP  -  Best streak $streakBest days", 64f, y, sub)
-
-        y += 120f
-        canvas.drawText("TOP APPS (LIFETIME)", 64f, y, section)
-        y += 70f
-        if (topApps.isEmpty()) {
-            canvas.drawText("No data yet", 64f, y, faint)
-            y += rowH
-        } else {
-            topApps.forEachIndexed { i, app ->
-                canvas.drawText(
-                    "${i + 1}. ${app.appName.take(28)} - ${formatShareDuration(app.totalMillis)}",
-                    64f, y, body
-                )
-                y += rowH.toFloat()
-            }
-        }
-        y += 40f
-        val unlocked = achievements.count { it.earnedTier != null }
-        canvas.drawText("ACHIEVEMENTS  $unlocked/${achievements.size}", 64f, y, section)
-        y += 70f
-        achievements.filter { it.earnedTier != null }.take(6).forEach { ach ->
-            canvas.drawText(
-                tierDisplayName(ach.def, ach.earnedLevel).take(40),
-                64f, y, body
-            )
-            y += rowH.toFloat()
-        }
-        canvas.drawText("Tracked 100% offline with Zenith", 64f, height - 64f, faint)
-
-        val file = File(context.cacheDir, "zenith-profile.png")
-        file.outputStream().use { out -> bitmap.compress(Bitmap.CompressFormat.PNG, 100, out) }
-        val uri = FileProvider.getUriForFile(
-            context, "${context.packageName}.fileprovider", file
-        )
-        val intent = Intent(Intent.ACTION_SEND).apply {
-            type = "image/png"
-            putExtra(Intent.EXTRA_STREAM, uri)
-            putExtra(
-                Intent.EXTRA_TEXT,
-                "$userName${if (userTitle.isNotBlank()) " ($userTitle)" else ""} - Zenith Level $level ($xpTotal XP), best streak $streakBest days"
-            )
-            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        }
-        context.startActivity(Intent.createChooser(intent, "Share Your Profile").apply {
-            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        })
-        true
-    } catch (_: Exception) {
-        false
     }
 }

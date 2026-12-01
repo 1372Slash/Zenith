@@ -83,6 +83,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
@@ -140,6 +141,7 @@ internal class RecapStoryData(
     val avatarUri: String,
     val bannerUri: String = "",
     val profileShapeId: String = "circle",
+    val avatarBorderId: String = "",
     val expressiveColors: Boolean = false
 ) {
     val name: String get() = username.trim().ifEmpty { "you" }
@@ -888,7 +890,15 @@ private fun StoryAvatar(s: StoryState, data: RecapStoryData) {
                 scaleY = k
                 alpha = s.avAlpha.value
             }
-            .drawBehind { drawCircle(ring, alpha = s.avRingAlpha.value) }
+            .drawWithCache {
+                val outerFrame = profileShape.createOutline(size, layoutDirection, this)
+                onDrawBehind {
+                    val frameAlpha = s.avRingAlpha.value
+                    if (frameAlpha > 0.001f) {
+                        drawOutline(outline = outerFrame, color = ring, alpha = frameAlpha)
+                    }
+                }
+            }
             .padding((AvatarBaseDp * 0.075f).dp)
             .clip(profileShape)
             .background(MaterialTheme.colorScheme.primaryContainer),
@@ -942,7 +952,8 @@ private fun StoryCard(
             time = time,
             avatarUri = data.avatarUri,
             bannerUri = data.bannerUri,
-            profileShapeId = data.profileShapeId
+            profileShapeId = data.profileShapeId,
+            avatarBorderId = data.avatarBorderId
         )
     }
 }
