@@ -1039,7 +1039,7 @@ private fun ProfileHero(
                 contentHalfWidth.value * contentHalfWidth.value).coerceAtLeast(0f)
         )
         val contentTop =
-            sunTop + (sunSize / 2f - arcDrop.dp + ProfileHeroContentGap) * PROFILE_HERO_CONTENT_RISE
+            (sunTop + (sunSize / 2f - arcDrop.dp + ProfileHeroContentGap) * PROFILE_HERO_CONTENT_RISE - 26.dp).coerceAtLeast(0.dp)
         val bannerHeight = sunTop + sunSize / 2f
 
         val sunAngle = rememberInfiniteTransition(label = "profileSunRotation").animateFloat(
