@@ -72,11 +72,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
@@ -3572,7 +3575,7 @@ private val ReceiptMono: TextStyle
         textAlign = TextAlign.Center
     )
 
-private object ZigzagShape : Shape {
+internal object ZigzagShape : Shape {
     override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline {
         val tooth = with(density) { 44.dp.toPx() }
         val depth = with(density) { 18.dp.toPx() }
@@ -3619,6 +3622,17 @@ private fun ReceiptPage(s: StoryState, data: RecapStoryData) {
                 translationX = s.dragX
             }
     )
+    val scrollState = rememberScrollState()
+    val fadeDistance = with(density) { 72.dp.toPx() }
+    val topFade by remember(scrollState, fadeDistance) {
+        derivedStateOf { (scrollState.value / fadeDistance).coerceIn(0f, 1f) }
+    }
+    val bottomFade by remember(scrollState, fadeDistance) {
+        derivedStateOf {
+            ((scrollState.maxValue - scrollState.value) / fadeDistance).coerceIn(0f, 1f)
+        }
+    }
+
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -3630,7 +3644,41 @@ private fun ReceiptPage(s: StoryState, data: RecapStoryData) {
                 translationX = s.dragX
             }
     ) {
-        Box(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+                .drawWithContent {
+                    drawContent()
+                    if (topFade > 0f) {
+                        drawRect(
+                            brush = Brush.verticalGradient(
+                                colors = listOf(
+                                    Color.Black.copy(alpha = topFade),
+                                    Color.Transparent
+                                ),
+                                startY = 0f,
+                                endY = fadeDistance
+                            ),
+                            blendMode = BlendMode.DstOut
+                        )
+                    }
+                    if (bottomFade > 0f) {
+                        drawRect(
+                            brush = Brush.verticalGradient(
+                                colors = listOf(
+                                    Color.Transparent,
+                                    Color.Black.copy(alpha = bottomFade)
+                                ),
+                                startY = size.height - fadeDistance,
+                                endY = size.height
+                            ),
+                            blendMode = BlendMode.DstOut
+                        )
+                    }
+                }
+                .verticalScroll(scrollState)
+        ) {
             Receipt(data, colors, Modifier.padding(start = 24.dp, end = 24.dp, top = 6.dp, bottom = 120.dp))
         }
     }
