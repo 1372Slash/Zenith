@@ -634,7 +634,7 @@ fun HomeScreenContent(
 
             activeShieldSection(
                 key = "goals",
-                title = "Active Goals",
+                title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.activeGoals),
                 shields = uiState.activeGoals,
                 sortType = uiState.goalSortType,
                 onSortTypeChange = onGoalSortTypeChange,
@@ -653,7 +653,7 @@ fun HomeScreenContent(
 
             item(key = "shields_header") {
                 ShieldSortHeader(
-                    title = "Active Shields",
+                    title = com.etrisad.zenith.i18n.LocalAppStrings.current.t(com.etrisad.zenith.i18n.StringKey.Home.activeShields),
                     currentSortType = uiState.shieldSortType,
                     onSortTypeChange = onShieldSortTypeChange
                 )
@@ -738,13 +738,13 @@ fun HomeScreenContent(
                                 Spacer(modifier = Modifier.width(16.dp))
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
-                                        text = "Shields: $tierLabel",
+                                        text = com.etrisad.zenith.i18n.LocalAppStrings.current.t(com.etrisad.zenith.i18n.StringKey.Home.shieldsTier, tierLabel),
                                         style = MaterialTheme.typography.titleSmall,
                                         fontWeight = FontWeight.Bold,
                                         color = MaterialTheme.colorScheme.onSurface
                                     )
                                     Text(
-                                        text = "Complete your app goals to earn shield access.",
+                                        text = com.etrisad.zenith.i18n.LocalAppStrings.current.t(com.etrisad.zenith.i18n.StringKey.Home.shieldsHint),
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
@@ -780,7 +780,7 @@ fun HomeScreenContent(
 
             activeShieldSection(
                 key = "shields",
-                title = "Shields",
+                title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.shields),
                 shields = uiState.activeShields,
                 sortType = uiState.shieldSortType,
                 onSortTypeChange = onShieldSortTypeChange,
@@ -905,13 +905,13 @@ private fun RecapBanner(onClick: () -> Unit) {
             Spacer(modifier = Modifier.width(14.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "Your recap is here",
+                    text = com.etrisad.zenith.i18n.LocalAppStrings.current.t(com.etrisad.zenith.i18n.StringKey.Home.recapTitle),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onPrimaryContainer
                 )
                 Text(
-                    text = "Your month, told as a story",
+                    text = com.etrisad.zenith.i18n.LocalAppStrings.current.t(com.etrisad.zenith.i18n.StringKey.Home.recapSubtitle),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.75f)
                 )
@@ -1046,7 +1046,7 @@ fun UsageDashboard(
                 }
 
                 Text(
-                    text = "Daily Screen Time",
+                    text = com.etrisad.zenith.i18n.LocalAppStrings.current.t(com.etrisad.zenith.i18n.StringKey.Home.dailyScreenTime),
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onSurface
                 )

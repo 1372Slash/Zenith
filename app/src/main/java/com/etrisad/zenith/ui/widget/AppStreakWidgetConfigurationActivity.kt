@@ -72,7 +72,7 @@ class AppStreakWidgetConfigurationActivity : ComponentActivity() {
                 Surface(modifier = Modifier.fillMaxSize()) {
                     AppPickerBottomSheet(
                         uiState = uiState,
-                        title = "Select App for Streak",
+                        title = com.etrisad.zenith.i18n.LocalAppStrings.current.t(com.etrisad.zenith.i18n.StringKey.Widgets.selectAppTitle),
                         onDismiss = { finish() },
                         onAppSelected = { appInfo ->
                             saveWidgetSelection(appInfo.packageName)

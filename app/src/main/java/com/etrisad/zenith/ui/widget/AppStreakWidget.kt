@@ -176,7 +176,7 @@ class AppStreakWidget : GlanceAppWidget() {
                                 colorFilter = ColorFilter.tint(GlanceTheme.colors.surface)
                             )
                             Text(
-                                text = "Tap to select app",
+                                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Widgets.tapToSelectApp),
                                 style = TextStyle(color = GlanceTheme.colors.secondary)
                             )
                         }

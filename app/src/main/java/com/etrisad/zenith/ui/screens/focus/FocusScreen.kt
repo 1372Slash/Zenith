@@ -547,7 +547,7 @@ fun FocusScreenContent(
 
                 activeShieldSection(
                     key = "goals",
-                title = "Active Goals",
+                title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Focus.activeGoals),
                 shields = uiState.activeGoals,
                 sortType = uiState.goalSortType,
                 onSortTypeChange = onGoalSortTypeChange,
@@ -570,7 +570,7 @@ fun FocusScreenContent(
     
             item(key = "shields_header") {
                 ShieldSortHeader(
-                    title = "Active Shields",
+                    title = com.etrisad.zenith.i18n.LocalAppStrings.current.t(com.etrisad.zenith.i18n.StringKey.Focus.activeShields),
                     currentSortType = uiState.shieldSortType,
                     onSortTypeChange = onShieldSortTypeChange
                 )
@@ -614,8 +614,8 @@ fun FocusScreenContent(
                                 }
                                 Spacer(modifier = Modifier.width(16.dp))
                                 Column(modifier = Modifier.weight(1f)) {
-                                    Text(text = "Shields: $tierLabel", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
-                                    Text(text = "Complete your app goals to earn shield access.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    Text(text = com.etrisad.zenith.i18n.LocalAppStrings.current.t(com.etrisad.zenith.i18n.StringKey.Focus.shieldsTier, tierLabel), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
+                                    Text(text = com.etrisad.zenith.i18n.LocalAppStrings.current.t(com.etrisad.zenith.i18n.StringKey.Focus.shieldsHint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 }
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Text(text = "$percentage%", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant)

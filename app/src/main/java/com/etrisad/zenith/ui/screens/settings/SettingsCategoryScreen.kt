@@ -111,9 +111,20 @@ fun SettingsCategoryScreen(
 
                     BackupUtils.backupDatabase(context, it).onSuccess {
                         preferencesRepository.setLastBackupTimestamp(System.currentTimeMillis())
-                        Toast.makeText(context, "Backup successful!", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(
+                            context,
+                            com.etrisad.zenith.i18n.BaseStrings.english(com.etrisad.zenith.i18n.StringKey.Hub.backupSuccessful),
+                            Toast.LENGTH_SHORT
+                        ).show()
                     }.onFailure { e ->
-                        Toast.makeText(context, "Backup failed: ${e.message}", Toast.LENGTH_LONG).show()
+                        Toast.makeText(
+                            context,
+                            String.format(
+                                com.etrisad.zenith.i18n.BaseStrings.english(com.etrisad.zenith.i18n.StringKey.Hub.backupFailed),
+                                e.message ?: ""
+                            ),
+                            Toast.LENGTH_LONG
+                        ).show()
                     }
                 }
             }
@@ -150,7 +161,11 @@ fun SettingsCategoryScreen(
                         pendingRestoreUri = it
                         showRestoreSheet = true
                     } else {
-                        Toast.makeText(context, "Invalid backup file", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(
+                            context,
+                            com.etrisad.zenith.i18n.BaseStrings.english(com.etrisad.zenith.i18n.StringKey.Hub.invalidBackup),
+                            Toast.LENGTH_SHORT
+                        ).show()
                     }
                 }
             }
@@ -310,7 +325,9 @@ fun SettingsCategoryScreen(
                         onHeroBallsIdleAnimationChange = { enabled -> coroutineScope.launch { preferencesRepository.setHeroBallsIdleAnimationEnabled(enabled) } },
                         onHeroAmbientGlowScaleChange = { scale -> coroutineScope.launch { preferencesRepository.setHeroAmbientGlowScale(scale) } },
                         onNavigateToGSFlexCustomizer = { navController.navigate(Screen.GSFlexCustomizer.route) },
-                        onNavigateToOverlayAppearance = { navController.navigate(Screen.OverlayAppearance.route) }
+                        onNavigateToOverlayAppearance = { navController.navigate(Screen.OverlayAppearance.route) },
+                        activeLanguageTag = preferences.activeLanguageTag,
+                        onNavigateToLanguageSettings = { navController.navigate(Screen.LanguageSettings.route) }
                     )
                     "data management" -> DataManagementSettings(
                         preferences = preferences,
@@ -336,7 +353,11 @@ fun SettingsCategoryScreen(
                         onBackupNow = {
                             if (preferences.backupDirectoryUri.isNotEmpty()) {
                                 backupManager.runBackupNow(preferences.backupDirectoryUri)
-                                Toast.makeText(context, "Backup started...", Toast.LENGTH_SHORT).show()
+                                Toast.makeText(
+                            context,
+                            com.etrisad.zenith.i18n.BaseStrings.english(com.etrisad.zenith.i18n.StringKey.Hub.backupStarted),
+                            Toast.LENGTH_SHORT
+                        ).show()
                             }
                         },
                         onBackup = { backupLauncher.launch("zenith_backup_${System.currentTimeMillis()}.db") },
@@ -632,10 +653,21 @@ fun SettingsCategoryScreen(
                                 backupManager.scheduleBackup(currentBackupInterval, currentBackupUri)
                             }
 
-                            Toast.makeText(context, "Restore successful! Restarting app...", Toast.LENGTH_LONG).show()
+                            Toast.makeText(
+                                context,
+                                com.etrisad.zenith.i18n.BaseStrings.english(com.etrisad.zenith.i18n.StringKey.Hub.restoreSuccessful),
+                                Toast.LENGTH_LONG
+                            ).show()
                             BackupUtils.restartApp(context)
                         }.onFailure { e ->
-                            Toast.makeText(context, "Restore failed: ${e.message}", Toast.LENGTH_LONG).show()
+                            Toast.makeText(
+                                context,
+                                String.format(
+                                    com.etrisad.zenith.i18n.BaseStrings.english(com.etrisad.zenith.i18n.StringKey.Hub.restoreFailed),
+                                    e.message ?: ""
+                                ),
+                                Toast.LENGTH_LONG
+                            ).show()
                         }
                     }
                     showRestoreSheet = false

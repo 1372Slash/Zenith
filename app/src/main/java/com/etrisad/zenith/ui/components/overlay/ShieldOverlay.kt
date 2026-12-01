@@ -654,7 +654,7 @@ fun PortraitInterceptLayout(
                 verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 Text(
-                    text = "Mindful Pause",
+                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Overlay.mindfulPause),
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.primary,
                     fontWeight = FontWeight.Bold
@@ -888,7 +888,7 @@ fun LandscapeInterceptLayout(
                 Spacer(modifier = Modifier.height(4.dp))
 
                 Text(
-                    text = "Mindful Pause",
+                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Overlay.mindfulPause),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.primary,
                     fontWeight = FontWeight.Bold
@@ -1338,7 +1338,7 @@ fun LimitReachedContent(
             when {
                 incentiveTier == IncentiveTier.LOCKED -> {
                     Text(
-                        text = "Incentive Lock Active",
+                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Overlay.incentiveLockActive),
                         style = MaterialTheme.typography.titleLarge,
                         color = MaterialTheme.colorScheme.error,
                         fontWeight = FontWeight.ExtraBold,
@@ -1346,14 +1346,14 @@ fun LimitReachedContent(
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
-                        text = "Complete all your app goals to unlock!\nCurrently at $percentage% completion.",
+                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Overlay.incentiveLockBody, percentage),
                         style = MaterialTheme.typography.bodyLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.Center
                     )
                     Spacer(modifier = Modifier.height(16.dp))
                     Text(
-                        text = "Stay focused! You're making great progress.",
+                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Overlay.stayFocused),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.primary,
                         fontWeight = FontWeight.Bold,
@@ -1362,7 +1362,7 @@ fun LimitReachedContent(
                 }
                 incentiveTier.bonusUses < Int.MAX_VALUE && bonusUsesLeft <= 0 -> {
                     Text(
-                        text = "No Bonus Uses Left",
+                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Overlay.noBonusUses),
                         style = MaterialTheme.typography.titleLarge,
                         color = MaterialTheme.colorScheme.error,
                         fontWeight = FontWeight.ExtraBold,
@@ -1457,7 +1457,7 @@ fun IncentiveBonusUseSection(
         Spacer(modifier = Modifier.height(16.dp))
         ZenithButton(
             onClick = onConsumeBonusUse,
-            text = "Use with Bonus",
+            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Overlay.useWithBonus),
             icon = Icons.Outlined.Bolt,
             type = ZenithButtonType.Filled,
             size = ZenithButtonSize.Medium,

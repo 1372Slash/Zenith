@@ -136,7 +136,7 @@ class RemainingTargetWidget : GlanceAppWidget() {
             }
         }
         val badgeLabel = when {
-            targetMinutes == 0 -> "NO TARGET"
+            targetMinutes == 0 -> com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Widgets.noTarget)
             isOver -> "OVER"
             else -> "LEFT"
         }

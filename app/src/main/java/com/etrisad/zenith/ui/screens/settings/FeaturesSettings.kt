@@ -97,6 +97,8 @@ fun FeaturesSettings(
     goalCount: Int
 ) {
     val context = LocalContext.current
+    val strings = com.etrisad.zenith.i18n.LocalAppStrings.current
+    val F = com.etrisad.zenith.i18n.StringKey.Features
     val calendarPermissionGranted = remember { hasCalendarPermission(context) }
     var showConfirmSheet by remember { mutableStateOf(false) }
     var showGatewayDefaultsSheet by remember { mutableStateOf(false) }
@@ -138,11 +140,11 @@ fun FeaturesSettings(
     }
 
     Column {
-        PreferenceCategory(title = "Interface Overlays")
+        PreferenceCategory(title = strings.t(F.overlays))
 
         SettingsToggle(
-            title = "Total Usage Pill",
-            description = "Show your total screen time in the mindful pause overlay",
+            title = strings.t(F.totalUsagePill),
+            description = strings.t(F.totalUsagePillDesc),
             checked = preferences.totalUsagePillEnabled,
             onCheckedChange = onTotalUsagePillEnabledChange,
             icon = Icons.Outlined.Public,
@@ -151,8 +153,8 @@ fun FeaturesSettings(
 
         Spacer(modifier = Modifier.height(4.dp))
         SettingsToggle(
-            title = "Session Usage Overlay",
-            description = "Show a floating HUD with remaining time when an app is allowed",
+            title = strings.t(F.sessionOverlay),
+            description = strings.t(F.sessionOverlayDesc),
             checked = preferences.sessionUsageOverlayEnabled,
             onCheckedChange = onSessionUsageOverlayEnabledChange,
             icon = Icons.Outlined.Timer,
@@ -178,8 +180,8 @@ fun FeaturesSettings(
 
         Spacer(modifier = Modifier.height(4.dp))
         SettingsToggle(
-            title = "Usage Glimpse",
-            description = "Briefly show your total screen time every 5 minutes in a corner HUD",
+            title = strings.t(F.usageGlimpse),
+            description = strings.t(F.usageGlimpseDesc),
             checked = preferences.usageGlimpseEnabled,
             onCheckedChange = onUsageGlimpseEnabledChange,
             icon = Icons.Outlined.Visibility,
@@ -188,14 +190,15 @@ fun FeaturesSettings(
 
         Spacer(modifier = Modifier.height(4.dp))
         SettingsToggle(
-            title = "Show Current Event",
-            description = if (calendarPermissionGranted) "Show your current calendar event with progress during app delay" else "Grant Calendar Access permission in Settings to enable",
+            title = strings.t(F.showCurrentEvent),
+            description = if (calendarPermissionGranted) strings.t(F.showCurrentEventDesc)
+            else strings.t(F.showCurrentEventNoPermission),
             checked = preferences.showCurrentEvent,
             onCheckedChange = { enabled ->
                 if (calendarPermissionGranted) {
                     onShowCurrentEventEnabledChange(enabled)
                 } else {
-                    Toast.makeText(context, "Please enable Calendar Access permission in Settings", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, strings.t(F.showCurrentEventPermissionToast), Toast.LENGTH_SHORT).show()
                 }
             },
             icon = Icons.Outlined.CalendarMonth,
@@ -204,7 +207,7 @@ fun FeaturesSettings(
         )
 
         Spacer(modifier = Modifier.height(16.dp))
-        PreferenceCategory(title = "Notifications")
+        PreferenceCategory(title = strings.t(F.notifications))
 
         ForegroundNotificationStatusSelector(
             selectedMode = preferences.foregroundNotificationStatusMode,
@@ -214,8 +217,8 @@ fun FeaturesSettings(
 
         Spacer(modifier = Modifier.height(4.dp))
         SettingsToggle(
-            title = "Daily Focus Recap",
-            description = "Receive a daily summary of your total focus time and screen usage each evening",
+            title = strings.t(F.dailyFocusRecap),
+            description = strings.t(F.dailyFocusRecapDesc),
             checked = preferences.dailyRecapEnabled,
             onCheckedChange = onDailyRecapEnabledChange,
             icon = Icons.Outlined.Today,
@@ -224,8 +227,8 @@ fun FeaturesSettings(
 
         Spacer(modifier = Modifier.height(4.dp))
         SettingsToggle(
-            title = "Weekly Insight",
-            description = "Get a weekly breakdown comparing your focus trends across the week",
+            title = strings.t(F.weeklyInsight),
+            description = strings.t(F.weeklyInsightDesc),
             checked = preferences.weeklyInsightEnabled,
             onCheckedChange = onWeeklyInsightEnabledChange,
             icon = Icons.Outlined.Assessment,
@@ -234,8 +237,8 @@ fun FeaturesSettings(
 
         Spacer(modifier = Modifier.height(4.dp))
         SettingsToggle(
-            title = "Trend Milestones",
-            description = "Celebrate achievements like focus streaks and usage milestones",
+            title = strings.t(F.trendMilestones),
+            description = strings.t(F.trendMilestonesDesc),
             checked = preferences.trendMilestoneEnabled,
             onCheckedChange = onTrendMilestoneEnabledChange,
             icon = Icons.Outlined.EmojiEvents,
@@ -243,11 +246,11 @@ fun FeaturesSettings(
         )
 
         Spacer(modifier = Modifier.height(16.dp))
-        PreferenceCategory(title = "Recap")
+        PreferenceCategory(title = strings.t(F.recap))
 
         SettingsToggle(
-            title = "Monthly Recap",
-            description = "Tell me on the 3rd when last month's recap card is ready to scratch",
+            title = strings.t(F.monthlyRecap),
+            description = strings.t(F.monthlyRecapDesc),
             checked = preferences.recapNotificationEnabled,
             onCheckedChange = onRecapNotificationEnabledChange,
             icon = Icons.Outlined.AutoAwesome,
@@ -255,12 +258,12 @@ fun FeaturesSettings(
         )
 
         Spacer(modifier = Modifier.height(16.dp))
-        PreferenceCategory(title = "Entry Control")
+        PreferenceCategory(title = strings.t(F.entryControl))
 
         Box(modifier = Modifier.onboardingAnchor("features.mindful_gateway")) {
             SettingsToggle(
-                title = "Mindful Gateway",
-                description = "Interrupt every restricted app with a mindful pause, even without a specific shield",
+                title = strings.t(F.mindfulGateway),
+                description = strings.t(F.mindfulGatewayDesc),
                 checked = preferences.mindfulGatewayEnabled,
                 onCheckedChange = onMindfulGatewayEnabledChange,
                 icon = Icons.Outlined.AutoFixHigh,
@@ -276,8 +279,8 @@ fun FeaturesSettings(
             Column {
                 Spacer(modifier = Modifier.height(4.dp))
                 SettingsActionItem(
-                    title = "Mindful Gateway Defaults",
-                    summary = "Default uses, emergency, and pause behavior for every gateway shield",
+                    title = strings.t(F.mindfulGatewayDefaults),
+                    summary = strings.t(F.mindfulGatewayDefaultsDesc),
                     onClick = { showGatewayDefaultsSheet = true },
                     icon = Icons.Outlined.Tune,
                     shape = RoundedCornerShape(8.dp)
@@ -289,15 +292,15 @@ fun FeaturesSettings(
         val isDisablingIncentiveLock = preferences.incentiveLockDisableRequestTimestamp > 0
 
         SettingsToggle(
-            title = "Incentive Lock",
-            description = "Progressively unlock shields as you complete app goals. Bonus uses are awarded at 25% and 50% progress.",
+            title = strings.t(F.incentiveLock),
+            description = strings.t(F.incentiveLockDesc),
             checked = preferences.incentiveLockEnabled,
             onCheckedChange = { enabled ->
                 if (enabled) {
                     if (goalCount > 0) {
                         onIncentiveLockEnabledChange(true)
                     } else {
-                        Toast.makeText(context, "Please add at least one app goal first", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, strings.t(F.incentiveLockAddGoal), Toast.LENGTH_SHORT).show()
                     }
                 } else {
                     showConfirmSheet = true
@@ -352,7 +355,7 @@ fun FeaturesSettings(
                         Spacer(modifier = Modifier.width(16.dp))
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                "Disabling Incentive Lock...",
+                                strings.t(F.incentiveLockDisabling),
                                 style = MaterialTheme.typography.titleSmall,
                                 color = MaterialTheme.colorScheme.onErrorContainer
                             )
@@ -361,13 +364,17 @@ fun FeaturesSettings(
                             val timeStr = String.format("%02d:%02d", minutesLeft, secondsLeft)
                             val targetTimeStr = java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault()).format(java.util.Date(deactivationTime))
                             Text(
-                                "Feature will be disabled in $timeStr (around $targetTimeStr)",
+                                strings.t(F.incentiveLockDisablingIn, timeStr, targetTimeStr),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onErrorContainer.copy(alpha = 0.7f)
                             )
                         }
                         IconButton(onClick = onIncentiveLockCancelDisableRequest) {
-                            Icon(Icons.Outlined.Close, contentDescription = "Cancel", tint = MaterialTheme.colorScheme.error)
+                            Icon(
+                                Icons.Outlined.Close,
+                                contentDescription = strings.t(com.etrisad.zenith.i18n.StringKey.Language.cancel),
+                                tint = MaterialTheme.colorScheme.error
+                            )
                         }
                     }
                 }
@@ -377,8 +384,8 @@ fun FeaturesSettings(
         Spacer(modifier = Modifier.height(4.dp))
         Box(modifier = Modifier.onboardingAnchor("features.grace_period")) {
             SettingsActionItem(
-                title = "Grace Period",
-                summary = "Set a daily window where all restrictions are lifted (max 2 h; optional weekly edit lock)",
+                title = strings.t(F.gracePeriod),
+                summary = strings.t(F.gracePeriodDesc),
                 onClick = onNavigateToGracePeriod,
                 icon = Icons.Outlined.FreeBreakfast,
                 shape = RoundedCornerShape(8.dp)
@@ -388,8 +395,8 @@ fun FeaturesSettings(
         Spacer(modifier = Modifier.height(4.dp))
         Box(modifier = Modifier.onboardingAnchor("features.eye_care")) {
             SettingsActionItem(
-                title = "Eye Care",
-                summary = "Remind you to look away every ${preferences.eyeCareWorkMinutes} minutes to reduce eye strain",
+                title = strings.t(F.eyeCare),
+                summary = strings.t(F.eyeCareDesc, preferences.eyeCareWorkMinutes),
                 onClick = onNavigateToEyeCare,
                 icon = Icons.Outlined.RemoveRedEye,
                 shape = RoundedCornerShape(8.dp)
@@ -399,8 +406,8 @@ fun FeaturesSettings(
         Spacer(modifier = Modifier.height(4.dp))
         Box(modifier = Modifier.onboardingAnchor("features.pomodoro")) {
             SettingsActionItem(
-                title = "Pomodoro",
-                summary = "Lock down distractions and take puzzle-guided breaks",
+                title = strings.t(F.pomodoro),
+                summary = strings.t(F.pomodoroDesc),
                 onClick = onNavigateToPomodoro,
                 icon = Icons.Outlined.Visibility,
                 shape = RoundedCornerShape(8.dp)
@@ -410,8 +417,9 @@ fun FeaturesSettings(
         Spacer(modifier = Modifier.height(4.dp))
         Box(modifier = Modifier.onboardingAnchor("features.lockdown")) {
             SettingsActionItem(
-                title = "Lockdown",
-                summary = if (preferences.lockdownEnabled && preferences.isInLockdown()) "Editing is currently restricted" else "Restrict editing during specific hours",
+                title = strings.t(F.lockdown),
+                summary = if (preferences.lockdownEnabled && preferences.isInLockdown()) strings.t(F.lockdownRestricted)
+                else strings.t(F.lockdownDesc),
                 onClick = onNavigateToLockdown,
                 icon = Icons.Outlined.Lock,
                 shape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
@@ -419,15 +427,15 @@ fun FeaturesSettings(
         }
 
         Spacer(modifier = Modifier.height(16.dp))
-        PreferenceCategory(title = "Short Video")
+        PreferenceCategory(title = strings.t(F.shortVideo))
 
         Box(modifier = Modifier.onboardingAnchor("features.reels_shield")) {
             SettingsActionItem(
-                title = "Reels Shield",
+                title = strings.t(F.reelsShield),
                 summary = if (preferences.reelsShieldEnabled) {
-                    "On · ${preferences.reelsShieldDailyLimit} reels per day shared across ${preferences.reelsShieldPackages.size} apps"
+                    strings.t(F.reelsShieldOn, preferences.reelsShieldDailyLimit, preferences.reelsShieldPackages.size)
                 } else {
-                    "Count short videos watched across apps, then press back when the daily limit is reached"
+                    strings.t(F.reelsShieldOff)
                 },
                 onClick = onNavigateToReelsShield,
                 icon = Icons.Outlined.SwapVert,
@@ -436,14 +444,14 @@ fun FeaturesSettings(
         }
 
         Spacer(modifier = Modifier.height(16.dp))
-        PreferenceCategory(title = "Protection")
+        PreferenceCategory(title = strings.t(F.protection))
 
         SettingsActionItem(
-            title = "Redirect Shield",
+            title = strings.t(F.redirectShield),
             summary = if (preferences.redirectShieldEnabled) {
-                "On · ${preferences.redirectShieldApps.size} shielded apps · ${preferences.redirectShieldTriggerApps.size} trigger apps"
+                strings.t(F.redirectShieldOn, preferences.redirectShieldApps.size, preferences.redirectShieldTriggerApps.size)
             } else {
-                "Bounce back to home when a shielded app is opened from a trigger app"
+                strings.t(F.redirectShieldOff)
             },
             onClick = onNavigateToRedirectShield,
             icon = Icons.Outlined.Security,
@@ -453,24 +461,25 @@ fun FeaturesSettings(
         Spacer(modifier = Modifier.height(4.dp))
 
         SettingsActionItem(
-            title = "Tamper Protection",
-            summary = if (preferences.tamperProtectionEnabled) "On. PIN required to turn it off" else "Add an extra Android step before Zenith can be uninstalled",
+            title = strings.t(F.tamperProtection),
+            summary = if (preferences.tamperProtectionEnabled) strings.t(F.tamperProtectionOn)
+            else strings.t(F.tamperProtectionOff),
             onClick = onNavigateToTamperProtection,
             icon = Icons.Outlined.AdminPanelSettings,
             shape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
         )
 
         Spacer(modifier = Modifier.height(16.dp))
-        PreferenceCategory(title = "Pause Point")
+        PreferenceCategory(title = strings.t(F.pausePointSection))
 
         Box(modifier = Modifier.onboardingAnchor("features.pause_point")) {
             SettingsActionItem(
-                title = "Pause Point",
+                title = strings.t(F.pausePoint),
                 summary = if (preferences.pausePointEnabled) {
                     val count = preferences.pausePointTaskTypes.size
-                    if (count == 0) "Enabled (no task types selected)"
-                    else "Random tasks enabled ($count types)"
-                } else "Disabled",
+                    if (count == 0) strings.t(F.pausePointEnabledNone)
+                    else strings.t(F.pausePointEnabledTypes, count)
+                } else strings.t(F.pausePointDisabled),
                 onClick = onNavigateToPausePoint,
                 icon = Icons.Outlined.PauseCircle,
                 shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
@@ -478,11 +487,11 @@ fun FeaturesSettings(
         }
 
         Spacer(modifier = Modifier.height(16.dp))
-        PreferenceCategory(title = "Triggers")
+        PreferenceCategory(title = strings.t(F.triggers))
 
         SettingsToggle(
-            title = "Pause Media",
-            description = "Automatically pause media when an overlay appears",
+            title = strings.t(F.pauseMedia),
+            description = strings.t(F.pauseMediaDesc),
             checked = preferences.interceptAudioFocusEnabled,
             onCheckedChange = onInterceptAudioFocusEnabledChange,
             icon = Icons.Outlined.MusicNote,
@@ -492,8 +501,8 @@ fun FeaturesSettings(
         Spacer(modifier = Modifier.height(4.dp))
         Box(modifier = Modifier.onboardingAnchor("features.early_kick")) {
             SettingsToggle(
-                title = "Early Kick",
-                description = "Eject you from an app 5 minutes before its time limit expires, as an advance warning",
+                title = strings.t(F.earlyKick),
+                description = strings.t(F.earlyKickDesc),
                 checked = preferences.earlyKickEnabled,
                 onCheckedChange = onEarlyKickEnabledChange,
                 icon = Icons.Outlined.ExitToApp,
@@ -503,8 +512,8 @@ fun FeaturesSettings(
 
         Spacer(modifier = Modifier.height(4.dp))
         SettingsToggle(
-            title = "Battery Usage Reset",
-            description = "Track app usage since last charge and provide a reset option in app details",
+            title = strings.t(F.batteryReset),
+            description = strings.t(F.batteryResetDesc),
             checked = preferences.batteryStatsResetEnabled,
             onCheckedChange = onBatteryStatsResetEnabledChange,
             icon = Icons.Outlined.BatteryChargingFull,
@@ -512,12 +521,12 @@ fun FeaturesSettings(
         )
 
         Spacer(modifier = Modifier.height(16.dp))
-        PreferenceCategory(title = "Website")
+        PreferenceCategory(title = strings.t(F.website))
 
         Box(modifier = Modifier.onboardingAnchor("features.website_tracking")) {
             SettingsToggle(
-                title = "Auto Track Websites",
-                description = "Automatically record time spent on all websites (not just shielded ones) and show them in usage stats",
+                title = strings.t(F.autoTrackWebsites),
+                description = strings.t(F.autoTrackWebsitesDesc),
                 checked = preferences.websiteAutoTrackingEnabled,
                 onCheckedChange = onWebsiteAutoTrackingEnabledChange,
                 icon = Icons.Outlined.Language,
@@ -528,8 +537,8 @@ fun FeaturesSettings(
         Spacer(modifier = Modifier.height(4.dp))
 
         SettingsToggle(
-            title = "Block Adult Websites",
-            description = "Automatically block known adult content websites",
+            title = strings.t(F.blockAdultWebsites),
+            description = strings.t(F.blockAdultWebsitesDesc),
             checked = preferences.websiteBlockerBlockAdult,
             onCheckedChange = onWebsiteBlockerBlockAdultChange,
             icon = Icons.Outlined.Security,
@@ -539,22 +548,22 @@ fun FeaturesSettings(
         Spacer(modifier = Modifier.height(4.dp))
 
         SettingsActionItem(
-            title = "Blocked Keywords & Patterns",
-            summary = "${preferences.websiteBlockerKeywords.size} custom keywords/patterns configured",
+            title = strings.t(F.blockedKeywords),
+            summary = strings.t(F.blockedKeywordsSummary, preferences.websiteBlockerKeywords.size),
             onClick = { showKeywordsSheet = true },
             icon = Icons.Outlined.Description,
             shape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
         )
 
         Spacer(modifier = Modifier.height(16.dp))
-        PreferenceCategory(title = "Usage Tracking")
+        PreferenceCategory(title = strings.t(F.usageTracking))
 
         SettingsActionItem(
-            title = "App Categories",
+            title = strings.t(F.appCategories),
             summary = if (preferences.appCategories.isEmpty()) {
-                "Built-in suggestions for common apps — or create your own categories"
+                strings.t(F.appCategoriesEmpty)
             } else {
-                "${preferences.appCategories.size} manual ${if (preferences.appCategories.size == 1) "override" else "overrides"} · suggestions applied automatically"
+                strings.t(F.appCategoriesCount, preferences.appCategories.size)
             },
             onClick = onNavigateToAppCategories,
             icon = Icons.AutoMirrored.Outlined.Label,

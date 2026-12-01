@@ -172,7 +172,7 @@ class TotalScreenTimeWidget : GlanceAppWidget() {
                             )
                         )
                         Text(
-                            text = "TODAY",
+                            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Widgets.today),
                             style = TextStyle(
                                 fontSize = labelFontSize,
                                 fontWeight = FontWeight.Medium,

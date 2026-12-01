@@ -89,6 +89,8 @@ fun ZenithHeader(
         currentRoute == Screen.PausePoint.route ||
         currentRoute?.startsWith("pause_point_type") == true ||
         currentRoute?.startsWith("settings_category") == true ||
+        currentRoute == Screen.LanguageSettings.route ||
+        currentRoute?.startsWith("translation_") == true ||
         currentRoute?.startsWith("app_detail") == true ||
         currentRoute?.startsWith("category_detail") == true ||
         currentRoute == Screen.Profile.route ||
@@ -205,6 +207,9 @@ fun ZenithHeader(
                         else -> raw.replaceFirstChar { if (it.isLowerCase()) it.uppercase() else it.toString() }
                     }.ifEmpty { "Settings" }
                 }
+                currentRoute == Screen.LanguageSettings.route -> "Language"
+                currentRoute == Screen.TranslationLanguages.route -> "Translations"
+                currentRoute?.startsWith("translation_strings") == true -> "Strings"
                 currentRoute?.startsWith("app_detail") == true -> "App Detail"
                 currentRoute?.startsWith("category_detail") == true -> "Category Detail"
                 else -> "Zenith"

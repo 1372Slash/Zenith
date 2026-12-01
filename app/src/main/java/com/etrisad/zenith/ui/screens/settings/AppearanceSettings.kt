@@ -40,10 +40,13 @@ fun AppearanceSettings(
     onHeaderInfoButtonEnabledChange: (Boolean) -> Unit,
     onSharedTransitionsEnabledChange: (Boolean) -> Unit,
     onNavigateToGSFlexCustomizer: () -> Unit,
-    onNavigateToOverlayAppearance: () -> Unit
+    onNavigateToOverlayAppearance: () -> Unit,
+    activeLanguageTag: String = "",
+    onNavigateToLanguageSettings: () -> Unit = {}
 ) {
+    val strings = com.etrisad.zenith.i18n.LocalAppStrings.current
     Column(modifier = Modifier.onboardingAnchor("settings.appearance")) {
-        PreferenceCategory(title = "Theming")
+        PreferenceCategory(title = strings.t(com.etrisad.zenith.i18n.StringKey.Appearance.theming))
 
         ThemeSelector(
             selectedTheme = preferences.themeConfig,
@@ -61,8 +64,8 @@ fun AppearanceSettings(
 
         Spacer(modifier = Modifier.height(4.dp))
         SettingsToggle(
-            title = "Dynamic Color",
-            description = "Apply system wallpaper colors (Android 12+)",
+            title = strings.t(com.etrisad.zenith.i18n.StringKey.Appearance.dynamicColor),
+            description = strings.t(com.etrisad.zenith.i18n.StringKey.Appearance.dynamicColorDesc),
             checked = preferences.dynamicColor,
             onCheckedChange = onDynamicColorChange,
             icon = Icons.Outlined.Palette,
@@ -71,8 +74,8 @@ fun AppearanceSettings(
 
         Spacer(modifier = Modifier.height(4.dp))
         SettingsToggle(
-            title = "Expressive Color Set",
-            description = "Tone down backgrounds and make containers standout",
+            title = strings.t(com.etrisad.zenith.i18n.StringKey.Appearance.expressiveColors),
+            description = strings.t(com.etrisad.zenith.i18n.StringKey.Appearance.expressiveColorsDesc),
             checked = preferences.expressiveColors,
             onCheckedChange = onExpressiveColorsChange,
             icon = Icons.Outlined.Layers,
@@ -81,8 +84,8 @@ fun AppearanceSettings(
 
         Spacer(modifier = Modifier.height(4.dp))
         SettingsToggle(
-            title = "Hero Ambient Glow",
-            description = "Category-colored ambient glow behind the home hero card; larger and brighter with today's usage",
+            title = strings.t(com.etrisad.zenith.i18n.StringKey.Appearance.heroGlow),
+            description = strings.t(com.etrisad.zenith.i18n.StringKey.Appearance.heroGlowDesc),
             checked = preferences.heroGradientBallsEnabled,
             onCheckedChange = onHeroGradientBallsChange,
             icon = Icons.Outlined.Radar,
@@ -91,8 +94,8 @@ fun AppearanceSettings(
 
         Spacer(modifier = Modifier.height(4.dp))
         GlowScaleSliderItem(
-            title = "Base Glow Scale",
-            description = "Adjust the default base size scale for the hero ambient glow",
+            title = strings.t(com.etrisad.zenith.i18n.StringKey.Appearance.baseGlowScale),
+            description = strings.t(com.etrisad.zenith.i18n.StringKey.Appearance.baseGlowScaleDesc),
             scale = preferences.heroAmbientGlowScale,
             onScaleChange = onHeroAmbientGlowScaleChange,
             enabled = preferences.heroGradientBallsEnabled,
@@ -101,8 +104,8 @@ fun AppearanceSettings(
 
         Spacer(modifier = Modifier.height(4.dp))
         SettingsToggle(
-            title = "Glow Motion Effect",
-            description = "Let hero ambient glow float gently while the home hero card is visible",
+            title = strings.t(com.etrisad.zenith.i18n.StringKey.Appearance.glowMotion),
+            description = strings.t(com.etrisad.zenith.i18n.StringKey.Appearance.glowMotionDesc),
             checked = preferences.heroBallsIdleAnimationEnabled,
             onCheckedChange = onHeroBallsIdleAnimationChange,
             icon = Icons.Outlined.Animation,
@@ -111,11 +114,40 @@ fun AppearanceSettings(
         )
 
         Spacer(modifier = Modifier.height(16.dp))
-        PreferenceCategory(title = "Layout & Navigation")
+        PreferenceCategory(
+            title = strings.t(com.etrisad.zenith.i18n.StringKey.Appearance.languageText)
+        )
+
+        val activeLanguageSummary = if (activeLanguageTag.isBlank()) {
+            strings.t(com.etrisad.zenith.i18n.StringKey.Language.english)
+        } else {
+            com.etrisad.zenith.i18n.TranslationRepository.displayNameFor(activeLanguageTag) +
+                " (" + activeLanguageTag + ")"
+        }
+        SettingsActionItem(
+            title = strings.t(com.etrisad.zenith.i18n.StringKey.Appearance.languageCard),
+            summary = activeLanguageSummary,
+            onClick = onNavigateToLanguageSettings,
+            icon = Icons.Outlined.Translate,
+            shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
+        )
+
+        Spacer(modifier = Modifier.height(4.dp))
+        SettingsToggle(
+            title = strings.t(com.etrisad.zenith.i18n.StringKey.Appearance.headerInfoButton),
+            description = strings.t(com.etrisad.zenith.i18n.StringKey.Appearance.headerInfoButtonDesc),
+            checked = preferences.headerInfoButtonEnabled,
+            onCheckedChange = onHeaderInfoButtonEnabledChange,
+            icon = Icons.Outlined.Info,
+            shape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
+        )
+
+        Spacer(modifier = Modifier.height(16.dp))
+        PreferenceCategory(title = strings.t(com.etrisad.zenith.i18n.StringKey.Appearance.layout))
 
         SettingsToggle(
-            title = "Floating Tab Bar",
-            description = "Use the new Material 3 Expressive floating navigation",
+            title = strings.t(com.etrisad.zenith.i18n.StringKey.Appearance.floatingTabBar),
+            description = strings.t(com.etrisad.zenith.i18n.StringKey.Appearance.floatingTabBarDesc),
             checked = preferences.floatingTabBarEnabled,
             onCheckedChange = onFloatingTabBarEnabledChange,
             icon = Icons.Outlined.Flaky,
@@ -124,18 +156,8 @@ fun AppearanceSettings(
 
         Spacer(modifier = Modifier.height(4.dp))
         SettingsToggle(
-            title = "Header Info Button",
-            description = "Show the info button in the top bar for help about each screen",
-            checked = preferences.headerInfoButtonEnabled,
-            onCheckedChange = onHeaderInfoButtonEnabledChange,
-            icon = Icons.Outlined.Info,
-            shape = RoundedCornerShape(8.dp)
-        )
-
-        Spacer(modifier = Modifier.height(4.dp))
-        SettingsToggle(
-            title = "Shared Transitions",
-            description = "Smooth card expanding and flying animations when opening screens",
+            title = strings.t(com.etrisad.zenith.i18n.StringKey.Appearance.sharedTransitions),
+            description = strings.t(com.etrisad.zenith.i18n.StringKey.Appearance.sharedTransitionsDesc),
             checked = preferences.sharedTransitionsEnabled,
             onCheckedChange = onSharedTransitionsEnabledChange,
             icon = Icons.Outlined.Animation,
@@ -144,8 +166,8 @@ fun AppearanceSettings(
 
         Spacer(modifier = Modifier.height(4.dp))
         SettingsActionItem(
-            title = "Overlay Appearance",
-            summary = "Customize bottom sheet colors, opacity, and sizing",
+            title = strings.t(com.etrisad.zenith.i18n.StringKey.Appearance.overlayAppearance),
+            summary = strings.t(com.etrisad.zenith.i18n.StringKey.Appearance.overlayAppearanceDesc),
             onClick = onNavigateToOverlayAppearance,
             icon = Icons.Outlined.Style,
             shape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp)

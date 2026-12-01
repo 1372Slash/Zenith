@@ -45,6 +45,7 @@ fun SettingsScreen(
     onOpenGuidedPath: () -> Unit = {}
 ) {
     val preferences by preferencesRepository.userPreferencesFlow.collectAsState(initial = UserPreferences())
+    val strings = com.etrisad.zenith.i18n.LocalAppStrings.current
     val coroutineScope = rememberCoroutineScope()
     val context = androidx.compose.ui.platform.LocalContext.current
     val app = context.applicationContext as ZenithApplication
@@ -102,10 +103,14 @@ fun SettingsScreen(
                         showUpdateSheet = true
                     }
                     is GitHubUpdateManager.UpdateResult.NoUpdate -> {
-                        Toast.makeText(context, "Zenith is up to date!", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, strings.t(com.etrisad.zenith.i18n.StringKey.Hub.upToDate), Toast.LENGTH_SHORT).show()
                     }
                     is GitHubUpdateManager.UpdateResult.Error -> {
-                        Toast.makeText(context, "Update check failed: ${result.message}", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(
+                            context,
+                            strings.t(com.etrisad.zenith.i18n.StringKey.Hub.updateFailed, result.message),
+                            Toast.LENGTH_SHORT
+                        ).show()
                     }
                 }
                 checkingForUpdate = false
@@ -120,7 +125,7 @@ fun SettingsScreen(
                 allReleases = releases
                 showChangelogSheet = true
             } else {
-                Toast.makeText(context, "Failed to fetch changelog", Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, strings.t(com.etrisad.zenith.i18n.StringKey.Hub.changelogFailed), Toast.LENGTH_SHORT).show()
             }
         }
     }
@@ -217,11 +222,11 @@ fun SettingsScreen(
 
             item {
                 Spacer(modifier = Modifier.height(16.dp))
-                PreferenceCategory(title = "Categories")
+                PreferenceCategory(title = strings.t(com.etrisad.zenith.i18n.StringKey.Hub.categories))
 
                 SettingsActionItem(
-                    title = "Features",
-                    summary = "Mindful Gateway, Session Overlay, Early Kick, and more",
+                    title = strings.t(com.etrisad.zenith.i18n.StringKey.Hub.features),
+                    summary = strings.t(com.etrisad.zenith.i18n.StringKey.Hub.featuresSummary),
                     onClick = { navController.navigate(Screen.SettingsCategory.createRoute("Features")) },
                     icon = Icons.Outlined.AutoFixHigh,
                     shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
@@ -229,8 +234,8 @@ fun SettingsScreen(
                 
                 Spacer(modifier = Modifier.height(4.dp))
                 SettingsActionItem(
-                    title = "Appearance",
-                    summary = "Theme, Fonts, Dynamic Colors, and Layout",
+                    title = strings.t(com.etrisad.zenith.i18n.StringKey.Hub.appearance),
+                    summary = strings.t(com.etrisad.zenith.i18n.StringKey.Hub.appearanceSummary),
                     onClick = { navController.navigate(Screen.SettingsCategory.createRoute("Appearance")) },
                     icon = Icons.Outlined.Palette,
                     shape = RoundedCornerShape(8.dp)
@@ -239,8 +244,8 @@ fun SettingsScreen(
                 Spacer(modifier = Modifier.height(4.dp))
                 val perfPreset = preferences.buildPerformanceConfig().detectPreset()
                 SettingsActionItem(
-                    title = "Performance",
-                    summary = "Responsiveness & battery balance",
+                    title = strings.t(com.etrisad.zenith.i18n.StringKey.Hub.performance),
+                    summary = strings.t(com.etrisad.zenith.i18n.StringKey.Hub.performanceSummary),
                     onClick = { navController.navigate(Screen.SettingsCategory.createRoute("Performance")) },
                     icon = Icons.Outlined.Timer,
                     shape = RoundedCornerShape(8.dp),
@@ -262,8 +267,8 @@ fun SettingsScreen(
 
                 Spacer(modifier = Modifier.height(4.dp))
                 SettingsActionItem(
-                    title = "Privacy & Data",
-                    summary = "Private & hidden apps, accessibility mode, notification privacy",
+                    title = strings.t(com.etrisad.zenith.i18n.StringKey.Hub.privacy),
+                    summary = strings.t(com.etrisad.zenith.i18n.StringKey.Hub.privacySummary),
                     onClick = { navController.navigate(Screen.SettingsCategory.createRoute("Privacy")) },
                     icon = Icons.Outlined.Security,
                     shape = RoundedCornerShape(8.dp)
@@ -271,8 +276,8 @@ fun SettingsScreen(
 
                 Spacer(modifier = Modifier.height(4.dp))
                 SettingsActionItem(
-                    title = "Data Management",
-                    summary = "Backup, Restore, and Usage Sync",
+                    title = strings.t(com.etrisad.zenith.i18n.StringKey.Hub.data),
+                    summary = strings.t(com.etrisad.zenith.i18n.StringKey.Hub.dataSummary),
                     onClick = { navController.navigate(Screen.SettingsCategory.createRoute("Data Management")) },
                     icon = Icons.Outlined.Storage,
                     shape = RoundedCornerShape(
@@ -285,8 +290,8 @@ fun SettingsScreen(
                 if (preferences.developerModeEnabled) {
                     Spacer(modifier = Modifier.height(4.dp))
                     SettingsActionItem(
-                        title = "Developer",
-                        summary = "Database Editor, Logs, Testing, and more",
+                        title = strings.t(com.etrisad.zenith.i18n.StringKey.Hub.developer),
+                        summary = strings.t(com.etrisad.zenith.i18n.StringKey.Hub.developerSummary),
                         onClick = { navController.navigate(Screen.SettingsCategory.createRoute("developer")) },
                         icon = Icons.Outlined.Build,
                         shape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
@@ -310,7 +315,8 @@ fun SettingsScreen(
                         diagnosticSuccess = false
                         diagnosticExporting = false
                         showDiagnosticSheet = true
-                    }
+                    },
+                    onHelpTranslate = { navController.navigate(Screen.LanguageSettings.route) }
                 )
             }
         }

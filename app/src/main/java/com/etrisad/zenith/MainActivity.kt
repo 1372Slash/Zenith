@@ -9,6 +9,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.ViewModelProvider
 import com.etrisad.zenith.crash.SafeMode
+import com.etrisad.zenith.i18n.AppLocaleSync
 import com.etrisad.zenith.data.local.database.ZenithDatabase
 import com.etrisad.zenith.data.repository.ShieldRepository
 import androidx.compose.runtime.collectAsState
@@ -53,6 +54,8 @@ class MainActivity : ComponentActivity() {
         val userPreferencesRepository = app.userPreferencesRepository
         val safeMode = SafeMode.isEnabled(this)
 
+        applySystemLanguageSelection(userPreferencesRepository)
+
         if (!safeMode) {
             DailyUsageWorker.schedule(applicationContext)
         }
@@ -95,6 +98,20 @@ class MainActivity : ComponentActivity() {
                 initial = com.etrisad.zenith.data.preferences.UserPreferencesRepository.AppearancePrefs()
             )
 
+            val translationPrefs by userPreferencesRepository.userPreferencesFlow.collectAsState(
+                initial = com.etrisad.zenith.data.preferences.UserPreferences()
+            )
+            val translationCatalogs by app.translationRepository.catalogs.collectAsState()
+            val appStrings = androidx.compose.runtime.remember(
+                translationPrefs.activeLanguageTag,
+                translationCatalogs
+            ) {
+                com.etrisad.zenith.i18n.TranslationRepository.appStringsFor(
+                    translationPrefs.activeLanguageTag,
+                    translationCatalogs
+                )
+            }
+
             val darkTheme = when (appearance.themeConfig) {
                 com.etrisad.zenith.data.preferences.ThemeConfig.FOLLOW_SYSTEM -> androidx.compose.foundation.isSystemInDarkTheme()
                 com.etrisad.zenith.data.preferences.ThemeConfig.LIGHT -> false
@@ -110,6 +127,9 @@ class MainActivity : ComponentActivity() {
                 gsFlexSettings = appearance.gsFlexSettings
             ) {
                 val windowSizeClass = calculateWindowSizeClass(this)
+                androidx.compose.runtime.CompositionLocalProvider(
+                    com.etrisad.zenith.i18n.LocalAppStrings provides appStrings
+                ) {
                 MainScreen(
                     homeViewModel = homeViewModel,
                     focusViewModel = focusViewModel,
@@ -121,6 +141,7 @@ class MainActivity : ComponentActivity() {
                     initialRecap = openRecap,
                     onInitialRecapHandled = { openRecap = false }
                 )
+                }
             }
         }
     }
@@ -129,6 +150,17 @@ class MainActivity : ComponentActivity() {
         super.onResume()
         if (!SafeMode.isEnabled(this)) {
             AppUsageMonitorService.requestCameraTypeUpgrade(this)
+        }
+        applySystemLanguageSelection((application as ZenithApplication).userPreferencesRepository)
+    }
+
+    private fun applySystemLanguageSelection(repository: UserPreferencesRepository) {
+        val tag = AppLocaleSync.pendingSystemSelection(this) ?: return
+        lifecycleScope.launch {
+            val current = repository.userPreferencesFlow.first().activeLanguageTag
+            if (current != tag) {
+                repository.setActiveLanguageTag(tag)
+            }
         }
     }
 

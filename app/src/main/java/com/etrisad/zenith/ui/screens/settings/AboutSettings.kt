@@ -44,13 +44,15 @@ fun AboutSettings(
     onCheckForUpdate: () -> Unit,
     onViewChangelog: () -> Unit,
     onViewMajorChangelog: () -> Unit,
-    onExportDiagnostics: () -> Unit
+    onExportDiagnostics: () -> Unit,
+    onHelpTranslate: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val versionName = BuildConfig.VERSION_NAME
+    val strings = com.etrisad.zenith.i18n.LocalAppStrings.current
 
     Column {
-        PreferenceCategory(title = "About")
+        PreferenceCategory(title = strings.t(com.etrisad.zenith.i18n.StringKey.About.title))
 
         AppInfoCard(
             versionName = versionName,
@@ -63,7 +65,8 @@ fun AboutSettings(
         if (BuildConfig.SHOW_UPDATES) {
             Spacer(modifier = Modifier.height(4.dp))
             AboutActionCard(
-                title = if (isCheckingForUpdate) "Checking for update..." else "Check for Update",
+                title = if (isCheckingForUpdate) strings.t(com.etrisad.zenith.i18n.StringKey.About.checkingForUpdate)
+                else strings.t(com.etrisad.zenith.i18n.StringKey.About.checkForUpdate),
                 icon = Icons.Outlined.Update,
                 shape = RoundedCornerShape(8.dp),
                 onClick = onCheckForUpdate
@@ -71,8 +74,8 @@ fun AboutSettings(
 
             Spacer(modifier = Modifier.height(4.dp))
             SettingsToggle(
-                title = "Check update on start",
-                description = "Automatically check for updates when the app starts",
+                title = strings.t(com.etrisad.zenith.i18n.StringKey.About.checkUpdateOnStart),
+                description = strings.t(com.etrisad.zenith.i18n.StringKey.About.checkUpdateOnStartDesc),
                 checked = checkUpdateOnStart,
                 onCheckedChange = onCheckUpdateOnStartChange,
                 icon = Icons.Outlined.SystemUpdate,
@@ -81,7 +84,7 @@ fun AboutSettings(
 
             Spacer(modifier = Modifier.height(4.dp))
             AboutActionCard(
-                title = "View Changelog",
+                title = strings.t(com.etrisad.zenith.i18n.StringKey.About.viewChangelog),
                 icon = Icons.Outlined.History,
                 shape = RoundedCornerShape(8.dp),
                 onClick = onViewChangelog
@@ -108,7 +111,7 @@ fun AboutSettings(
 
         Spacer(modifier = Modifier.height(4.dp))
         AboutActionCard(
-            title = "Report a Bug",
+            title = strings.t(com.etrisad.zenith.i18n.StringKey.About.reportBug),
             icon = Icons.Outlined.BugReport,
             shape = RoundedCornerShape(8.dp),
             onClick = onExportDiagnostics
@@ -116,7 +119,7 @@ fun AboutSettings(
 
         Spacer(modifier = Modifier.height(4.dp))
         AboutActionCard(
-            title = "View Repository",
+            title = strings.t(com.etrisad.zenith.i18n.StringKey.About.viewRepository),
             icon = Icons.Outlined.Code,
             shape = RoundedCornerShape(8.dp),
             onClick = {
@@ -127,7 +130,15 @@ fun AboutSettings(
 
         Spacer(modifier = Modifier.height(4.dp))
         AboutActionCard(
-            title = "GNU General Public Licence v3.0",
+            title = strings.t(com.etrisad.zenith.i18n.StringKey.About.helpTranslate),
+            icon = Icons.Outlined.Translate,
+            shape = RoundedCornerShape(8.dp),
+            onClick = onHelpTranslate
+        )
+
+        Spacer(modifier = Modifier.height(4.dp))
+        AboutActionCard(
+            title = strings.t(com.etrisad.zenith.i18n.StringKey.About.license),
             icon = Icons.Outlined.Description,
             shape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp),
             onClick = {

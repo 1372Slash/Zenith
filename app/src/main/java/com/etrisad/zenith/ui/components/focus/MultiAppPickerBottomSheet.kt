@@ -30,6 +30,7 @@ import coil.compose.SubcomposeAsyncImage
 import coil.request.ImageRequest
 import com.etrisad.zenith.data.website.WebsiteRepository
 import com.etrisad.zenith.ui.components.ZenithContainedLoadingIndicator
+import com.etrisad.zenith.ui.components.ZenithSearchBar
 import com.etrisad.zenith.ui.viewmodel.AppInfo
 import com.etrisad.zenith.ui.viewmodel.FocusUiState
 import com.etrisad.zenith.ui.viewmodel.PickerTab
@@ -130,38 +131,17 @@ fun MultiAppPickerBottomSheet(
                         label = "MultiPickerSearchBar"
                     ) { tab ->
                         if (tab == PickerTab.APPS) {
-                            OutlinedTextField(
+                            ZenithSearchBar(
                                 value = uiState.searchQuery,
                                 onValueChange = onSearchQueryChange,
-                                modifier = Modifier.fillMaxWidth(),
-                                singleLine = true,
-                                shape = RoundedCornerShape(24.dp),
-                                placeholder = { Text("Search apps...") },
-                                leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
-                                trailingIcon = {
-                                    if (uiState.searchQuery.isNotEmpty()) {
-                                        IconButton(onClick = { onSearchQueryChange("") }) {
-                                            Icon(Icons.Outlined.Close, contentDescription = "Clear")
-                                        }
-                                    }
-                                }
+                                placeholder = "Search apps..."
                             )
                         } else {
-                            OutlinedTextField(
+                            ZenithSearchBar(
                                 value = uiState.websiteSearchQuery,
                                 onValueChange = { onWebsiteSearchChange?.invoke(it) },
-                                modifier = Modifier.fillMaxWidth(),
-                                singleLine = true,
-                                shape = RoundedCornerShape(24.dp),
-                                placeholder = { Text("Enter website URL...") },
-                                leadingIcon = { Icon(Icons.Outlined.Language, contentDescription = null) },
-                                trailingIcon = {
-                                    if (uiState.websiteSearchQuery.isNotEmpty()) {
-                                        IconButton(onClick = { onWebsiteSearchChange?.invoke("") }) {
-                                            Icon(Icons.Outlined.Close, contentDescription = "Clear")
-                                        }
-                                    }
-                                }
+                                placeholder = "Enter website URL...",
+                                leadingIcon = Icons.Outlined.Language
                             )
                         }
                     }

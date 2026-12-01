@@ -27,16 +27,17 @@ fun PrivacySettings(
     var showAppExclusionsSheet by remember { mutableStateOf(false) }
     var showNotifExcludedSheet by remember { mutableStateOf(false) }
     var showPrivacyInfoSheet by remember { mutableStateOf(false) }
+    val strings = com.etrisad.zenith.i18n.LocalAppStrings.current
     val exclusionSummary = appExclusionSummary(
         preferences.privatePackages,
         preferences.excludedFromTrackingPackages
     )
 
     Column {
-        PreferenceCategory(title = "Privacy & Data")
+        PreferenceCategory(title = strings.t(com.etrisad.zenith.i18n.StringKey.Privacy.title))
 
         SettingsActionItem(
-            title = "Private & Hidden Apps",
+            title = strings.t(com.etrisad.zenith.i18n.StringKey.General.privateHiddenApps),
             summary = exclusionSummary,
             onClick = { showAppExclusionsSheet = true },
             icon = Icons.Outlined.Security,
@@ -46,8 +47,8 @@ fun PrivacySettings(
         Spacer(modifier = Modifier.height(4.dp))
 
         SettingsActionItem(
-            title = "Recorded Websites",
-            summary = "Review and remove websites Zenith has tracked",
+            title = strings.t(com.etrisad.zenith.i18n.StringKey.Privacy.recordedWebsites),
+            summary = strings.t(com.etrisad.zenith.i18n.StringKey.Privacy.recordedWebsitesDesc),
             onClick = onManageRecordedWebsites,
             icon = Icons.Outlined.Language,
             shape = RoundedCornerShape(8.dp)
@@ -56,19 +57,19 @@ fun PrivacySettings(
         Spacer(modifier = Modifier.height(4.dp))
 
         SettingsActionItem(
-            title = "Privacy & Data Guarantees",
-            summary = "How Zenith handles access, storage, and backups",
+            title = strings.t(com.etrisad.zenith.i18n.StringKey.Privacy.guarantees),
+            summary = strings.t(com.etrisad.zenith.i18n.StringKey.Privacy.guaranteesDesc),
             onClick = { showPrivacyInfoSheet = true },
             icon = Icons.Outlined.Info,
             shape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
         )
 
         Spacer(modifier = Modifier.height(16.dp))
-        PreferenceCategory(title = "Accessibility Mode")
+        PreferenceCategory(title = strings.t(com.etrisad.zenith.i18n.StringKey.Privacy.accessibilityMode))
 
         SettingsToggle(
-            title = "Limited Accessibility Mode",
-            description = "Uses Accessibility ONLY for detecting app switches/launches (for mindful messages and shields). Disables reading screen content, node trees, text changes, and web URL tracking.",
+            title = strings.t(com.etrisad.zenith.i18n.StringKey.Privacy.limitedAccessibility),
+            description = strings.t(com.etrisad.zenith.i18n.StringKey.Privacy.limitedAccessibilityDesc),
             checked = preferences.accessibilityLimitedMode,
             onCheckedChange = onAccessibilityLimitedModeChange,
             icon = Icons.Outlined.AccessibilityNew,
@@ -76,11 +77,11 @@ fun PrivacySettings(
         )
 
         Spacer(modifier = Modifier.height(16.dp))
-        PreferenceCategory(title = "Notification Privacy")
+        PreferenceCategory(title = strings.t(com.etrisad.zenith.i18n.StringKey.Privacy.notificationPrivacy))
 
         SettingsToggle(
-            title = "Notification Interception",
-            description = "Allow Zenith to pause distracting notifications during active schedules or focus sessions.",
+            title = strings.t(com.etrisad.zenith.i18n.StringKey.Privacy.notificationInterception),
+            description = strings.t(com.etrisad.zenith.i18n.StringKey.Privacy.notificationInterceptionDesc),
             checked = preferences.notificationInterceptionEnabled,
             onCheckedChange = onNotificationInterceptionEnabledChange,
             icon = Icons.Outlined.NotificationsActive,
@@ -93,9 +94,13 @@ fun PrivacySettings(
             Spacer(modifier = Modifier.height(4.dp))
 
             SettingsActionItem(
-                title = "Excluded Notification Apps",
-                summary = if (preferences.notificationExcludedPackages.isEmpty()) "No apps excluded"
-                          else "${preferences.notificationExcludedPackages.size} apps never intercepted",
+                title = strings.t(com.etrisad.zenith.i18n.StringKey.Privacy.excludedNotificationApps),
+                summary = if (preferences.notificationExcludedPackages.isEmpty())
+                    strings.t(com.etrisad.zenith.i18n.StringKey.Privacy.noAppsExcluded)
+                else strings.t(
+                    com.etrisad.zenith.i18n.StringKey.Privacy.appsNeverIntercepted,
+                    preferences.notificationExcludedPackages.size
+                ),
                 onClick = { showNotifExcludedSheet = true },
                 icon = Icons.Outlined.NotificationsOff,
                 shape = RoundedCornerShape(8.dp)
@@ -104,8 +109,8 @@ fun PrivacySettings(
             Spacer(modifier = Modifier.height(4.dp))
 
             SettingsToggle(
-                title = "Store Notification Contents",
-                description = "Saves message title and body for restoring after focus sessions. When disabled, only app package names are logged.",
+                title = strings.t(com.etrisad.zenith.i18n.StringKey.Privacy.storeNotificationContents),
+                description = strings.t(com.etrisad.zenith.i18n.StringKey.Privacy.storeNotificationContentsDesc),
                 checked = preferences.storeInterceptedNotificationContent,
                 onCheckedChange = onStoreInterceptedNotificationContentChange,
                 icon = Icons.AutoMirrored.Outlined.Notes,
@@ -114,14 +119,14 @@ fun PrivacySettings(
         }
 
         Spacer(modifier = Modifier.height(16.dp))
-        PreferenceCategory(title = "Local Storage & Cloud Backup")
+        PreferenceCategory(title = strings.t(com.etrisad.zenith.i18n.StringKey.Privacy.storageBackup))
 
         CardGroup(
             shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
         ) {
             BackupInfoRow(
-                title = "Android Cloud Backup",
-                description = "If Android backup is enabled, it can only restore preferences and light state such as streaks and timers. Usage history and notification logs are never included."
+                title = strings.t(com.etrisad.zenith.i18n.StringKey.Privacy.cloudBackupTitle),
+                description = strings.t(com.etrisad.zenith.i18n.StringKey.Privacy.cloudBackupDesc)
             )
         }
 
@@ -131,8 +136,8 @@ fun PrivacySettings(
             shape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
         ) {
             BackupInfoRow(
-                title = "Local Backups",
-                description = "Auto Backup and Manual Backup in Data Management copy the full database, including usage history. Keep those files private."
+                title = strings.t(com.etrisad.zenith.i18n.StringKey.Privacy.localBackupsTitle),
+                description = strings.t(com.etrisad.zenith.i18n.StringKey.Privacy.localBackupsDesc)
             )
         }
     }
