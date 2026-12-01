@@ -457,8 +457,12 @@ private fun RecapStory(
             )
         }
 
-        val heroCat = data.heroApp?.category ?: data.stats.heroCategory?.category ?: AppCategory.PRODUCTIVE
-        val heroCatColor = recapCategoryColor(heroCat)
+        val heroCategoryColor = recapCategoryColor(
+            data.stats.heroCategory?.category ?: AppCategory.PRODUCTIVE
+        )
+        val heroAppColor = recapCategoryColor(
+            data.heroApp?.category ?: data.stats.heroCategory?.category ?: AppCategory.PRODUCTIVE
+        )
 
         val targetAtmosphere = when (s.page) {
             P_HEY -> RecapStoryAtmosphere(
@@ -477,12 +481,16 @@ private fun RecapStory(
                 primary = colors.accentSecondary,
                 secondary = colors.accentTertiary
             )
-            P_CATEGORY, P_APPS, P_APP, P_OP_TOP_FIVE, P_TOP_FIVE, P_TILES -> RecapStoryAtmosphere(
-                primary = heroCatColor,
+            P_CATEGORY -> RecapStoryAtmosphere(
+                primary = heroCategoryColor,
+                secondary = colors.accent
+            )
+            P_APPS, P_APP, P_OP_TOP_FIVE, P_TOP_FIVE, P_TILES -> RecapStoryAtmosphere(
+                primary = heroAppColor,
                 secondary = colors.accent
             )
             P_PEAK -> RecapStoryAtmosphere(
-                primary = if (colors.isDark) Color(0xFFFFB74D) else Color(0xFFF57C00),
+                primary = colors.accent,
                 secondary = colors.accentSecondary
             )
             P_STREAK -> RecapStoryAtmosphere(
@@ -494,8 +502,8 @@ private fun RecapStory(
                 secondary = colors.accentTertiary
             )
             P_SHIELDED -> RecapStoryAtmosphere(
-                primary = if (colors.isDark) Color(0xFF4DD0E1) else Color(0xFF00838F),
-                secondary = colors.accent
+                primary = colors.accent,
+                secondary = colors.accentTertiary
             )
             P_PERSONA -> RecapStoryAtmosphere(
                 primary = if (colors.isDark) Color(0xFF4A684F) else Color(0xFF3F5541),
