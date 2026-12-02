@@ -8,12 +8,13 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import kotlin.math.sqrt
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSize
@@ -50,7 +51,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
+import kotlin.math.sqrt
 import com.etrisad.zenith.R
 import com.etrisad.zenith.ui.components.renderComposableImage
 import com.etrisad.zenith.ui.components.sharePng
@@ -64,8 +67,18 @@ import com.etrisad.zenith.ui.screens.recap.loadTrailingYearHeatmap
 import com.etrisad.zenith.ui.screens.recap.recapShapeOf
 import java.io.File
 
-private const val ProfileShareWidthDp = 400f
+private const val ProfileShareWidthDp = 600f
 private const val ProfileShareWidthPx = 1200
+private const val ProfileShareStoryHeightDp = ProfileShareWidthDp * (16f / 9f)
+private const val ProfileShareClassicHeightDp = ProfileShareWidthDp * (1290f / 600f)
+private const val ProfileShareStoryContentScale = 0.8f
+private const val ProfileShareStoryUiBoost = 1.15f
+private const val ProfileShareContentTopDp = 234f
+private const val ProfileShareSunScale = 1.45f
+private const val ProfileShareSunValleyRatio = 0.4f
+private const val ProfileShareHeroContentRise = 0.64f
+private const val ProfileShareHeroContentGapDp = 18f
+private const val ProfileShareHeroContentLiftDp = 26f
 
 internal suspend fun shareProfileImage(
     context: Context,
@@ -87,71 +100,12 @@ internal suspend fun shareProfileImage(
     heroShapeId: String,
     isYouTubeMusicRatio: Boolean = true
 ): Boolean {
-    return if (isYouTubeMusicRatio) {
-        shareProfileImageClassic(
-            context = context,
-            colors = colors,
-            typography = typography,
-            shapes = shapes,
-            userName = userName,
-            userTitle = userTitle,
-            userBio = userBio,
-            level = level,
-            xpTotal = xpTotal,
-            streakBest = streakBest,
-            topApps = topApps,
-            achievements = achievements,
-            avatarUri = avatarUri,
-            bannerUri = bannerUri,
-            profileShapeId = profileShapeId,
-            avatarBorderId = avatarBorderId,
-            heroShapeId = heroShapeId
-        )
-    } else {
-        shareProfileImage916(
-            context = context,
-            colors = colors,
-            typography = typography,
-            shapes = shapes,
-            userName = userName,
-            userTitle = userTitle,
-            userBio = userBio,
-            level = level,
-            xpTotal = xpTotal,
-            streakBest = streakBest,
-            topApps = topApps,
-            achievements = achievements,
-            avatarUri = avatarUri,
-            bannerUri = bannerUri,
-            profileShapeId = profileShapeId,
-            avatarBorderId = avatarBorderId,
-            heroShapeId = heroShapeId
-        )
-    }
-}
-
-internal suspend fun shareProfileImageClassic(
-    context: Context,
-    colors: ColorScheme,
-    typography: Typography,
-    shapes: Shapes,
-    userName: String,
-    userTitle: String,
-    userBio: String,
-    level: Int,
-    xpTotal: Long,
-    streakBest: Int,
-    topApps: List<LifetimeApp>,
-    achievements: List<AchievementState>,
-    avatarUri: String,
-    bannerUri: String,
-    profileShapeId: String,
-    avatarBorderId: String,
-    heroShapeId: String
-): Boolean {
-    val heightDp = 711f
+    val story = isYouTubeMusicRatio
+    val heightDp = if (story) ProfileShareStoryHeightDp else ProfileShareClassicHeightDp
     val heightPx = (ProfileShareWidthPx * heightDp / ProfileShareWidthDp).toInt()
     val heatmap = loadTrailingYearHeatmap(context)
+    val contentScale = if (story) ProfileShareStoryContentScale else 1f
+    val cardTypography = if (story) typography.shareStory() else typography.shareClassic()
     val bitmap = renderComposableImage(
         context = context,
         widthPx = ProfileShareWidthPx,
@@ -159,11 +113,11 @@ internal suspend fun shareProfileImageClassic(
         settleFrames = 20,
         settleMillis = 64L
     ) {
-        MaterialTheme(colorScheme = colors, typography = typography, shapes = shapes) {
+        MaterialTheme(colorScheme = colors, typography = cardTypography, shapes = shapes) {
             CompositionLocalProvider(
                 LocalDensity provides Density(ProfileShareWidthPx / ProfileShareWidthDp, fontScale = 1f)
             ) {
-                ProfileShareCardClassic(
+                ProfileShareCard(
                     userName = userName,
                     userTitle = userTitle,
                     userBio = userBio,
@@ -177,73 +131,9 @@ internal suspend fun shareProfileImageClassic(
                     bannerUri = bannerUri,
                     profileShapeId = profileShapeId,
                     avatarBorderId = avatarBorderId,
-                    heroShapeId = heroShapeId
-                )
-            }
-        }
-    }
-    val caption = buildString {
-        append(userName)
-        if (userTitle.isNotBlank()) append(" ($userTitle)")
-        append(" - Zenith Level $level (${formatXp(xpTotal)} XP), best streak $streakBest days")
-    }
-    return sharePng(
-        context = context,
-        bitmap = bitmap,
-        fileName = "zenith-profile.png",
-        caption = caption,
-        chooserTitle = "Share your profile"
-    )
-}
-
-internal suspend fun shareProfileImage916(
-    context: Context,
-    colors: ColorScheme,
-    typography: Typography,
-    shapes: Shapes,
-    userName: String,
-    userTitle: String,
-    userBio: String,
-    level: Int,
-    xpTotal: Long,
-    streakBest: Int,
-    topApps: List<LifetimeApp>,
-    achievements: List<AchievementState>,
-    avatarUri: String,
-    bannerUri: String,
-    profileShapeId: String,
-    avatarBorderId: String,
-    heroShapeId: String
-): Boolean {
-    val heightDp = 860f
-    val heightPx = (ProfileShareWidthPx * heightDp / ProfileShareWidthDp).toInt()
-    val heatmap = loadTrailingYearHeatmap(context)
-    val bitmap = renderComposableImage(
-        context = context,
-        widthPx = ProfileShareWidthPx,
-        heightPx = heightPx,
-        settleFrames = 20,
-        settleMillis = 64L
-    ) {
-        MaterialTheme(colorScheme = colors, typography = typography, shapes = shapes) {
-            CompositionLocalProvider(
-                LocalDensity provides Density(ProfileShareWidthPx / ProfileShareWidthDp, fontScale = 1f)
-            ) {
-                ProfileShareCard916(
-                    userName = userName,
-                    userTitle = userTitle,
-                    userBio = userBio,
-                    level = level,
-                    xpTotal = xpTotal,
-                    streakBest = streakBest,
-                    topApps = topApps,
-                    achievements = achievements,
-                    heatmap = heatmap,
-                    avatarUri = avatarUri,
-                    bannerUri = bannerUri,
-                    profileShapeId = profileShapeId,
-                    avatarBorderId = avatarBorderId,
-                    heroShapeId = heroShapeId
+                    heroShapeId = heroShapeId,
+                    contentScale = contentScale,
+                    bannerTintAlpha = if (story) 0.45f else 0.4f
                 )
             }
         }
@@ -263,7 +153,7 @@ internal suspend fun shareProfileImage916(
 }
 
 @Composable
-private fun ProfileShareCardClassic(
+private fun ProfileShareCard(
     userName: String,
     userTitle: String,
     userBio: String,
@@ -277,7 +167,9 @@ private fun ProfileShareCardClassic(
     bannerUri: String,
     profileShapeId: String,
     avatarBorderId: String,
-    heroShapeId: String
+    heroShapeId: String,
+    contentScale: Float,
+    bannerTintAlpha: Float
 ) {
     val cs = MaterialTheme.colorScheme
     val name = userName.trim().ifBlank { "User" }
@@ -314,12 +206,9 @@ private fun ProfileShareCardClassic(
             selected.take(3)
         }
     }
-
-    val avatarSize = 84.dp
-    val avatarIconSize = 38.dp
-    val sectionSpacer = 8.dp
-    val appRowVertical = 10.dp
     val decorSeed = remember { System.nanoTime() }
+    val baseDensity = LocalDensity.current
+    val ui = if (contentScale < 1f) ProfileShareStoryUiBoost else 1f
 
     BoxWithConstraints(
         modifier = Modifier
@@ -327,30 +216,26 @@ private fun ProfileShareCardClassic(
             .background(cs.background)
             .clipToBounds()
     ) {
-        val sunTop = 110.dp
-        val sunSize = maxWidth * 1.45f
-        val contentHalfWidth = (maxWidth / 2f) - 22.dp
-        val valleyRadius = sunSize * 0.4f
+        val sunSize = maxWidth * ProfileShareSunScale
+        val contentTop = (ProfileShareContentTopDp * contentScale).dp
+        val valleyRadius = sunSize * ProfileShareSunValleyRatio
+        val contentHalfWidth = maxWidth / 2f - 32.dp
         val arcDrop = sqrt(
             (valleyRadius.value * valleyRadius.value -
                 contentHalfWidth.value * contentHalfWidth.value).coerceAtLeast(0f)
-        )
-        val contentTop =
-            sunTop + (sunSize / 2f - arcDrop.dp + 12.dp) * 0.64f
+        ).dp
+        val heroDrop = (sunSize / 2f - arcDrop + ProfileShareHeroContentGapDp.dp) *
+            ProfileShareHeroContentRise
+        val sunTop = (contentTop + ProfileShareHeroContentLiftDp.dp - heroDrop)
+            .coerceAtLeast(0.dp)
         val bannerHeight = sunTop + sunSize / 2f
-
-        ShareDecor(
-            layer = ShareDecorLayer.Background,
-            seed = decorSeed,
-            edgeOnly = true,
-            modifier = Modifier.fillMaxSize()
-        )
+        val contentWidth = (maxWidth.value / contentScale).dp
 
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(bannerHeight)
-                .background(cs.primaryContainer.copy(alpha = 0.4f))
+                .background(cs.primaryContainer.copy(alpha = bannerTintAlpha))
                 .drawWithContent {
                     drawContent()
                     drawRect(
@@ -379,13 +264,6 @@ private fun ProfileShareCardClassic(
             }
         }
 
-        ShareDecor(
-            layer = ShareDecorLayer.Midground,
-            seed = decorSeed,
-            edgeOnly = true,
-            modifier = Modifier.fillMaxSize()
-        )
-
         Box(
             modifier = Modifier
                 .align(Alignment.TopCenter)
@@ -394,562 +272,252 @@ private fun ProfileShareCardClassic(
                 .background(cs.background, heroShape)
         )
 
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = 22.dp)
-                .padding(top = contentTop, bottom = 22.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
+        ShareDecor(
+            layer = ShareDecorLayer.Background,
+            seed = decorSeed,
+            edgeOnly = true,
+            modifier = Modifier.fillMaxSize()
+        )
+        ShareDecor(
+            layer = ShareDecorLayer.Midground,
+            seed = decorSeed,
+            edgeOnly = true,
+            modifier = Modifier.fillMaxSize()
+        )
+
+        CompositionLocalProvider(
+            LocalDensity provides Density(baseDensity.density * contentScale, fontScale = 1f)
         ) {
-            Box(
+            Column(
                 modifier = Modifier
-                    .size(avatarSize)
-                    .then(
-                        if (avatarBorder != null) {
-                            Modifier
-                                .avatarRing(
-                                    border = avatarBorder,
-                                    width = 4.dp,
-                                    fallback = SolidColor(cs.primary.copy(alpha = 0.3f)),
-                                    animate = false,
-                                    shape = profileShape
-                                )
-                                .padding(4.dp)
-                        } else {
-                            Modifier
-                                .border(
-                                    2.dp,
-                                    SolidColor(cs.primary.copy(alpha = 0.3f)),
-                                    profileShape
-                                )
-                                .padding(2.dp)
-                        }
-                    )
-                    .clip(profileShape)
-                    .background(cs.tertiaryContainer),
-                contentAlignment = Alignment.Center
+                    .width(contentWidth)
+                    .fillMaxHeight()
+                    .padding(horizontal = 32.dp)
+                    .padding(top = ProfileShareContentTopDp.dp, bottom = 27.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                val avatarFile = remember(avatarUri) {
-                    if (avatarUri.isNotBlank()) File(avatarUri) else null
-                }
-                if (avatarFile != null && avatarFile.exists()) {
-                    AsyncImage(
-                        model = avatarFile,
-                        contentDescription = null,
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier.fillMaxSize()
-                    )
-                } else {
-                    Icon(
-                        imageVector = Icons.Outlined.Person,
-                        contentDescription = null,
-                        tint = cs.onTertiaryContainer,
-                        modifier = Modifier.size(avatarIconSize)
-                    )
-                }
-            }
-
-            Spacer(Modifier.height(8.dp))
-            Text(
-                text = name,
-                style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
-                color = cs.onSurface,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            if (userTitle.isNotBlank()) {
-                Spacer(Modifier.height(2.dp))
-                Text(
-                    text = userTitle,
-                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
-                    color = cs.primary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-            if (userBio.isNotBlank()) {
-                Spacer(Modifier.height(6.dp))
-                Text(
-                    text = userBio,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = cs.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-
-            Spacer(Modifier.height(sectionSpacer))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
-                ShareStatCardClassic("Level", "$level", statCardShape(0, 3), Modifier.weight(1f))
-                ShareStatCardClassic("Total XP", formatXp(xpTotal), statCardShape(1, 3), Modifier.weight(1f))
-                ShareStatCardClassic("Best streak", "$streakBest d", statCardShape(2, 3), Modifier.weight(1f))
-            }
-
-            Spacer(Modifier.height(sectionSpacer))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = "Achievements",
-                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
-                    color = cs.onSurface,
-                    modifier = Modifier.weight(1f)
-                )
-                Text(
-                    text = "$unlocked of ${achievements.size}",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = cs.onSurfaceVariant
-                )
-            }
-            Spacer(Modifier.height(6.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
-                achievementCards.forEachIndexed { index, achievement ->
-                    ShareAchievementCardClassic(
-                        achievement = achievement,
-                        shape = statCardShape(index, achievementCards.size),
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-            }
-
-            Spacer(Modifier.height(sectionSpacer))
-            Text(
-                text = "Most used apps",
-                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
-                color = cs.onSurface,
-                modifier = Modifier.fillMaxWidth()
-            )
-            Spacer(Modifier.height(6.dp))
-            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                apps.forEachIndexed { index, app ->
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(stackedCardShape(index, apps.size))
-                            .background(cs.surfaceContainerLow)
-                            .padding(horizontal = 12.dp, vertical = appRowVertical),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        RecapIcon(
-                            pkg = app.packageName,
-                            shape = recapShapeOf(app.packageName),
-                            modifier = Modifier.size(24.dp)
+                Box(
+                    modifier = Modifier
+                        .size((132f * ui).dp)
+                        .then(
+                            if (avatarBorder != null) {
+                                Modifier
+                                    .avatarRing(
+                                        border = avatarBorder,
+                                        width = 6.dp,
+                                        fallback = SolidColor(cs.primary.copy(alpha = 0.35f)),
+                                        animate = false,
+                                        shape = profileShape
+                                    )
+                                    .padding(6.dp)
+                            } else {
+                                Modifier
+                                    .border(
+                                        3.dp,
+                                        SolidColor(cs.primary.copy(alpha = 0.35f)),
+                                        profileShape
+                                    )
+                                    .padding(3.dp)
+                            }
                         )
-                        Spacer(Modifier.width(8.dp))
-                        Text(
-                            text = app.appName,
-                            style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
-                            color = cs.onSurface,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f)
+                        .clip(profileShape)
+                        .background(cs.tertiaryContainer),
+                    contentAlignment = Alignment.Center
+                ) {
+                    val avatarFile = remember(avatarUri) {
+                        if (avatarUri.isNotBlank()) File(avatarUri) else null
+                    }
+                    if (avatarFile != null && avatarFile.exists()) {
+                        AsyncImage(
+                            model = avatarFile,
+                            contentDescription = null,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize()
                         )
-                        Text(
-                            text = formatHoursMinutes(app.totalMillis),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = cs.onSurfaceVariant
+                    } else {
+                        Icon(
+                            imageVector = Icons.Outlined.Person,
+                            contentDescription = null,
+                            tint = cs.onTertiaryContainer,
+                            modifier = Modifier.size((60f * ui).dp)
                         )
                     }
                 }
-                if (apps.isEmpty()) {
+
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    text = name,
+                    style = MaterialTheme.typography.displaySmall.copy(fontWeight = FontWeight.Bold),
+                    color = cs.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                if (userTitle.isNotBlank()) {
+                    Spacer(Modifier.height(6.dp))
                     Text(
-                        text = "No app history yet",
+                        text = userTitle,
+                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold),
+                        color = cs.primary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                if (userBio.isNotBlank()) {
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        text = userBio,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = cs.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+
+                Spacer(Modifier.weight(16f))
+                Row(
+                    modifier = Modifier.fillMaxWidth().weight(105f),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    ShareStatCard(
+                        label = "Level",
+                        value = "$level",
+                        shape = statCardShape(0, 3),
+                        modifier = Modifier.weight(1f)
+                    )
+                    ShareStatCard(
+                        label = "Total XP",
+                        value = formatXp(xpTotal),
+                        shape = statCardShape(1, 3),
+                        modifier = Modifier.weight(1f)
+                    )
+                    ShareStatCard(
+                        label = "Best streak",
+                        value = "$streakBest d",
+                        shape = statCardShape(2, 3),
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+
+                Spacer(Modifier.weight(16f))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "Achievements",
+                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                        color = cs.onSurface,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Text(
+                        text = "$unlocked of ${achievements.size}",
                         style = MaterialTheme.typography.bodyMedium,
                         color = cs.onSurfaceVariant
                     )
                 }
-            }
-
-            Spacer(Modifier.height(12.dp))
-            ShareYearHeatmap(
-                days = heatmap,
-                modifier = Modifier.fillMaxWidth().weight(1f)
-            )
-            Spacer(Modifier.height(12.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.Center,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Image(
-                    painter = painterResource(id = R.drawable.ic_zenith),
-                    contentDescription = null,
-                    colorFilter = ColorFilter.tint(cs.onSurfaceVariant.copy(alpha = 0.6f)),
-                    modifier = Modifier.size(14.dp)
-                )
-                Spacer(Modifier.width(6.dp))
-                Text(
-                    text = "Zenith",
-                    style = MaterialTheme.typography.labelMedium.copy(
-                        fontWeight = FontWeight.SemiBold
-                    ),
-                    color = cs.onSurfaceVariant.copy(alpha = 0.6f),
-                    maxLines = 1
-                )
-            }
-            Spacer(Modifier.height(12.dp))
-        }
-    }
-}
-
-@Composable
-private fun ProfileShareCard916(
-    userName: String,
-    userTitle: String,
-    userBio: String,
-    level: Int,
-    xpTotal: Long,
-    streakBest: Int,
-    topApps: List<LifetimeApp>,
-    achievements: List<AchievementState>,
-    heatmap: List<ShareHeatmapDay>,
-    avatarUri: String,
-    bannerUri: String,
-    profileShapeId: String,
-    avatarBorderId: String,
-    heroShapeId: String
-) {
-    val cs = MaterialTheme.colorScheme
-    val name = userName.trim().ifBlank { "User" }
-    val unlocked = achievements.count { it.earnedTier != null }
-    val equippedShape = remember(profileShapeId, level) {
-        PROFILE_SHAPES.find { it.id == profileShapeId }
-            ?.takeIf { it.requiredLevel <= level } ?: PROFILE_SHAPES.first()
-    }
-    val profileShape = equippedShape.resolveShape()
-    val avatarBorder = remember(avatarBorderId) {
-        AVATAR_BORDERS.find { it.id == avatarBorderId }
-    }
-    val heroShape = remember(heroShapeId, level) {
-        HERO_SHAPES.find { it.id == heroShapeId }
-            ?.takeIf { it.requiredLevel <= level } ?: HERO_SHAPES.first()
-    }.resolveShape()
-    val apps = topApps.take(3)
-    val achievementCards = remember(achievements) {
-        val earned = achievements.filter { it.earnedTier != null }
-        if (earned.isEmpty()) {
-            achievements.take(3)
-        } else {
-            val highest = earned.maxByOrNull { it.earnedTier?.value ?: 0 }
-            val remaining = earned.filter { it != highest }
-                .sortedByDescending { it.earnedLevel }
-                .take(2)
-            val selected = mutableListOf<AchievementState>()
-            if (highest != null) selected.add(highest)
-            selected.addAll(remaining)
-            if (selected.size < 3) {
-                val others = achievements.filter { it !in selected }.take(3 - selected.size)
-                selected.addAll(others)
-            }
-            selected.take(3)
-        }
-    }
-
-    val avatarSize = 96.dp
-    val avatarIconSize = 44.dp
-    val sectionSpacer = 14.dp
-    val appRowVertical = 14.dp
-    val decorSeed = remember { System.nanoTime() }
-
-    BoxWithConstraints(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(cs.background)
-            .clipToBounds()
-    ) {
-        val sunTop = 130.dp
-        val sunSize = maxWidth * 1.55f
-        val contentHalfWidth = (maxWidth / 2f) - 24.dp
-        val valleyRadius = sunSize * 0.4f
-        val arcDrop = sqrt(
-            (valleyRadius.value * valleyRadius.value -
-                contentHalfWidth.value * contentHalfWidth.value).coerceAtLeast(0f)
-        )
-        val contentTop =
-            sunTop + (sunSize / 2f - arcDrop.dp + 14.dp) * 0.64f
-        val bannerHeight = sunTop + sunSize / 2f
-
-        ShareDecor(
-            layer = ShareDecorLayer.Background,
-            seed = decorSeed,
-            edgeOnly = true,
-            modifier = Modifier.fillMaxSize()
-        )
-
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(bannerHeight)
-                .background(cs.primaryContainer.copy(alpha = 0.45f))
-                .drawWithContent {
-                    drawContent()
-                    drawRect(
-                        Brush.verticalGradient(
-                            colors = listOf(
-                                Color.Transparent,
-                                cs.background.copy(alpha = 0.55f),
-                                cs.background
-                            ),
-                            startY = size.height * 0.35f,
-                            endY = size.height
-                        )
-                    )
-                }
-        ) {
-            val bannerFile = remember(bannerUri) {
-                if (bannerUri.isNotBlank()) File(bannerUri) else null
-            }
-            if (bannerFile != null && bannerFile.exists()) {
-                AsyncImage(
-                    model = bannerFile,
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize()
-                )
-            }
-        }
-
-        ShareDecor(
-            layer = ShareDecorLayer.Midground,
-            seed = decorSeed,
-            edgeOnly = true,
-            modifier = Modifier.fillMaxSize()
-        )
-
-        Box(
-            modifier = Modifier
-                .align(Alignment.TopCenter)
-                .offset(y = sunTop)
-                .requiredSize(sunSize)
-                .background(cs.background, heroShape)
-        )
-
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = 24.dp)
-                .padding(top = contentTop, bottom = 24.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(avatarSize)
-                    .then(
-                        if (avatarBorder != null) {
-                            Modifier
-                                .avatarRing(
-                                    border = avatarBorder,
-                                    width = 5.dp,
-                                    fallback = SolidColor(cs.primary.copy(alpha = 0.35f)),
-                                    animate = false,
-                                    shape = profileShape
-                                )
-                                .padding(5.dp)
-                        } else {
-                            Modifier
-                                .border(
-                                    2.5.dp,
-                                    SolidColor(cs.primary.copy(alpha = 0.35f)),
-                                    profileShape
-                                )
-                                .padding(2.5.dp)
-                        }
-                    )
-                    .clip(profileShape)
-                    .background(cs.tertiaryContainer),
-                contentAlignment = Alignment.Center
-            ) {
-                val avatarFile = remember(avatarUri) {
-                    if (avatarUri.isNotBlank()) File(avatarUri) else null
-                }
-                if (avatarFile != null && avatarFile.exists()) {
-                    AsyncImage(
-                        model = avatarFile,
-                        contentDescription = null,
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier.fillMaxSize()
-                    )
-                } else {
-                    Icon(
-                        imageVector = Icons.Outlined.Person,
-                        contentDescription = null,
-                        tint = cs.onTertiaryContainer,
-                        modifier = Modifier.size(avatarIconSize)
-                    )
-                }
-            }
-
-            Spacer(Modifier.height(10.dp))
-            Text(
-                text = name,
-                style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
-                color = cs.onSurface,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            if (userTitle.isNotBlank()) {
-                Spacer(Modifier.height(3.dp))
-                Text(
-                    text = userTitle,
-                    style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
-                    color = cs.primary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-            if (userBio.isNotBlank()) {
-                Spacer(Modifier.height(8.dp))
-                Text(
-                    text = userBio,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = cs.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-
-            Spacer(Modifier.height(sectionSpacer))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                ShareStatCard916("Level", "$level", statCardShape(0, 3), Modifier.weight(1f))
-                ShareStatCard916("Total XP", formatXp(xpTotal), statCardShape(1, 3), Modifier.weight(1f))
-                ShareStatCard916("Best streak", "$streakBest d", statCardShape(2, 3), Modifier.weight(1f))
-            }
-
-            Spacer(Modifier.height(sectionSpacer))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = "Achievements",
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-                    color = cs.onSurface,
-                    modifier = Modifier.weight(1f)
-                )
-                Text(
-                    text = "$unlocked of ${achievements.size}",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = cs.onSurfaceVariant
-                )
-            }
-            Spacer(Modifier.height(8.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                achievementCards.forEachIndexed { index, achievement ->
-                    ShareAchievementCard916(
-                        achievement = achievement,
-                        shape = statCardShape(index, achievementCards.size),
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-            }
-
-            Spacer(Modifier.height(sectionSpacer))
-            Text(
-                text = "Most used apps",
-                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-                color = cs.onSurface,
-                modifier = Modifier.fillMaxWidth()
-            )
-            Spacer(Modifier.height(8.dp))
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                apps.forEachIndexed { index, app ->
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(stackedCardShape(index, apps.size))
-                            .background(cs.surfaceContainerLow)
-                            .padding(horizontal = 14.dp, vertical = appRowVertical),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        RecapIcon(
-                            pkg = app.packageName,
-                            shape = recapShapeOf(app.packageName),
-                            modifier = Modifier.size(28.dp)
-                        )
-                        Spacer(Modifier.width(10.dp))
-                        Text(
-                            text = app.appName,
-                            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
-                            color = cs.onSurface,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
+                Spacer(Modifier.weight(16f))
+                Row(
+                    modifier = Modifier.fillMaxWidth().weight(156f * ui),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    achievementCards.forEachIndexed { index, achievement ->
+                        ShareAchievementCard(
+                            achievement = achievement,
+                            shape = statCardShape(index, achievementCards.size),
+                            ui = ui,
                             modifier = Modifier.weight(1f)
                         )
+                    }
+                }
+
+                Spacer(Modifier.weight(16f))
+                Text(
+                    text = "Most used apps",
+                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                    color = cs.onSurface,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Spacer(Modifier.weight(16f))
+                Column(
+                    modifier = Modifier.fillMaxWidth().weight(appsWeight(apps.size)),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    apps.forEachIndexed { index, app ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .weight(1f)
+                                .clip(stackedCardShape(index, apps.size))
+                                .background(cs.surfaceContainerLow)
+                                .padding(horizontal = 22.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            RecapIcon(
+                                pkg = app.packageName,
+                                shape = recapShapeOf(app.packageName),
+                                modifier = Modifier.size((36f * ui).dp)
+                            )
+                            Spacer(Modifier.width((14f * ui).dp))
+                            Text(
+                                text = app.appName,
+                                style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
+                                color = cs.onSurface,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f)
+                            )
+                            Text(
+                                text = formatHoursMinutes(app.totalMillis),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = cs.onSurfaceVariant
+                            )
+                        }
+                    }
+                    if (apps.isEmpty()) {
                         Text(
-                            text = formatHoursMinutes(app.totalMillis),
-                            style = MaterialTheme.typography.bodySmall,
+                            text = "No app history yet",
+                            style = MaterialTheme.typography.bodyLarge,
                             color = cs.onSurfaceVariant
                         )
                     }
                 }
-                if (apps.isEmpty()) {
+
+                Spacer(Modifier.weight(16f))
+                ShareYearHeatmap(
+                    days = heatmap,
+                    modifier = Modifier.fillMaxWidth().heightIn(max = 109.dp),
+                    cellMax = 24.dp
+                )
+                Spacer(Modifier.weight(16f))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Image(
+                        painter = painterResource(id = R.drawable.ic_zenith),
+                        contentDescription = null,
+                        colorFilter = ColorFilter.tint(cs.onSurfaceVariant.copy(alpha = 0.7f)),
+                        modifier = Modifier.size((18f * ui).dp)
+                    )
+                    Spacer(Modifier.width(8.dp))
                     Text(
-                        text = "No app history yet",
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = cs.onSurfaceVariant
+                        text = "Zenith",
+                        style = MaterialTheme.typography.titleSmall.copy(
+                            fontWeight = FontWeight.SemiBold
+                        ),
+                        color = cs.onSurfaceVariant.copy(alpha = 0.7f),
+                        maxLines = 1
                     )
                 }
             }
-
-            Spacer(Modifier.height(16.dp))
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f)
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(cs.surfaceContainerLow.copy(alpha = 0.5f))
-                    .padding(8.dp)
-            ) {
-                ShareYearHeatmap(
-                    days = heatmap,
-                    modifier = Modifier.fillMaxSize(),
-                    cellMax = 32.dp
-                )
-            }
-            Spacer(Modifier.height(16.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.Center,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Image(
-                    painter = painterResource(id = R.drawable.ic_zenith),
-                    contentDescription = null,
-                    colorFilter = ColorFilter.tint(cs.onSurfaceVariant.copy(alpha = 0.7f)),
-                    modifier = Modifier.size(16.dp)
-                )
-                Spacer(Modifier.width(8.dp))
-                Text(
-                    text = "Zenith",
-                    style = MaterialTheme.typography.titleSmall.copy(
-                        fontWeight = FontWeight.SemiBold
-                    ),
-                    color = cs.onSurfaceVariant.copy(alpha = 0.7f),
-                    maxLines = 1
-                )
-            }
-            Spacer(Modifier.height(16.dp))
         }
     }
 }
 
 @Composable
-private fun ShareStatCardClassic(
+private fun ShareStatCard(
     label: String,
     value: String,
     shape: Shape,
@@ -958,44 +526,10 @@ private fun ShareStatCardClassic(
     val cs = MaterialTheme.colorScheme
     Column(
         modifier = modifier
-            .height(72.dp)
+            .fillMaxHeight()
             .clip(shape)
             .background(cs.surfaceContainerLow)
-            .padding(horizontal = 10.dp, vertical = 8.dp),
-        verticalArrangement = Arrangement.Center
-    ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.bodySmall,
-            color = cs.onSurfaceVariant,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
-        Spacer(Modifier.height(1.dp))
-        Text(
-            text = value,
-            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-            color = cs.onSurface,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
-    }
-}
-
-@Composable
-private fun ShareStatCard916(
-    label: String,
-    value: String,
-    shape: Shape,
-    modifier: Modifier = Modifier
-) {
-    val cs = MaterialTheme.colorScheme
-    Column(
-        modifier = modifier
-            .height(90.dp)
-            .clip(shape)
-            .background(cs.surfaceContainerLow)
-            .padding(horizontal = 12.dp, vertical = 12.dp),
+            .padding(horizontal = 18.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.Center
     ) {
         Text(
@@ -1008,7 +542,7 @@ private fun ShareStatCard916(
         Spacer(Modifier.height(2.dp))
         Text(
             text = value,
-            style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
+            style = MaterialTheme.typography.displaySmall.copy(fontWeight = FontWeight.Bold),
             color = cs.onSurface,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
@@ -1017,93 +551,28 @@ private fun ShareStatCard916(
 }
 
 @Composable
-private fun ShareAchievementCardClassic(
+private fun ShareAchievementCard(
     achievement: AchievementState,
     shape: Shape,
+    ui: Float = 1f,
     modifier: Modifier = Modifier
 ) {
     val cs = MaterialTheme.colorScheme
     val earned = achievement.earnedTier != null
     Column(
         modifier = modifier
-            .height(102.dp)
-            .clip(shape)
-            .background(
-                if (earned) cs.secondaryContainer.copy(alpha = 0.6f) else cs.surfaceContainerLow
-            )
-            .padding(10.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Box(
-            modifier = Modifier
-                .size(32.dp)
-                .clip(CircleShape)
-                .background(
-                    if (earned) cs.primary.copy(alpha = 0.15f)
-                    else cs.surfaceVariant.copy(alpha = 0.5f)
-                ),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                imageVector = achievement.def.icon,
-                contentDescription = null,
-                tint = if (earned) cs.primary else cs.onSurfaceVariant.copy(alpha = 0.5f),
-                modifier = Modifier.size(18.dp)
-            )
-        }
-        Spacer(Modifier.height(4.dp))
-        Text(
-            text = if (earned) tierDisplayName(achievement.def, achievement.earnedLevel)
-            else achievement.def.title,
-            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-            color = if (earned) cs.tertiary else cs.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis
-        )
-        Spacer(Modifier.weight(1f))
-        if (earned) {
-            Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                tierIconsForLevel(achievement.earnedLevel).take(4).forEach { icon ->
-                    Icon(
-                        imageVector = icon,
-                        contentDescription = null,
-                        tint = cs.tertiary,
-                        modifier = Modifier.size(11.dp)
-                    )
-                }
-            }
-        } else {
-            Text(
-                text = "${(achievement.progressFraction * 100).toInt()}%",
-                style = MaterialTheme.typography.bodySmall,
-                color = cs.onSurfaceVariant
-            )
-        }
-    }
-}
-
-@Composable
-private fun ShareAchievementCard916(
-    achievement: AchievementState,
-    shape: Shape,
-    modifier: Modifier = Modifier
-) {
-    val cs = MaterialTheme.colorScheme
-    val earned = achievement.earnedTier != null
-    Column(
-        modifier = modifier
-            .height(126.dp)
+            .fillMaxHeight()
             .clip(shape)
             .background(
                 if (earned) cs.secondaryContainer.copy(alpha = 0.65f) else cs.surfaceContainerLow
             )
-            .padding(12.dp),
+            .padding(horizontal = 12.dp, vertical = (16f * ui).dp),
+        verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Box(
             modifier = Modifier
-                .size(40.dp)
+                .size((48f * ui).dp)
                 .clip(CircleShape)
                 .background(
                     if (earned) cs.primary.copy(alpha = 0.18f)
@@ -1115,10 +584,10 @@ private fun ShareAchievementCard916(
                 imageVector = achievement.def.icon,
                 contentDescription = null,
                 tint = if (earned) cs.primary else cs.onSurfaceVariant.copy(alpha = 0.5f),
-                modifier = Modifier.size(22.dp)
+                modifier = Modifier.size((26f * ui).dp)
             )
         }
-        Spacer(Modifier.height(6.dp))
+        Spacer(Modifier.height((8f * ui).dp))
         Text(
             text = if (earned) tierDisplayName(achievement.def, achievement.earnedLevel)
             else achievement.def.title,
@@ -1128,15 +597,15 @@ private fun ShareAchievementCard916(
             maxLines = 2,
             overflow = TextOverflow.Ellipsis
         )
-        Spacer(Modifier.weight(1f))
+        Spacer(Modifier.height((10f * ui).dp))
         if (earned) {
-            Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 tierIconsForLevel(achievement.earnedLevel).take(4).forEach { icon ->
                     Icon(
                         imageVector = icon,
                         contentDescription = null,
                         tint = cs.tertiary,
-                        modifier = Modifier.size(14.dp)
+                        modifier = Modifier.size((16f * ui).dp)
                     )
                 }
             }
@@ -1149,6 +618,44 @@ private fun ShareAchievementCard916(
         }
     }
 }
+
+private fun appsWeight(count: Int): Float =
+    if (count == 0) 30f else 70f * count + 6f * (count - 1)
+
+private fun Typography.shareStory(): Typography {
+    val base = shareClassic()
+    val k = ProfileShareStoryUiBoost
+    return base.copy(
+        displaySmall = base.displaySmall.copy(
+            fontSize = base.displaySmall.fontSize * k,
+            lineHeight = base.displaySmall.lineHeight * k
+        ),
+        titleLarge = base.titleLarge.copy(
+            fontSize = base.titleLarge.fontSize * k,
+            lineHeight = base.titleLarge.lineHeight * k
+        ),
+        titleSmall = base.titleSmall.copy(
+            fontSize = base.titleSmall.fontSize * k,
+            lineHeight = base.titleSmall.lineHeight * k
+        ),
+        bodyLarge = base.bodyLarge.copy(
+            fontSize = base.bodyLarge.fontSize * k,
+            lineHeight = base.bodyLarge.lineHeight * k
+        ),
+        bodyMedium = base.bodyMedium.copy(
+            fontSize = base.bodyMedium.fontSize * k,
+            lineHeight = base.bodyMedium.lineHeight * k
+        )
+    )
+}
+
+private fun Typography.shareClassic(): Typography = copy(
+    displaySmall = displaySmall.copy(fontSize = 38.sp, lineHeight = 46.sp),
+    titleLarge = titleLarge.copy(fontSize = 26.sp, lineHeight = 32.sp),
+    titleSmall = titleSmall.copy(fontSize = 16.sp, lineHeight = 21.sp),
+    bodyLarge = bodyLarge.copy(fontSize = 22.sp, lineHeight = 27.sp),
+    bodyMedium = bodyMedium.copy(fontSize = 18.sp, lineHeight = 24.sp)
+)
 
 private fun stackedCardShape(index: Int, count: Int): Shape {
     if (count <= 1) return RoundedCornerShape(24.dp)
