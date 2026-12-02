@@ -69,6 +69,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
@@ -376,13 +377,20 @@ fun RecapScreen(
             ExportRatioBottomSheet(
                 title = "Share Recap Card",
                 onDismiss = { showExportRatioSheet = false },
-                onExport = { _isYouTubeMusic ->
+                hasBanner = preferences.userBannerUri.isNotBlank(),
+                onExport = { options ->
                     showExportRatioSheet = false
                     sharingCard = true
                     scope.launch {
+                        val exportColors = exportColorScheme(
+                            bannerUri = preferences.userBannerUri,
+                            isDark = shareColors.background.luminance() < 0.5f,
+                            useBannerColors = options.useBannerColors,
+                            fallback = shareColors
+                        )
                         val ok = shareRecapCardImage(
                             context = context,
-                            colors = shareColors,
+                            colors = exportColors,
                             typography = shareTypography,
                             shapes = shareShapes,
                             username = preferences.userName,
@@ -392,7 +400,8 @@ fun RecapScreen(
                             avatarBorderId = preferences.userAvatarBorder,
                             periodLabel = range?.label ?: "recap",
                             stats = stats,
-                            isInProgress = isInProgress
+                            isInProgress = isInProgress,
+                            showDecorShapes = options.showDecorShapes
                         )
                         sharingCard = false
                         if (!ok) {

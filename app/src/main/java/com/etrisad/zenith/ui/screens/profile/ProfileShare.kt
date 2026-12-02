@@ -98,6 +98,8 @@ internal suspend fun shareProfileImage(
     profileShapeId: String,
     avatarBorderId: String,
     heroShapeId: String,
+    showBackgroundShape: Boolean = true,
+    showDecorShapes: Boolean = true,
     isYouTubeMusicRatio: Boolean = true
 ): Boolean {
     val story = isYouTubeMusicRatio
@@ -132,6 +134,8 @@ internal suspend fun shareProfileImage(
                     profileShapeId = profileShapeId,
                     avatarBorderId = avatarBorderId,
                     heroShapeId = heroShapeId,
+                    showBackgroundShape = showBackgroundShape,
+                    showDecorShapes = showDecorShapes,
                     contentScale = contentScale,
                     bannerTintAlpha = if (story) 0.45f else 0.4f
                 )
@@ -168,6 +172,8 @@ private fun ProfileShareCard(
     profileShapeId: String,
     avatarBorderId: String,
     heroShapeId: String,
+    showBackgroundShape: Boolean,
+    showDecorShapes: Boolean,
     contentScale: Float,
     bannerTintAlpha: Float
 ) {
@@ -264,26 +270,32 @@ private fun ProfileShareCard(
             }
         }
 
-        Box(
-            modifier = Modifier
-                .align(Alignment.TopCenter)
-                .offset(y = sunTop)
-                .requiredSize(sunSize)
-                .background(cs.background, heroShape)
-        )
+        // Optional: the background shape behind the avatar and the low opacity decorative
+        // shapes can each be turned off independently.
+        if (showBackgroundShape) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .offset(y = sunTop)
+                    .requiredSize(sunSize)
+                    .background(cs.background, heroShape)
+            )
+        }
 
-        ShareDecor(
-            layer = ShareDecorLayer.Background,
-            seed = decorSeed,
-            edgeOnly = true,
-            modifier = Modifier.fillMaxSize()
-        )
-        ShareDecor(
-            layer = ShareDecorLayer.Midground,
-            seed = decorSeed,
-            edgeOnly = true,
-            modifier = Modifier.fillMaxSize()
-        )
+        if (showDecorShapes) {
+            ShareDecor(
+                layer = ShareDecorLayer.Background,
+                seed = decorSeed,
+                edgeOnly = true,
+                modifier = Modifier.fillMaxSize()
+            )
+            ShareDecor(
+                layer = ShareDecorLayer.Midground,
+                seed = decorSeed,
+                edgeOnly = true,
+                modifier = Modifier.fillMaxSize()
+            )
+        }
 
         CompositionLocalProvider(
             LocalDensity provides Density(baseDensity.density * contentScale, fontScale = 1f)

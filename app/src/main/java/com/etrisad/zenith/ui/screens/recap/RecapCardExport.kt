@@ -78,7 +78,8 @@ internal suspend fun shareRecapCardImage(
     avatarBorderId: String,
     periodLabel: String,
     stats: RecapStats?,
-    isInProgress: Boolean
+    isInProgress: Boolean,
+    showDecorShapes: Boolean = true
 ): Boolean {
     val heightPx = (ReportWidthPx * ReportHeightDp / ReportWidthDp).toInt()
     val periodHeatmap = loadRangeHeatmap(context, stats?.range)
@@ -106,7 +107,8 @@ internal suspend fun shareRecapCardImage(
                         stats = stats,
                         periodHeatmap = periodHeatmap,
                         yearlyHeatmap = yearlyHeatmap,
-                        isInProgress = isInProgress
+                        isInProgress = isInProgress,
+                        showDecorShapes = showDecorShapes
                     )
                 }
             }
@@ -134,7 +136,8 @@ private fun RecapReportCard(
     stats: RecapStats?,
     periodHeatmap: List<ShareHeatmapDay>,
     yearlyHeatmap: List<ShareHeatmapDay>,
-    isInProgress: Boolean
+    isInProgress: Boolean,
+    showDecorShapes: Boolean
 ) {
     val cs = MaterialTheme.colorScheme
     val range = stats?.range
@@ -154,16 +157,19 @@ private fun RecapReportCard(
             .background(cs.background)
             .clipToBounds()
     ) {
-        ShareDecor(
-            layer = ShareDecorLayer.Background,
-            seed = decorSeed,
-            modifier = Modifier.fillMaxSize()
-        )
-        ShareDecor(
-            layer = ShareDecorLayer.Midground,
-            seed = decorSeed,
-            modifier = Modifier.fillMaxSize()
-        )
+        // Optional: the decorative Material shapes can be turned off from the export sheet.
+        if (showDecorShapes) {
+            ShareDecor(
+                layer = ShareDecorLayer.Background,
+                seed = decorSeed,
+                modifier = Modifier.fillMaxSize()
+            )
+            ShareDecor(
+                layer = ShareDecorLayer.Midground,
+                seed = decorSeed,
+                modifier = Modifier.fillMaxSize()
+            )
+        }
 
         Column(
             modifier = Modifier

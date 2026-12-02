@@ -1,6 +1,8 @@
 package com.etrisad.zenith.ui.screens.profile
 
 import com.etrisad.zenith.ui.screens.recap.ExportRatioBottomSheet
+import com.etrisad.zenith.ui.screens.recap.exportColorScheme
+import androidx.compose.ui.graphics.luminance
 import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
@@ -784,13 +786,23 @@ fun ProfileScreen(
         ExportRatioBottomSheet(
             title = "Share Profile Card",
             onDismiss = { showExportRatioSheet = false },
-            onExport = { isYouTubeMusic ->
+            hasBanner = preferences.userBannerUri.isNotBlank(),
+            hasBackgroundShape = true,
+            onExport = { options ->
                 showExportRatioSheet = false
                 scope.launch {
                     isSharing = true
+                    // Banner colors generate a full Material You scheme for the card, so the
+                    // export matches the artwork the user already picked.
+                    val exportColors = exportColorScheme(
+                        bannerUri = preferences.userBannerUri,
+                        isDark = shareColors.background.luminance() < 0.5f,
+                        useBannerColors = options.useBannerColors,
+                        fallback = shareColors
+                    )
                     val ok = shareProfileImage(
                         context = context,
-                        colors = shareColors,
+                        colors = exportColors,
                         typography = shareTypography,
                         shapes = shareShapes,
                         userName = preferences.userName.ifBlank { "User" },
@@ -807,7 +819,9 @@ fun ProfileScreen(
                         profileShapeId = preferences.userProfileShape,
                         avatarBorderId = preferences.userAvatarBorder,
                         heroShapeId = preferences.userHeroShape,
-                        isYouTubeMusicRatio = isYouTubeMusic
+                        showBackgroundShape = options.showBackgroundShape,
+                        showDecorShapes = options.showDecorShapes,
+                        isYouTubeMusicRatio = options.isYouTubeMusicRatio
                     )
                     isSharing = false
                     if (!ok) {

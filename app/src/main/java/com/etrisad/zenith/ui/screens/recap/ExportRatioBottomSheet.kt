@@ -12,6 +12,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -27,6 +28,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -53,11 +55,16 @@ import kotlinx.coroutines.launch
 internal fun ExportRatioBottomSheet(
     title: String,
     onDismiss: () -> Unit,
-    onExport: (isYouTubeMusicRatio: Boolean) -> Unit
+    hasBanner: Boolean = false,
+    hasBackgroundShape: Boolean = false,
+    onExport: (ExportOptions) -> Unit
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val scope = rememberCoroutineScope()
     var isYouTubeMusic by remember { mutableStateOf(true) }
+    var showBackgroundShape by remember { mutableStateOf(true) }
+    var showDecorShapes by remember { mutableStateOf(true) }
+    var useBannerColors by remember { mutableStateOf(false) }
     val cs = MaterialTheme.colorScheme
 
     val animateDismiss = { onComplete: () -> Unit ->
@@ -168,18 +175,82 @@ internal fun ExportRatioBottomSheet(
                 )
             }
 
+            Spacer(Modifier.height(16.dp))
+
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                if (hasBackgroundShape) {
+                    ExportOptionRow(
+                        title = "Background shapes",
+                        description = "Draw the Material shape behind the avatar",
+                        checked = showBackgroundShape,
+                        onCheckedChange = { showBackgroundShape = it }
+                    )
+                }
+                ExportOptionRow(
+                    title = "Shape decor",
+                    description = "Draw the low opacity shapes scattered in the background",
+                    checked = showDecorShapes,
+                    onCheckedChange = { showDecorShapes = it }
+                )
+                if (hasBanner) {
+                    ExportOptionRow(
+                        title = "Banner colors",
+                        description = "Tint the card with your banner's palette",
+                        checked = useBannerColors,
+                        onCheckedChange = { useBannerColors = it }
+                    )
+                }
+            }
+
             Spacer(Modifier.height(20.dp))
 
             ZenithButton(
                 text = "Export & Share",
                 onClick = {
-                    val ratioChoice = isYouTubeMusic
-                    animateDismiss { onExport(ratioChoice) }
+                    val options = ExportOptions(
+                        isYouTubeMusicRatio = isYouTubeMusic,
+                        showBackgroundShape = showBackgroundShape,
+                        showDecorShapes = showDecorShapes,
+                        useBannerColors = hasBanner && useBannerColors
+                    )
+                    animateDismiss { onExport(options) }
                 },
                 type = ZenithButtonType.Filled,
                 size = ZenithButtonSize.Large,
                 modifier = Modifier.fillMaxWidth()
             )
         }
+    }
+}
+
+@Composable
+private fun ExportOptionRow(
+    title: String,
+    description: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit
+) {
+    val cs = MaterialTheme.colorScheme
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                color = cs.onSurface
+            )
+            Text(
+                text = description,
+                style = MaterialTheme.typography.bodySmall,
+                color = cs.onSurfaceVariant
+            )
+        }
+        Spacer(Modifier.width(12.dp))
+        Switch(checked = checked, onCheckedChange = onCheckedChange)
     }
 }
