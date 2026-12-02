@@ -401,7 +401,8 @@ fun RecapScreen(
                             periodLabel = range?.label ?: "recap",
                             stats = stats,
                             isInProgress = isInProgress,
-                            showDecorShapes = options.showDecorShapes
+                            showDecorShapes = options.showDecorShapes,
+                            isYouTubeMusicRatio = options.isYouTubeMusicRatio
                         )
                         sharingCard = false
                         if (!ok) {
