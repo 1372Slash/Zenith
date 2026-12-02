@@ -85,23 +85,22 @@ internal fun ShareYearHeatmap(
     val totalCount = trimmed.size
 
     BoxWithConstraints(modifier = modifier) {
-        val gap = 2.dp
         val maxW = maxWidth
         val maxH = if (maxHeight.value.isFinite()) maxHeight else 160.dp
+        val gap = if (maxH < 120.dp) 1.dp else 2.dp
 
-        val bestCols = remember(totalCount, maxW, maxH) {
+        val bestCols = remember(totalCount, maxW, maxH, gap) {
             var bestC = if (totalCount <= 14) totalCount else 7
-            var bestScore = -1f
-            val minC = if (totalCount <= 14) totalCount else 5
+            var bestCell = -1f
+            val minC = if (totalCount <= 14) totalCount else 4
 
             for (c in minC..maxOf(minC, totalCount)) {
                 val r = (totalCount + c - 1) / c
                 val cw = (maxW.value - (c - 1) * gap.value) / c
                 val ch = (maxH.value - (r - 1) * gap.value) / r
                 val curCell = minOf(cw, ch)
-                val fillScore = curCell * (1f - 0.04f * kotlin.math.abs(cw - ch))
-                if (fillScore > bestScore && curCell <= 36f) {
-                    bestScore = fillScore
+                if (curCell > bestCell) {
+                    bestCell = curCell
                     bestC = c
                 }
             }
@@ -110,19 +109,19 @@ internal fun ShareYearHeatmap(
 
         val rows = remember(trimmed, bestCols) { trimmed.chunked(bestCols) }
         val pitchByWidth = maxW / bestCols
-        val pitchByHeight = if (maxH.value.isFinite()) maxH / rows.size else cellMax + gap
+        val pitchByHeight = maxH / rows.size
         val pitch = minOf(pitchByWidth, pitchByHeight, cellMax + gap)
-        val cell = (pitch - gap).coerceAtLeast(8.dp)
+        val cell = (pitch - gap).coerceAtLeast(1.dp)
 
         Column(
             modifier = Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(gap, Alignment.CenterVertically),
-            horizontalAlignment = Alignment.Start
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
             rows.forEach { rowItems ->
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(gap, Alignment.Start),
+                    horizontalArrangement = Arrangement.spacedBy(gap, Alignment.CenterHorizontally),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     rowItems.forEach { day ->
