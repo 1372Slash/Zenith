@@ -14,6 +14,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
@@ -384,21 +386,19 @@ fun ReelsShieldAppsCard(
     }
 }
 
-internal fun reelsGroupShape(index: Int, total: Int): Shape = when {
-    total <= 1 -> RoundedCornerShape(24.dp)
-    index == 0 -> RoundedCornerShape(
-        topStart = 24.dp,
-        topEnd = 24.dp,
-        bottomStart = 8.dp,
-        bottomEnd = 8.dp
-    )
-    index == total - 1 -> RoundedCornerShape(
-        topStart = 8.dp,
-        topEnd = 8.dp,
-        bottomStart = 24.dp,
-        bottomEnd = 24.dp
-    )
-    else -> RoundedCornerShape(8.dp)
+@Composable
+internal fun reelsGroupShape(index: Int, total: Int): Shape {
+    val (tlT, trT, blT, brT) = when {
+        total <= 1 -> listOf(24.dp, 24.dp, 24.dp, 24.dp)
+        index == 0 -> listOf(24.dp, 24.dp, 8.dp, 8.dp)
+        index == total - 1 -> listOf(8.dp, 8.dp, 24.dp, 24.dp)
+        else -> listOf(8.dp, 8.dp, 8.dp, 8.dp)
+    }
+    val tl by animateDpAsState(tlT, animationSpec = tween(260), label = "reelsTl")
+    val tr by animateDpAsState(trT, animationSpec = tween(260), label = "reelsTr")
+    val bl by animateDpAsState(blT, animationSpec = tween(260), label = "reelsBl")
+    val br by animateDpAsState(brT, animationSpec = tween(260), label = "reelsBr")
+    return RoundedCornerShape(topStart = tl, topEnd = tr, bottomStart = bl, bottomEnd = br)
 }
 
 @Composable

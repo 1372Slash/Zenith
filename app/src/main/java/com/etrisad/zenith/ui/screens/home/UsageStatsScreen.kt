@@ -236,13 +236,19 @@ fun UsageStatsScreen(
         }
     }
 
+    @Composable
     fun getGroupShape(index: Int, total: Int): RoundedCornerShape {
-        return when {
-            total == 1 -> RoundedCornerShape(24.dp)
-            index == 0 -> RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
-            index == total - 1 -> RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
-            else -> RoundedCornerShape(8.dp)
+        val (tlT, trT, blT, brT) = when {
+            total <= 1 -> listOf(24.dp, 24.dp, 24.dp, 24.dp)
+            index == 0 -> listOf(24.dp, 24.dp, 8.dp, 8.dp)
+            index == total - 1 -> listOf(8.dp, 8.dp, 24.dp, 24.dp)
+            else -> listOf(8.dp, 8.dp, 8.dp, 8.dp)
         }
+        val tl by animateDpAsState(tlT, animationSpec = tween(260), label = "usageTl")
+        val tr by animateDpAsState(trT, animationSpec = tween(260), label = "usageTr")
+        val bl by animateDpAsState(blT, animationSpec = tween(260), label = "usageBl")
+        val br by animateDpAsState(brT, animationSpec = tween(260), label = "usageBr")
+        return RoundedCornerShape(topStart = tl, topEnd = tr, bottomStart = bl, bottomEnd = br)
     }
 
     val shieldUsage = uiState.shieldUsage

@@ -29,7 +29,9 @@ import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.toShape
 import androidx.compose.material3.Surface
 import androidx.compose.ui.draw.clip
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.Spring
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -92,15 +94,19 @@ import com.etrisad.zenith.data.preferences.UserPreferencesRepository
 import com.etrisad.zenith.ui.components.focus.PreferenceCategory
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-private fun rewardGroupShape(index: Int, total: Int, highlighted: Boolean) = when {
-    highlighted || total == 1 -> RoundedCornerShape(24.dp)
-    index == 0 -> RoundedCornerShape(
-        topStart = 24.dp, bottomStart = 24.dp, topEnd = 8.dp, bottomEnd = 8.dp
-    )
-    index == total - 1 -> RoundedCornerShape(
-        topStart = 8.dp, bottomStart = 8.dp, topEnd = 24.dp, bottomEnd = 24.dp
-    )
-    else -> RoundedCornerShape(8.dp)
+@Composable
+private fun rewardGroupShape(index: Int, total: Int, highlighted: Boolean): Shape {
+    val (tlT, trT, blT, brT) = when {
+        highlighted || total <= 1 -> listOf(24.dp, 24.dp, 24.dp, 24.dp)
+        index == 0 -> listOf(24.dp, 8.dp, 24.dp, 8.dp)
+        index == total - 1 -> listOf(8.dp, 24.dp, 8.dp, 24.dp)
+        else -> listOf(8.dp, 8.dp, 8.dp, 8.dp)
+    }
+    val tl by animateDpAsState(tlT, animationSpec = tween(260), label = "rewardTl")
+    val tr by animateDpAsState(trT, animationSpec = tween(260), label = "rewardTr")
+    val bl by animateDpAsState(blT, animationSpec = tween(260), label = "rewardBl")
+    val br by animateDpAsState(brT, animationSpec = tween(260), label = "rewardBr")
+    return RoundedCornerShape(topStart = tl, topEnd = tr, bottomStart = bl, bottomEnd = br)
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
