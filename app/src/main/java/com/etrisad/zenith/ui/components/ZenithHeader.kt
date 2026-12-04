@@ -67,6 +67,7 @@ fun ZenithHeader(
     overMedia: Boolean = false,
     actions: @Composable RowScope.() -> Unit = {}
 ) {
+    var showBetaTranslationSheet by remember { mutableStateOf(false) }
     val isHome = currentRoute == Screen.Home.route
     val isDeepScreen =
         currentRoute == Screen.UsageStats.route || 
@@ -275,20 +276,40 @@ fun ZenithHeader(
                             textAlign = if (isDeepScreen) TextAlign.Start else TextAlign.Center,
                             maxLines = 1
                         )
-                        if (currentRoute == Screen.ReelsShield.route) {
-                            val coroutineScope = rememberCoroutineScope()
-                            val tooltipState = rememberTooltipState(isPersistent = true)
-                            ZenithTooltipBox(
-                                tooltipText = "Beta",
-                                state = tooltipState,
-                                arrowPosition = TooltipArrowPosition.TopCenter
-                            ) {
+                        val isBetaLanguageRoute =
+                            currentRoute == Screen.LanguageSettings.route ||
+                                currentRoute?.startsWith("translation_") == true
+                        if (currentRoute == Screen.ReelsShield.route || isBetaLanguageRoute) {
+                            if (currentRoute == Screen.ReelsShield.route) {
+                                val coroutineScope = rememberCoroutineScope()
+                                val tooltipState = rememberTooltipState(isPersistent = true)
+                                ZenithTooltipBox(
+                                    tooltipText = "Beta",
+                                    state = tooltipState,
+                                    arrowPosition = TooltipArrowPosition.TopCenter
+                                ) {
+                                    Surface(
+                                        onClick = {
+                                            coroutineScope.launch {
+                                                if (tooltipState.isVisible) tooltipState.dismiss() else tooltipState.show()
+                                            }
+                                        },
+                                        color = MaterialTheme.colorScheme.tertiaryContainer,
+                                        contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+                                        shape = RoundedCornerShape(8.dp)
+                                    ) {
+                                        Text(
+                                            text = "β",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            fontWeight = FontWeight.Bold,
+                                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                                            maxLines = 1
+                                        )
+                                    }
+                                }
+                            } else {
                                 Surface(
-                                    onClick = {
-                                        coroutineScope.launch {
-                                            if (tooltipState.isVisible) tooltipState.dismiss() else tooltipState.show()
-                                        }
-                                    },
+                                    onClick = { showBetaTranslationSheet = true },
                                     color = MaterialTheme.colorScheme.tertiaryContainer,
                                     contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
                                     shape = RoundedCornerShape(8.dp)
@@ -423,6 +444,35 @@ fun ZenithHeader(
                 }
                 }
                 actions()
+            }
+        }
+    }
+
+    if (showBetaTranslationSheet) {
+        val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+        ModalBottomSheet(
+            onDismissRequest = { showBetaTranslationSheet = false },
+            sheetState = sheetState,
+            containerColor = MaterialTheme.colorScheme.surface
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 24.dp, vertical = 16.dp)
+                    .navigationBarsPadding()
+            ) {
+                Text(
+                    text = "Beta",
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.Bold
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    text = "Translating many screens to be translatable takes more time. Please wait, one by one.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(modifier = Modifier.height(24.dp))
             }
         }
     }
