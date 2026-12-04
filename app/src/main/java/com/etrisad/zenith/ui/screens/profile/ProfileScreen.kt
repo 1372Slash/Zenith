@@ -116,6 +116,7 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -255,12 +256,14 @@ fun ProfileScreen(
     var showBioDialog by remember { mutableStateOf(false) }
     var isSharing by remember { mutableStateOf(false) }
     var showExportRatioSheet by remember { mutableStateOf(false) }
+    var profileHeatmap by remember { mutableStateOf(emptyList<com.etrisad.zenith.ui.screens.recap.ShareHeatmapDay>()) }
     var isEditing by rememberSaveable { mutableStateOf(false) }
     var selectedAchId by remember { mutableStateOf<String?>(null) }
     var installedPackages by remember { mutableStateOf<Set<String>>(emptySet()) }
     var pendingLifetimeRemoval by remember { mutableStateOf<LifetimeApp?>(null) }
     LaunchedEffect(Unit) {
         profileViewModel.refresh()
+        profileHeatmap = com.etrisad.zenith.ui.screens.recap.loadTrailingYearHeatmap(context)
         installedPackages = withContext(Dispatchers.IO) {
             runCatching {
                 val pm = context.packageManager
@@ -792,6 +795,82 @@ fun ProfileScreen(
             onDismiss = { showExportRatioSheet = false },
             hasBanner = preferences.userBannerUri.isNotBlank(),
             hasBackgroundShape = true,
+            cardWidthDp = 600f,
+            preview = { isYt, showBg, showDecor, useBanner ->
+                val screenDensity = androidx.compose.ui.platform.LocalDensity.current
+                var colors by remember(useBanner) { mutableStateOf(shareColors) }
+                LaunchedEffect(useBanner) {
+                    colors = com.etrisad.zenith.ui.screens.recap.exportColorScheme(
+                        bannerUri = preferences.userBannerUri,
+                        isDark = shareColors.background.luminance() < 0.5f,
+                        useBannerColors = useBanner && preferences.userBannerUri.isNotBlank(),
+                        fallback = shareColors
+                    )
+                }
+                val contentScale = if (isYt) com.etrisad.zenith.ui.screens.profile.ProfileShareStoryContentScale else 1f
+                val bannerTintAlpha = if (isYt) 0.45f else 0.4f
+                val canvasHeightPx = if (isYt) (com.etrisad.zenith.ui.screens.profile.ProfileShareWidthPx * 16f / 9f).toInt() else (com.etrisad.zenith.ui.screens.profile.ProfileShareWidthPx * 1290f / 600f).toInt()
+                androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
+                    val scale = minOf(
+                        with(screenDensity) { maxWidth.toPx() } / com.etrisad.zenith.ui.screens.profile.ProfileShareWidthPx,
+                        with(screenDensity) { maxHeight.toPx() } / canvasHeightPx
+                    )
+                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        // Density override outside requiredSize for both story & classic (layout matches export)
+                        androidx.compose.runtime.CompositionLocalProvider(
+                            androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(
+                                com.etrisad.zenith.ui.screens.profile.ProfileShareWidthPx / com.etrisad.zenith.ui.screens.profile.ProfileShareWidthDp,
+                                fontScale = 1f
+                            )
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .requiredSize(
+                                        com.etrisad.zenith.ui.screens.profile.ProfileShareWidthDp.dp,
+                                        (com.etrisad.zenith.ui.screens.profile.ProfileShareWidthDp * (canvasHeightPx.toFloat() / com.etrisad.zenith.ui.screens.profile.ProfileShareWidthPx)).dp
+                                    )
+                                    .graphicsLayer {
+                                        scaleX = scale
+                                        scaleY = scale
+                                        transformOrigin = TransformOrigin.Center
+                                    }
+                            ) {
+                                androidx.compose.material3.MaterialTheme(colorScheme = colors, typography = shareTypography, shapes = shareShapes) {
+                                    val baseDensity = androidx.compose.ui.platform.LocalDensity.current
+                                    androidx.compose.runtime.CompositionLocalProvider(
+                                        androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(
+                                            baseDensity.density * contentScale,
+                                            fontScale = 1.4f
+                                        )
+                                    ) {
+                                        com.etrisad.zenith.ui.screens.profile.ProfileShareCard(
+                                            userName = preferences.userName.ifBlank { "User" },
+                                            userTitle = com.etrisad.zenith.ui.screens.profile.LEVEL_TITLES.find { it.id == preferences.userTitle }
+                                                ?.takeIf { it.requiredLevel <= state.level }?.name ?: "",
+                                            userBio = preferences.userBio,
+                                            level = state.level,
+                                            xpTotal = state.xpTotal,
+                                            streakBest = state.streakBest,
+                                            topApps = state.topApps,
+                                            achievements = state.achievements,
+                                            heatmap = profileHeatmap,
+                                            avatarUri = preferences.userAvatarUri,
+                                            bannerUri = preferences.userBannerUri,
+                                            profileShapeId = preferences.userProfileShape,
+                                            avatarBorderId = preferences.userAvatarBorder,
+                                            heroShapeId = preferences.userHeroShape,
+                                            showBackgroundShape = showBg,
+                                            showDecorShapes = showDecor,
+                                            contentScale = contentScale,
+                                            bannerTintAlpha = bannerTintAlpha
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            },
             onExport = { options ->
                 showExportRatioSheet = false
                 scope.launch {

@@ -116,12 +116,12 @@ internal fun ShareYearHeatmap(
         Column(
             modifier = Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(gap, Alignment.CenterVertically),
-            horizontalAlignment = Alignment.Start
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
             rows.forEach { rowItems ->
                 Row(
                     modifier = Modifier,
-                    horizontalArrangement = Arrangement.spacedBy(gap),
+                    horizontalArrangement = Arrangement.spacedBy(gap, Alignment.CenterHorizontally),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     rowItems.forEach { day ->

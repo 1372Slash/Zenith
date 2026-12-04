@@ -6,6 +6,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -16,6 +17,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -62,6 +64,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
@@ -78,6 +81,7 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.boundsInWindow
@@ -89,6 +93,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.etrisad.zenith.data.model.AppCategory
 import com.etrisad.zenith.data.model.recap.RecapAvailability
@@ -138,6 +143,8 @@ fun RecapScreen(
     var cardRect by remember { mutableStateOf(Rect.Zero) }
     var sharingCard by remember { mutableStateOf(false) }
     var showExportRatioSheet by remember { mutableStateOf(false) }
+    var periodHeatmap by remember { mutableStateOf(emptyList<ShareHeatmapDay>()) }
+    var yearlyHeatmap by remember { mutableStateOf(emptyList<ShareHeatmapDay>()) }
     val scope = rememberCoroutineScope()
     val shareColors = MaterialTheme.colorScheme
     val shareTypography = MaterialTheme.typography
@@ -153,6 +160,11 @@ fun RecapScreen(
 
     LaunchedEffect(range?.key) {
         stage = CardStage.Idle
+    }
+
+    LaunchedEffect(range?.key) {
+        periodHeatmap = loadRangeHeatmap(context, range)
+        yearlyHeatmap = loadTrailingYearHeatmap(context)
     }
 
     fun startStory() {
@@ -345,13 +357,12 @@ fun RecapScreen(
                                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                                     modifier = Modifier.horizontalScroll(rememberScrollState())
                                 ) {
-                                    RecapAction("Share", Icons.Outlined.Share) { shareRecap(context, stats) }
                                     RecapAction("Copy summary", Icons.Outlined.ContentCopy) {
                                         copyRecap(context, stats)
                                     }
                                     RecapAction(
-                                        label = if (sharingCard) "Rendering..." else "Share card",
-                                        icon = Icons.Outlined.Image
+                                        label = if (sharingCard) "Rendering..." else "Share",
+                                        icon = Icons.Outlined.Share
                                     ) {
                                         if (!sharingCard) {
                                             showExportRatioSheet = true
@@ -459,9 +470,82 @@ fun RecapScreen(
 
         if (showExportRatioSheet) {
             ExportRatioBottomSheet(
-                title = "Share Recap Card",
+                title = "Share Recap",
                 onDismiss = { showExportRatioSheet = false },
                 hasBanner = preferences.userBannerUri.isNotBlank(),
+                cardWidthDp = ReportWidthDp,
+                preview = { isYt, showBg, showDecor, useBanner ->
+                    val screenDensity = LocalDensity.current
+                    var colors by remember(useBanner) { mutableStateOf(shareColors) }
+                    LaunchedEffect(useBanner) {
+                        colors = exportColorScheme(
+                            bannerUri = preferences.userBannerUri,
+                            isDark = shareColors.background.luminance() < 0.5f,
+                            useBannerColors = useBanner && preferences.userBannerUri.isNotBlank(),
+                            fallback = shareColors
+                        )
+                    }
+                    val contentScale = if (isYt) ReportStoryContentScale else 1f
+                    val layoutWidthDp = ReportWidthDp / contentScale
+                    val canvasHeightPx = if (isYt) (ReportWidthPx * 16f / 9f).toInt() else (ReportWidthPx * 1290f / 600f).toInt()
+                    val canvasHeightDp = layoutWidthDp * (canvasHeightPx.toFloat() / ReportWidthPx)
+                    BoxWithConstraints(Modifier.fillMaxSize()) {
+                        val scale = minOf(
+                            with(screenDensity) { maxWidth.toPx() } / ReportWidthPx,
+                            with(screenDensity) { maxHeight.toPx() } / canvasHeightPx
+                        )
+                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                            CompositionLocalProvider(
+                                LocalDensity provides Density(ReportWidthPx / layoutWidthDp, fontScale = 1f)
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .requiredSize(layoutWidthDp.dp, canvasHeightDp.dp)
+                                        .graphicsLayer {
+                                            scaleX = scale
+                                            scaleY = scale
+                                            transformOrigin = TransformOrigin.Center
+                                        }
+                                ) {
+                                    MaterialTheme(colorScheme = colors, typography = shareTypography, shapes = shareShapes) {
+                                        val recapColors = rememberRecapColors()
+                                        RecapTheme(recapColors) {
+                                            if (isYt) {
+                                                RecapStoryCard(
+                                                    username = preferences.userName,
+                                                    avatarUri = preferences.userAvatarUri,
+                                                    bannerUri = preferences.userBannerUri,
+                                                    profileShapeId = preferences.userProfileShape,
+                                                    avatarBorderId = preferences.userAvatarBorder,
+                                                    periodLabel = range?.label ?: "recap",
+                                                    stats = stats,
+                                                    periodHeatmap = periodHeatmap,
+                                                    yearlyHeatmap = yearlyHeatmap,
+                                                    isInProgress = isInProgress,
+                                                    showDecorShapes = showDecor
+                                                )
+                                            } else {
+                                                RecapClassicCard(
+                                                    username = preferences.userName,
+                                                    avatarUri = preferences.userAvatarUri,
+                                                    bannerUri = preferences.userBannerUri,
+                                                    profileShapeId = preferences.userProfileShape,
+                                                    avatarBorderId = preferences.userAvatarBorder,
+                                                    periodLabel = range?.label ?: "recap",
+                                                    stats = stats,
+                                                    periodHeatmap = periodHeatmap,
+                                                    yearlyHeatmap = yearlyHeatmap,
+                                                    isInProgress = isInProgress,
+                                                    showDecorShapes = showDecor
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
                 onExport = { options ->
                     showExportRatioSheet = false
                     sharingCard = true
@@ -492,7 +576,7 @@ fun RecapScreen(
                         if (!ok) {
                             Toast.makeText(
                                 context,
-                                "Could not share the recap card",
+                                "Could not share recap",
                                 Toast.LENGTH_SHORT
                             ).show()
                         }

@@ -67,12 +67,12 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlin.math.roundToInt
 
-private const val ReportWidthDp = 400f
-private const val ReportWidthPx = 1200
+internal const val ReportWidthDp = 400f
+internal const val ReportWidthPx = 1200
 private const val ReportClassicHeightDp = ReportWidthDp * (1290f / 600f)
 private const val ReportStoryHeightDp = ReportWidthDp * (16f / 9f)
 
-private const val ReportStoryContentScale = 0.88f
+internal const val ReportStoryContentScale = 0.88f
 
 private const val ReportStoryListFontScale = 1.0f
 private val ReportStoryListRowHeight = 44.dp
@@ -160,7 +160,7 @@ internal suspend fun shareRecapCardImage(
 }
 
 @Composable
-private fun RecapClassicCard(
+internal fun RecapClassicCard(
     username: String,
     avatarUri: String,
     bannerUri: String,
@@ -342,7 +342,7 @@ private fun RecapClassicCard(
 }
 
 @Composable
-private fun RecapStoryCard(
+internal fun RecapStoryCard(
     username: String,
     avatarUri: String,
     bannerUri: String,

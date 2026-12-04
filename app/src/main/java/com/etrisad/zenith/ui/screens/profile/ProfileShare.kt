@@ -67,11 +67,11 @@ import com.etrisad.zenith.ui.screens.recap.loadTrailingYearHeatmap
 import com.etrisad.zenith.ui.screens.recap.recapShapeOf
 import java.io.File
 
-private const val ProfileShareWidthDp = 600f
-private const val ProfileShareWidthPx = 1200
-private const val ProfileShareStoryHeightDp = ProfileShareWidthDp * (16f / 9f)
-private const val ProfileShareClassicHeightDp = ProfileShareWidthDp * (1290f / 600f)
-private const val ProfileShareStoryContentScale = 0.8f
+internal const val ProfileShareWidthDp = 600f
+internal const val ProfileShareWidthPx = 1200
+internal const val ProfileShareStoryHeightDp = ProfileShareWidthDp * (16f / 9f)
+internal const val ProfileShareClassicHeightDp = ProfileShareWidthDp * (1290f / 600f)
+internal const val ProfileShareStoryContentScale = 0.8f
 private const val ProfileShareStoryUiBoost = 1.15f
 private const val ProfileShareContentTopDp = 234f
 private const val ProfileShareSunScale = 1.45f
@@ -157,7 +157,7 @@ internal suspend fun shareProfileImage(
 }
 
 @Composable
-private fun ProfileShareCard(
+internal fun ProfileShareCard(
     userName: String,
     userTitle: String,
     userBio: String,
