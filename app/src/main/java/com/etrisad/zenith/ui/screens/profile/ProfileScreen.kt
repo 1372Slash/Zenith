@@ -240,6 +240,10 @@ fun ProfileScreen(
     val shareTypography = MaterialTheme.typography
     val shareShapes = MaterialTheme.shapes
 
+    LaunchedEffect(preferences.recapDurationUseDaysHours) {
+        com.etrisad.zenith.ui.screens.recap.recapDurationUseDaysHours = preferences.recapDurationUseDaysHours
+    }
+
     val hostLifecycleOwner = LocalActivity.current as? LifecycleOwner
     val hostLifecycleFlow = remember(hostLifecycleOwner) {
         hostLifecycleOwner?.lifecycle?.currentStateFlow ?: MutableStateFlow(Lifecycle.State.STARTED)
@@ -792,8 +796,6 @@ fun ProfileScreen(
                 showExportRatioSheet = false
                 scope.launch {
                     isSharing = true
-                    // Banner colors generate a full Material You scheme for the card, so the
-                    // export matches the artwork the user already picked.
                     val exportColors = exportColorScheme(
                         bannerUri = preferences.userBannerUri,
                         isDark = shareColors.background.luminance() < 0.5f,

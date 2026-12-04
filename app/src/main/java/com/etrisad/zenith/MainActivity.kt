@@ -126,6 +126,10 @@ class MainActivity : ComponentActivity() {
                 expressiveColors = appearance.expressiveColors,
                 gsFlexSettings = appearance.gsFlexSettings
             ) {
+                androidx.compose.runtime.LaunchedEffect(translationPrefs.recapDurationUseDaysHours) {
+                    com.etrisad.zenith.ui.screens.recap.recapDurationUseDaysHours =
+                        translationPrefs.recapDurationUseDaysHours
+                }
                 val windowSizeClass = calculateWindowSizeClass(this)
                 androidx.compose.runtime.CompositionLocalProvider(
                     com.etrisad.zenith.i18n.LocalAppStrings provides appStrings

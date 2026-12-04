@@ -39,6 +39,7 @@ fun AppearanceSettings(
     onFloatingTabBarEnabledChange: (Boolean) -> Unit,
     onHeaderInfoButtonEnabledChange: (Boolean) -> Unit,
     onSharedTransitionsEnabledChange: (Boolean) -> Unit,
+    onRecapDurationUseDaysHoursChange: (Boolean) -> Unit = {},
     onNavigateToGSFlexCustomizer: () -> Unit,
     onNavigateToOverlayAppearance: () -> Unit,
     activeLanguageTag: String = "",
@@ -139,6 +140,16 @@ fun AppearanceSettings(
             checked = preferences.headerInfoButtonEnabled,
             onCheckedChange = onHeaderInfoButtonEnabledChange,
             icon = Icons.Outlined.Info,
+            shape = RoundedCornerShape(8.dp)
+        )
+
+        Spacer(modifier = Modifier.height(4.dp))
+        SettingsToggle(
+            title = "Use days + hours for long durations",
+            description = "Show durations over 24 hours as ddhh instead of hhmm.",
+            checked = preferences.recapDurationUseDaysHours,
+            onCheckedChange = onRecapDurationUseDaysHoursChange,
+            icon = Icons.Outlined.Schedule,
             shape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
         )
 
@@ -172,6 +183,7 @@ fun AppearanceSettings(
             icon = Icons.Outlined.Style,
             shape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
         )
+
     }
 }
 

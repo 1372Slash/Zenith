@@ -5,9 +5,18 @@ import java.time.format.TextStyle
 import java.util.Locale
 import kotlin.math.roundToInt
 
+@Volatile
+var recapDurationUseDaysHours: Boolean = false
+
 internal fun formatHoursMinutes(ms: Long): String {
     val minutes = (ms / 60_000L).coerceAtLeast(0L)
-    return "${minutes / 60}h ${(minutes % 60).toString().padStart(2, '0')}m"
+    val hours = minutes / 60
+    if (recapDurationUseDaysHours && hours >= 24) {
+        val days = hours / 24
+        val remHours = hours % 24
+        return "${days}d ${remHours.toString().padStart(2, '0')}h"
+    }
+    return "${hours}h ${(minutes % 60).toString().padStart(2, '0')}m"
 }
 
 internal fun formatHoursDecimal(ms: Long): String {
@@ -17,7 +26,12 @@ internal fun formatHoursDecimal(ms: Long): String {
 
 internal fun formatShort(ms: Long): String {
     val minutes = (ms / 60_000L).coerceAtLeast(0L)
-    return if (minutes >= 60) "${minutes / 60}h ${(minutes % 60).toString().padStart(2, '0')}m" else "${minutes}m"
+    val hours = minutes / 60
+    return when {
+        recapDurationUseDaysHours && hours >= 24 -> "${hours / 24}d ${(hours % 24).toString().padStart(2, '0')}h"
+        minutes >= 60 -> "${hours}h ${(minutes % 60).toString().padStart(2, '0')}m"
+        else -> "${minutes}m"
+    }
 }
 
 internal fun timeOfDayName(hour: Int): String = when (hour) {

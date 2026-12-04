@@ -144,6 +144,10 @@ fun RecapScreen(
         viewModel.setDebugForce(preferences.recapDebugForce)
     }
 
+    LaunchedEffect(preferences.recapDurationUseDaysHours) {
+        recapDurationUseDaysHours = preferences.recapDurationUseDaysHours
+    }
+
     LaunchedEffect(range?.key) {
         stage = CardStage.Idle
     }

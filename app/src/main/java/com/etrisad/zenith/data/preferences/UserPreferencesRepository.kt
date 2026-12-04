@@ -377,6 +377,7 @@ val ACHIEVEMENT_BANNERS_SEEN = stringPreferencesKey("achievement_banners_seen")
         val RECAP_NOTIFICATION_ENABLED = booleanPreferencesKey("recap_notification_enabled")
         val RECAP_LAST_OPENED = stringPreferencesKey("recap_last_opened")
         val RECAP_DEBUG_FORCE = booleanPreferencesKey("recap_debug_force")
+        val RECAP_DURATION_USE_DAYS_HOURS = booleanPreferencesKey("recap_duration_use_days_hours")
         val INCENTIVE_LOCK_ENABLED = booleanPreferencesKey("incentive_lock_enabled")
         val EYE_CARE_ENABLED = booleanPreferencesKey("eye_care_enabled")
         val EYE_CARE_WORK_MINUTES = intPreferencesKey("eye_care_work_minutes")
@@ -715,6 +716,7 @@ achievementBannersSeen = settings[PreferencesKeys.ACHIEVEMENT_BANNERS_SEEN] ?: "
             recapNotificationEnabled = settings[PreferencesKeys.RECAP_NOTIFICATION_ENABLED] ?: true,
             recapLastOpened = settings[PreferencesKeys.RECAP_LAST_OPENED] ?: "",
             recapDebugForce = settings[PreferencesKeys.RECAP_DEBUG_FORCE] ?: false,
+            recapDurationUseDaysHours = settings[PreferencesKeys.RECAP_DURATION_USE_DAYS_HOURS] ?: false,
             incentiveLockEnabled = settings[PreferencesKeys.INCENTIVE_LOCK_ENABLED] ?: false,
             eyeCareEnabled = settings[PreferencesKeys.EYE_CARE_ENABLED] ?: false,
             eyeCareWorkMinutes = settings[PreferencesKeys.EYE_CARE_WORK_MINUTES] ?: 20,
@@ -2219,6 +2221,10 @@ achievementBannersSeen = settings[PreferencesKeys.ACHIEVEMENT_BANNERS_SEEN] ?: "
         context.dataStore.edit { preferences -> preferences[PreferencesKeys.RECAP_DEBUG_FORCE] = enabled }
     }
 
+    suspend fun setRecapDurationUseDaysHours(enabled: Boolean) {
+        context.dataStore.edit { preferences -> preferences[PreferencesKeys.RECAP_DURATION_USE_DAYS_HOURS] = enabled }
+    }
+
     suspend fun setPerformanceLevel(level: PerformanceLevel) {
         context.dataStore.edit { preferences ->
             preferences[PreferencesKeys.PERFORMANCE_LEVEL] = level.name
@@ -2966,6 +2972,7 @@ data class UserPreferences(
     val recapNotificationEnabled: Boolean = true,
     val recapLastOpened: String = "",
     val recapDebugForce: Boolean = false,
+    val recapDurationUseDaysHours: Boolean = false,
     val performanceLevel: PerformanceLevel = PerformanceLevel.BALANCED,
     val performanceConfig: PerformanceConfig = PerformanceConfig(),
     val lastChargeTimestamp: Long = 0L,
