@@ -24,6 +24,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -63,10 +64,41 @@ internal fun trimHeatmapDays(days: List<ShareHeatmapDay>): List<ShareHeatmapDay>
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun heatmapShapes(): List<Shape> = listOf(
-    MaterialShapes.Sunny.toShape(),
-    MaterialShapes.Cookie7Sided.toShape(),
+    MaterialShapes.Arch.toShape(),
+    MaterialShapes.Arrow.toShape(),
+    MaterialShapes.Boom.toShape(),
+    MaterialShapes.Bun.toShape(),
+    MaterialShapes.Burst.toShape(),
+    MaterialShapes.Circle.toShape(),
+    MaterialShapes.ClamShell.toShape(),
     MaterialShapes.Clover4Leaf.toShape(),
-    MaterialShapes.PixelCircle.toShape()
+    MaterialShapes.Clover8Leaf.toShape(),
+    MaterialShapes.Cookie12Sided.toShape(),
+    MaterialShapes.Cookie4Sided.toShape(),
+    MaterialShapes.Cookie6Sided.toShape(),
+    MaterialShapes.Cookie7Sided.toShape(),
+    MaterialShapes.Cookie9Sided.toShape(),
+    MaterialShapes.Diamond.toShape(),
+    MaterialShapes.Fan.toShape(),
+    MaterialShapes.Flower.toShape(),
+    MaterialShapes.Gem.toShape(),
+    MaterialShapes.Ghostish.toShape(),
+    MaterialShapes.Heart.toShape(),
+    MaterialShapes.Oval.toShape(),
+    MaterialShapes.Pentagon.toShape(),
+    MaterialShapes.Pill.toShape(),
+    MaterialShapes.PixelCircle.toShape(),
+    MaterialShapes.PixelTriangle.toShape(),
+    MaterialShapes.Puffy.toShape(),
+    MaterialShapes.PuffyDiamond.toShape(),
+    MaterialShapes.SemiCircle.toShape(),
+    MaterialShapes.Slanted.toShape(),
+    MaterialShapes.SoftBoom.toShape(),
+    MaterialShapes.SoftBurst.toShape(),
+    MaterialShapes.Square.toShape(),
+    MaterialShapes.Sunny.toShape(),
+    MaterialShapes.Triangle.toShape(),
+    MaterialShapes.VerySunny.toShape()
 )
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -125,7 +157,11 @@ internal fun ShareYearHeatmap(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     rowItems.forEach { day ->
-                        val shape = shapes[Math.floorMod(day.date.dayOfYear, shapes.size)]
+                        val shape = if (day.totalMs > 0L) {
+                            remember(day.date) { shapes.random() }
+                        } else {
+                            RoundedCornerShape(4.dp)
+                        }
                         Box(
                             modifier = Modifier
                                 .size(cell)

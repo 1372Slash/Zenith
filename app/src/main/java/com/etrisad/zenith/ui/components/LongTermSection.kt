@@ -26,6 +26,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -33,6 +34,8 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.material3.MaterialShapes
+import androidx.compose.material3.toShape
 import coil.compose.SubcomposeAsyncImage
 import coil.request.ImageRequest
 import kotlinx.coroutines.async
@@ -260,6 +263,7 @@ fun LongTermSection(
                     }
                     val calGap = if (selectedRange == StatsRange.YEARLY) 3.dp else 4.dp
                     val calRadius = if (selectedRange == StatsRange.YEARLY) 4.dp else 5.dp
+                    val heatmapShapesList = heatmapShapes()
                     val calScroll = rememberScrollState()
                     var calReady by remember(selectedRange, periodDays) { mutableStateOf(false) }
                     LaunchedEffect(selectedRange, periodDays) {
@@ -345,18 +349,23 @@ fun LongTermSection(
                                                     ),
                                                     label = "LongTermCalPop"
                                                 )
+                                                val cellShape = if (total > 0L) {
+                                                    remember(millis) { heatmapShapesList.random() }
+                                                } else {
+                                                    RoundedCornerShape(calRadius)
+                                                }
                                                 Box(
                                                     modifier = Modifier.size(calCell)
                                                         .graphicsLayer {
                                                             scaleX = selectedPop
                                                             scaleY = selectedPop
                                                         }
-                                                        .clip(RoundedCornerShape(calRadius))
+                                                        .clip(cellShape)
                                                         .background(highlightBase.copy(alpha = (alpha * dimFactor).coerceIn(0f, 1f)))
                                                         .border(
                                                             width = if (isDaySelected) 2.dp else 0.dp,
                                                             color = if (isDaySelected) Color.White else Color.Transparent,
-                                                            shape = RoundedCornerShape(calRadius)
+                                                            shape = cellShape
                                                         )
                                                         .clickable {
                                                             if (selectedDay == millis) {
@@ -967,3 +976,43 @@ private fun formatShortDuration(millis: Long): String = when {
 
 
 
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun heatmapShapes(): List<Shape> = listOf(
+    MaterialShapes.Arch.toShape(),
+    MaterialShapes.Arrow.toShape(),
+    MaterialShapes.Boom.toShape(),
+    MaterialShapes.Bun.toShape(),
+    MaterialShapes.Burst.toShape(),
+    MaterialShapes.Circle.toShape(),
+    MaterialShapes.ClamShell.toShape(),
+    MaterialShapes.Clover4Leaf.toShape(),
+    MaterialShapes.Clover8Leaf.toShape(),
+    MaterialShapes.Cookie12Sided.toShape(),
+    MaterialShapes.Cookie4Sided.toShape(),
+    MaterialShapes.Cookie6Sided.toShape(),
+    MaterialShapes.Cookie7Sided.toShape(),
+    MaterialShapes.Cookie9Sided.toShape(),
+    MaterialShapes.Diamond.toShape(),
+    MaterialShapes.Fan.toShape(),
+    MaterialShapes.Flower.toShape(),
+    MaterialShapes.Gem.toShape(),
+    MaterialShapes.Ghostish.toShape(),
+    MaterialShapes.Heart.toShape(),
+    MaterialShapes.Oval.toShape(),
+    MaterialShapes.Pentagon.toShape(),
+    MaterialShapes.Pill.toShape(),
+    MaterialShapes.PixelCircle.toShape(),
+    MaterialShapes.PixelTriangle.toShape(),
+    MaterialShapes.Puffy.toShape(),
+    MaterialShapes.PuffyDiamond.toShape(),
+    MaterialShapes.SemiCircle.toShape(),
+    MaterialShapes.Slanted.toShape(),
+    MaterialShapes.SoftBoom.toShape(),
+    MaterialShapes.SoftBurst.toShape(),
+    MaterialShapes.Square.toShape(),
+    MaterialShapes.Sunny.toShape(),
+    MaterialShapes.Triangle.toShape(),
+    MaterialShapes.VerySunny.toShape()
+)
