@@ -21,11 +21,14 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import android.widget.Toast
 import androidx.compose.material.icons.Icons
@@ -121,9 +124,9 @@ fun RecapScreen(
 
     val ready = state.availability as? RecapAvailability.Ready
     val stats: RecapStats? = ready?.stats
-    val range = stats?.range
-
     val today = remember { LocalDate.now() }
+    val range = stats?.range
+    val displayRange = range ?: RecapRange.monthOf(today)
     val lastDayOfMonth = today.lengthOfMonth()
     val isInLastWeekOfMonth = today.dayOfMonth > (lastDayOfMonth - 7)
     val isCurrentMonth = range?.kind == RecapRange.Kind.Month && range.year == today.year && range.month == today.monthValue
@@ -233,34 +236,55 @@ fun RecapScreen(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .animateItem()
                         .graphicsLayer { alpha = if (covering) 0f else 1f }
                         .onGloballyPositioned { cardRect = it.boundsInWindow() }
                         .semantics {
                             contentDescription = if (canPlay) {
-                                "Focus recap capsule for ${range?.label ?: "this period"}. Tap to unveil your story."
+                                "Focus recap capsule for ${range?.label ?: displayRange.label}. Tap to unveil your story."
                             } else {
-                                "Focus recap capsule for ${range?.label ?: "this period"}. Not enough data yet."
+                                "Focus recap capsule for ${range?.label ?: displayRange.label}. Not enough data yet."
                             }
                         }
                         .clickable(enabled = !covering) { openStory() }
                 ) {
-                    RecapCard(
-                        username = preferences.userName,
-                        avatarUri = preferences.userAvatarUri,
-                        bannerUri = preferences.userBannerUri,
-                        profileShapeId = preferences.userProfileShape,
-                        avatarBorderId = preferences.userAvatarBorder,
-                        periodLabel = range?.label ?: "no recap yet",
-                        stats = stats,
-                        time = time,
-                        isInProgress = isInProgress
-                    )
+                    AnimatedContent(
+                        targetState = range?.key ?: displayRange.key,
+                        transitionSpec = {
+                            (fadeIn(animationSpec = tween(320)) + slideInVertically(animationSpec = tween(320), initialOffsetY = { it / 10 }))
+                                .togetherWith(fadeOut(animationSpec = tween(240)) + slideOutVertically(animationSpec = tween(240), targetOffsetY = { -it / 10 }))
+                        },
+                        label = "RecapCardPeriodAnimation"
+                    ) {
+                        RecapCard(
+                            username = preferences.userName,
+                            avatarUri = preferences.userAvatarUri,
+                            bannerUri = preferences.userBannerUri,
+                            profileShapeId = preferences.userProfileShape,
+                            avatarBorderId = preferences.userAvatarBorder,
+                            periodLabel = if (stats == null) "${displayRange.monthName} have no recap yet" else (range?.label ?: displayRange.label),
+                            stats = stats,
+                            time = time,
+                            isInProgress = isInProgress
+                        )
+                    }
                 }
             }
 
             if (stats != null && !stats.isEmpty) {
                 item(key = "summary") {
-                    RecapSummary(stats = stats, progress = ready?.periodProgress ?: 100)
+                    Box(Modifier.animateItem()) {
+                        AnimatedContent(
+                            targetState = range?.key ?: displayRange.key,
+                            transitionSpec = {
+                                (fadeIn(animationSpec = tween(280)) + slideInVertically(animationSpec = tween(280), initialOffsetY = { it / 12 }))
+                                    .togetherWith(fadeOut(animationSpec = tween(200)) + slideOutVertically(animationSpec = tween(200), targetOffsetY = { -it / 12 }))
+                            },
+                            label = "RecapSummaryPeriodAnimation"
+                        ) {
+                            RecapSummary(stats = stats, progress = ready?.periodProgress ?: 100)
+                        }
+                    }
                 }
             }
 
@@ -275,7 +299,7 @@ fun RecapScreen(
 
             item(key = "period") {
                 val notYet = state.availability as? RecapAvailability.NotYet
-                Column {
+                Column(Modifier.animateItem()) {
                     if (notYet != null) {
                         InfoCard(
                             title = "The next recap opens",
@@ -284,53 +308,64 @@ fun RecapScreen(
                         Spacer(Modifier.height(14.dp))
                     }
 
-                    if (stats != null && !stats.isEmpty) {
-                        PeriodFacts(stats, ready?.periodProgress ?: 100)
-                        Spacer(Modifier.height(14.dp))
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier
-                                .clip(RecapPill)
-                                .background(MaterialTheme.colorScheme.primary)
-                                .clickable { openStory() }
-                                .padding(horizontal = 24.dp, vertical = 14.dp)
-                        ) {
-                            Icon(
-                                Icons.Filled.PlayArrow,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onPrimary
-                            )
-                            Spacer(Modifier.width(8.dp))
-                            Text(
-                                "Play the recap",
-                                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                                color = MaterialTheme.colorScheme.onPrimary
-                            )
-                        }
-                        Spacer(Modifier.height(12.dp))
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(4.dp),
-                            modifier = Modifier.horizontalScroll(rememberScrollState())
-                        ) {
-                            RecapAction("Share", Icons.Outlined.Share) { shareRecap(context, stats) }
-                            RecapAction("Copy summary", Icons.Outlined.ContentCopy) {
-                                copyRecap(context, stats)
-                            }
-                            RecapAction(
-                                label = if (sharingCard) "Rendering..." else "Share card",
-                                icon = Icons.Outlined.Image
-                            ) {
-                                if (!sharingCard) {
-                                    showExportRatioSheet = true
+                    AnimatedContent(
+                        targetState = (stats != null && !stats.isEmpty) to (range?.key ?: displayRange.key),
+                        transitionSpec = {
+                            (fadeIn(animationSpec = tween(280)) + slideInVertically(animationSpec = tween(280), initialOffsetY = { it / 12 }))
+                                .togetherWith(fadeOut(animationSpec = tween(200)) + slideOutVertically(animationSpec = tween(200), targetOffsetY = { -it / 12 }))
+                        },
+                        label = "RecapPeriodBodyAnimation"
+                    ) { (hasStats, _) ->
+                        if (hasStats && stats != null) {
+                            Column {
+                                PeriodFacts(stats, ready?.periodProgress ?: 100)
+                                Spacer(Modifier.height(14.dp))
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    modifier = Modifier
+                                        .clip(RecapPill)
+                                        .background(MaterialTheme.colorScheme.primary)
+                                        .clickable { openStory() }
+                                        .padding(horizontal = 24.dp, vertical = 14.dp)
+                                ) {
+                                    Icon(
+                                        Icons.Filled.PlayArrow,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.onPrimary
+                                    )
+                                    Spacer(Modifier.width(8.dp))
+                                    Text(
+                                        "Play the recap",
+                                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                                        color = MaterialTheme.colorScheme.onPrimary
+                                    )
+                                }
+                                Spacer(Modifier.height(12.dp))
+                                Row(
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                    modifier = Modifier.horizontalScroll(rememberScrollState())
+                                ) {
+                                    RecapAction("Share", Icons.Outlined.Share) { shareRecap(context, stats) }
+                                    RecapAction("Copy summary", Icons.Outlined.ContentCopy) {
+                                        copyRecap(context, stats)
+                                    }
+                                    RecapAction(
+                                        label = if (sharingCard) "Rendering..." else "Share card",
+                                        icon = Icons.Outlined.Image
+                                    ) {
+                                        if (!sharingCard) {
+                                            showExportRatioSheet = true
+                                        }
+                                    }
                                 }
                             }
+                        } else if (!state.isLoading) {
+                            Text(
+                                "Once a period has usage in it, its card, its pages and its numbers all appear here.",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
                         }
-                    } else if (!state.isLoading) {
-                        Text(
-                            "Once a period has usage in it, its card, its pages and its numbers all appear here.",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
                     }
                 }
             }
@@ -351,11 +386,56 @@ fun RecapScreen(
                                     ArchiveRow(
                                         entry = entry,
                                         selected = selected,
-                                        shape = if (selected) recapCardShape() else archiveGroupShape(index, state.archive.size),
+                                        shape = archiveRowShape(selected, index, state.archive.size),
                                         onClick = { viewModel.openPeriod(entry.range) }
                                     )
                                 }
                             }
+                        }
+                    }
+                }
+            }
+
+            item(key = "yearly") {
+                Column {
+                    Text(
+                        "Yearly recap",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.padding(top = 16.dp, bottom = 8.dp)
+                    )
+                    val yearSelected = RecapRange.yearOf(today).key == range?.key
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(if (yearSelected) recapCardShape() else recapCardShape())
+                            .background(
+                                if (yearSelected) MaterialTheme.colorScheme.primaryContainer
+                                else MaterialTheme.colorScheme.surfaceContainerHigh
+                            )
+                            .clickable { viewModel.openPeriod(RecapRange.yearOf(today)) }
+                            .padding(horizontal = 16.dp, vertical = 14.dp)
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                RecapRange.yearOf(today).label,
+                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                                color = if (yearSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface
+                            )
+                            Text(
+                                "Full year overview",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = if (yearSelected) MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.75f) else MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        if (yearSelected) {
+                            Icon(
+                                imageVector = Icons.Filled.Check,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                modifier = Modifier.size(20.dp)
+                            )
                         }
                     }
                 }
@@ -683,11 +763,19 @@ private fun InfoCard(title: String, body: String) {
     }
 }
 
-private fun archiveGroupShape(index: Int, count: Int): Shape = when {
-    count <= 1 -> recapCardShape()
-    index == 0 -> recapGroupShape(top = true)
-    index == count - 1 -> recapGroupShape(top = false)
-    else -> recapCardShape(8)
+@Composable
+private fun archiveRowShape(selected: Boolean, index: Int, count: Int): Shape {
+    val (tlTarget, trTarget, blTarget, brTarget) = when {
+        selected || count <= 1 -> listOf(24.dp, 24.dp, 24.dp, 24.dp)
+        index == 0 -> listOf(24.dp, 24.dp, 8.dp, 8.dp)
+        index == count - 1 -> listOf(8.dp, 8.dp, 24.dp, 24.dp)
+        else -> listOf(8.dp, 8.dp, 8.dp, 8.dp)
+    }
+    val tl by animateDpAsState(tlTarget, animationSpec = tween(260), label = "archiveTl")
+    val tr by animateDpAsState(trTarget, animationSpec = tween(260), label = "archiveTr")
+    val bl by animateDpAsState(blTarget, animationSpec = tween(260), label = "archiveBl")
+    val br by animateDpAsState(brTarget, animationSpec = tween(260), label = "archiveBr")
+    return RoundedCornerShape(topStart = tl, topEnd = tr, bottomStart = bl, bottomEnd = br)
 }
 
 @Composable
@@ -734,7 +822,8 @@ private fun ArchiveRow(
             )
         } else {
             Text(
-                if (entry.playable) "${(entry.totalMs / 3_600_000L)}h" else "—",
+                                    if (entry.playable) formatShort(entry.totalMs) else "—",
+
                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
