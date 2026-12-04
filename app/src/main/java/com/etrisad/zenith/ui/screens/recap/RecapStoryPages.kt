@@ -3337,11 +3337,10 @@ private fun PersonaPage(s: StoryState, data: RecapStoryData) {
     val persona = remember(data.stats) { resolveFocusPersona(data.stats) }
     val personaShape = shapes.getOrElse(persona.shapeIndex) { shapes.first() }
 
-    val isDark = colors.isDark
-    val ambientShapeColor = if (isDark) Color(0xFF222822) else Color(0xFFECE7DC)
-    val emblemColor = if (isDark) Color(0xFF4A684F) else Color(0xFF3F5541)
-    val oliveGold = if (isDark) Color(0xFFDCD07A) else Color(0xFF6E5D16)
-    val charcoal = if (isDark) Color(0xFFEDEAE3) else Color(0xFF1C1B1F)
+    val ambientShapeColor = colors.container
+    val emblemColor = colors.accent
+    val oliveGold = colors.accentSecondary
+    val charcoal = colors.text
 
     val cx = geo.width / 2f
     val centerCy = geo.height * 0.44f
@@ -3509,7 +3508,7 @@ private fun PersonaPage(s: StoryState, data: RecapStoryData) {
                             Icon(
                                 imageVector = persona.icon,
                                 contentDescription = null,
-                                tint = Color(0xFFE8EFE8),
+                                tint = colors.onContainer,
                                 modifier = Modifier
                                     .size(64.dp)
                                     .graphicsLayer {

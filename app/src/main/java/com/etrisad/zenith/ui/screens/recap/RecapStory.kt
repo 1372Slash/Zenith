@@ -506,8 +506,8 @@ private fun RecapStory(
                 secondary = colors.accentTertiary
             )
             P_PERSONA -> RecapStoryAtmosphere(
-                primary = if (colors.isDark) Color(0xFF4A684F) else Color(0xFF3F5541),
-                secondary = if (colors.isDark) Color(0xFFDCD07A) else Color(0xFF6E5D16)
+                primary = colors.accent,
+                secondary = colors.accentSecondary
             )
             P_RECEIPT -> RecapStoryAtmosphere(
                 primary = colors.accent,
@@ -780,8 +780,8 @@ private suspend fun animateDragBack(s: StoryState) {
 private fun StoryLogo(s: StoryState) {
     val geo = s.geo
     val colors = s.colors
-    val targetLogoTint = if (s.page == P_PERSONA) {
-        if (colors.isDark) Color(0xFFDCD07A) else Color(0xFF6E5D16)
+            val targetLogoTint = if (s.page == P_PERSONA) {
+        colors.accentSecondary
     } else {
         if (colors.isDark) Color.White else Color.Black
     }
