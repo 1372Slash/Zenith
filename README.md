@@ -99,6 +99,7 @@
 - **Streak System**: Track global, per-app, per-website, and bedtime streaks with recovery mechanisms.
 - **Level & Achievements**: XP, progressive avatar borders/titles, tiered achievements with global unlock banners.
 - **Notification Insights**: Daily focus recaps, weekly trend comparisons, and milestone celebrations.
+- **Recap**: Monthly and yearly focus stories with animated story pages for time, apps, categories, habits, persona, and a receipt-style summary, plus a past-period archive and shareable export cards.
 - **Backup & Restore**: Securely save your settings and schedules with automated periodic backups or manual exports.
 - **Expressive Design**: Fully compliant with Material Design 3 Expressive guidelines, featuring fluid motion, adaptive typography (GSFlex), and floating navigation components.
 
@@ -174,6 +175,7 @@ If you find Zenith helpful and would like to support its development, you can su
 
 - **[Tomato](https://github.com/nsh07/Tomato)** - Interface and promotional material inspiration.
 - **[Curbox](https://github.com/curbox-app/curbox-android)** - Short-video detection scripts, accessibility-node counting, and website keyword matching adapted from Curbox. Credit to the Curbox contributors.
+- **[Mochy Music](https://github.com/realidkroo/Mochy-Music)** - Inspiration for the Recap feature, including several recap screens, animations, and the export method.
 
 ## License
 
