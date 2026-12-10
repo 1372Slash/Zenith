@@ -37,13 +37,11 @@ class BootCompletedReceiver : BroadcastReceiver() {
                         .getGlanceIds(com.etrisad.zenith.ui.widget.GlobalStreakWidget::class.java).isNotEmpty()
                 } catch (_: Exception) { false }
                 try {
-                    if (prefs.alarmMasterEnabled || prefs.bedtimeEnabled) {
-                        com.etrisad.zenith.util.AlarmTasksSchedulingHelper.scheduleMidnightResetTask(
-                            context,
-                            prefs.dayStartHour,
-                            prefs.dayStartMinute
-                        )
-                    }
+                    com.etrisad.zenith.util.AlarmTasksSchedulingHelper.scheduleMidnightResetTask(
+                        context,
+                        prefs.dayStartHour,
+                        prefs.dayStartMinute
+                    )
                 } catch (_: Exception) {}
                 try {
                     if (prefs.alarmMasterEnabled) {

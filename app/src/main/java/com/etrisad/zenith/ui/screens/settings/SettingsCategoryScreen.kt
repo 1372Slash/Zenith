@@ -106,7 +106,7 @@ fun SettingsCategoryScreen(
             uri?.let {
                 coroutineScope.launch {
                     try {
-                        UsageSyncManager(context, app.shieldRepository, app.userPreferencesRepository).syncUsageData()
+                        UsageSyncManager(context, app.shieldRepository, app.userPreferencesRepository).syncUsageData(force = true)
                     } catch (_: Exception) {}
 
                     BackupUtils.backupDatabase(context, it).onSuccess {

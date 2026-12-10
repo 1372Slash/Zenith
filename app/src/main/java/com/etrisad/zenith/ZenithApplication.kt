@@ -220,6 +220,11 @@ class ZenithApplication : Application(), ImageLoaderFactory {
                     val prefs = userPreferencesRepository.userPreferencesFlow.first()
                     com.etrisad.zenith.service.UsageSyncWorker.enqueue(this@ZenithApplication)
                     com.etrisad.zenith.worker.StreakRefreshWorker.enqueue(this@ZenithApplication)
+                    com.etrisad.zenith.util.AlarmTasksSchedulingHelper.scheduleMidnightResetTask(
+                        this@ZenithApplication,
+                        prefs.dayStartHour,
+                        prefs.dayStartMinute
+                    )
                     if (prefs.dailyRecapEnabled) {
                         com.etrisad.zenith.worker.NotificationInsightsWorker.scheduleDailyRecap(this@ZenithApplication)
                     }
