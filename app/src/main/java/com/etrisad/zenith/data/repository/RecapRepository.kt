@@ -13,6 +13,7 @@ import com.etrisad.zenith.data.model.recap.RecapCategoryShare
 import com.etrisad.zenith.data.model.recap.RecapRange
 import com.etrisad.zenith.data.model.recap.RecapStats
 import com.etrisad.zenith.data.preferences.UserPreferencesRepository
+import com.etrisad.zenith.util.UsagePackageFilter
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
@@ -73,6 +74,10 @@ class RecapRepository(
     private val userPreferencesRepository: UserPreferencesRepository
 ) {
 
+    private companion object {
+        const val ALL_PACKAGES_LIMIT = 5_000
+    }
+
     private val appContext = context.applicationContext
     private val appNames = ConcurrentHashMap<String, String>()
 
@@ -80,12 +85,21 @@ class RecapRepository(
         val start = range.startStamp
         val end = range.endStamp
 
-        val topRows = recapDao.topPackages(start, end, RecapStats.MaxApps)
+        val prefs = runCatching { userPreferencesRepository.userPreferencesFlow.first() }.getOrNull()
+        val excludedPackages = UsagePackageFilter.buildExcludedPackages(
+            context = appContext,
+            excludedFromTracking = prefs?.excludedFromTrackingPackages.orEmpty(),
+            privatePackages = prefs?.privatePackages.orEmpty()
+        )
+
+        val visibleRows = recapDao.topPackages(start, end, ALL_PACKAGES_LIMIT)
+            .filter { it.packageName !in excludedPackages && it.totalMillis > 0L }
+        val topRows = visibleRows.take(RecapStats.MaxApps)
         val dailyRows = recapDao.dailyTotals(start, end)
         val periodTotal = recapDao.periodTotal(start, end)
-        val packageSum = recapDao.packageSum(start, end)
+        val packageSum = visibleRows.sumOf { it.totalMillis }
         val activeDays = recapDao.activeDays(start, end)
-        val appCount = recapDao.appCount(start, end)
+        val appCount = visibleRows.size
         val hourRows = recapDao.hourTotals(start, end)
         val hourlyDays = recapDao.hourlyDays(start, end)
         val firstTracked = recapDao.firstTrackedDate()
@@ -93,12 +107,15 @@ class RecapRepository(
         val shieldTime = recapDao.sumFor("SHIELD_TOTAL", start, end)
         val goalTime = recapDao.sumFor("GOAL_TOTAL", start, end)
 
+        val resolvedPeriodTotal = if (periodTotal > 0L) periodTotal else packageSum
+
         withContext(Dispatchers.Default) {
             aggregate(
                 range = range,
+                prefs = prefs,
                 topRows = topRows,
                 dailyRows = dailyRows,
-                periodTotal = maxOf(periodTotal, packageSum),
+                periodTotal = resolvedPeriodTotal,
                 activeDays = activeDays,
                 appCount = appCount,
                 hourRows = hourRows,
@@ -207,8 +224,9 @@ class RecapRepository(
 
     fun progressOf(range: RecapRange, today: LocalDate): Int = recapProgressOf(range, today)
 
-    private suspend fun aggregate(
+    private fun aggregate(
         range: RecapRange,
+        prefs: com.etrisad.zenith.data.preferences.UserPreferences?,
         topRows: List<com.etrisad.zenith.data.local.dao.RecapPackageRow>,
         dailyRows: List<com.etrisad.zenith.data.local.dao.RecapDateRow>,
         periodTotal: Long,
@@ -221,7 +239,6 @@ class RecapRepository(
         shieldTime: Long,
         goalTime: Long
     ): RecapStats {
-        val prefs = runCatching { userPreferencesRepository.userPreferencesFlow.first() }.getOrNull()
         val catalog = prefs?.let { CategoryCatalog(it) }
 
         val total = periodTotal.coerceAtLeast(0L)
