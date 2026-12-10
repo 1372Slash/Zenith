@@ -373,7 +373,8 @@ fun SettingsCategoryScreen(
                                 usageOnlyApps = usageOnlyApps,
                                 preferencesRepository = preferencesRepository,
                                 shieldRepository = app.shieldRepository,
-                                scope = coroutineScope
+                                scope = coroutineScope,
+                                context = app
                             )
                         },
                         onAccessibilityLimitedModeChange = { enabled ->

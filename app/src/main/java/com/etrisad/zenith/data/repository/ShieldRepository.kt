@@ -300,6 +300,82 @@ class ShieldRepository(
         dailyUsageDao.replaceUsageForDate(date, usages)
     }
 
+    suspend fun recalculateStoredTotalsForExclusions(excludedPackages: Set<String>) {
+        val summaryPackages = setOf("TOTAL", "SHIELD_TOTAL", "GOAL_TOTAL", "OTHER_TOTAL")
+        val shields = _allShieldsCache.value
+        val shieldPkgs = shields.asSequence().filter { it.type == FocusType.SHIELD }.map { it.packageName }.toSet()
+        val goalPkgs = shields.asSequence().filter { it.type == FocusType.GOAL }.map { it.packageName }.toSet()
+        val now = System.currentTimeMillis()
+
+        val trackedDates = getAllTrackedDates()
+        val updates = ArrayList<DailyUsageEntity>()
+        for (date in trackedDates) {
+            val rows = dailyUsageDao.getUsagesForDate(date)
+            if (rows.isEmpty()) continue
+            val appRows = rows.filter { it.packageName !in summaryPackages }
+            if (appRows.isEmpty()) continue
+
+            val byPkg = rows.associateBy { it.packageName }
+            var total = 0L
+            var shieldTotal = 0L
+            var goalTotal = 0L
+            for (row in appRows) {
+                if (row.packageName in excludedPackages) continue
+                total += row.usageTimeMillis
+                if (row.packageName in shieldPkgs) shieldTotal += row.usageTimeMillis
+                else if (row.packageName in goalPkgs) goalTotal += row.usageTimeMillis
+            }
+            total = total.coerceAtMost(86_400_000L)
+            shieldTotal = shieldTotal.coerceAtMost(total)
+            goalTotal = goalTotal.coerceAtMost(total)
+            val otherTotal = (total - (shieldTotal + goalTotal)).coerceAtLeast(0L)
+
+            val existingTotal = byPkg["TOTAL"]
+            if (existingTotal == null || existingTotal.usageTimeMillis != total) {
+                updates += DailyUsageEntity(
+                    id = existingTotal?.id ?: 0L,
+                    date = date,
+                    packageName = "TOTAL",
+                    usageTimeMillis = total,
+                    lastUpdated = now
+                )
+            }
+            val existingShield = byPkg["SHIELD_TOTAL"]
+            if (existingShield != null && existingShield.usageTimeMillis != shieldTotal) {
+                updates += DailyUsageEntity(
+                    id = existingShield.id,
+                    date = date,
+                    packageName = "SHIELD_TOTAL",
+                    usageTimeMillis = shieldTotal,
+                    lastUpdated = now
+                )
+            }
+            val existingGoal = byPkg["GOAL_TOTAL"]
+            if (existingGoal != null && existingGoal.usageTimeMillis != goalTotal) {
+                updates += DailyUsageEntity(
+                    id = existingGoal.id,
+                    date = date,
+                    packageName = "GOAL_TOTAL",
+                    usageTimeMillis = goalTotal,
+                    lastUpdated = now
+                )
+            }
+            val existingOther = byPkg["OTHER_TOTAL"]
+            if (existingOther != null && existingOther.usageTimeMillis != otherTotal) {
+                updates += DailyUsageEntity(
+                    id = existingOther.id,
+                    date = date,
+                    packageName = "OTHER_TOTAL",
+                    usageTimeMillis = otherTotal,
+                    lastUpdated = now
+                )
+            }
+        }
+        if (updates.isNotEmpty()) {
+            dailyUsageDao.insertAll(updates)
+        }
+    }
+
     suspend fun getShieldByPackageName(packageName: String): ShieldEntity? {
         _allShieldsCache.value.find { it.packageName == packageName }?.let { return it }
         return try {
@@ -353,6 +429,9 @@ class ShieldRepository(
         SharedMonitoringState.goalShieldsCache =
             SharedMonitoringState.goalShieldsCache.filterNot { it.packageName in packages }
         SharedMonitoringState.updateRestrictedPackages()
+        recalculateStoredTotalsForExclusions(
+            SharedMonitoringState.excludedFromTrackingPackages + SharedMonitoringState.privatePackages + packages
+        )
     }
     suspend fun purgeNotificationData(packages: Set<String>) {
         if (packages.isEmpty()) return
