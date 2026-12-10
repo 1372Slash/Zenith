@@ -118,7 +118,22 @@ class UsageHistoryManager(
         private val dateFormatTL = object : ThreadLocal<SimpleDateFormat>() {
             override fun initialValue() = SimpleDateFormat("yyyy-MM-dd", Locale.US)
         }
+        private val TOTAL_PACKAGES = setOf("TOTAL", "SHIELD_TOTAL", "GOAL_TOTAL", "OTHER_TOTAL")
     }
+
+    private data class AppRepairResult(
+        val entities: List<DailyUsageEntity>,
+        val appSum: Long,
+        val shieldSum: Long,
+        val goalSum: Long
+    )
+
+    private data class RepairTotals(
+        val total: Long,
+        val shieldTotal: Long,
+        val goalTotal: Long,
+        val otherTotal: Long
+    )
 
     fun getDateFormat(): SimpleDateFormat = dateFormatTL.get()!!
 
@@ -394,18 +409,12 @@ class UsageHistoryManager(
 
     suspend fun repairDataInternal(date: String, mode: RepairMode = RepairMode.SYSTEM) {
         val prefs = userPreferencesRepository.userPreferencesFlow.first()
-        val dateFormat = getDateFormat()
-        val todayStr = dateFormat.format(Date())
+        val todayStr = getDateFormat().format(Date())
 
         val dbRecords = shieldRepository.getDailyUsagesForDateSync(date)
-        val dbAppRecords = dbRecords.filter { it.packageName !in setOf("TOTAL", "SHIELD_TOTAL", "GOAL_TOTAL", "OTHER_TOTAL") }
+        val dbAppRecords = dbRecords.filterNot { it.packageName in TOTAL_PACKAGES }
 
-        val recordsToUse = if (mode == RepairMode.SYSTEM) {
-            _globalFallbackMap.value[date] ?: (if (prefs.allowRepairNonUnavailable) dbAppRecords.map { UsageRecord.Live(it.packageName, it.usageTimeMillis) } else null)
-        } else {
-            dbAppRecords.map { UsageRecord.Live(it.packageName, it.usageTimeMillis) }
-        }
-
+        val recordsToUse = resolveRepairRecords(date, mode, prefs.allowRepairNonUnavailable, dbAppRecords)
         if (recordsToUse.isNullOrEmpty()) {
             DbLogBuffer.w("ZenithDB", "REPAIR_SKIP: date=$date mode=${mode.name} reason=no_source_records")
             return
@@ -416,71 +425,135 @@ class UsageHistoryManager(
             shieldRepository.isShieldsLoaded.first { it }
 
             val allShields = shieldRepository.allShields.first()
-            val shieldPkgs = allShields.asSequence().filter { it.type == FocusType.SHIELD }.map { it.packageName }.toSet()
-            val goalPkgs = allShields.asSequence().filter { it.type == FocusType.GOAL }.map { it.packageName }.toSet()
+            val shieldPkgs = allShields.filter { it.type == FocusType.SHIELD }.map { it.packageName }.toSet()
+            val goalPkgs = allShields.filter { it.type == FocusType.GOAL }.map { it.packageName }.toSet()
 
-            var sUsage = 0L
-            var gUsage = 0L
-            var appSum = 0L
-            val entitiesToInsert = mutableListOf<DailyUsageEntity>()
+            val appRepair = buildAppRepair(
+                date = date,
+                mode = mode,
+                records = recordsToUse,
+                existingByPackage = dbAppRecords.associateBy { it.packageName },
+                shieldPackages = shieldPkgs,
+                goalPackages = goalPkgs
+            )
+            val totals = computeRepairTotals(date, mode, todayStr, recordsToUse, dbRecords, appRepair)
 
-            recordsToUse.forEach { record ->
-                if (record.packageName != "TOTAL") {
-                    val existing = dbAppRecords.find { it.packageName == record.packageName }?.usageTimeMillis ?: 0L
-                    val finalUsage = if (mode == RepairMode.SYSTEM) maxOf(record.usageTimeMillis, existing) else existing
-
-                    entitiesToInsert.add(
-                        DailyUsageEntity(
-                            id = dbAppRecords.find { it.packageName == record.packageName }?.id ?: 0,
-                            date = date,
-                            packageName = record.packageName,
-                            usageTimeMillis = finalUsage,
-                            lastUpdated = System.currentTimeMillis()
-                        )
-                    )
-                    appSum += finalUsage
-                    if (record.packageName in shieldPkgs) sUsage += finalUsage
-                    else if (record.packageName in goalPkgs) gUsage += finalUsage
-                }
-            }
-
-            val systemTotal = if (mode == RepairMode.SYSTEM) {
-                recordsToUse.find { it.packageName == "TOTAL" }?.usageTimeMillis ?: appSum
-            } else appSum
-
-            var finalTotal = if (mode == RepairMode.SYSTEM) maxOf(appSum, systemTotal) else appSum
-
-            if (date == todayStr) {
-                val cal = Calendar.getInstance()
-                val timeSinceMidnight = (cal.get(Calendar.HOUR_OF_DAY) * 3600000L) +
-                        (cal.get(Calendar.MINUTE) * 60000L) +
-                        (cal.get(Calendar.SECOND) * 1000L) + 120000L
-                finalTotal = finalTotal.coerceAtMost(timeSinceMidnight)
-            } else {
-                finalTotal = finalTotal.coerceAtMost(86400000L)
-            }
-
-            val existingShieldTotal = dbRecords.find { it.packageName == "SHIELD_TOTAL" }?.usageTimeMillis ?: 0L
-            val existingGoalTotal = dbRecords.find { it.packageName == "GOAL_TOTAL" }?.usageTimeMillis ?: 0L
-
-            val finalShieldTotal = if (mode == RepairMode.SYSTEM) maxOf(sUsage, existingShieldTotal) else sUsage
-            val finalGoalTotal = if (mode == RepairMode.SYSTEM) maxOf(gUsage, existingGoalTotal) else gUsage
-            val oUsage = (finalTotal - (finalShieldTotal + finalGoalTotal)).coerceAtLeast(0L)
-
-            entitiesToInsert.add(DailyUsageEntity(id = dbRecords.find { it.packageName == "TOTAL" }?.id ?: 0, date = date, packageName = "TOTAL", usageTimeMillis = finalTotal))
-            entitiesToInsert.add(DailyUsageEntity(id = dbRecords.find { it.packageName == "SHIELD_TOTAL" }?.id ?: 0, date = date, packageName = "SHIELD_TOTAL", usageTimeMillis = finalShieldTotal))
-            entitiesToInsert.add(DailyUsageEntity(id = dbRecords.find { it.packageName == "GOAL_TOTAL" }?.id ?: 0, date = date, packageName = "GOAL_TOTAL", usageTimeMillis = finalGoalTotal))
-            entitiesToInsert.add(DailyUsageEntity(id = dbRecords.find { it.packageName == "OTHER_TOTAL" }?.id ?: 0, date = date, packageName = "OTHER_TOTAL", usageTimeMillis = oUsage))
+            val entitiesToInsert = ArrayList<DailyUsageEntity>(appRepair.entities.size + 4)
+            entitiesToInsert.addAll(appRepair.entities)
+            appendTotalEntities(entitiesToInsert, date, dbRecords, totals)
 
             shieldRepository.insertAllDailyUsage(entitiesToInsert)
             userPreferencesRepository.refreshGlobalStreak(shieldRepository)
-            val appCount = (entitiesToInsert.size - 4).coerceAtLeast(0)
-            DbLogBuffer.d("ZenithDB", "REPAIR_DONE: date=$date mode=${mode.name} apps=$appCount total=${finalTotal}ms")
+            DbLogBuffer.d("ZenithDB", "REPAIR_DONE: date=$date mode=${mode.name} apps=${appRepair.entities.size} total=${totals.total}ms")
         } catch (e: Exception) {
             DbLogBuffer.e("ZenithDB", "REPAIR_FAILED: date=$date mode=${mode.name} ${e::class.simpleName}: ${e.message}")
         } finally {
             _isRepairing.value = false
         }
+    }
+
+    private fun resolveRepairRecords(
+        date: String,
+        mode: RepairMode,
+        allowRepairNonUnavailable: Boolean,
+        dbAppRecords: List<DailyUsageEntity>
+    ): List<UsageRecord.Live>? = when (mode) {
+        RepairMode.SYSTEM -> _globalFallbackMap.value[date]
+            ?: if (allowRepairNonUnavailable) {
+                dbAppRecords.map { UsageRecord.Live(it.packageName, it.usageTimeMillis) }
+            } else {
+                null
+            }
+        RepairMode.DATABASE_RECALC -> dbAppRecords.map { UsageRecord.Live(it.packageName, it.usageTimeMillis) }
+    }
+
+    private fun buildAppRepair(
+        date: String,
+        mode: RepairMode,
+        records: List<UsageRecord.Live>,
+        existingByPackage: Map<String, DailyUsageEntity>,
+        shieldPackages: Set<String>,
+        goalPackages: Set<String>
+    ): AppRepairResult {
+        val entities = ArrayList<DailyUsageEntity>(records.size)
+        var appSum = 0L
+        var shieldSum = 0L
+        var goalSum = 0L
+        val now = System.currentTimeMillis()
+
+        for (record in records) {
+            if (record.packageName == "TOTAL") continue
+
+            val existing = existingByPackage[record.packageName]
+            val finalUsage = if (mode == RepairMode.SYSTEM) {
+                maxOf(record.usageTimeMillis, existing?.usageTimeMillis ?: 0L)
+            } else {
+                existing?.usageTimeMillis ?: 0L
+            }
+
+            entities += DailyUsageEntity(
+                id = existing?.id ?: 0L,
+                date = date,
+                packageName = record.packageName,
+                usageTimeMillis = finalUsage,
+                lastUpdated = now
+            )
+            appSum += finalUsage
+            when {
+                record.packageName in shieldPackages -> shieldSum += finalUsage
+                record.packageName in goalPackages -> goalSum += finalUsage
+            }
+        }
+
+        return AppRepairResult(entities, appSum, shieldSum, goalSum)
+    }
+
+    private fun computeRepairTotals(
+        date: String,
+        mode: RepairMode,
+        todayStr: String,
+        records: List<UsageRecord.Live>,
+        dbRecords: List<DailyUsageEntity>,
+        appRepair: AppRepairResult
+    ): RepairTotals {
+        val systemTotal = if (mode == RepairMode.SYSTEM) {
+            records.firstOrNull { it.packageName == "TOTAL" }?.usageTimeMillis ?: appRepair.appSum
+        } else {
+            appRepair.appSum
+        }
+
+        var finalTotal = if (mode == RepairMode.SYSTEM) maxOf(appRepair.appSum, systemTotal) else appRepair.appSum
+        finalTotal = if (date == todayStr) {
+            val cal = Calendar.getInstance()
+            val timeSinceMidnight = (cal.get(Calendar.HOUR_OF_DAY) * 3_600_000L) +
+                    (cal.get(Calendar.MINUTE) * 60_000L) +
+                    (cal.get(Calendar.SECOND) * 1_000L) + 120_000L
+            finalTotal.coerceAtMost(timeSinceMidnight)
+        } else {
+            finalTotal.coerceAtMost(86_400_000L)
+        }
+
+        val existingShieldTotal = dbRecords.firstOrNull { it.packageName == "SHIELD_TOTAL" }?.usageTimeMillis ?: 0L
+        val existingGoalTotal = dbRecords.firstOrNull { it.packageName == "GOAL_TOTAL" }?.usageTimeMillis ?: 0L
+
+        val finalShieldTotal = if (mode == RepairMode.SYSTEM) maxOf(appRepair.shieldSum, existingShieldTotal) else appRepair.shieldSum
+        val finalGoalTotal = if (mode == RepairMode.SYSTEM) maxOf(appRepair.goalSum, existingGoalTotal) else appRepair.goalSum
+        val otherTotal = (finalTotal - (finalShieldTotal + finalGoalTotal)).coerceAtLeast(0L)
+
+        return RepairTotals(finalTotal, finalShieldTotal, finalGoalTotal, otherTotal)
+    }
+
+    private fun appendTotalEntities(
+        target: MutableList<DailyUsageEntity>,
+        date: String,
+        dbRecords: List<DailyUsageEntity>,
+        totals: RepairTotals
+    ) {
+        val existingByPackage = dbRecords.associateBy { it.packageName }
+        target += DailyUsageEntity(id = existingByPackage["TOTAL"]?.id ?: 0L, date = date, packageName = "TOTAL", usageTimeMillis = totals.total)
+        target += DailyUsageEntity(id = existingByPackage["SHIELD_TOTAL"]?.id ?: 0L, date = date, packageName = "SHIELD_TOTAL", usageTimeMillis = totals.shieldTotal)
+        target += DailyUsageEntity(id = existingByPackage["GOAL_TOTAL"]?.id ?: 0L, date = date, packageName = "GOAL_TOTAL", usageTimeMillis = totals.goalTotal)
+        target += DailyUsageEntity(id = existingByPackage["OTHER_TOTAL"]?.id ?: 0L, date = date, packageName = "OTHER_TOTAL", usageTimeMillis = totals.otherTotal)
     }
 
     private fun systemFallbackSummary(): String {

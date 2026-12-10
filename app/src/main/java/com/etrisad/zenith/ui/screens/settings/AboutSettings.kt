@@ -23,6 +23,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Matrix
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.asComposePath
+import com.etrisad.zenith.BuildConfig
+import com.etrisad.zenith.data.config.UpdateConfig
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -31,7 +33,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.graphics.shapes.toPath
-import com.etrisad.zenith.BuildConfig
 import com.etrisad.zenith.R
 
 @Composable
@@ -241,7 +242,7 @@ fun AppInfoCard(
                         }
                     ) {
                         Text(
-                            text = "Gleam",
+                            text = UpdateConfig.CURRENT_UPDATE_CODENAME,
                             modifier = Modifier.padding(horizontal = 12.dp, vertical = 2.dp),
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.primary,

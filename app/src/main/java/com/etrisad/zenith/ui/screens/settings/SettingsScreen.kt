@@ -22,6 +22,7 @@ import androidx.navigation.NavController
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import com.etrisad.zenith.BuildConfig
 import com.etrisad.zenith.ZenithApplication
+import com.etrisad.zenith.data.config.UpdateConfig
 import com.etrisad.zenith.data.manager.GitHubUpdateManager
 import com.etrisad.zenith.data.preferences.BlockingMode
 import com.etrisad.zenith.data.preferences.PerformanceConfig
@@ -141,32 +142,7 @@ fun SettingsScreen(
                 majorReleases = if (filtered.isNotEmpty()) {
                     filtered
                 } else {
-                    listOf(
-                        GitHubRelease(
-                            tagName = "v1.6.4",
-                            name = "Zenith v1.6.4 - Gleam Update",
-                            body = "# Zenith v1.6.4\n[QOL]\n## What's New\n* ✨ Added Gleam major update badge and interactive changelog viewer in About.\n* 🎨 Enhanced image rendering inside changelog dialogs and bottom sheets.\n* 🚀 Improved Guided Path onboarding animations.",
-                            htmlUrl = "https://github.com/1372Slash/Zenith/releases/tag/v1.6.4",
-                            publishedAt = "2026-11-01T00:00:00Z",
-                            assets = emptyList()
-                        ),
-                        GitHubRelease(
-                            tagName = "v1.6.3.1",
-                            name = "Zenith v1.6.3.1",
-                            body = "# Zenith v1.6.3.1\n[Bug Fixes]\n* 🐛 Bug fixes and stability improvements.",
-                            htmlUrl = "https://github.com/1372Slash/Zenith/releases/tag/v1.6.3.1",
-                            publishedAt = "2026-11-01T00:00:00Z",
-                            assets = emptyList()
-                        ),
-                        GitHubRelease(
-                            tagName = "v1.6.3",
-                            name = "Zenith v1.6.3",
-                            body = "# Zenith v1.6.3\n[Performances]\n* 🚀 Performance optimizations and dependency updates.",
-                            htmlUrl = "https://github.com/1372Slash/Zenith/releases/tag/v1.6.3",
-                            publishedAt = "2026-10-28T00:00:00Z",
-                            assets = emptyList()
-                        )
-                    )
+                    UpdateConfig.FALLBACK_MAJOR_RELEASES
                 }
                 showMajorChangelogSheet = true
             }
@@ -332,7 +308,7 @@ fun SettingsScreen(
             releases = majorReleases,
             useExpressiveColors = preferences.expressiveColors,
             isDark = isDark,
-            title = "Gleam Changelog",
+            title = UpdateConfig.CHANGELOG_TITLE,
             subtitle = "Updates & Improvements in v1.6",
             onDismiss = { showMajorChangelogSheet = false }
         )
