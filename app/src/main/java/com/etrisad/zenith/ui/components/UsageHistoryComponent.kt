@@ -404,8 +404,7 @@ fun UsageGraph(
         lastFollowDate = selectedDateMillis
     }
 
-    val dateFormat = remember { SimpleDateFormat("dd", Locale.getDefault()) }
-    val dayFormat = remember { SimpleDateFormat("EEE", Locale.getDefault()) }
+    val dateFormat = remember { SimpleDateFormat("yyyy-MM-dd", Locale.US) }
     val todayDate = remember { dateFormat.format(System.currentTimeMillis()) }
 
     var animateTrigger by remember { mutableStateOf(false) }
@@ -550,7 +549,7 @@ fun UsageGraph(
                                 targetMillis > 0 && usage.totalTime <= targetMillis
                             }
 
-                            val isToday = dateFormat.format(usage.date) == todayDate
+                            val isToday = usage.isLive || dateFormat.format(usage.date) == todayDate
                             val baseColor = if (isGoalAchieved) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.primary
                             val currentAlpha = when {
                                 isSelected -> 1f
@@ -657,7 +656,7 @@ fun UsageGraph(
                                     verticalArrangement = Arrangement.Center
                                 ) {
                                     Text(
-                                        text = dayFormat.format(usage.date).first().toString(),
+                                        text = com.etrisad.zenith.util.DateTimeUtils.formatNarrowWeekday(usage.date),
                                         style = MaterialTheme.typography.labelSmall,
                                         color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                                         fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
