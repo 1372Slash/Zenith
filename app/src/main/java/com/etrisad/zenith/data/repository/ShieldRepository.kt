@@ -241,6 +241,10 @@ class ShieldRepository(
         hourlyUsageDao.insertAll(usages)
     }
 
+    suspend fun replaceHourlyUsageForDate(date: String, usages: List<HourlyUsageEntity>) {
+        hourlyUsageDao.replaceHourlyUsageForDate(date, usages)
+    }
+
     suspend fun deleteOldHourlyUsage(thresholdDate: String) {
         hourlyUsageDao.deleteOldUsage(thresholdDate)
     }
@@ -290,6 +294,10 @@ class ShieldRepository(
 
     suspend fun insertAllDailyUsage(usages: List<DailyUsageEntity>) {
         dailyUsageDao.insertAll(usages)
+    }
+
+    suspend fun replaceDailyUsageForDate(date: String, usages: List<DailyUsageEntity>) {
+        dailyUsageDao.replaceUsageForDate(date, usages)
     }
 
     suspend fun getShieldByPackageName(packageName: String): ShieldEntity? {

@@ -1,48 +1,84 @@
 package com.etrisad.zenith.util
 
 import android.app.usage.UsageEvents
+import android.app.usage.UsageStats
 import android.app.usage.UsageStatsManager
-import android.util.SparseArray
+import android.content.Context
+import android.os.PowerManager
+import com.etrisad.zenith.data.local.entity.DailyUsageEntity
+import com.etrisad.zenith.data.preferences.UserPreferences
+import com.etrisad.zenith.data.repository.ShieldRepository
+import com.etrisad.zenith.service.AppStateHolder
 import com.etrisad.zenith.service.SharedMonitoringState
 import java.time.Instant
 import java.time.ZoneId
 
 object ScreenUsageHelper {
+
     data class UsageResult(
         val appUsageMap: Map<String, Long>,
         val hourlyUsageMap: Map<Int, Map<String, Long>>,
         val sessionCounts: Map<String, Int>,
         val lastUsedMap: Map<String, Long> = emptyMap(),
-        val totalGlobalUsage: Long = 0L
+        val totalGlobalUsage: Long = 0L,
+        val hadRawEvents: Boolean = false
     )
+
+    data class RawUsageEvent(
+        val packageName: String?,
+        val className: String?,
+        val timeStamp: Long,
+        val eventType: Int
+    )
+
+    private const val CROSS_DAY_LOOKBACK_MS = 12 * 60 * 60 * 1000L
+    private const val SESSION_MIN_DURATION_MS = 4_000L
+    private const val MIN_SEGMENT_DURATION_MS = 100L
+    private const val PENDING_RESUME_MAX_AGE_MS = 30_000L
+    private val TOTAL_SUMMARY_PACKAGES = setOf("TOTAL", "SHIELD_TOTAL", "GOAL_TOTAL", "OTHER_TOTAL")
+
+    internal const val EVENT_ACTIVITY_RESUMED = UsageEvents.Event.ACTIVITY_RESUMED
+    internal const val EVENT_ACTIVITY_PAUSED = UsageEvents.Event.ACTIVITY_PAUSED
+    internal const val EVENT_SCREEN_INTERACTIVE = UsageEvents.Event.SCREEN_INTERACTIVE
+    internal const val EVENT_SCREEN_NON_INTERACTIVE = UsageEvents.Event.SCREEN_NON_INTERACTIVE
+    internal const val EVENT_KEYGUARD_SHOWN = UsageEvents.Event.KEYGUARD_SHOWN
+    internal const val EVENT_KEYGUARD_HIDDEN = UsageEvents.Event.KEYGUARD_HIDDEN
+    internal const val EVENT_ACTIVITY_STOPPED = UsageEvents.Event.ACTIVITY_STOPPED
+    internal const val EVENT_DEVICE_SHUTDOWN = UsageEvents.Event.DEVICE_SHUTDOWN
+    internal const val EVENT_DEVICE_STARTUP = UsageEvents.Event.DEVICE_STARTUP
 
     @Volatile
     private var lastResult: UsageResult? = null
     @Volatile
     private var lastQueryTime = 0L
     @Volatile
-    var cacheDuration = 60000L
+    private var lastParsedDate: String? = null
+    @Volatile
+    private var lastExclusionSignature: Int = 0
+    @Volatile
+    var cacheDuration = 60_000L
         private set
+
+    private val refreshLock = Any()
 
     fun updateCacheDuration(durationMs: Long) {
         cacheDuration = durationMs
     }
-    private val refreshLock = Any()
 
-    private const val MIDNIGHT_LOOKBACK_MS = 600000L
-    private const val SESSION_MIN_DURATION = 4000L
-    private const val MIN_SEGMENT_DURATION = 100L
-    private const val SESSION_TIMEOUT_MS = 60000L
+    fun clearCache() {
+        synchronized(refreshLock) {
+            lastResult = null
+            lastQueryTime = 0L
+            lastParsedDate = null
+        }
+    }
 
-    private val accumulatedUsageMap = mutableMapOf<String, Long>()
-    private val accumulatedHourlyMap = SparseArray<HashMap<String, Long>>()
-    private val accumulatedSessionCounts = mutableMapOf<String, Int>()
-    private var lastParsedTimestamp = 0L
-    private var currentActivePkg: String? = null
-    private var currentActiveStartTime = 0L
-    private var currentIsScreenOn = true
-    private var lastTotalGlobalUsage = 0L
-    private var lastParsedDate: String? = null
+    private fun currentExclusionSignature(): Int {
+        var result = SharedMonitoringState.privatePackages.hashCode()
+        result = 31 * result + SharedMonitoringState.excludedFromTrackingPackages.hashCode()
+        result = 31 * result + (SharedMonitoringState.defaultLauncherPackage?.hashCode() ?: 0)
+        return result
+    }
 
     fun fetchDetailedUsageToday(
         usageStatsManager: UsageStatsManager,
@@ -54,300 +90,401 @@ object ScreenUsageHelper {
         val zoneId = ZoneId.systemDefault()
         val todayStart = DateTimeUtils.getDayStartTime(currentTime, dayStartHour, dayStartMinute)
         val todayDateStr = DateTimeUtils.getDayStartDateString(currentTime, dayStartHour, dayStartMinute)
+        val exclusionSig = currentExclusionSignature()
 
         val cached = lastResult
-        if (cached != null && currentTime - lastQueryTime < cacheDuration &&
-            (!includeHourly || cached.hourlyUsageMap.isNotEmpty()) &&
-            lastParsedDate == todayDateStr) {
+        if (cached != null &&
+            currentTime - lastQueryTime < cacheDuration &&
+            (!includeHourly || cached.hourlyUsageMap.isNotEmpty() || cached.appUsageMap.isEmpty()) &&
+            lastParsedDate == todayDateStr &&
+            lastExclusionSignature == exclusionSig
+        ) {
             return cached
         }
 
         synchronized(refreshLock) {
             val reCached = lastResult
-            if (reCached != null && currentTime - lastQueryTime < cacheDuration &&
-                (!includeHourly || reCached.hourlyUsageMap.isNotEmpty()) &&
-                lastParsedDate == todayDateStr) {
+            if (reCached != null &&
+                currentTime - lastQueryTime < cacheDuration &&
+                (!includeHourly || reCached.hourlyUsageMap.isNotEmpty() || reCached.appUsageMap.isEmpty()) &&
+                lastParsedDate == todayDateStr &&
+                lastExclusionSignature == exclusionSig
+            ) {
                 return reCached
             }
 
-            if (lastParsedDate != todayDateStr || lastParsedTimestamp < todayStart - MIDNIGHT_LOOKBACK_MS) {
-                clearIncrementalState()
-                lastParsedDate = todayDateStr
-            }
-
-            val startQuery = if (lastParsedTimestamp == 0L) todayStart - MIDNIGHT_LOOKBACK_MS else lastParsedTimestamp
-            val endQuery = currentTime
-
-            if (endQuery > startQuery) {
-                val events = try {
-                    usageStatsManager.queryEvents(startQuery, endQuery)
-                } catch (e: Exception) {
-                    null
-                }
-
-                val event = UsageEvents.Event()
-                while (events?.hasNextEvent() == true) {
-                    events.getNextEvent(event)
-                    val pkg = event.packageName
-                    val time = event.timeStamp.coerceAtMost(endQuery)
-                    if (time < lastParsedTimestamp) continue
-                    processEvent(event, pkg, time, todayStart, endQuery, zoneId, true)
-                    lastParsedTimestamp = time
-                }
-                lastParsedTimestamp = maxOf(lastParsedTimestamp, endQuery)
-            }
-
-            val aggregatedStats = try {
-                usageStatsManager.queryAndAggregateUsageStats(todayStart, endQuery)
-            } catch (e: Exception) {
-                null
-            }
-            val lastUsedMap = mutableMapOf<String, Long>()
-            val visibleStats = aggregatedStats?.filterKeys { !SharedMonitoringState.isPrivatePackage(it) }
-            visibleStats?.forEach { (pkg, stats) ->
-                lastUsedMap[pkg] = stats.lastTimeUsed
-            }
-
-            val rawResult = buildResult(currentTime, todayStart, zoneId, includeHourly, lastUsedMap, visibleStats)
-            val rounded = rawResult.copy(
-                appUsageMap = rawResult.appUsageMap.mapValues { (it.value / 1000L) * 1000L },
-                hourlyUsageMap = rawResult.hourlyUsageMap.mapValues { hEntry ->
-                    hEntry.value.mapValues { (it.value / 1000L) * 1000L }
-                },
-                totalGlobalUsage = (rawResult.totalGlobalUsage / 1000L) * 1000L
+            val isInteractiveNow = AppStateHolder.isScreenOn.value
+            val computed = fetchUsageForWindow(
+                usageStatsManager = usageStatsManager,
+                windowStart = todayStart,
+                windowEnd = currentTime,
+                includeHourly = true,
+                isLiveWindow = true,
+                isInteractiveAtEnd = isInteractiveNow,
+                zoneId = zoneId
             )
-            lastResult = rounded
+
+            lastResult = computed
             lastQueryTime = currentTime
-            return rounded
+            lastParsedDate = todayDateStr
+            lastExclusionSignature = exclusionSig
+
+            return if (includeHourly) computed else computed.copy(hourlyUsageMap = emptyMap())
         }
     }
 
-    private fun processEvent(
-        event: UsageEvents.Event,
-        pkg: String?,
-        time: Long,
-        todayStart: Long,
-        endQuery: Long,
-        zoneId: ZoneId,
-        includeHourly: Boolean
-    ) {
-        if (currentActivePkg?.let { SharedMonitoringState.isPrivatePackage(it) } == true) {
-            currentActivePkg = null
-            currentActiveStartTime = 0L
-        }
-        val isAppTransition = event.eventType == UsageEvents.Event.ACTIVITY_RESUMED ||
-            event.eventType == UsageEvents.Event.MOVE_TO_FOREGROUND ||
-            event.eventType == UsageEvents.Event.ACTIVITY_PAUSED ||
-            event.eventType == UsageEvents.Event.MOVE_TO_BACKGROUND
-        if (isAppTransition && pkg != null && SharedMonitoringState.isPrivatePackage(pkg)) {
-            if (event.eventType == UsageEvents.Event.ACTIVITY_RESUMED ||
-                event.eventType == UsageEvents.Event.MOVE_TO_FOREGROUND
-            ) {
-                currentActivePkg?.let { active ->
-                    commitSegment(active, currentActiveStartTime, time, todayStart, endQuery, zoneId, includeHourly)
-                }
-                currentActivePkg = null
-                currentActiveStartTime = 0L
-            }
-            return
-        }
-        when (event.eventType) {
-            UsageEvents.Event.SCREEN_INTERACTIVE -> currentIsScreenOn = true
-            UsageEvents.Event.SCREEN_NON_INTERACTIVE -> {
-                currentIsScreenOn = false
-                currentActivePkg?.let { p ->
-                    commitSegment(p, currentActiveStartTime, time, todayStart, endQuery, zoneId, includeHourly)
-                }
-                currentActivePkg = null
-                currentActiveStartTime = 0L
-            }
-            UsageEvents.Event.ACTIVITY_RESUMED,
-            UsageEvents.Event.MOVE_TO_FOREGROUND -> {
-                if (currentIsScreenOn && pkg != null) {
-                    val className = event.className
-                    if (className != null && (className.contains("Notification") ||
-                                className.contains("notification") ||
-                                className.contains("Toast") ||
-                                className.contains("toast"))) {
-                        return
-                    }
-
-                    if (currentActivePkg != null) {
-                        commitSegment(currentActivePkg!!, currentActiveStartTime, time, todayStart, endQuery, zoneId, includeHourly)
-                    }
-                    currentActivePkg = pkg
-                    currentActiveStartTime = time
-                }
-            }
-            UsageEvents.Event.ACTIVITY_PAUSED,
-            UsageEvents.Event.MOVE_TO_BACKGROUND -> {
-                if (pkg != null && currentActivePkg == pkg) {
-                    commitSegment(pkg, currentActiveStartTime, time, todayStart, endQuery, zoneId, includeHourly)
-                    currentActivePkg = null
-                    currentActiveStartTime = 0L
-                }
-            }
-        }
-    }
-
-    private fun commitSegment(
-        pkg: String,
-        startTime: Long,
-        endTime: Long,
-        todayStart: Long,
-        endQuery: Long,
-        zoneId: ZoneId,
-        includeHourly: Boolean
-    ) {
-        val segmentStart = maxOf(startTime, todayStart)
-        val segmentEnd = minOf(endTime, endQuery)
-        if (segmentStart < segmentEnd) {
-            val duration = segmentEnd - segmentStart
-            if (duration > MIN_SEGMENT_DURATION) {
-                accumulatedUsageMap[pkg] = (accumulatedUsageMap[pkg] ?: 0L) + duration
-                lastTotalGlobalUsage += duration
-                if (duration > SESSION_MIN_DURATION) {
-                    accumulatedSessionCounts[pkg] = (accumulatedSessionCounts[pkg] ?: 0) + 1
-                }
-                if (includeHourly) {
-                    var currentMillis = segmentStart
-                    var currentZdt = Instant.ofEpochMilli(currentMillis).atZone(zoneId)
-                    var nextHourZdt = currentZdt.plusHours(1).withMinute(0).withSecond(0).withNano(0)
-                    var nextHourMillis = nextHourZdt.toInstant().toEpochMilli()
-                    while (currentMillis < segmentEnd) {
-                        val hour = currentZdt.hour
-                        val segEnd = if (nextHourMillis < segmentEnd) nextHourMillis else segmentEnd
-                        val duration = segEnd - currentMillis
-                        if (duration > 0) {
-                            var pkgMap = accumulatedHourlyMap.get(hour)
-                            if (pkgMap == null) {
-                                pkgMap = HashMap()
-                                accumulatedHourlyMap.put(hour, pkgMap)
-                            }
-                            pkgMap[pkg] = (pkgMap[pkg] ?: 0L) + duration
-                        }
-                        currentMillis = segEnd
-                        if (currentMillis < segmentEnd) {
-                            currentZdt = nextHourZdt
-                            nextHourZdt = currentZdt.plusHours(1)
-                            nextHourMillis = nextHourZdt.toInstant().toEpochMilli()
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    private fun buildResult(
-        currentTime: Long,
-        todayStart: Long,
-        zoneId: ZoneId,
-        includeHourly: Boolean,
-        lastUsedMap: Map<String, Long>,
-        aggregatedStats: Map<String, android.app.usage.UsageStats>?
+    fun fetchUsageForWindow(
+        usageStatsManager: UsageStatsManager,
+        windowStart: Long,
+        windowEnd: Long,
+        includeHourly: Boolean = false,
+        isLiveWindow: Boolean = false,
+        isInteractiveAtEnd: Boolean? = null,
+        lookbackMs: Long = CROSS_DAY_LOOKBACK_MS,
+        zoneId: ZoneId = ZoneId.systemDefault(),
+        isExcludedFromGlobalTotal: ((String) -> Boolean)? = null
     ): UsageResult {
-        val finalUsageMap = accumulatedUsageMap.toMutableMap()
-        val finalSessionCounts = accumulatedSessionCounts.toMutableMap()
-        var finalTotalGlobalUsage = lastTotalGlobalUsage
+        if (windowEnd <= windowStart) {
+            return UsageResult(emptyMap(), emptyMap(), emptyMap())
+        }
 
-        if (currentIsScreenOn && currentActivePkg != null) {
-            val p = currentActivePkg!!
-            val segmentStart = maxOf(currentActiveStartTime, todayStart)
-            var segmentEnd = currentTime
+        val queryStart = (windowStart - lookbackMs).coerceAtLeast(0L)
+        val rawEvents = ArrayList<RawUsageEvent>(1024)
+        try {
+            val usageEvents = usageStatsManager.queryEvents(queryStart, windowEnd)
+            val reusable = UsageEvents.Event()
+            while (usageEvents != null && usageEvents.hasNextEvent()) {
+                usageEvents.getNextEvent(reusable)
+                rawEvents.add(
+                    RawUsageEvent(
+                        packageName = reusable.packageName,
+                        className = reusable.className,
+                        timeStamp = reusable.timeStamp,
+                        eventType = reusable.eventType
+                    )
+                )
+            }
+        } catch (_: Exception) {
+        }
 
-            val stats = aggregatedStats?.get(p)
-            if (stats != null) {
-                val lastActivity = if (stats.lastTimeUsed > stats.lastTimeVisible) stats.lastTimeUsed else stats.lastTimeVisible
-                if (lastActivity in (segmentStart + 1) until segmentEnd && (currentTime - lastActivity) > SESSION_TIMEOUT_MS) {
-                    segmentEnd = lastActivity
-                }
+        val defaultGlobalExclude: (String) -> Boolean = isExcludedFromGlobalTotal ?: { pkg ->
+            pkg == com.etrisad.zenith.BuildConfig.APPLICATION_ID ||
+                SharedMonitoringState.isPrivatePackage(pkg) ||
+                pkg in SharedMonitoringState.excludedFromTrackingPackages ||
+                pkg == SharedMonitoringState.defaultLauncherPackage ||
+                pkg in SharedMonitoringState.launcherPackages ||
+                UsagePackageFilter.isCoreInfrastructurePackage(pkg) ||
+                (SharedMonitoringState.launcherAppsCache.isNotEmpty() && pkg !in SharedMonitoringState.launcherAppsCache)
+        }
+
+        val calculated = calculateUsageFromEvents(
+            events = rawEvents,
+            windowStart = windowStart,
+            windowEnd = windowEnd,
+            zoneId = zoneId,
+            includeHourly = includeHourly,
+            isLiveWindow = isLiveWindow,
+            isInteractiveAtEnd = isInteractiveAtEnd,
+            isPrivatePackage = { SharedMonitoringState.isPrivatePackage(it) },
+            isExcludedFromGlobalTotal = defaultGlobalExclude
+        )
+
+        return UsageResult(
+            appUsageMap = calculated.appUsageMap.mapValues { (it.value / 1000L) * 1000L }
+                .filterValues { it > 0L },
+            hourlyUsageMap = if (includeHourly) {
+                calculated.hourlyUsageMap.mapValues { (_, pkgMap) ->
+                    pkgMap.mapValues { (it.value / 1000L) * 1000L }.filterValues { it > 0L }
+                }.filterValues { it.isNotEmpty() }
+            } else {
+                emptyMap()
+            },
+            sessionCounts = calculated.sessionCounts,
+            lastUsedMap = calculated.lastUsedMap,
+            totalGlobalUsage = (calculated.totalGlobalUsage / 1000L) * 1000L,
+            hadRawEvents = calculated.hadRawEvents
+        )
+    }
+
+    internal fun calculateUsageFromEvents(
+        events: List<RawUsageEvent>,
+        windowStart: Long,
+        windowEnd: Long,
+        zoneId: ZoneId = ZoneId.systemDefault(),
+        includeHourly: Boolean = true,
+        isLiveWindow: Boolean = false,
+        isInteractiveAtEnd: Boolean? = null,
+        isPrivatePackage: (String) -> Boolean = { false },
+        isExcludedFromGlobalTotal: (String) -> Boolean = { false }
+    ): UsageResult {
+        if (windowEnd <= windowStart || events.isEmpty()) {
+            return UsageResult(emptyMap(), emptyMap(), emptyMap(), emptyMap(), 0L, hadRawEvents = false)
+        }
+
+        val firstScreenEvent = events.firstOrNull {
+            it.eventType == EVENT_SCREEN_INTERACTIVE ||
+                it.eventType == EVENT_SCREEN_NON_INTERACTIVE ||
+                it.eventType == EVENT_DEVICE_SHUTDOWN ||
+                it.eventType == EVENT_DEVICE_STARTUP
+        }
+        var isScreenOn: Boolean = when (firstScreenEvent?.eventType) {
+            EVENT_SCREEN_INTERACTIVE -> false
+            EVENT_SCREEN_NON_INTERACTIVE -> true
+            EVENT_DEVICE_STARTUP -> false
+            EVENT_DEVICE_SHUTDOWN -> true
+            else -> isInteractiveAtEnd ?: true
+        }
+
+        val keyguardTracked = events.any { it.eventType == EVENT_KEYGUARD_HIDDEN }
+        var isKeyguardLocked = false
+        var activePkg: String? = null
+        var activeClass: String? = null
+        var activeStartTime = 0L
+
+        var pendingResumePkg: String? = null
+        var pendingResumeClass: String? = null
+        var pendingResumeTime = 0L
+        var lastEventTimestamp = 0L
+        var sawEventInWindow = false
+
+        val usageMap = HashMap<String, Long>()
+        val hourlyMap = HashMap<Int, HashMap<String, Long>>()
+        val sessionCounts = HashMap<String, Int>()
+        val lastUsedMap = HashMap<String, Long>()
+
+        fun commitSegment(pkg: String, rawStart: Long, rawEnd: Long) {
+            if (isPrivatePackage(pkg)) return
+            val segStart = maxOf(rawStart, windowStart)
+            val segEnd = minOf(rawEnd, windowEnd)
+            if (segStart >= segEnd) return
+            val duration = segEnd - segStart
+            if (duration <= MIN_SEGMENT_DURATION_MS) return
+
+            usageMap[pkg] = (usageMap[pkg] ?: 0L) + duration
+            lastUsedMap[pkg] = maxOf(lastUsedMap[pkg] ?: 0L, segEnd)
+            if (duration > SESSION_MIN_DURATION_MS) {
+                sessionCounts[pkg] = (sessionCounts[pkg] ?: 0) + 1
             }
 
-            if (segmentStart < segmentEnd) {
-                val duration = segmentEnd - segmentStart
-                if (duration > MIN_SEGMENT_DURATION) {
-                    finalUsageMap[p] = (finalUsageMap[p] ?: 0L) + duration
-                    finalTotalGlobalUsage += duration
-                    if (duration > SESSION_MIN_DURATION) {
-                        finalSessionCounts[p] = (finalSessionCounts[p] ?: 0) + 1
+            if (includeHourly) {
+                var currentMillis = segStart
+                var currentZdt = Instant.ofEpochMilli(currentMillis).atZone(zoneId)
+                var nextHourZdt = currentZdt.plusHours(1).withMinute(0).withSecond(0).withNano(0)
+                var nextHourMillis = nextHourZdt.toInstant().toEpochMilli()
+                while (currentMillis < segEnd) {
+                    val hour = currentZdt.hour
+                    val chunkEnd = minOf(nextHourMillis, segEnd)
+                    val chunkDuration = chunkEnd - currentMillis
+                    if (chunkDuration > 0L) {
+                        val pkgMap = hourlyMap.getOrPut(hour) { HashMap() }
+                        pkgMap[pkg] = (pkgMap[pkg] ?: 0L) + chunkDuration
+                    }
+                    currentMillis = chunkEnd
+                    if (currentMillis < segEnd) {
+                        currentZdt = nextHourZdt
+                        nextHourZdt = currentZdt.plusHours(1)
+                        nextHourMillis = nextHourZdt.toInstant().toEpochMilli()
                     }
                 }
             }
         }
 
-        val resultHourlyMap = if (includeHourly) {
-            val hMap = mutableMapOf<Int, MutableMap<String, Long>>()
-            for (i in 0 until accumulatedHourlyMap.size()) {
-                val h = accumulatedHourlyMap.keyAt(i)
-                hMap[h] = accumulatedHourlyMap.valueAt(i).toMutableMap()
+        fun closeActive(atTime: Long) {
+            val current = activePkg
+            if (current != null) {
+                commitSegment(current, activeStartTime, atTime)
             }
-            if (currentIsScreenOn && currentActivePkg != null) {
-                val p = currentActivePkg!!
-                val segmentStart = maxOf(currentActiveStartTime, todayStart)
-                var segmentEnd = currentTime
-                val stats = aggregatedStats?.get(p)
-                if (stats != null) {
-                    val lastActivity = if (stats.lastTimeUsed > stats.lastTimeVisible) stats.lastTimeUsed else stats.lastTimeVisible
-                    if (lastActivity in (segmentStart + 1) until segmentEnd && (currentTime - lastActivity) > SESSION_TIMEOUT_MS) {
-                        segmentEnd = lastActivity
+            activePkg = null
+            activeClass = null
+            activeStartTime = 0L
+        }
+
+        for (event in events) {
+            val time = event.timeStamp.coerceAtMost(windowEnd)
+            if (time >= windowStart) {
+                sawEventInWindow = true
+            }
+            val pkg = event.packageName
+            val cls = event.className
+
+            when (event.eventType) {
+                EVENT_SCREEN_INTERACTIVE -> {
+                    isScreenOn = true
+                    if (!(keyguardTracked && isKeyguardLocked) && activePkg == null && pendingResumePkg != null) {
+                        val resumed = pendingResumePkg!!
+                        if (!isPrivatePackage(resumed) && (time - pendingResumeTime) <= PENDING_RESUME_MAX_AGE_MS) {
+                            activePkg = resumed
+                            activeClass = pendingResumeClass
+                            activeStartTime = time
+                        }
+                        pendingResumePkg = null
+                        pendingResumeClass = null
+                        pendingResumeTime = 0L
                     }
                 }
-                if (segmentStart < segmentEnd) {
-                    addHourlyUsage(hMap, p, segmentStart, segmentEnd, zoneId)
+
+                EVENT_SCREEN_NON_INTERACTIVE -> {
+                    isScreenOn = false
+                    closeActive(time)
+                    pendingResumePkg = null
+                    pendingResumeClass = null
+                    pendingResumeTime = 0L
+                }
+
+                EVENT_KEYGUARD_SHOWN -> {
+                    isKeyguardLocked = true
+                    if (keyguardTracked) {
+                        closeActive(time)
+                    }
+                }
+
+                EVENT_KEYGUARD_HIDDEN -> {
+                    isKeyguardLocked = false
+                    if (isScreenOn && activePkg == null && pendingResumePkg != null) {
+                        val resumed = pendingResumePkg!!
+                        if (!isPrivatePackage(resumed) && (time - pendingResumeTime) <= PENDING_RESUME_MAX_AGE_MS) {
+                            activePkg = resumed
+                            activeClass = pendingResumeClass
+                            activeStartTime = time
+                        }
+                        pendingResumePkg = null
+                        pendingResumeClass = null
+                        pendingResumeTime = 0L
+                    }
+                }
+
+                EVENT_DEVICE_SHUTDOWN -> {
+                    closeActive(time)
+                    isScreenOn = false
+                    isKeyguardLocked = false
+                    pendingResumePkg = null
+                    pendingResumeClass = null
+                    pendingResumeTime = 0L
+                }
+
+                EVENT_DEVICE_STARTUP -> {
+                    if (activePkg != null) {
+                        val safeCloseTime = if (lastEventTimestamp > activeStartTime) {
+                            lastEventTimestamp
+                        } else {
+                            activeStartTime
+                        }
+                        closeActive(safeCloseTime)
+                    }
+                    isScreenOn = true
+                    isKeyguardLocked = false
+                    pendingResumePkg = null
+                    pendingResumeClass = null
+                    pendingResumeTime = 0L
+                }
+
+                EVENT_ACTIVITY_RESUMED -> {
+                    if (pkg != null && !isNoiseWindowClass(cls)) {
+                        if (isPrivatePackage(pkg)) {
+                            closeActive(time)
+                            pendingResumePkg = null
+                            pendingResumeClass = null
+                            pendingResumeTime = 0L
+                        } else {
+                            lastUsedMap[pkg] = maxOf(lastUsedMap[pkg] ?: 0L, time)
+                            if (isScreenOn) {
+                                closeActive(time)
+                                activePkg = pkg
+                                activeClass = cls
+                                activeStartTime = time
+                                pendingResumePkg = null
+                                pendingResumeClass = null
+                                pendingResumeTime = 0L
+                            } else {
+                                pendingResumePkg = pkg
+                                pendingResumeClass = cls
+                                pendingResumeTime = time
+                            }
+                        }
+                    }
+                }
+
+                EVENT_ACTIVITY_PAUSED -> {
+                    if (pkg != null) {
+                        if (pendingResumePkg == pkg &&
+                            (pendingResumeClass == null || cls == null || pendingResumeClass == cls)
+                        ) {
+                            pendingResumePkg = null
+                            pendingResumeClass = null
+                            pendingResumeTime = 0L
+                        }
+                        if (activePkg == pkg &&
+                            (activeClass == null || cls == null || activeClass == cls)
+                        ) {
+                            closeActive(time)
+                        }
+                    }
+                }
+
+                EVENT_ACTIVITY_STOPPED -> {
+                    if (pkg != null) {
+                        if (pendingResumePkg == pkg && pendingResumeClass != null && cls == pendingResumeClass) {
+                            pendingResumePkg = null
+                            pendingResumeClass = null
+                            pendingResumeTime = 0L
+                        }
+                        if (activePkg == pkg && activeClass != null && cls == activeClass) {
+                            closeActive(time)
+                        }
+                    }
                 }
             }
-            hMap
-        } else emptyMap<Int, Map<String, Long>>()
 
-        return UsageResult(finalUsageMap, resultHourlyMap, finalSessionCounts, lastUsedMap, finalTotalGlobalUsage)
-    }
-
-    private fun clearIncrementalState() {
-        accumulatedUsageMap.clear()
-        accumulatedHourlyMap.clear()
-        accumulatedSessionCounts.clear()
-        lastParsedTimestamp = 0L
-        currentActivePkg = null
-        currentActiveStartTime = 0L
-        currentIsScreenOn = true
-        lastTotalGlobalUsage = 0L
-        lastResult = null
-    }
-
-    private fun addHourlyUsage(
-        hourlyMap: MutableMap<Int, MutableMap<String, Long>>,
-        packageName: String,
-        start: Long,
-        end: Long,
-        zoneId: ZoneId
-    ) {
-        var currentMillis = start
-        var currentZdt = Instant.ofEpochMilli(currentMillis).atZone(zoneId)
-
-        var nextHourZdt = currentZdt.plusHours(1).withMinute(0).withSecond(0).withNano(0)
-        var nextHourMillis = nextHourZdt.toInstant().toEpochMilli()
-
-        while (currentMillis < end) {
-            val hour = currentZdt.hour
-            val segmentEnd = if (nextHourMillis < end) nextHourMillis else end
-            val duration = segmentEnd - currentMillis
-
-            if (duration > 0) {
-                val pkgMap = hourlyMap.getOrPut(hour) { hashMapOf() }
-                pkgMap[packageName] = (pkgMap[packageName] ?: 0L) + duration
-            }
-
-            currentMillis = segmentEnd
-            if (currentMillis < end) {
-                currentZdt = nextHourZdt
-                nextHourZdt = currentZdt.plusHours(1)
-                nextHourMillis = nextHourZdt.toInstant().toEpochMilli()
+            if (time > lastEventTimestamp) {
+                lastEventTimestamp = time
             }
         }
+
+        if (isScreenOn && activePkg != null) {
+            val tailEnd = if (isLiveWindow && isInteractiveAtEnd == false) {
+                maxOf(activeStartTime, lastEventTimestamp)
+            } else {
+                windowEnd
+            }
+            closeActive(tailEnd)
+        }
+
+        var globalTotal = 0L
+        for ((pkg, dur) in usageMap) {
+            if (!isExcludedFromGlobalTotal(pkg)) {
+                globalTotal += dur
+            }
+        }
+        val windowDuration = (windowEnd - windowStart).coerceAtLeast(0L)
+        globalTotal = globalTotal.coerceAtMost(windowDuration)
+
+        return UsageResult(
+            appUsageMap = usageMap,
+            hourlyUsageMap = hourlyMap,
+            sessionCounts = sessionCounts,
+            lastUsedMap = lastUsedMap,
+            totalGlobalUsage = globalTotal,
+            hadRawEvents = sawEventInWindow || usageMap.isNotEmpty()
+        )
     }
 
-    fun fetchAppUsageTodayTillNow(usageStatsManager: UsageStatsManager, dayStartHour: Int = 0, dayStartMinute: Int = 0): Map<String, Long> {
-        return fetchDetailedUsageToday(usageStatsManager, dayStartHour = dayStartHour, dayStartMinute = dayStartMinute).appUsageMap
+    private fun isNoiseWindowClass(className: String?): Boolean {
+        if (className.isNullOrEmpty()) return false
+        return className.contains("Notification", ignoreCase = true) ||
+            className.contains("Toast", ignoreCase = true) ||
+            className.contains("Tooltip", ignoreCase = true)
+    }
+
+    fun fetchAppUsageTodayTillNow(
+        usageStatsManager: UsageStatsManager,
+        dayStartHour: Int = 0,
+        dayStartMinute: Int = 0
+    ): Map<String, Long> {
+        return fetchDetailedUsageToday(
+            usageStatsManager,
+            dayStartHour = dayStartHour,
+            dayStartMinute = dayStartMinute
+        ).appUsageMap
     }
 
     fun fetchAppUsageSince(
@@ -356,82 +493,115 @@ object ScreenUsageHelper {
     ): Map<String, Long> {
         val currentTime = System.currentTimeMillis()
         if (startTime >= currentTime) return emptyMap()
-
-        val usageMap = mutableMapOf<String, Long>()
-        var activePkg: String? = null
-        var activeStartTime = 0L
-        var isScreenOn = false
-
-        val events = try {
-            usageStatsManager.queryEvents(startTime - 300000L, currentTime)
-        } catch (e: Exception) {
-            null
-        }
-        val event = UsageEvents.Event()
-
-        while (events?.hasNextEvent() == true) {
-            events.getNextEvent(event)
-            val pkg = event.packageName
-            val time = event.timeStamp
-
-            when (event.eventType) {
-                UsageEvents.Event.SCREEN_INTERACTIVE -> isScreenOn = true
-                UsageEvents.Event.SCREEN_NON_INTERACTIVE -> {
-                    isScreenOn = false
-                    activePkg?.let { p ->
-                        val segmentStart = maxOf(activeStartTime, startTime)
-                        val segmentEnd = minOf(time, currentTime)
-                        if (segmentStart < segmentEnd) {
-                            usageMap[p] = (usageMap[p] ?: 0L) + (segmentEnd - segmentStart)
-                        }
-                    }
-                    activePkg = null
-                    activeStartTime = 0L
-                }
-                UsageEvents.Event.ACTIVITY_RESUMED,
-                UsageEvents.Event.MOVE_TO_FOREGROUND -> {
-                    if (isScreenOn) {
-                        if (activePkg != null) {
-                            val pkg = activePkg
-                            val segmentStart = maxOf(activeStartTime, startTime)
-                            val segmentEnd = minOf(time, currentTime)
-                            if (segmentStart < segmentEnd) {
-                                usageMap[pkg] = (usageMap[pkg] ?: 0L) + (segmentEnd - segmentStart)
-                            }
-                        }
-                        activePkg = pkg
-                        activeStartTime = time
-                    }
-                }
-                UsageEvents.Event.ACTIVITY_PAUSED,
-                UsageEvents.Event.MOVE_TO_BACKGROUND -> {
-                    if (activePkg == pkg) {
-                        val segmentStart = maxOf(activeStartTime, startTime)
-                        val segmentEnd = minOf(time, currentTime)
-                        if (segmentStart < segmentEnd) {
-                            usageMap[pkg] = (usageMap[pkg] ?: 0L) + (segmentEnd - segmentStart)
-                        }
-                        activePkg = null
-                        activeStartTime = 0L
-                    }
-                }
-            }
-        }
-
-        if (isScreenOn && activePkg != null) {
-            val segmentStart = maxOf(activeStartTime, startTime)
-            val segmentEnd = currentTime
-            if (segmentStart < segmentEnd) {
-                usageMap[activePkg!!] = (usageMap[activePkg!!] ?: 0L) + (segmentEnd - segmentStart)
-            }
-        }
-
-        return usageMap.filterKeys { !SharedMonitoringState.isPrivatePackage(it) }
+        return fetchUsageForWindow(
+            usageStatsManager = usageStatsManager,
+            windowStart = startTime,
+            windowEnd = currentTime,
+            includeHourly = false,
+            isLiveWindow = true,
+            isInteractiveAtEnd = AppStateHolder.isScreenOn.value
+        ).appUsageMap
     }
 
-    fun clearCache() {
-        synchronized(refreshLock) {
-            clearIncrementalState()
+    fun fetchHistoricalBucketFallback(
+        usageStatsManager: UsageStatsManager,
+        dayStart: Long,
+        dayEnd: Long
+    ): Map<String, Long> {
+        if (dayEnd <= dayStart) return emptyMap()
+        val buckets: List<UsageStats> = try {
+            usageStatsManager.queryUsageStats(UsageStatsManager.INTERVAL_DAILY, dayStart, dayEnd)
+        } catch (_: Exception) {
+            null
+        } ?: return emptyMap()
+
+        val maxDayDuration = (dayEnd - dayStart).coerceAtMost(86_400_000L)
+        val result = HashMap<String, Long>()
+        for (stat in buckets) {
+            val pkg = stat.packageName ?: continue
+            if (SharedMonitoringState.isPrivatePackage(pkg)) continue
+            val firstTs = stat.firstTimeStamp
+            val lastTs = stat.lastTimeStamp
+            val bucketSpan = (lastTs - firstTs).coerceAtLeast(1L)
+            val overlapStart = maxOf(firstTs, dayStart)
+            val overlapEnd = minOf(lastTs, dayEnd)
+            val overlap = (overlapEnd - overlapStart).coerceAtLeast(0L)
+            if (firstTs < dayStart - 6 * 3600_000L && overlap * 2 < bucketSpan) continue
+            if (firstTs >= dayEnd) continue
+
+            val fg = stat.totalTimeInForeground
+            if (fg > 0L) {
+                result[pkg] = ((result[pkg] ?: 0L) + fg).coerceAtMost(maxDayDuration)
+            }
+        }
+        return result
+    }
+
+    fun computeFilteredDailyTotal(
+        entities: List<DailyUsageEntity>,
+        excludedPackages: Set<String>,
+        maxDurationMs: Long = 86_400_000L
+    ): Long? {
+        if (entities.isEmpty()) return null
+        val appRows = entities.filter { it.packageName !in TOTAL_SUMMARY_PACKAGES }
+        val storedTotal = entities.find { it.packageName == "TOTAL" }?.usageTimeMillis
+        if (appRows.isNotEmpty()) {
+            val hasExcludedRow = appRows.any { it.packageName in excludedPackages }
+            if (hasExcludedRow || storedTotal == null) {
+                return appRows
+                    .filter { it.packageName !in excludedPackages }
+                    .sumOf { it.usageTimeMillis }
+                    .coerceIn(0L, maxDurationMs)
+            }
+        }
+        return storedTotal?.coerceIn(0L, maxDurationMs)
+    }
+
+    suspend fun computeTodayGlobalScreenTime(
+        context: Context,
+        repository: ShieldRepository,
+        prefs: UserPreferences
+    ): Long {
+        val now = System.currentTimeMillis()
+        val todayStart = DateTimeUtils.getDayStartTime(now, prefs.dayStartHour, prefs.dayStartMinute)
+        val elapsedToday = (now - todayStart).coerceAtLeast(0L)
+        val todayStr = DateTimeUtils.getDayStartDateString(now, prefs.dayStartHour, prefs.dayStartMinute)
+        val snapshot = UsagePackageFilter.getSnapshot(context)
+        val excluded = UsagePackageFilter.buildExcludedPackages(
+            context = context,
+            excludedFromTracking = prefs.excludedFromTrackingPackages,
+            privatePackages = prefs.privatePackages,
+            snapshot = snapshot
+        )
+
+        if (hasUsageStatsPermission(context) && snapshot.isReady) {
+            try {
+                val usm = context.getSystemService(Context.USAGE_STATS_SERVICE) as UsageStatsManager
+                val powerManager = context.getSystemService(Context.POWER_SERVICE) as? PowerManager
+                val detailed = fetchUsageForWindow(
+                    usageStatsManager = usm,
+                    windowStart = todayStart,
+                    windowEnd = now,
+                    includeHourly = false,
+                    isLiveWindow = true,
+                    isInteractiveAtEnd = powerManager?.isInteractive ?: AppStateHolder.isScreenOn.value
+                )
+                var sum = 0L
+                for ((pkg, time) in detailed.appUsageMap) {
+                    if (time > 0L && UsagePackageFilter.isTrackableUserApp(context, pkg, excluded, snapshot)) {
+                        sum += time
+                    }
+                }
+                return sum.coerceAtMost(elapsedToday)
+            } catch (_: Exception) {
+            }
+        }
+
+        return try {
+            val daily = repository.getDailyUsagesForDateSync(todayStr)
+            (computeFilteredDailyTotal(daily, excluded, elapsedToday) ?: 0L).coerceAtMost(elapsedToday)
+        } catch (_: Exception) {
+            0L
         }
     }
 }
