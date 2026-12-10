@@ -44,6 +44,7 @@ import com.etrisad.zenith.MainActivity
 import com.etrisad.zenith.R
 import com.etrisad.zenith.ZenithApplication
 import com.etrisad.zenith.util.DateTimeUtils
+import com.etrisad.zenith.util.ScreenUsageHelper
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
@@ -67,12 +68,9 @@ class PhoneFreeTimeWidget : GlanceAppWidget() {
         val now = System.currentTimeMillis()
         val startOfDay = DateTimeUtils.getDayStartTime(now, prefs.dayStartHour, prefs.dayStartMinute)
         val elapsedToday = (now - startOfDay).coerceAtLeast(0L)
-        val todayStr = DateTimeUtils.getDayStartDateString(now, prefs.dayStartHour, prefs.dayStartMinute)
-        val totalMillis = try {
-            val daily = withContext(Dispatchers.IO) { repo.getDailyUsagesForDateSync(todayStr) }
-            daily.find { it.packageName == "TOTAL" }?.usageTimeMillis
-                ?: daily.filter { it.packageName !in setOf("SHIELD_TOTAL","GOAL_TOTAL","OTHER_TOTAL") }.sumOf { it.usageTimeMillis }
-        } catch (_: Exception) { 0L }
+        val totalMillis = withContext(Dispatchers.IO) {
+            ScreenUsageHelper.computeTodayGlobalScreenTime(context, repo, prefs)
+        }
 
         provideContent {
             val uiMode = context.resources.configuration.uiMode

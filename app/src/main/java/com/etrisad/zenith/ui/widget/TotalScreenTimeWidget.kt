@@ -15,6 +15,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.etrisad.zenith.util.DateTimeUtils
+import com.etrisad.zenith.util.ScreenUsageHelper
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
@@ -63,14 +64,9 @@ class TotalScreenTimeWidget : GlanceAppWidget() {
         val repo = app.shieldRepository
         val prefsRepo = app.userPreferencesRepository
         val prefs = prefsRepo.userPreferencesFlow.first()
-        val todayStr = DateTimeUtils.getDayStartDateString(
-            System.currentTimeMillis(), prefs.dayStartHour, prefs.dayStartMinute
-        )
-        val totalMillis = try {
-            val daily = withContext(Dispatchers.IO) { repo.getDailyUsagesForDateSync(todayStr) }
-            val total = daily.find { it.packageName == "TOTAL" }?.usageTimeMillis
-            if (total != null && total > 0) total else daily.filter { it.packageName !in setOf("SHIELD_TOTAL","GOAL_TOTAL","OTHER_TOTAL") }.sumOf { it.usageTimeMillis }
-        } catch (_: Exception) { 0L }
+        val totalMillis = withContext(Dispatchers.IO) {
+            ScreenUsageHelper.computeTodayGlobalScreenTime(context, repo, prefs)
+        }
 
         provideContent {
             val uiMode = context.resources.configuration.uiMode
