@@ -288,6 +288,7 @@ fun MainScreen(
                 currentRoute == Screen.FontTest.route ||
                 currentRoute == Screen.GSFlexCustomizer.route ||
                 currentRoute == Screen.SystemUsageDebug.route ||
+                currentRoute == Screen.ScreenTimeDebug.route ||
                 currentRoute == Screen.OverlayAppearance.route ||
                 currentRoute?.startsWith("settings_category") == true ||
                 currentRoute == Screen.LanguageSettings.route ||
@@ -751,6 +752,7 @@ fun MainScreen(
                     currentRoute != Screen.FontTest.route &&
                     currentRoute != Screen.GSFlexCustomizer.route &&
                     currentRoute != Screen.SystemUsageDebug.route &&
+                    currentRoute != Screen.ScreenTimeDebug.route &&
                     currentRoute != Screen.OverlayAppearance.route &&
                     currentRoute?.startsWith("settings_category") == false &&
                     currentRoute?.startsWith("app_detail") == false &&
@@ -1259,6 +1261,7 @@ fun MainScreen(
                                     targetRoute == Screen.FontTest.route ||
                                     targetRoute == Screen.GSFlexCustomizer.route ||
                                     targetRoute == Screen.SystemUsageDebug.route ||
+                                    targetRoute == Screen.ScreenTimeDebug.route ||
                                     targetRoute == Screen.OverlayAppearance.route ||
                                     targetRoute?.startsWith("settings_category") == true ||
                                     targetRoute == Screen.LanguageSettings.route ||
@@ -1288,6 +1291,7 @@ fun MainScreen(
                                     initialRoute == Screen.FontTest.route ||
                                     initialRoute == Screen.GSFlexCustomizer.route ||
                                     initialRoute == Screen.SystemUsageDebug.route ||
+                                    initialRoute == Screen.ScreenTimeDebug.route ||
                                     initialRoute == Screen.OverlayAppearance.route ||
                                     initialRoute?.startsWith("settings_category") == true ||
                                     initialRoute == Screen.LanguageSettings.route ||
@@ -1361,6 +1365,7 @@ fun MainScreen(
                                     targetRoute == Screen.FontTest.route ||
                                     targetRoute == Screen.GSFlexCustomizer.route ||
                                     targetRoute == Screen.SystemUsageDebug.route ||
+                                    targetRoute == Screen.ScreenTimeDebug.route ||
                                     targetRoute == Screen.OverlayAppearance.route ||
                                     targetRoute?.startsWith("settings_category") == true ||
                                     targetRoute == Screen.LanguageSettings.route ||
@@ -1390,6 +1395,7 @@ fun MainScreen(
                                     initialRoute == Screen.FontTest.route ||
                                     initialRoute == Screen.GSFlexCustomizer.route ||
                                     initialRoute == Screen.SystemUsageDebug.route ||
+                                    initialRoute == Screen.ScreenTimeDebug.route ||
                                     initialRoute == Screen.OverlayAppearance.route ||
                                     initialRoute?.startsWith("settings_category") == true ||
                                     initialRoute == Screen.LanguageSettings.route ||
@@ -1830,6 +1836,12 @@ fun MainScreen(
                             onBack = { navController.popBackStack() }
                         )
                     }
+                    composable(Screen.ScreenTimeDebug.route) {
+                        com.etrisad.zenith.ui.screens.settings.ScreenTimeDebugScreen(
+                            innerPadding = innerPadding,
+                            onBack = { navController.popBackStack() }
+                        )
+                    }
                     composable(
                         route = Screen.AppDetail.route,
                         arguments = listOf(
@@ -1955,6 +1967,7 @@ fun MainScreen(
                             currentRoute != Screen.FontTest.route &&
                             currentRoute != Screen.GSFlexCustomizer.route &&
                             currentRoute != Screen.SystemUsageDebug.route &&
+                    currentRoute != Screen.ScreenTimeDebug.route &&
                             currentRoute != Screen.OverlayAppearance.route &&
                             currentRoute != Screen.Pomodoro.route &&
                             currentRoute != Screen.Recap.route &&

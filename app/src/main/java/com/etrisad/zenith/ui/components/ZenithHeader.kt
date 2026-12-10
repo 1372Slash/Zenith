@@ -84,6 +84,7 @@ fun ZenithHeader(
         currentRoute == Screen.FontTest.route ||
         currentRoute == Screen.GSFlexCustomizer.route ||
         currentRoute == Screen.SystemUsageDebug.route ||
+        currentRoute == Screen.ScreenTimeDebug.route ||
         currentRoute == Screen.OverlayAppearance.route ||
         currentRoute == Screen.Alarm.route ||
         currentRoute == Screen.Pomodoro.route ||
@@ -187,6 +188,7 @@ fun ZenithHeader(
                 currentRoute == Screen.FontTest.route -> "M3 Expressive Editor"
                 currentRoute == Screen.GSFlexCustomizer.route -> "GS Flex Designer"
                 currentRoute == Screen.SystemUsageDebug.route -> "System Usage Fetch"
+                currentRoute == Screen.ScreenTimeDebug.route -> "Usage Diagnostics"
                 currentRoute == Screen.OverlayAppearance.route -> "Overlay Appearance"
                 currentRoute == Screen.Alarm.route -> "Alarm"
                 currentRoute == Screen.Pomodoro.route -> "Pomodoro"

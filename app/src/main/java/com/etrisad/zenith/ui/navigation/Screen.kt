@@ -99,6 +99,8 @@ sealed class Screen(
 
     object SystemUsageDebug : Screen("system_usage_debug", "System Usage Fetch", Icons.Filled.Settings, Icons.Outlined.Settings)
 
+    object ScreenTimeDebug : Screen("screen_time_debug", "Usage Diagnostics", Icons.Filled.Settings, Icons.Outlined.Settings)
+
     object OverlayAppearance : Screen("overlay_appearance", "Overlay Appearance", Icons.Filled.Settings, Icons.Outlined.Settings)
 
     object SettingsCategory : Screen("settings_category/{category}", "Settings", Icons.Filled.Settings, Icons.Outlined.Settings) {

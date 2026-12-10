@@ -471,6 +471,7 @@ fun SettingsCategoryScreen(
                         },
                         onNavigateToFontTest = { navController.navigate(Screen.FontTest.route) },
                         onNavigateToSystemUsageDebug = { navController.navigate(Screen.SystemUsageDebug.route) },
+                        onNavigateToScreenTimeDebug = { navController.navigate(Screen.ScreenTimeDebug.route) },
                         onTriggerOnboardingPermissions = { onOpenPermissions() },
                         onResetOnboardingGuide = onResetOnboardingGuide,
                         onTriggerOnboardingStats = {

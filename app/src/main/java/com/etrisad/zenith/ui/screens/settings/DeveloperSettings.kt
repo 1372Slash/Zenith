@@ -56,6 +56,7 @@ fun DeveloperSettings(
     onTestUpdateSheet: () -> Unit,
     onNavigateToFontTest: () -> Unit,
     onNavigateToSystemUsageDebug: () -> Unit,
+    onNavigateToScreenTimeDebug: () -> Unit = {},
     onTriggerOnboardingPermissions: () -> Unit,
     onTriggerOnboardingStats: () -> Unit,
     onTriggerOnboardingUpdate: () -> Unit,
@@ -179,6 +180,15 @@ fun DeveloperSettings(
                 summary = "View 1:1 usage history duplication from system only",
                 onClick = onNavigateToSystemUsageDebug,
                 icon = Icons.Outlined.Analytics,
+                shape = RoundedCornerShape(8.dp)
+            )
+
+            Spacer(modifier = Modifier.height(4.dp))
+            SettingsActionItem(
+                title = "Usage Diagnostics",
+                summary = "Inspect live events, DB, hourly data, and copy/share report",
+                onClick = onNavigateToScreenTimeDebug,
+                icon = Icons.Outlined.Troubleshoot,
                 shape = RoundedCornerShape(8.dp)
             )
 

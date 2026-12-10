@@ -31,6 +31,7 @@ object FeatureInfoRegistry {
         route == Screen.DatabaseDebug.route -> databaseDebug
         route == Screen.DataRepairment.route -> dataRepairment
         route == Screen.SystemUsageDebug.route -> systemUsageDebug
+        route == Screen.ScreenTimeDebug.route -> screenTimeDebug
         route == Screen.FontTest.route -> fontTest
         route == Screen.LanguageSettings.route -> languageSettings
         route == Screen.TranslationLanguages.route -> translationLanguages
@@ -685,6 +686,28 @@ object FeatureInfoRegistry {
             FeatureInfoSections.tips(
                 "Read-only by design, nothing here modifies your data.",
                 "Use it to verify whether a mismatch comes from Android itself or from Zenith's storage."
+            )
+        )
+    )
+
+    private val screenTimeDebug = FeatureInfo(
+        title = "Usage Diagnostics",
+        summary = "Comprehensive screen-time diagnostic snapshot comparing live Android UsageEvents against Zenith's stored database and background sync state.",
+        sections = listOf(
+            FeatureInfoSections.whatItDoes(
+                "Cross-checks today's live UsageEvents, widget total, DB TOTAL, hourly buckets, and 7-day history side by side.",
+                "Detects anomalies such as screen-state mismatches, battery/alarm restrictions, OEM keyguard quirks, or DB vs Events drift.",
+                "Generates a structured plain-text report you can copy or share with the developer to help diagnose inaccurate screen time."
+            ),
+            FeatureInfoSections.whatYoullSee(
+                "Quick action buttons to Copy Report, Share, Force Re-Sync, or Refresh.",
+                "A Redact App Names switch that masks installed package names as App #1, App #2 across both screenshots and copied reports.",
+                "Grouped cards for Health & Today, Hourly Breakdown, 7-Day History, Top Apps, Background/Worker status, and raw event telemetry."
+            ),
+            FeatureInfoSections.tips(
+                "Private apps are always redacted as <private> even when Redact App Names is turned off.",
+                "Turn Redact App Names on to protect your app list; note that hiding package names can make app-specific or OEM filter bugs harder to pinpoint.",
+                "Tap Force Re-Sync if you want to immediately rebuild today's and recent days' database records from raw system events."
             )
         )
     )
