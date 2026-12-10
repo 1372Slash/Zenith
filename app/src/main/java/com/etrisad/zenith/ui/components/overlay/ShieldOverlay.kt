@@ -270,13 +270,28 @@ fun ShieldOverlaySheetContent(
 
             val dailyUsage = if (WebsiteRepository.isWebsitePackageName(packageName)) {
                 val domain = WebsiteRepository.extractDomainFromPackageName(packageName)
-                val todayDate = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date())
+                val todayDate = DateTimeUtils.getDayStartDateString(now, dayStartHour, dayStartMinute)
                 val websiteUsage = withContext(Dispatchers.IO) {
                     shieldRepository.getWebsiteUsage(todayDate, domain)
                 }
                 (websiteUsage?.usageTimeMillis ?: 0L).coerceAtMost(timeSinceMidnight)
             } else {
                 detailedUsage.appUsageMap[packageName] ?: 0L
+            }
+
+            val filteredGlobalToday = withContext(Dispatchers.IO) {
+                val snapshot = com.etrisad.zenith.util.UsagePackageFilter.getSnapshot(context)
+                val excluded = com.etrisad.zenith.util.UsagePackageFilter.buildExcludedPackages(
+                    context = context,
+                    snapshot = snapshot
+                )
+                var sum = 0L
+                detailedUsage.appUsageMap.forEach { (pkg, dur) ->
+                    if (dur > 0L && com.etrisad.zenith.util.UsagePackageFilter.isTrackableUserApp(context, pkg, excluded, snapshot)) {
+                        sum += dur
+                    }
+                }
+                sum.coerceAtMost(timeSinceMidnight)
             }
 
             val liveAppUsage = if (s != null && s.limitPeriod == LimitPeriod.WEEKLY) {
@@ -295,7 +310,7 @@ fun ShieldOverlaySheetContent(
             value = ShieldOverlayCombinedState(
                 shield = shieldEntity,
                 totalUsageToday = usage.coerceAtMost(timeSinceMidnight),
-                totalGlobalUsageToday = detailedUsage.totalGlobalUsage.coerceAtMost(timeSinceMidnight),
+                totalGlobalUsageToday = filteredGlobalToday,
                 isRealShield = s != null
             )
             delay(30000)

@@ -2,8 +2,14 @@ package com.etrisad.zenith
 
 import android.app.Activity
 import android.app.Application
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.content.res.Configuration
+import android.os.Build
 import android.os.Bundle
+import android.os.PowerManager
 import coil.ImageLoader
 import coil.ImageLoaderFactory
 import coil.disk.DiskCache
@@ -93,6 +99,59 @@ class ZenithApplication : Application(), ImageLoaderFactory {
         CrashHandler.install(this)
 
         lastUiMode = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
+        com.etrisad.zenith.service.AppStateHolder.refreshInteractiveState(this)
+        try {
+            val pm = getSystemService(Context.POWER_SERVICE) as? PowerManager
+            if (pm != null) {
+                com.etrisad.zenith.service.AppStateHolder.isPowerSaveMode.value = pm.isPowerSaveMode
+            }
+        } catch (_: Exception) {}
+
+        val screenFilter = IntentFilter().apply {
+            addAction(Intent.ACTION_SCREEN_ON)
+            addAction(Intent.ACTION_SCREEN_OFF)
+            addAction(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED)
+        }
+        val appScreenReceiver = object : BroadcastReceiver() {
+            override fun onReceive(ctx: Context?, intent: Intent?) {
+                when (intent?.action) {
+                    Intent.ACTION_SCREEN_ON -> com.etrisad.zenith.service.AppStateHolder.isScreenOn.value = true
+                    Intent.ACTION_SCREEN_OFF -> com.etrisad.zenith.service.AppStateHolder.isScreenOn.value = false
+                    PowerManager.ACTION_POWER_SAVE_MODE_CHANGED -> {
+                        val pm = (ctx ?: this@ZenithApplication).getSystemService(Context.POWER_SERVICE) as? PowerManager
+                        if (pm != null) {
+                            com.etrisad.zenith.service.AppStateHolder.isPowerSaveMode.value = pm.isPowerSaveMode
+                        }
+                    }
+                }
+            }
+        }
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                registerReceiver(appScreenReceiver, screenFilter, Context.RECEIVER_NOT_EXPORTED)
+            } else {
+                registerReceiver(appScreenReceiver, screenFilter)
+            }
+        } catch (_: Exception) {}
+
+        val pkgFilter = IntentFilter().apply {
+            addAction(Intent.ACTION_PACKAGE_ADDED)
+            addAction(Intent.ACTION_PACKAGE_REMOVED)
+            addAction(Intent.ACTION_PACKAGE_REPLACED)
+            addDataScheme("package")
+        }
+        val pkgReceiver = object : BroadcastReceiver() {
+            override fun onReceive(ctx: Context?, intent: Intent?) {
+                com.etrisad.zenith.util.UsagePackageFilter.invalidateCache()
+            }
+        }
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                registerReceiver(pkgReceiver, pkgFilter, Context.RECEIVER_NOT_EXPORTED)
+            } else {
+                registerReceiver(pkgReceiver, pkgFilter)
+            }
+        } catch (_: Exception) {}
 
         registerActivityLifecycleCallbacks(object : ActivityLifecycleCallbacks {
             override fun onActivityStarted(activity: Activity) {
@@ -139,6 +198,9 @@ class ZenithApplication : Application(), ImageLoaderFactory {
         applicationScope.launch {
             try {
                 userPreferencesRepository.userPreferencesFlow.collect { prefs ->
+                    com.etrisad.zenith.service.SharedMonitoringState.currentPreferences = prefs
+                    com.etrisad.zenith.service.SharedMonitoringState.cachedDayStartHour = prefs.dayStartHour
+                    com.etrisad.zenith.service.SharedMonitoringState.cachedDayStartMinute = prefs.dayStartMinute
                     com.etrisad.zenith.service.SharedMonitoringState.privatePackages = prefs.privatePackages
                     com.etrisad.zenith.service.SharedMonitoringState.excludedFromTrackingPackages = prefs.excludedFromTrackingPackages
                     com.etrisad.zenith.service.SharedMonitoringState.accessibilityLimitedMode = prefs.accessibilityLimitedMode

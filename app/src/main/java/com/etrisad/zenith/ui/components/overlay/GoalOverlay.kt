@@ -115,13 +115,27 @@ fun GoalOverlay(
             
             val liveAppUsage = if (WebsiteRepository.isWebsitePackageName(packageName)) {
                 val domain = WebsiteRepository.extractDomainFromPackageName(packageName)
-                val todayDate = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.getDefault()).format(java.util.Date())
+                val todayDate = DateTimeUtils.getDayStartDateString(now, dayStartHour, dayStartMinute)
                 val websiteUsage = withContext(Dispatchers.IO) {
                     shieldRepository.getWebsiteUsage(todayDate, domain)
                 }
                 (websiteUsage?.usageTimeMillis ?: 0L).coerceAtMost(timeSinceMidnight)
             } else {
                 detailedUsage.appUsageMap[packageName] ?: 0L
+            }
+            val filteredGlobalToday = withContext(Dispatchers.IO) {
+                val snapshot = com.etrisad.zenith.util.UsagePackageFilter.getSnapshot(context)
+                val excluded = com.etrisad.zenith.util.UsagePackageFilter.buildExcludedPackages(
+                    context = context,
+                    snapshot = snapshot
+                )
+                var sum = 0L
+                detailedUsage.appUsageMap.forEach { (pkg, dur) ->
+                    if (dur > 0L && com.etrisad.zenith.util.UsagePackageFilter.isTrackableUserApp(context, pkg, excluded, snapshot)) {
+                        sum += dur
+                    }
+                }
+                sum.coerceAtMost(timeSinceMidnight)
             }
             val limitMillis = shield.timeLimitMinutes * 60 * 1000L
             val isAchieved = com.etrisad.zenith.service.SharedMonitoringState.notifiedGoals.contains(packageName)
@@ -130,7 +144,7 @@ fun GoalOverlay(
             value = Triple(
                 shield, 
                 usage.coerceAtMost(timeSinceMidnight), 
-                detailedUsage.totalGlobalUsage.coerceAtMost(timeSinceMidnight)
+                filteredGlobalToday
             )
             delay(30000)
         }

@@ -234,8 +234,10 @@ class ZenithService : AccessibilityService() {
             getTotalUsageToday = { pkg -> getTotalUsageToday(pkg) },
             getTotalGlobalUsageToday = { getTotalGlobalUsageToday() },
             preferencesRepository = preferencesRepository,
+            isInteractiveCheck = { AppStateHolder.refreshInteractiveState(this) },
         )
 
+        AppStateHolder.refreshInteractiveState(this)
         createBedtimeNotificationChannel()
 
         refreshLauncherCache()
@@ -286,8 +288,13 @@ class ZenithService : AccessibilityService() {
                 SharedMonitoringState.blacklistedPackages = preferences.blacklistedPackages
                 SharedMonitoringState.blockingMode = preferences.blockingMode
                 SharedMonitoringState.bedtimeWhitelistedPackages = preferences.bedtimeWhitelistedPackages
+                val trackingPrefsChanged = SharedMonitoringState.excludedFromTrackingPackages != preferences.excludedFromTrackingPackages ||
+                    SharedMonitoringState.privatePackages != preferences.privatePackages ||
+                    SharedMonitoringState.cachedDayStartHour != preferences.dayStartHour ||
+                    SharedMonitoringState.cachedDayStartMinute != preferences.dayStartMinute
+                SharedMonitoringState.cachedDayStartHour = preferences.dayStartHour
+                SharedMonitoringState.cachedDayStartMinute = preferences.dayStartMinute
                 SharedMonitoringState.excludedFromTrackingPackages = preferences.excludedFromTrackingPackages
-                val privateAppsChanged = SharedMonitoringState.privatePackages != preferences.privatePackages
                 SharedMonitoringState.privatePackages = preferences.privatePackages
                 SharedMonitoringState.accessibilityLimitedMode = preferences.accessibilityLimitedMode
                 SharedMonitoringState.notificationInterceptionEnabled = preferences.notificationInterceptionEnabled
@@ -299,8 +306,9 @@ class ZenithService : AccessibilityService() {
                 redirectShield.updatePreferences(preferences)
                 applyAccessibilityServiceInfo(preferences.accessibilityLimitedMode)
                 SharedMonitoringState.updateRestrictedPackages()
-                if (privateAppsChanged) {
+                if (trackingPrefsChanged) {
                     com.etrisad.zenith.util.ScreenUsageHelper.clearCache()
+                    lastGlobalUsageCacheTime = 0L
                 }
 
                 val isFirstLoad = SharedMonitoringState.lastBankingAppsCount == -1
@@ -481,7 +489,7 @@ class ZenithService : AccessibilityService() {
 
     override fun onAccessibilityEvent(event: AccessibilityEvent) {
         lastEventTime = System.currentTimeMillis()
-        if (!AppStateHolder.isScreenOn.value) return
+        if (!AppStateHolder.isScreenOn.value && !AppStateHolder.refreshInteractiveState(this)) return
         if (event.eventType == AccessibilityEvent.TYPE_VIEW_SELECTED) {
             reelsShield.handleViewSelectedEvent(event)
             return
@@ -1463,68 +1471,53 @@ class ZenithService : AccessibilityService() {
 
     private fun refreshLauncherCache() {
         try {
-            val pm = packageManager
-            SharedMonitoringState.launcherAppsCache = pm.queryIntentActivities(
-                Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0
-            ).map { it.activityInfo.packageName }.toSet()
-
-            val launcherIntent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
-            val launchers = pm.queryIntentActivities(launcherIntent, 0)
-            SharedMonitoringState.launcherPackages = launchers.map { it.activityInfo.packageName }.toSet()
-
-            SharedMonitoringState.defaultLauncherPackage = pm.resolveActivity(launcherIntent, android.content.pm.PackageManager.MATCH_DEFAULT_ONLY)
-                ?.activityInfo?.packageName
-
-            SharedMonitoringState.lastLauncherAppsRefreshTime = System.currentTimeMillis()
-        } catch (_: Exception) {}
-    }
-
-    private fun getWebsiteGlobalUsageToday(): Long {
-        val now = System.currentTimeMillis()
-        if (now - lastWebsiteGlobalFetch > 60_000L) {
-            lastWebsiteGlobalFetch = now
-            serviceScope.launch {
-                try {
-                    val todayDate = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.getDefault()).format(java.util.Date())
-                    cachedWebsiteGlobalUsage = shieldRepository.getWebsiteUsageListForDate(todayDate).sumOf { it.usageTimeMillis }
-                } catch (_: Exception) { }
+            val snapshot = com.etrisad.zenith.util.UsagePackageFilter.getSnapshot(this, forceRefresh = true)
+            if (snapshot.isReady) {
+                SharedMonitoringState.launcherAppsCache = snapshot.launcherApps
+                SharedMonitoringState.launcherPackages = snapshot.homePackages
+                SharedMonitoringState.defaultLauncherPackage = snapshot.defaultLauncherPackage
+                SharedMonitoringState.lastLauncherAppsRefreshTime = System.currentTimeMillis()
             }
-        }
-        return cachedWebsiteGlobalUsage
+        } catch (_: Exception) {}
     }
 
     private fun getTotalGlobalUsageToday(): Long {
         val currentTime = System.currentTimeMillis()
         val cfg = SharedMonitoringState.performanceConfig
         val cacheDuration = (cfg.usageStatsCacheMs / 2).coerceIn(15000L, 60000L)
-        
+
         if (currentTime - lastGlobalUsageCacheTime < cacheDuration) {
             return cachedTotalGlobalUsage
         }
 
-        if (currentTime - SharedMonitoringState.lastLauncherAppsRefreshTime > 3600000 || SharedMonitoringState.launcherAppsCache.isEmpty()) {
-            refreshLauncherCache()
+        val snapshot = com.etrisad.zenith.util.UsagePackageFilter.getSnapshot(this)
+        if (snapshot.isReady) {
+            SharedMonitoringState.launcherAppsCache = snapshot.launcherApps
+            SharedMonitoringState.launcherPackages = snapshot.homePackages
+            SharedMonitoringState.defaultLauncherPackage = snapshot.defaultLauncherPackage
+            SharedMonitoringState.lastLauncherAppsRefreshTime = currentTime
         }
+        val excludePackages = com.etrisad.zenith.util.UsagePackageFilter.buildExcludedPackages(
+            context = this,
+            excludedFromTracking = SharedMonitoringState.excludedFromTrackingPackages,
+            privatePackages = SharedMonitoringState.privatePackages,
+            snapshot = snapshot
+        )
 
-        val excludePackages = setOfNotNull(packageName, SharedMonitoringState.defaultLauncherPackage) +
-            SharedMonitoringState.excludedFromTrackingPackages + SharedMonitoringState.privatePackages
-
-        val detailedUsage = com.etrisad.zenith.util.ScreenUsageHelper.fetchDetailedUsageToday(usageStatsManager, dayStartHour = SharedMonitoringState.cachedDayStartHour, dayStartMinute = SharedMonitoringState.cachedDayStartMinute)
-        val accurateUsageMap = detailedUsage.appUsageMap
-
+        val detailedUsage = com.etrisad.zenith.util.ScreenUsageHelper.fetchDetailedUsageToday(
+            usageStatsManager,
+            dayStartHour = SharedMonitoringState.cachedDayStartHour,
+            dayStartMinute = SharedMonitoringState.cachedDayStartMinute
+        )
         var totalToday = 0L
-        accurateUsageMap.forEach { (pkg, time) ->
-            if (pkg !in excludePackages && pkg in SharedMonitoringState.launcherAppsCache) {
-                if (time > 0) {
-                    totalToday += time
-                }
+        detailedUsage.appUsageMap.forEach { (pkg, time) ->
+            if (time > 0L && com.etrisad.zenith.util.UsagePackageFilter.isTrackableUserApp(this, pkg, excludePackages, snapshot)) {
+                totalToday += time
             }
         }
 
-        val websiteTotal = getWebsiteGlobalUsageToday()
-        totalToday += websiteTotal
-
-        cachedTotalGlobalUsage = totalToday.coerceAtMost(currentTime - SharedMonitoringState.getStartOfDay())
+        val elapsedToday = (currentTime - SharedMonitoringState.getStartOfDay()).coerceAtLeast(0L)
+        cachedTotalGlobalUsage = totalToday.coerceAtMost(elapsedToday)
         lastGlobalUsageCacheTime = currentTime
         return cachedTotalGlobalUsage
     }

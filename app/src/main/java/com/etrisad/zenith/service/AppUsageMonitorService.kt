@@ -305,7 +305,13 @@ class AppUsageMonitorService : Service() {
                         preferencesRepository.userPreferencesFlow.first()
                     }
                     if (prefs != null) {
+                        val exclusionsChanged = SharedMonitoringState.excludedFromTrackingPackages != prefs.excludedFromTrackingPackages ||
+                            SharedMonitoringState.privatePackages != prefs.privatePackages ||
+                            SharedMonitoringState.cachedDayStartHour != prefs.dayStartHour ||
+                            SharedMonitoringState.cachedDayStartMinute != prefs.dayStartMinute
                         SharedMonitoringState.currentPreferences = prefs
+                        SharedMonitoringState.excludedFromTrackingPackages = prefs.excludedFromTrackingPackages
+                        SharedMonitoringState.privatePackages = prefs.privatePackages
                         SharedMonitoringState.performanceLevel = prefs.performanceLevel
                         val initCfg = prefs.buildPerformanceConfig()
                         SharedMonitoringState.performanceConfig = initCfg
@@ -320,6 +326,10 @@ class AppUsageMonitorService : Service() {
                         SharedMonitoringState.cachedGracePeriodEndMinutes = (gpEnd.getOrNull(0)?.toIntOrNull() ?: 13) * 60 + (gpEnd.getOrNull(1)?.toIntOrNull() ?: 0)
                         SharedMonitoringState.cachedDayStartHour = prefs.dayStartHour
                         SharedMonitoringState.cachedDayStartMinute = prefs.dayStartMinute
+                        if (exclusionsChanged) {
+                            com.etrisad.zenith.util.ScreenUsageHelper.clearCache()
+                            lastGlobalUsageCacheTime = 0L
+                        }
                         updateBedtimeStatus(prefs)
                         updateGracePeriodStatus(prefs)
                         updatePomodoroStatus(prefs)
@@ -514,6 +524,7 @@ class AppUsageMonitorService : Service() {
             getTotalUsageToday = { pkg -> getTotalUsageToday(pkg) },
             getTotalGlobalUsageToday = { getTotalGlobalUsageToday() },
             preferencesRepository = preferencesRepository,
+            isInteractiveCheck = { AppStateHolder.refreshInteractiveState(this) },
         )
 
         usageGlimpseManager = UsageGlimpseOverlayManager(this)
@@ -534,6 +545,7 @@ class AppUsageMonitorService : Service() {
             registerReceiver(screenStateReceiver, filter)
         }
         isScreenOn = powerManager.isInteractive
+        AppStateHolder.isScreenOn.value = isScreenOn
         AppStateHolder.isPowerSaveMode.value = powerManager.isPowerSaveMode
 
         lastCheckedDayDate = java.time.LocalDate.now()
@@ -2186,24 +2198,12 @@ class AppUsageMonitorService : Service() {
     }
 
     private fun getSystemGlobalUsageToday(): Long {
-        val detailedUsage = com.etrisad.zenith.util.ScreenUsageHelper.fetchDetailedUsageToday(usageStatsManager, dayStartHour = SharedMonitoringState.cachedDayStartHour, dayStartMinute = SharedMonitoringState.cachedDayStartMinute)
-        val appTotal = getFilteredGlobalUsage(detailedUsage.appUsageMap)
-        val websiteTotal = getWebsiteGlobalUsageToday()
-        return appTotal + websiteTotal
-    }
-
-    private fun getWebsiteGlobalUsageToday(): Long {
-        val now = System.currentTimeMillis()
-        if (now - lastWebsiteGlobalFetch > 60_000L) {
-            lastWebsiteGlobalFetch = now
-            serviceScope.launch {
-                try {
-                    val todayDate = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.getDefault()).format(java.util.Date())
-                    cachedWebsiteGlobalUsage = shieldRepository.getWebsiteUsageListForDate(todayDate).sumOf { it.usageTimeMillis }
-                } catch (_: Exception) { }
-            }
-        }
-        return cachedWebsiteGlobalUsage
+        val detailedUsage = com.etrisad.zenith.util.ScreenUsageHelper.fetchDetailedUsageToday(
+            usageStatsManager,
+            dayStartHour = SharedMonitoringState.cachedDayStartHour,
+            dayStartMinute = SharedMonitoringState.cachedDayStartMinute
+        )
+        return getFilteredGlobalUsage(detailedUsage.appUsageMap)
     }
 
     private fun getFilteredGlobalUsage(appUsageMap: Map<String, Long>): Long {
@@ -2211,19 +2211,25 @@ class AppUsageMonitorService : Service() {
         val todayStart = SharedMonitoringState.getStartOfDay()
         val timeSinceMidnight = (currentTime - todayStart).coerceAtLeast(0L)
 
-        if (currentTime - SharedMonitoringState.lastLauncherAppsRefreshTime > 7200000 || SharedMonitoringState.launcherAppsCache.isEmpty()) {
-            refreshLauncherCache()
+        val snapshot = com.etrisad.zenith.util.UsagePackageFilter.getSnapshot(this)
+        if (snapshot.isReady) {
+            SharedMonitoringState.launcherAppsCache = snapshot.launcherApps
+            SharedMonitoringState.launcherPackages = snapshot.homePackages
+            SharedMonitoringState.defaultLauncherPackage = snapshot.defaultLauncherPackage
+            SharedMonitoringState.lastLauncherAppsRefreshTime = currentTime
+            lastLauncherRefreshTime = currentTime
         }
-
-        val excludePackages = setOfNotNull(packageName, SharedMonitoringState.defaultLauncherPackage) +
-            SharedMonitoringState.excludedFromTrackingPackages + SharedMonitoringState.privatePackages
+        val excludePackages = com.etrisad.zenith.util.UsagePackageFilter.buildExcludedPackages(
+            context = this,
+            excludedFromTracking = SharedMonitoringState.excludedFromTrackingPackages,
+            privatePackages = SharedMonitoringState.privatePackages,
+            snapshot = snapshot
+        )
 
         var totalSum = 0L
         appUsageMap.forEach { (pkg, time) ->
-            if (pkg !in excludePackages && pkg in SharedMonitoringState.launcherAppsCache) {
-                if (time > 0) {
-                    totalSum += time
-                }
+            if (time > 0L && com.etrisad.zenith.util.UsagePackageFilter.isTrackableUserApp(this, pkg, excludePackages, snapshot)) {
+                totalSum += time
             }
         }
 
@@ -2232,21 +2238,15 @@ class AppUsageMonitorService : Service() {
 
     private fun refreshLauncherCache() {
         try {
-            val pm = packageManager
-            SharedMonitoringState.launcherAppsCache = pm.queryIntentActivities(
-                Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0
-            ).map { it.activityInfo.packageName }.toSet()
-
-            val launcherIntent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
-            val launchers = pm.queryIntentActivities(launcherIntent, PackageManager.MATCH_ALL)
-            SharedMonitoringState.launcherPackages = launchers.map { it.activityInfo.packageName }.toSet()
-
-            SharedMonitoringState.defaultLauncherPackage = pm.resolveActivity(launcherIntent, PackageManager.MATCH_DEFAULT_ONLY)
-                ?.activityInfo?.packageName
-
-            val currentTime = System.currentTimeMillis()
-            SharedMonitoringState.lastLauncherAppsRefreshTime = currentTime
-            lastLauncherRefreshTime = currentTime
+            val snapshot = com.etrisad.zenith.util.UsagePackageFilter.getSnapshot(this, forceRefresh = true)
+            if (snapshot.isReady) {
+                SharedMonitoringState.launcherAppsCache = snapshot.launcherApps
+                SharedMonitoringState.launcherPackages = snapshot.homePackages
+                SharedMonitoringState.defaultLauncherPackage = snapshot.defaultLauncherPackage
+                val currentTime = System.currentTimeMillis()
+                SharedMonitoringState.lastLauncherAppsRefreshTime = currentTime
+                lastLauncherRefreshTime = currentTime
+            }
         } catch (_: Exception) {}
     }
 

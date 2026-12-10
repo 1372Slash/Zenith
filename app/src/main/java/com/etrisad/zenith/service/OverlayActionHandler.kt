@@ -44,6 +44,7 @@ class OverlayActionHandler(
     private val getTotalUsageToday: (String) -> Long,
     private val getTotalGlobalUsageToday: () -> Long,
     private val preferencesRepository: UserPreferencesRepository? = null,
+    private val isInteractiveCheck: (() -> Boolean)? = null,
 ) {
     private val allowedApps get() = shieldRepository.allowedApps
     private val mindfulGatewayStates get() = shieldRepository.mindfulGatewayStates
@@ -182,7 +183,8 @@ class OverlayActionHandler(
         updateShieldCache: (ShieldEntity?) -> Unit,
         getTotalUsageTodayFn: () -> Long,
     ) {
-        if (!AppStateHolder.isScreenOn.value) {
+        val screenActive = AppStateHolder.isScreenOn.value || (isInteractiveCheck?.invoke() == true)
+        if (!screenActive) {
             return
         }
         if (shield.type == FocusType.GOAL && !shield.isGoalOverlayEnabled) {
@@ -719,7 +721,8 @@ class OverlayActionHandler(
         recheckSchedules: (String) -> Unit = {},
         onAllowUseExtra: ((minutes: Int) -> Unit)? = null,
     ) {
-        if (!AppStateHolder.isScreenOn.value) {
+        val screenActive = AppStateHolder.isScreenOn.value || (isInteractiveCheck?.invoke() == true)
+        if (!screenActive) {
             return
         }
         scope.launch(Dispatchers.Main) {
@@ -779,7 +782,8 @@ class OverlayActionHandler(
     }
 
     fun showBedtimeOverlay(packageName: String) {
-        if (!AppStateHolder.isScreenOn.value) {
+        val screenActive = AppStateHolder.isScreenOn.value || (isInteractiveCheck?.invoke() == true)
+        if (!screenActive) {
             return
         }
         scope.launch(Dispatchers.Main) {
@@ -810,7 +814,8 @@ class OverlayActionHandler(
         recheckSchedules: (String) -> Unit,
         onAllowUseExtra: ((minutes: Int) -> Unit)? = null,
     ) {
-        if (!AppStateHolder.isScreenOn.value) {
+        val screenActive = AppStateHolder.isScreenOn.value || (isInteractiveCheck?.invoke() == true)
+        if (!screenActive) {
             return
         }
         scope.launch(Dispatchers.Main) {

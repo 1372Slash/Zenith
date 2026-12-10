@@ -199,25 +199,25 @@ fun ScheduleOverlaySheetContent(
             }
             val timeSinceMidnight = (now - cachedOfDay).coerceAtLeast(0L)
 
-            val detailedUsage = withContext(kotlinx.coroutines.Dispatchers.IO) {
-                com.etrisad.zenith.util.ScreenUsageHelper.fetchDetailedUsageToday(usm, dayStartHour = dayStartHour, dayStartMinute = dayStartMinute)
-            }
-
-            var totalToday = 0L
-            detailedUsage.appUsageMap.entries.forEach { entry ->
-                if (entry.key != context.packageName) {
-                    totalToday += entry.value
+            val totalToday = withContext(kotlinx.coroutines.Dispatchers.IO) {
+                val detailedUsage = com.etrisad.zenith.util.ScreenUsageHelper.fetchDetailedUsageToday(
+                    usm,
+                    dayStartHour = dayStartHour,
+                    dayStartMinute = dayStartMinute
+                )
+                val snapshot = com.etrisad.zenith.util.UsagePackageFilter.getSnapshot(context)
+                val excluded = com.etrisad.zenith.util.UsagePackageFilter.buildExcludedPackages(
+                    context = context,
+                    snapshot = snapshot
+                )
+                var sum = 0L
+                detailedUsage.appUsageMap.forEach { (pkg, dur) ->
+                    if (dur > 0L && com.etrisad.zenith.util.UsagePackageFilter.isTrackableUserApp(context, pkg, excluded, snapshot)) {
+                        sum += dur
+                    }
                 }
+                sum
             }
-
-            val todayDate = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date())
-            val websiteTotal = withContext(kotlinx.coroutines.Dispatchers.IO) {
-                try {
-                    val websiteUsages = shieldRepository.getWebsiteUsageForDate(todayDate).first()
-                    websiteUsages.sumOf { it.usageTimeMillis }
-                } catch (_: Exception) { 0L }
-            }
-            totalToday += websiteTotal
 
             value = totalToday.coerceAtMost(timeSinceMidnight)
             delay(30000)
