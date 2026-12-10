@@ -12,6 +12,8 @@ import com.etrisad.zenith.data.local.entity.LimitPeriod
 import com.etrisad.zenith.data.repository.ShieldRepository
 import com.etrisad.zenith.data.website.WebsiteRepository
 import com.etrisad.zenith.util.DateTimeUtils
+import com.etrisad.zenith.util.ScreenUsageHelper
+import com.etrisad.zenith.util.UsagePackageFilter
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
@@ -44,37 +46,58 @@ class StreakCalculator(
     private fun fetchSystemTotalUsageForDate(
         usm: UsageStatsManager,
         startTime: Long,
-        launcherApps: Set<String>,
+        dayStartHour: Int,
+        dayStartMinute: Int,
+        snapshot: UsagePackageFilter.PackageSnapshot,
         excludePackages: Set<String>
     ): Long? {
-        val stats = try {
-            usm.queryAndAggregateUsageStats(startTime, startTime + 86400000L)
-        } catch (e: Exception) {
-            null
-        } ?: return null
-        if (stats.isEmpty()) return null
+        val endTime = DateTimeUtils.getNextDayStartTime(startTime, dayStartHour, dayStartMinute)
+        val maxDay = (endTime - startTime).coerceIn(0L, 86_400_000L)
+        val detailed = ScreenUsageHelper.fetchUsageForWindow(
+            usageStatsManager = usm,
+            windowStart = startTime,
+            windowEnd = endTime,
+            includeHourly = false,
+            isLiveWindow = false
+        )
+        val sourceMap = if (detailed.hadRawEvents) {
+            detailed.appUsageMap
+        } else {
+            ScreenUsageHelper.fetchHistoricalBucketFallback(usm, startTime, endTime)
+        }
+        if (sourceMap.isEmpty() && !detailed.hadRawEvents) return null
+
         var total = 0L
-        var seen = false
-        stats.forEach { (pkg, stat) ->
-            if (pkg in launcherApps && pkg !in excludePackages) {
-                total += stat.totalTimeVisible.coerceAtLeast(stat.totalTimeInForeground)
-                seen = true
+        sourceMap.forEach { (pkg, time) ->
+            if (time > 0L && UsagePackageFilter.isTrackableUserApp(context, pkg, excludePackages, snapshot)) {
+                total += time
             }
         }
-        return if (seen) total else null
+        return total.coerceAtMost(maxDay)
     }
+
     private fun fetchSystemAppUsageForDate(
         usm: UsageStatsManager,
         packageName: String,
-        startTime: Long
+        startTime: Long,
+        dayStartHour: Int = 0,
+        dayStartMinute: Int = 0
     ): Long? {
-        val stats = try {
-            usm.queryAndAggregateUsageStats(startTime, startTime + 86400000L)
-        } catch (e: Exception) {
-            null
-        } ?: return null
-        val stat = stats[packageName] ?: return null
-        return stat.totalTimeVisible.coerceAtLeast(stat.totalTimeInForeground)
+        val endTime = DateTimeUtils.getNextDayStartTime(startTime, dayStartHour, dayStartMinute)
+        val maxDay = (endTime - startTime).coerceIn(0L, 86_400_000L)
+        val detailed = ScreenUsageHelper.fetchUsageForWindow(
+            usageStatsManager = usm,
+            windowStart = startTime,
+            windowEnd = endTime,
+            includeHourly = false,
+            isLiveWindow = false
+        )
+        if (detailed.hadRawEvents) {
+            return (detailed.appUsageMap[packageName] ?: 0L).coerceAtMost(maxDay)
+        }
+        val bucketMap = ScreenUsageHelper.fetchHistoricalBucketFallback(usm, startTime, endTime)
+        if (bucketMap.isEmpty()) return null
+        return (bucketMap[packageName] ?: 0L).coerceAtMost(maxDay)
     }
     private fun creationDateStr(
         timeAdded: Long,
@@ -102,14 +125,16 @@ class StreakCalculator(
         webHistory: Map<String, Long>?,
         usm: UsageStatsManager,
         dayStartMillis: Long,
-        allowSystemFallback: Boolean
+        allowSystemFallback: Boolean,
+        dayStartHour: Int = 0,
+        dayStartMinute: Int = 0
     ): Long? {
         history[dStr]?.let { return it }
         webHistory?.get(dStr)?.let { return it }
         if (dStr in totalCoveredDates) return 0L
         if (!allowSystemFallback) return null
         return withContext(Dispatchers.IO) {
-            fetchSystemAppUsageForDate(usm, pkg, dayStartMillis)
+            fetchSystemAppUsageForDate(usm, pkg, dayStartMillis, dayStartHour, dayStartMinute)
         }
     }
     private suspend fun resolvePastWeekUsage(
@@ -120,17 +145,20 @@ class StreakCalculator(
         totalCoveredDates: Set<String>,
         webHistory: Map<String, Long>?,
         usm: UsageStatsManager,
-        allowSystemFallback: Boolean
+        allowSystemFallback: Boolean,
+        dayStartHour: Int = 0,
+        dayStartMinute: Int = 0
     ): Long? {
         var total = 0L
         val cal = Calendar.getInstance()
         for (d in 0 until 7) {
-            cal.timeInMillis = weekStartMillis + d * 86400000L
-            val dayStart = cal.timeInMillis
-            val dStr = dateFormat.format(cal.time)
+            cal.timeInMillis = weekStartMillis
+            cal.add(Calendar.DAY_OF_YEAR, d)
+            val dayStart = DateTimeUtils.getDayStartForDate(cal.timeInMillis, dayStartHour, dayStartMinute)
+            val dStr = dateFormat.format(Date(dayStart))
             val dayUsage = resolvePastDayUsage(
                 pkg, dStr, history, totalCoveredDates, webHistory,
-                usm, dayStart, allowSystemFallback
+                usm, dayStart, allowSystemFallback, dayStartHour, dayStartMinute
             ) ?: return null
             total += dayUsage
         }
@@ -198,45 +226,56 @@ class StreakCalculator(
         val now = System.currentTimeMillis()
         val dateFormat = SimpleDateFormat("yyyy-MM-dd", Locale.US)
 
-        val (launcherApps, launcherPackage) = withContext(Dispatchers.IO) {
-            try {
-                val pm = context.packageManager
-                val apps = pm.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0).map { it.activityInfo.packageName }.toSet()
-                val lPkg = pm.resolveActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), PackageManager.MATCH_DEFAULT_ONLY)?.activityInfo?.packageName
-                apps to lPkg
-            } catch (_: Exception) { emptySet<String>() to null }
+        val snapshot = withContext(Dispatchers.IO) {
+            UsagePackageFilter.getSnapshot(context)
         }
-
-        val excludePackages = setOfNotNull(context.packageName, launcherPackage) + prefs.excludedFromTrackingPackages + prefs.privatePackages
+        val excludePackages = UsagePackageFilter.buildExcludedPackages(
+            context = context,
+            excludedFromTracking = prefs.excludedFromTrackingPackages,
+            privatePackages = prefs.privatePackages,
+            snapshot = snapshot
+        )
 
         val todayStart = DateTimeUtils.getDayStartTime(now, prefs.dayStartHour, prefs.dayStartMinute)
+        val elapsedToday = (now - todayStart).coerceAtLeast(0L)
 
         val totalToday = withContext(Dispatchers.IO) {
-            val stats = com.etrisad.zenith.util.ScreenUsageHelper.fetchDetailedUsageToday(usageStatsManager, dayStartHour = prefs.dayStartHour, dayStartMinute = prefs.dayStartMinute).appUsageMap
+            val stats = ScreenUsageHelper.fetchDetailedUsageToday(
+                usageStatsManager,
+                dayStartHour = prefs.dayStartHour,
+                dayStartMinute = prefs.dayStartMinute
+            ).appUsageMap
             var total = 0L
             stats.forEach { (pkg, time) ->
-                if (pkg !in excludePackages && pkg in launcherApps) total += time
+                if (time > 0L && UsagePackageFilter.isTrackableUserApp(context, pkg, excludePackages, snapshot)) {
+                    total += time
+                }
             }
-            total
+            total.coerceAtMost(elapsedToday)
         }
 
-        val globalHistory = dbUsage.filter { it.packageName == "TOTAL" }
-        val globalHistoryMap = globalHistory.associate { it.date to it.usageTimeMillis }
-        val oldestHistoryDate = globalHistory.map { it.date }.minOrNull()
+        val dbByDate = dbUsage.groupBy { it.date }
+        val oldestHistoryDate = dbByDate.keys.minOrNull()
         val todayStr = dateFormat.format(Date(todayStart))
         var pastStreak = 0
         val c = Calendar.getInstance()
         val globalStreakLoopLimit = 730
         for (i in 1..globalStreakLoopLimit) {
             c.timeInMillis = todayStart; c.add(Calendar.DAY_OF_YEAR, -i)
-            val dStr = dateFormat.format(c.time)
-            var usage = globalHistoryMap[dStr]
+            val dayStartMillis = DateTimeUtils.getDayStartForDate(c.timeInMillis, prefs.dayStartHour, prefs.dayStartMinute)
+            val dStr = dateFormat.format(Date(dayStartMillis))
+            var usage = ScreenUsageHelper.computeFilteredDailyTotal(dbByDate[dStr].orEmpty(), excludePackages)
 
-            if (usage == null) {
-                if (i <= 14) {
-                    usage = withContext(Dispatchers.IO) {
-                        fetchSystemTotalUsageForDate(usageStatsManager, c.timeInMillis, launcherApps, excludePackages)
-                    }
+            if (usage == null && prefs.preferSystemUsageHistory && i <= 14) {
+                usage = withContext(Dispatchers.IO) {
+                    fetchSystemTotalUsageForDate(
+                        usageStatsManager,
+                        dayStartMillis,
+                        prefs.dayStartHour,
+                        prefs.dayStartMinute,
+                        snapshot,
+                        excludePackages
+                    )
                 }
             }
 
@@ -257,21 +296,30 @@ class StreakCalculator(
             back.timeInMillis = todayStart
             var guard = 0
             while (guard++ < 3700) {
-                val dStr = dateFormat.format(back.time)
-                days.addFirst(dStr to back.timeInMillis)
+                val dayStartMillis = DateTimeUtils.getDayStartForDate(back.timeInMillis, prefs.dayStartHour, prefs.dayStartMinute)
+                val dStr = dateFormat.format(Date(dayStartMillis))
+                days.addFirst(dStr to dayStartMillis)
                 if (dStr <= startDateStr) break
                 back.add(Calendar.DAY_OF_YEAR, -1)
             }
             for ((dStr, dayStartMillis) in days) {
-                val usage: Long? = if (dStr == todayStr) totalToday
-                else globalHistoryMap[dStr]
-                    ?: if (dayStartMillis >= todayStart - 14L * 86400000L) {
-                        withContext(Dispatchers.IO) {
-                            fetchSystemTotalUsageForDate(
-                                usageStatsManager, dayStartMillis, launcherApps, excludePackages
-                            )
-                        }
-                    } else null
+                val usage: Long? = if (dStr == todayStr) {
+                    totalToday
+                } else {
+                    ScreenUsageHelper.computeFilteredDailyTotal(dbByDate[dStr].orEmpty(), excludePackages)
+                        ?: if (prefs.preferSystemUsageHistory && dayStartMillis >= todayStart - 14L * 86_400_000L) {
+                            withContext(Dispatchers.IO) {
+                                fetchSystemTotalUsageForDate(
+                                    usageStatsManager,
+                                    dayStartMillis,
+                                    prefs.dayStartHour,
+                                    prefs.dayStartMinute,
+                                    snapshot,
+                                    excludePackages
+                                )
+                            }
+                        } else null
+                }
 
                 if (usage != null) {
                     if (usage <= targetMillis) {
@@ -347,7 +395,9 @@ class StreakCalculator(
                     if (weekStartStr < creationStr) break
                     val weekTotal = resolvePastWeekUsage(
                         pkg, weekCal.timeInMillis, dateFormat, history,
-                        totalCoveredDates, null, usageStatsManager, i <= 2
+                        totalCoveredDates, null, usageStatsManager,
+                        prefs.preferSystemUsageHistory && i <= 2,
+                        prefs.dayStartHour, prefs.dayStartMinute
                     )
 
                     if (weekTotal != null) {
@@ -361,11 +411,14 @@ class StreakCalculator(
                     c.timeInMillis = todayStart; c.add(Calendar.DAY_OF_YEAR, -i)
                     val dayOfWeek = c.get(Calendar.DAY_OF_WEEK)
                     if (dayOfWeek !in shield.activeDays) continue
-                    val dStr = dateFormat.format(c.time)
+                    val dayStartMillis = DateTimeUtils.getDayStartForDate(c.timeInMillis, prefs.dayStartHour, prefs.dayStartMinute)
+                    val dStr = dateFormat.format(Date(dayStartMillis))
                     if (dStr < creationStr) break
                     val usage = resolvePastDayUsage(
                         pkg, dStr, history, totalCoveredDates, null,
-                        usageStatsManager, c.timeInMillis, i <= 14
+                        usageStatsManager, dayStartMillis,
+                        prefs.preferSystemUsageHistory && i <= 14,
+                        prefs.dayStartHour, prefs.dayStartMinute
                     )
 
                     if (usage != null) {
@@ -468,11 +521,13 @@ class StreakCalculator(
                             calendarForBest.add(Calendar.DAY_OF_YEAR, 1)
                             continue
                         }
-                        val dStr = dateFormat.format(calendarForBest.time)
+                        val dayStartMillis = DateTimeUtils.getDayStartForDate(calendarForBest.timeInMillis, prefs.dayStartHour, prefs.dayStartMinute)
+                        val dStr = dateFormat.format(Date(dayStartMillis))
                         val effectiveUsage: Long? = if (dStr == todayStr) todayUsage else resolvePastDayUsage(
                             pkg, dStr, history, totalCoveredDates, null,
-                            usageStatsManager, calendarForBest.timeInMillis,
-                            (todayStart - calendarForBest.timeInMillis) <= 14L * 86400000L
+                            usageStatsManager, dayStartMillis,
+                            prefs.preferSystemUsageHistory && (todayStart - dayStartMillis) <= 14L * 86400000L,
+                            prefs.dayStartHour, prefs.dayStartMinute
                         )
                         if (effectiveUsage != null) {
                             val success = if (shield.type == FocusType.GOAL) effectiveUsage >= limitMillis else effectiveUsage <= limitMillis
