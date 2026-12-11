@@ -59,9 +59,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.withStyle
-import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.geometry.Offset
@@ -130,6 +127,8 @@ import com.etrisad.zenith.data.model.recap.RecapRange
 import com.etrisad.zenith.data.preferences.HomeQuickActionsDefaults
 import com.etrisad.zenith.data.preferences.UserPreferences
 import com.etrisad.zenith.data.preferences.UserPreferencesRepository
+import com.etrisad.zenith.i18n.LocalAppStrings
+import com.etrisad.zenith.i18n.StringKey
 import java.time.LocalDate
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import kotlinx.coroutines.coroutineScope
@@ -238,6 +237,7 @@ fun HomeScreenContent(
     onDeleteShield: (ShieldEntity) -> Unit = {},
     onDismissUninstalled: (String) -> Unit = {}
 ) {
+    val strings = LocalAppStrings.current
     val pullToRefreshState = rememberPullToRefreshState()
     var isManualRefreshing by remember { mutableStateOf(false) }
 
@@ -490,29 +490,9 @@ fun HomeScreenContent(
                     val icon = if (showFreshInstallWarning) Icons.Outlined.Analytics else Icons.Outlined.Info
                     
                     val message = if (showFreshInstallWarning) {
-                        buildAnnotatedString {
-                            append("Today's data may be ")
-                            withStyle(SpanStyle(fontWeight = FontWeight.Bold)) {
-                                append("inaccurate")
-                            }
-                            append(" because Zenith is still collecting your usage patterns. We recommend using Zenith for at least ")
-                            withStyle(SpanStyle(fontWeight = FontWeight.Bold)) {
-                                append("3 days")
-                            }
-                            append(" for more accurate tracking and insights.")
-                        }
+                        strings.t(StringKey.Home.dataInaccurateNotice)
                     } else {
-                        buildAnnotatedString {
-                            append("The data for the selected day is taken directly from the usage system and may ")
-                            withStyle(SpanStyle(fontWeight = FontWeight.Bold)) {
-                                append("not be entirely accurate")
-                            }
-                            append(". So take it with a ")
-                            withStyle(SpanStyle(fontWeight = FontWeight.Bold)) {
-                                append("grain of salt")
-                            }
-                            append(".")
-                        }
+                        strings.t(StringKey.Home.pastDayInaccurateNotice)
                     }
 
                     Card(
@@ -640,7 +620,7 @@ fun HomeScreenContent(
 
             activeShieldSection(
                 key = "goals",
-                title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.activeGoals),
+                title = strings.t(StringKey.Home.activeGoals),
                 shields = uiState.activeGoals,
                 sortType = uiState.goalSortType,
                 onSortTypeChange = onGoalSortTypeChange,
@@ -659,7 +639,7 @@ fun HomeScreenContent(
 
             item(key = "shields_header") {
                 ShieldSortHeader(
-                    title = com.etrisad.zenith.i18n.LocalAppStrings.current.t(com.etrisad.zenith.i18n.StringKey.Home.activeShields),
+                    title = strings.t(StringKey.Home.activeShields),
                     currentSortType = uiState.shieldSortType,
                     onSortTypeChange = onShieldSortTypeChange
                 )
@@ -678,10 +658,10 @@ fun HomeScreenContent(
                         )
                     ) {
                         val tierLabel = when {
-                            uiState.incentiveProgress < 0.25f -> "Locked"
-                            uiState.incentiveProgress < 0.5f -> "Limited Access"
-                            uiState.incentiveProgress < 0.75f -> "Moderate Access"
-                            else -> "Almost Unlocked"
+                            uiState.incentiveProgress < 0.25f -> strings.t(StringKey.Home.incentiveLocked)
+                            uiState.incentiveProgress < 0.5f -> strings.t(StringKey.Home.incentiveLimited)
+                            uiState.incentiveProgress < 0.75f -> strings.t(StringKey.Home.incentiveModerate)
+                            else -> strings.t(StringKey.Home.incentiveAlmost)
                         }
                         val animatedProgress by animateFloatAsState(
                             targetValue = uiState.incentiveProgress,
@@ -725,7 +705,7 @@ fun HomeScreenContent(
                                         ) {
                                             Icon(
                                                 imageVector = Icons.Outlined.Timer,
-                                                contentDescription = "Bonus",
+                                                contentDescription = strings.t(StringKey.Home.bonus),
                                                 modifier = Modifier.size(10.dp),
                                                 tint = if (uiState.bonusUsesLeft > 0) MaterialTheme.colorScheme.onTertiary else MaterialTheme.colorScheme.onSurfaceVariant
                                             )
@@ -744,13 +724,13 @@ fun HomeScreenContent(
                                 Spacer(modifier = Modifier.width(16.dp))
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
-                                        text = com.etrisad.zenith.i18n.LocalAppStrings.current.t(com.etrisad.zenith.i18n.StringKey.Home.shieldsTier, tierLabel),
+                                        text = strings.t(StringKey.Home.shieldsTier, tierLabel),
                                         style = MaterialTheme.typography.titleSmall,
                                         fontWeight = FontWeight.Bold,
                                         color = MaterialTheme.colorScheme.onSurface
                                     )
                                     Text(
-                                        text = com.etrisad.zenith.i18n.LocalAppStrings.current.t(com.etrisad.zenith.i18n.StringKey.Home.shieldsHint),
+                                        text = strings.t(StringKey.Home.shieldsHint),
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
@@ -786,7 +766,7 @@ fun HomeScreenContent(
 
             activeShieldSection(
                 key = "shields",
-                title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Home.shields),
+                title = strings.t(StringKey.Home.shields),
                 shields = uiState.activeShields,
                 sortType = uiState.shieldSortType,
                 onSortTypeChange = onShieldSortTypeChange,
@@ -877,6 +857,7 @@ fun HomeScreenContent(
 
 @Composable
 private fun RecapBanner(onClick: () -> Unit) {
+    val strings = LocalAppStrings.current
     Card(
         onClick = onClick,
         shape = RoundedCornerShape(8.dp),
@@ -913,13 +894,13 @@ private fun RecapBanner(onClick: () -> Unit) {
             Spacer(modifier = Modifier.width(14.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = com.etrisad.zenith.i18n.LocalAppStrings.current.t(com.etrisad.zenith.i18n.StringKey.Home.recapTitle),
+                    text = strings.t(StringKey.Home.recapTitle),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onPrimaryContainer
                 )
                 Text(
-                    text = com.etrisad.zenith.i18n.LocalAppStrings.current.t(com.etrisad.zenith.i18n.StringKey.Home.recapSubtitle),
+                    text = strings.t(StringKey.Home.recapSubtitle),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.75f)
                 )
@@ -953,6 +934,7 @@ fun UsageDashboard(
     dataReady: Boolean = true,
     todayCategoryUsage: Map<AppCategory, Long> = emptyMap()
 ) {
+    val strings = LocalAppStrings.current
     val bannerVisible = showBanner && bannerUri.isNotEmpty()
     val baseContainerColor = if (heroGradientBallsEnabled) {
         MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.5f)
@@ -1030,7 +1012,7 @@ fun UsageDashboard(
                     ) {
                         Icon(
                             imageVector = Icons.Outlined.LocalFireDepartment,
-                            contentDescription = "Streak",
+                            contentDescription = strings.t(StringKey.Home.streak),
                             tint = if (globalCurrentStreak > 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.primary.copy(alpha = 0.5f),
                             modifier = Modifier.size(18.dp)
                         )
@@ -1054,7 +1036,7 @@ fun UsageDashboard(
                 }
 
                 Text(
-                    text = com.etrisad.zenith.i18n.LocalAppStrings.current.t(com.etrisad.zenith.i18n.StringKey.Home.dailyScreenTime),
+                    text = strings.t(StringKey.Home.dailyScreenTime),
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onSurface
                 )
@@ -1123,9 +1105,9 @@ fun UsageDashboard(
                 ) { (exceeded, remaining) ->
                     Text(
                         text = if (exceeded)
-                            "Limit exceeded! Time to rest and reset for tomorrow."
+                            strings.t(StringKey.Home.limitExceeded)
                         else
-                            "Target: ${formatDuration(targetMillis)} (${formatDuration(remaining)} left)",
+                            strings.t(StringKey.Home.targetRemaining, formatDuration(targetMillis), formatDuration(remaining)),
                         style = MaterialTheme.typography.bodyMedium,
                         color = if (exceeded) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.Center,
@@ -1359,6 +1341,7 @@ fun ScreenTimeTargetBottomSheet(
     onSave: (Int) -> Unit,
     onBlockOnTargetReachedChange: ((Boolean) -> Unit)? = null
 ) {
+    val strings = LocalAppStrings.current
     val context = LocalContext.current
     val configuration = LocalConfiguration.current
     val screenHeight = configuration.screenHeightDp.dp
@@ -1398,13 +1381,13 @@ fun ScreenTimeTargetBottomSheet(
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Text(
-                        text = "Daily Screen Time Target",
+                        text = strings.t(StringKey.Home.dailyTargetTitle),
                         style = MaterialTheme.typography.headlineSmall,
                         fontWeight = FontWeight.Bold
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
-                        text = "Set a goal to help you stay mindful of your device usage",
+                        text = strings.t(StringKey.Home.dailyTargetSubtitle),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.primary,
                         textAlign = TextAlign.Center
@@ -1427,7 +1410,7 @@ fun ScreenTimeTargetBottomSheet(
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
                             Text(
-                                text = "Hours",
+                                text = strings.t(StringKey.Home.hours),
                                 style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.primary,
                                 fontWeight = FontWeight.Bold
@@ -1463,7 +1446,7 @@ fun ScreenTimeTargetBottomSheet(
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
                             Text(
-                                text = "Minutes",
+                                text = strings.t(StringKey.Home.minutes),
                                 style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.primary,
                                 fontWeight = FontWeight.Bold
@@ -1524,15 +1507,15 @@ fun ScreenTimeTargetBottomSheet(
 
                 if (onBlockOnTargetReachedChange != null) {
                     Spacer(modifier = Modifier.height(24.dp))
-                    com.etrisad.zenith.ui.components.focus.PreferenceCategory(title = "Settings")
+                    com.etrisad.zenith.ui.components.focus.PreferenceCategory(title = strings.t(StringKey.Home.settings))
                     val toggleShape = RoundedCornerShape(24.dp)
                     com.etrisad.zenith.ui.components.focus.CardGroup(
                         shape = toggleShape,
                         containerColor = containerColor
                     ) {
                         com.etrisad.zenith.ui.components.focus.SettingsToggle(
-                            title = "Block apps when limit is reached",
-                            description = "Blocks all apps (except hidden & private) once today's target is exceeded",
+                            title = strings.t(StringKey.Home.blockOnLimit),
+                            description = strings.t(StringKey.Home.blockOnLimitDesc),
                             checked = blockOnTargetReached,
                             onCheckedChange = { enabled ->
                                 blockOnTargetReached = enabled
@@ -1561,7 +1544,7 @@ fun ScreenTimeTargetBottomSheet(
                                     onSave(0)
                                 }
                             },
-                            text = "Remove",
+                            text = strings.t(StringKey.Home.remove),
                             type = ZenithButtonType.Tonal,
                             containerColor = MaterialTheme.colorScheme.errorContainer,
                             contentColor = MaterialTheme.colorScheme.onErrorContainer,
@@ -1577,7 +1560,7 @@ fun ScreenTimeTargetBottomSheet(
                                 onSave((hourText.toIntOrNull() ?: 0) * 60 + (minuteText.toIntOrNull() ?: 0))
                             }
                         },
-                        text = "Save Target",
+                        text = strings.t(StringKey.Home.saveTarget),
                         weight = 1.5f,
                         isFirst = initialMinutes <= 0,
                         isLast = true
@@ -1594,6 +1577,7 @@ fun UsageTrendsRow(
     percentageChange: Float,
     formatDuration: (Long) -> String
 ) {
+    val strings = LocalAppStrings.current
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(4.dp)
@@ -1607,7 +1591,7 @@ fun UsageTrendsRow(
         ) {
             Column(modifier = Modifier.padding(16.dp)) {
                 Text(
-                    "Yesterday",
+                    strings.t(StringKey.Home.yesterday),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -1629,7 +1613,7 @@ fun UsageTrendsRow(
         ) {
             Column(modifier = Modifier.padding(16.dp)) {
                 Text(
-                    "Trend",
+                    strings.t(StringKey.Home.trend),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -1685,6 +1669,7 @@ fun TopAppsSection(
     onSeeFullList: () -> Unit,
     onAppClick: (AppUsageInfo) -> Unit
 ) {
+    val strings = LocalAppStrings.current
     var expanded by rememberSaveable { mutableStateOf(false) }
 
     Card(
@@ -1704,7 +1689,7 @@ fun TopAppsSection(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "Top Used Apps",
+                    text = strings.t(StringKey.Home.topUsedApps),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     modifier = Modifier.weight(1f)
@@ -1743,7 +1728,7 @@ fun TopAppsSection(
 
                 Icon(
                     imageVector = if (expanded) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
-                    contentDescription = if (expanded) "Collapse" else "Expand"
+                    contentDescription = if (expanded) strings.t(StringKey.Home.collapse) else strings.t(StringKey.Home.expand)
                 )
             }
 
@@ -1882,7 +1867,7 @@ fun TopAppsSection(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = "See Full List",
+                                text = strings.t(StringKey.Home.seeFullList),
                                 style = MaterialTheme.typography.labelLarge,
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.onSurface
@@ -2083,6 +2068,7 @@ fun ShieldItem(
     formatDuration: (Long) -> String,
     onAppClick: (String) -> Unit
 ) {
+    val strings = LocalAppStrings.current
     val nowMillis by produceState(initialValue = System.currentTimeMillis()) {
         while (true) {
             delay(60000)
@@ -2144,7 +2130,7 @@ fun ShieldItem(
                     )
                 },
                 supportingContent = {
-                    val timeLabel = if (shield.type == FocusType.GOAL) "To Go" else "Left"
+                    val timeLabel = if (shield.type == FocusType.GOAL) strings.t(StringKey.Home.toGo) else strings.t(StringKey.Home.left)
                     
                     AnimatedContent(
                         targetState = Triple(usesExhausted, remainingMillis, remainingResetMillis),
@@ -2154,7 +2140,7 @@ fun ShieldItem(
                         label = "ShieldRemainingTimeAnimation"
                     ) { (isExhausted, remaining, resetMillis) ->
                         val mainText = if (isExhausted && resetMillis > 0) {
-                            "Uses Exhausted • Reset in ${formatDuration(resetMillis)}"
+                            strings.t(StringKey.Home.usesExhaustedReset, formatDuration(resetMillis))
                         } else {
                             "${formatDuration(remaining)} $timeLabel"
                         }
@@ -2227,7 +2213,7 @@ fun ShieldItem(
                                 ) {
                                     Icon(
                                         imageVector = Icons.Outlined.LocalFireDepartment,
-                                        contentDescription = "Streak",
+                                        contentDescription = strings.t(StringKey.Home.streak),
                                         modifier = Modifier.size(10.dp),
                                         tint = MaterialTheme.colorScheme.onTertiary
                                     )
