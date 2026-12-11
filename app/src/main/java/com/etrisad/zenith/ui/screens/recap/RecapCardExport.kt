@@ -150,13 +150,19 @@ internal suspend fun shareRecapCardImage(
     }
     val label = stats?.range?.label ?: periodLabel
     val caption = "$label recap, from Zenith"
-    return sharePng(
-        context = context,
-        bitmap = bitmap,
-        fileName = "zenith-recap-${stats?.range?.key ?: "card"}.png",
-        caption = caption,
-        chooserTitle = "Share recap card"
-    )
+    return try {
+        sharePng(
+            context = context,
+            bitmap = bitmap,
+            fileName = "zenith-recap-${stats?.range?.key ?: "card"}.png",
+            caption = caption,
+            chooserTitle = "Share recap card"
+        )
+    } finally {
+        if (!bitmap.isRecycled) {
+            bitmap.recycle()
+        }
+    }
 }
 
 @Composable

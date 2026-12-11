@@ -324,7 +324,7 @@ class ZenithApplication : Application(), ImageLoaderFactory {
             }
             .memoryCache {
                 MemoryCache.Builder(this)
-                    .maxSizePercent(0.1)
+                    .maxSizePercent(0.07)
                     .build()
             }
             .diskCache {
@@ -339,13 +339,15 @@ class ZenithApplication : Application(), ImageLoaderFactory {
 
     override fun onTrimMemory(level: Int) {
         super.onTrimMemory(level)
-        if (level >= TRIM_MEMORY_MODERATE) {
-            coil.Coil.imageLoader(this).memoryCache?.clear()
-            try { TotalScreenTimeWidget.clearCache() } catch (_: Exception) {}
-            try { RemainingTargetWidget.clearCache() } catch (_: Exception) {}
-            try { PhoneFreeTimeWidget.clearCache() } catch (_: Exception) {}
-            try { GlobalStreakWidget.clearCache() } catch (_: Exception) {}
-            try { AppStreakWidget.clearCache() } catch (_: Exception) {}
+        if (level >= TRIM_MEMORY_UI_HIDDEN || level == TRIM_MEMORY_RUNNING_LOW || level == TRIM_MEMORY_RUNNING_CRITICAL) {
+            try { coil.Coil.imageLoader(this).memoryCache?.clear() } catch (_: Exception) {}
+            try { com.etrisad.zenith.ui.widget.WidgetBitmapCache.clear() } catch (_: Exception) {}
+            try { com.etrisad.zenith.ui.screens.recap.RecapPalettes.clearCache() } catch (_: Exception) {}
+            try { com.etrisad.zenith.util.InstalledAppsCache.trimMemory() } catch (_: Exception) {}
+            try { DbLogBuffer.trimTo(200) } catch (_: Exception) {}
+            try { com.etrisad.zenith.data.local.database.OverlayLogBuffer.trimTo(100) } catch (_: Exception) {}
+            try { com.etrisad.zenith.data.local.database.UsageGraphLogBuffer.trimTo(100) } catch (_: Exception) {}
+            try { com.etrisad.zenith.service.reels.ReelScriptRuntime.clearCaches() } catch (_: Exception) {}
         }
     }
 

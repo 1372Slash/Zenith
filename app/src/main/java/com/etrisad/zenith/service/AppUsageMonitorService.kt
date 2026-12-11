@@ -2618,13 +2618,13 @@ class AppUsageMonitorService : Service() {
 
     override fun onTrimMemory(level: Int) {
         super.onTrimMemory(level)
-        if (level >= TRIM_MEMORY_MODERATE) {
+        if (level >= TRIM_MEMORY_RUNNING_LOW) {
             currentShieldCache = null
             lastUsageFetchTime = 0L
-            SharedMonitoringState.systemAppCache.clear()
-            SharedMonitoringState.launcherPackages = emptySet()
             lastUsageCacheTime = 0L
-            lastLauncherRefreshTime = 0L
+            websiteDomainUsageCache.clear()
+            websiteDomainFetchTime.clear()
+            SharedMonitoringState.systemAppCache.clear()
             serviceScope.launch {
                 try {
                     ZenithDatabase.getDatabase(this@AppUsageMonitorService).openHelper.writableDatabase.execSQL("PRAGMA shrink_memory")

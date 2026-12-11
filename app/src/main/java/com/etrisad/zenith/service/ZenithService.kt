@@ -1954,11 +1954,14 @@ class ZenithService : AccessibilityService() {
 
     override fun onTrimMemory(level: Int) {
         super.onTrimMemory(level)
-        if (level >= TRIM_MEMORY_MODERATE) {
+        if (level >= TRIM_MEMORY_RUNNING_LOW) {
             currentShieldCache = null
             lastUsageFetchTime = 0L
             usageStatsCache = null
             lastUsageCacheTime = 0L
+            websiteDomainUsageCache.clear()
+            websiteDomainFetchTime.clear()
+            periodUsageCache.clear()
             SharedMonitoringState.systemAppCache.clear()
             serviceScope.launch {
                 try {
@@ -1970,7 +1973,13 @@ class ZenithService : AccessibilityService() {
 
     override fun onDestroy() {
         super.onDestroy()
+        if (instance === this) {
+            instance = null
+        }
         isServiceRunning = false
+        websiteDomainUsageCache.clear()
+        websiteDomainFetchTime.clear()
+        periodUsageCache.clear()
         cancelAccessibilityActivePersistentNotification()
         bypassCheckRunnable?.let { mainHandler.removeCallbacks(it) }
         bypassCheckRunnable = null

@@ -29,6 +29,11 @@ class ReelScriptRuntime(
 
         private const val MAX_SUBTREE_DEPTH = 64
         private const val MAX_SUBTREE_CHARS = 100_000
+
+        fun clearCaches() {
+            appStringCache.clear()
+            regexCache.clear()
+        }
     }
 
     override fun provideGlobals(): Map<String, Any?> = globals

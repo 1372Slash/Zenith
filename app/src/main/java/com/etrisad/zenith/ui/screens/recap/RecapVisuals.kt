@@ -292,6 +292,13 @@ internal fun lerp(a: RecapPalette, b: RecapPalette, t: Float): RecapPalette = wh
 internal object RecapPalettes {
     private val cache = LruCache<String, RecapPalette>(24)
 
+    fun clearCache() {
+        try {
+            cache.evictAll()
+        } catch (_: Exception) {
+        }
+    }
+
     suspend fun fromIcon(context: Context, packageName: String?, isDark: Boolean = true): RecapPalette {
         if (packageName.isNullOrBlank()) return RecapPalette.fallback(isDark)
         val key = "$packageName|$isDark"
@@ -301,24 +308,30 @@ internal object RecapPalettes {
                 val pm = context.packageManager
                 val drawable = pm.getApplicationIcon(packageName)
                 val bitmap = drawable.toBitmap(width = 96, height = 96)
-                val palette = withContext(Dispatchers.Default) {
-                    val p = Palette.from(bitmap).maximumColorCount(16).generate()
-                    val dominant = p.swatches.maxByOrNull { it.population }?.rgb
-                        ?: return@withContext RecapPalette.fallback(isDark)
-                    if (isDark) {
-                        RecapPalette(
-                            c0 = tone(dominant, 0.28f, 0f),
-                            c1 = tone(p.vibrantSwatch?.rgb ?: p.lightVibrantSwatch?.rgb ?: dominant, 0.32f, 14f),
-                            c2 = tone(p.darkVibrantSwatch?.rgb ?: p.darkMutedSwatch?.rgb ?: dominant, 0.18f, -10f),
-                            c3 = tone(p.mutedSwatch?.rgb ?: p.lightMutedSwatch?.rgb ?: dominant, 0.24f, 24f)
-                        )
-                    } else {
-                        RecapPalette(
-                            c0 = tone(dominant, 0.88f, 0f),
-                            c1 = tone(p.vibrantSwatch?.rgb ?: p.lightVibrantSwatch?.rgb ?: dominant, 0.90f, 14f),
-                            c2 = tone(p.darkVibrantSwatch?.rgb ?: p.darkMutedSwatch?.rgb ?: dominant, 0.82f, -10f),
-                            c3 = tone(p.mutedSwatch?.rgb ?: p.lightMutedSwatch?.rgb ?: dominant, 0.85f, 24f)
-                        )
+                val palette = try {
+                    withContext(Dispatchers.Default) {
+                        val p = Palette.from(bitmap).maximumColorCount(16).generate()
+                        val dominant = p.swatches.maxByOrNull { it.population }?.rgb
+                            ?: return@withContext RecapPalette.fallback(isDark)
+                        if (isDark) {
+                            RecapPalette(
+                                c0 = tone(dominant, 0.28f, 0f),
+                                c1 = tone(p.vibrantSwatch?.rgb ?: p.lightVibrantSwatch?.rgb ?: dominant, 0.32f, 14f),
+                                c2 = tone(p.darkVibrantSwatch?.rgb ?: p.darkMutedSwatch?.rgb ?: dominant, 0.18f, -10f),
+                                c3 = tone(p.mutedSwatch?.rgb ?: p.lightMutedSwatch?.rgb ?: dominant, 0.24f, 24f)
+                            )
+                        } else {
+                            RecapPalette(
+                                c0 = tone(dominant, 0.88f, 0f),
+                                c1 = tone(p.vibrantSwatch?.rgb ?: p.lightVibrantSwatch?.rgb ?: dominant, 0.90f, 14f),
+                                c2 = tone(p.darkVibrantSwatch?.rgb ?: p.darkMutedSwatch?.rgb ?: dominant, 0.82f, -10f),
+                                c3 = tone(p.mutedSwatch?.rgb ?: p.lightMutedSwatch?.rgb ?: dominant, 0.85f, 24f)
+                            )
+                        }
+                    }
+                } finally {
+                    if (!bitmap.isRecycled) {
+                        bitmap.recycle()
                     }
                 }
                 cache.put(key, palette)

@@ -260,8 +260,9 @@ class SessionUsageOverlayManager(
     fun destroy() {
         destroyAllHUDs()
         scope.cancel()
-        managerScope.cancel()
         foregroundUpdateJob?.cancel()
+        foregroundUpdateJob = null
+        managerScope.coroutineContext[Job]?.cancelChildren()
     }
 
     fun hideAllHUDViews() {
