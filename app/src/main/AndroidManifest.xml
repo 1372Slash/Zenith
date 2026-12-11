@@ -198,11 +198,10 @@
         <receiver
             android:name=".service.ZenithHeartbeatReceiver"
             android:enabled="true"
-            android:exported="true">
+            android:exported="false">
             <intent-filter>
                 <action android:name="com.etrisad.zenith.action.HEARTBEAT" />
                 <action android:name="com.etrisad.zenith.action.REFRESH_SERVICES" />
-                <action android:name="android.intent.action.BOOT_COMPLETED" />
             </intent-filter>
         </receiver>
 
