@@ -1,7 +1,7 @@
 {
   "locale": "ru",
   "name": "Русский",
-  "author": "lidnessmu",
+  "author": "lidnessmu, DarkPulseDev",
   "version": 1,
   "strings": {
     "hub.categories": "Категории",
