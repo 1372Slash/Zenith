@@ -115,16 +115,9 @@ class AlarmOverlayActivity : ComponentActivity() {
         else AlarmPlaybackService.start(this, alarmTime, alarmId)
         bindService(Intent(this, AlarmPlaybackService::class.java), connection, Context.BIND_AUTO_CREATE)
 
-        val powerManager = getSystemService(Context.POWER_SERVICE) as PowerManager
-        @Suppress("DEPRECATION")
-        wakeLock = powerManager.newWakeLock(
-            PowerManager.SCREEN_BRIGHT_WAKE_LOCK or
-                PowerManager.ACQUIRE_CAUSES_WAKEUP or
-                PowerManager.ON_AFTER_RELEASE,
-            "Zenith:AlarmWakeLock"
-        )
-        wakeLock?.acquire(10 * 60 * 1000L)
-        startWakeLockRenewal()
+        setShowWhenLocked(true)
+        setTurnScreenOn(true)
+        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         scheduleAutoDismiss()
 
         setContent {
@@ -428,32 +421,9 @@ class AlarmOverlayActivity : ComponentActivity() {
         }
     }
 
-    private fun startWakeLockRenewal() {
-        wakeLockRenewalJob?.cancel()
-        wakeLockRenewalJob = lifecycleScope.launch {
-            while (isAlarmActive) {
-                delay(8 * 60 * 1000L)
-                if (!isAlarmActive) break
-                wakeLock?.let {
-                    if (it.isHeld) {
-                        it.release()
-                    }
-                }
-                val powerManager = getSystemService(Context.POWER_SERVICE) as PowerManager
-                @Suppress("DEPRECATION")
-                wakeLock = powerManager.newWakeLock(
-                    PowerManager.SCREEN_BRIGHT_WAKE_LOCK or
-                        PowerManager.ACQUIRE_CAUSES_WAKEUP or
-                        PowerManager.ON_AFTER_RELEASE,
-                    "Zenith:AlarmWakeLock"
-                )
-                wakeLock?.acquire(10 * 60 * 1000L)
-            }
-        }
-    }
-
     private fun stopAlarmAndFinish() {
         isAlarmActive = false
+        window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         autoDismissJob?.cancel()
         autoDismissJob = null
         wakeLockRenewalJob?.cancel()
