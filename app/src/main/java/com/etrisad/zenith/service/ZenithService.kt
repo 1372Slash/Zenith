@@ -618,16 +618,17 @@ class ZenithService : AccessibilityService() {
                 val domain = WebsiteStateHolder.currentWebsiteDomain.value
                 if (domain != null) {
                     overlayActionHandler.pauseWebsiteSession("zenith-web:$domain")
-                } else {
+                    setCurrentWebsiteDomain(null)
                 }
                 sessionUsageOverlayManager.pauseAllSessions()
                 sessionUsageOverlayManager.updateForegroundApp(packageName, force = true)
             } else {
                 val isSystemUI = InterceptOverlayManager.isSystemUiPackage(packageName)
-                if (!isSystemUI) {
+                if (!isSystemUI && !isKeyboardApp(packageName) && packageName != this.packageName) {
                     WebsiteStateHolder.currentWebsiteDomain.value?.let { domain ->
                         overlayActionHandler.scheduleWebsiteSessionDismiss("zenith-web:$domain")
                     }
+                    setCurrentWebsiteDomain(null)
                 }
                 sessionUsageOverlayManager.updateForegroundApp(packageName)
             }
@@ -673,8 +674,10 @@ class ZenithService : AccessibilityService() {
             val pollStart = System.currentTimeMillis()
             val maxPollMs = 10 * 60 * 1000L
             try {
+                var consecutiveNullCount = 0
                 val firstDomain = websiteUrlTracker.extractFromActiveWindow(browserPackage)
                 if (firstDomain != null) {
+                    consecutiveNullCount = 0
                     withContext(Dispatchers.Main) {
                         setCurrentWebsiteDomain(firstDomain)
                         packageChangeFlow.tryEmit(browserPackage)
@@ -682,22 +685,43 @@ class ZenithService : AccessibilityService() {
                 }
                 repeat(30) {
                     delay(100)
+                    if (lastForegroundApp != browserPackage) return@launch
                     val d = websiteUrlTracker.extractFromActiveWindow(browserPackage)
-                    if (d != null && d != WebsiteStateHolder.currentWebsiteDomain.value) {
-                        withContext(Dispatchers.Main) {
-                            setCurrentWebsiteDomain(d)
-                            packageChangeFlow.tryEmit(browserPackage)
+                    if (d != null) {
+                        consecutiveNullCount = 0
+                        if (d != WebsiteStateHolder.currentWebsiteDomain.value) {
+                            withContext(Dispatchers.Main) {
+                                setCurrentWebsiteDomain(d)
+                                packageChangeFlow.tryEmit(browserPackage)
+                            }
+                        }
+                    } else if (!InterceptOverlayManager.isShowing && WebsiteStateHolder.currentWebsiteDomain.value != null) {
+                        consecutiveNullCount++
+                        if (consecutiveNullCount >= 3) {
+                            withContext(Dispatchers.Main) {
+                                setCurrentWebsiteDomain(null)
+                            }
                         }
                     }
                 }
                 while (System.currentTimeMillis() - pollStart < maxPollMs) {
                     delay(2000)
-                    if (!AppStateHolder.isScreenOn.value) break
+                    if (!AppStateHolder.isScreenOn.value || lastForegroundApp != browserPackage) break
                     val d = websiteUrlTracker.extractFromActiveWindow(browserPackage)
-                    if (d != null && d != WebsiteStateHolder.currentWebsiteDomain.value) {
-                        withContext(Dispatchers.Main) {
-                            setCurrentWebsiteDomain(d)
-                            packageChangeFlow.tryEmit(browserPackage)
+                    if (d != null) {
+                        consecutiveNullCount = 0
+                        if (d != WebsiteStateHolder.currentWebsiteDomain.value) {
+                            withContext(Dispatchers.Main) {
+                                setCurrentWebsiteDomain(d)
+                                packageChangeFlow.tryEmit(browserPackage)
+                            }
+                        }
+                    } else if (!InterceptOverlayManager.isShowing && WebsiteStateHolder.currentWebsiteDomain.value != null) {
+                        consecutiveNullCount++
+                        if (consecutiveNullCount >= 2) {
+                            withContext(Dispatchers.Main) {
+                                setCurrentWebsiteDomain(null)
+                            }
                         }
                     }
                 }
@@ -715,10 +739,6 @@ class ZenithService : AccessibilityService() {
     private fun setCurrentWebsiteDomain(domain: String?) {
         val oldDomain = WebsiteStateHolder.currentWebsiteDomain.value
         if (oldDomain != null && oldDomain != domain) {
-            val currentPkg = lastForegroundApp
-            if (domain == null && currentPkg != null && com.etrisad.zenith.data.website.WebsiteRepository.isKnownBrowser(currentPkg)) {
-                return
-            }
             overlayActionHandler.scheduleWebsiteSessionDismiss("zenith-web:$oldDomain")
             overlayActionHandler.restoreBrowserFromWebsite()
         }
