@@ -44,8 +44,11 @@ object ScreenUsageHelper {
     internal const val EVENT_KEYGUARD_SHOWN = UsageEvents.Event.KEYGUARD_SHOWN
     internal const val EVENT_KEYGUARD_HIDDEN = UsageEvents.Event.KEYGUARD_HIDDEN
     internal const val EVENT_ACTIVITY_STOPPED = UsageEvents.Event.ACTIVITY_STOPPED
+    internal const val EVENT_ACTIVITY_DESTROYED = 24 // UsageEvents.Event.ACTIVITY_DESTROYED
     internal const val EVENT_DEVICE_SHUTDOWN = UsageEvents.Event.DEVICE_SHUTDOWN
     internal const val EVENT_DEVICE_STARTUP = UsageEvents.Event.DEVICE_STARTUP
+    internal const val EVENT_USER_UNLOCKED = 28 // UsageEvents.Event.USER_UNLOCKED (profile/Private Space unlocked)
+    internal const val EVENT_USER_STOPPED = 29 // UsageEvents.Event.USER_STOPPED (profile/Private Space locked/stopped)
 
     @Volatile
     private var lastResult: UsageResult? = null
@@ -225,13 +228,17 @@ object ScreenUsageHelper {
             it.eventType == EVENT_SCREEN_INTERACTIVE ||
                 it.eventType == EVENT_SCREEN_NON_INTERACTIVE ||
                 it.eventType == EVENT_DEVICE_SHUTDOWN ||
-                it.eventType == EVENT_DEVICE_STARTUP
+                it.eventType == EVENT_DEVICE_STARTUP ||
+                it.eventType == EVENT_USER_STOPPED ||
+                it.eventType == EVENT_USER_UNLOCKED
         }
         var isScreenOn: Boolean = when (firstScreenEvent?.eventType) {
             EVENT_SCREEN_INTERACTIVE -> false
             EVENT_SCREEN_NON_INTERACTIVE -> true
             EVENT_DEVICE_STARTUP -> false
             EVENT_DEVICE_SHUTDOWN -> true
+            EVENT_USER_UNLOCKED -> false
+            EVENT_USER_STOPPED -> true
             else -> isInteractiveAtEnd ?: true
         }
 
@@ -333,9 +340,7 @@ object ScreenUsageHelper {
 
                 EVENT_KEYGUARD_SHOWN -> {
                     isKeyguardLocked = true
-                    if (keyguardTracked) {
-                        closeActive(time)
-                    }
+                    closeActive(time)
                 }
 
                 EVENT_KEYGUARD_HIDDEN -> {
@@ -362,7 +367,7 @@ object ScreenUsageHelper {
                     pendingResumeTime = 0L
                 }
 
-                EVENT_DEVICE_STARTUP -> {
+                EVENT_DEVICE_STARTUP, EVENT_USER_UNLOCKED -> {
                     if (activePkg != null) {
                         val safeCloseTime = if (lastEventTimestamp > activeStartTime) {
                             lastEventTimestamp
@@ -372,6 +377,15 @@ object ScreenUsageHelper {
                         closeActive(safeCloseTime)
                     }
                     isScreenOn = true
+                    isKeyguardLocked = false
+                    pendingResumePkg = null
+                    pendingResumeClass = null
+                    pendingResumeTime = 0L
+                }
+
+                EVENT_USER_STOPPED -> {
+                    closeActive(time)
+                    isScreenOn = false
                     isKeyguardLocked = false
                     pendingResumePkg = null
                     pendingResumeClass = null
@@ -421,14 +435,18 @@ object ScreenUsageHelper {
                     }
                 }
 
-                EVENT_ACTIVITY_STOPPED -> {
+                EVENT_ACTIVITY_STOPPED, EVENT_ACTIVITY_DESTROYED -> {
                     if (pkg != null) {
-                        if (pendingResumePkg == pkg && pendingResumeClass != null && cls == pendingResumeClass) {
+                        if (pendingResumePkg == pkg &&
+                            (pendingResumeClass == null || cls == null || cls == pendingResumeClass)
+                        ) {
                             pendingResumePkg = null
                             pendingResumeClass = null
                             pendingResumeTime = 0L
                         }
-                        if (activePkg == pkg && activeClass != null && cls == activeClass) {
+                        if (activePkg == pkg &&
+                            (activeClass == null || cls == null || cls == activeClass)
+                        ) {
                             closeActive(time)
                         }
                     }

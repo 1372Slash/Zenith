@@ -1,6 +1,7 @@
 package com.etrisad.zenith.util
 
 import com.etrisad.zenith.data.local.entity.DailyUsageEntity
+import com.etrisad.zenith.util.ScreenUsageHelper.EVENT_ACTIVITY_DESTROYED
 import com.etrisad.zenith.util.ScreenUsageHelper.EVENT_ACTIVITY_PAUSED
 import com.etrisad.zenith.util.ScreenUsageHelper.EVENT_ACTIVITY_RESUMED
 import com.etrisad.zenith.util.ScreenUsageHelper.EVENT_ACTIVITY_STOPPED
@@ -10,6 +11,8 @@ import com.etrisad.zenith.util.ScreenUsageHelper.EVENT_KEYGUARD_HIDDEN
 import com.etrisad.zenith.util.ScreenUsageHelper.EVENT_KEYGUARD_SHOWN
 import com.etrisad.zenith.util.ScreenUsageHelper.EVENT_SCREEN_INTERACTIVE
 import com.etrisad.zenith.util.ScreenUsageHelper.EVENT_SCREEN_NON_INTERACTIVE
+import com.etrisad.zenith.util.ScreenUsageHelper.EVENT_USER_STOPPED
+import com.etrisad.zenith.util.ScreenUsageHelper.EVENT_USER_UNLOCKED
 import com.etrisad.zenith.util.ScreenUsageHelper.RawUsageEvent
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -289,5 +292,59 @@ class ScreenUsageHelperTest {
             excludedPackages = setOf(hiddenApp)
         )
         assertEquals(min(20), recomputed)
+    }
+
+    @Test
+    fun lockingPrivateSpaceFor8Hours_doesNotCreditLockedHoursAsScreenTime() {
+        val privateApp = "com.example.privateapp"
+        val start = day1Start + min(60) // 1:00 AM
+        val lockAt = start + min(5) // 1:05 AM user locks Private Space without swiping app away
+        val unlockAt = lockAt + min(8 * 60) // 9:05 AM user unlocks Private Space
+
+        val events = listOf(
+            RawUsageEvent("android", null, start - 1_000L, EVENT_SCREEN_INTERACTIVE),
+            RawUsageEvent(privateApp, "MainActivity", start, EVENT_ACTIVITY_RESUMED),
+            RawUsageEvent("android", null, lockAt, EVENT_USER_STOPPED),
+            RawUsageEvent("android", null, unlockAt, EVENT_USER_UNLOCKED)
+        )
+
+        val res = ScreenUsageHelper.calculateUsageFromEvents(
+            events = events,
+            windowStart = day1Start,
+            windowEnd = unlockAt + min(1),
+            zoneId = zone,
+            isLiveWindow = true,
+            isInteractiveAtEnd = true
+        )
+
+        assertEquals(min(5), res.appUsageMap[privateApp])
+        assertEquals(min(5), res.totalGlobalUsage)
+    }
+
+    @Test
+    fun privateSpaceUnlockAfterMissedStopEvent_doesNotBridgeLockedGap() {
+        val privateApp = "com.example.privateapp"
+        val start = day1Start + min(60)
+        val lastActive = start + min(3)
+        val unlockAt = lastActive + min(8 * 60)
+
+        val events = listOf(
+            RawUsageEvent("android", null, start - 1_000L, EVENT_SCREEN_INTERACTIVE),
+            RawUsageEvent(privateApp, "MainActivity", start, EVENT_ACTIVITY_RESUMED),
+            RawUsageEvent(privateApp, "DetailActivity", lastActive, EVENT_ACTIVITY_RESUMED),
+            RawUsageEvent("android", null, unlockAt, EVENT_USER_UNLOCKED)
+        )
+
+        val res = ScreenUsageHelper.calculateUsageFromEvents(
+            events = events,
+            windowStart = day1Start,
+            windowEnd = unlockAt + min(1),
+            zoneId = zone,
+            isLiveWindow = true,
+            isInteractiveAtEnd = true
+        )
+
+        assertEquals(min(3), res.appUsageMap[privateApp])
+        assertEquals(min(3), res.totalGlobalUsage)
     }
 }
