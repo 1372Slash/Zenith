@@ -1452,12 +1452,14 @@ private fun LifetimeTopAppsCard(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Spacer(modifier = Modifier.height(12.dp))
-            if (topApps.isEmpty() && !isLoading) {
-                Text(
-                    text = "No lifetime data yet",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+            if (topApps.isEmpty()) {
+                if (!isLoading) {
+                    Text(
+                        text = "No lifetime data yet",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
             } else {
                 LifetimePodium(
                     topApps = topApps,
@@ -1481,6 +1483,7 @@ private fun LifetimePodium(
     installedPackages: Set<String> = emptySet(),
     onRemoveApp: (LifetimeApp) -> Unit = {}
 ) {
+    if (topApps.isEmpty()) return
     val context = LocalContext.current
     val slots = remember(topApps) {
         when {
@@ -1488,7 +1491,8 @@ private fun LifetimePodium(
                 2 to topApps[1], 1 to topApps[0], 3 to topApps[2]
             )
             topApps.size == 2 -> listOf(2 to topApps[1], 1 to topApps[0])
-            else -> listOf(1 to topApps[0])
+            topApps.size == 1 -> listOf(1 to topApps[0])
+            else -> emptyList()
         }
     }
     Row(
