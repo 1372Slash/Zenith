@@ -79,10 +79,22 @@ data class FocusUiState(
 
 @OptIn(kotlinx.coroutines.FlowPreview::class)
 class FocusViewModel(
-    private val context: Context,
+    context: Context,
     private val shieldRepository: ShieldRepository,
     private val preferencesRepository: UserPreferencesRepository
 ) : ViewModel() {
+
+    private val context: Context = context.applicationContext
+
+    companion object {
+        private val websiteProbeClient: okhttp3.OkHttpClient by lazy {
+            okhttp3.OkHttpClient.Builder()
+                .connectTimeout(3, java.util.concurrent.TimeUnit.SECONDS)
+                .readTimeout(3, java.util.concurrent.TimeUnit.SECONDS)
+                .followRedirects(true)
+                .build()
+        }
+    }
 
     private val _uiState = MutableStateFlow(FocusUiState())
     val uiState: StateFlow<FocusUiState> = _uiState.asStateFlow()
@@ -392,16 +404,15 @@ class FocusViewModel(
             delay(3000)
             if (com.etrisad.zenith.BuildConfig.SHOW_UPDATES) {
                 withContext(Dispatchers.IO) {
-                    val client = okhttp3.OkHttpClient.Builder()
-                        .connectTimeout(3, java.util.concurrent.TimeUnit.SECONDS)
-                        .readTimeout(3, java.util.concurrent.TimeUnit.SECONDS)
-                        .followRedirects(true)
-                        .build()
+                    val client = websiteProbeClient
                     val deferreds = suggestions.map { domain ->
                         async {
                             val ok = try {
-                                val request = okhttp3.Request.Builder().url("https://$domain").build()
-                                client.newCall(request).execute().use { it.isSuccessful }
+                                val request = okhttp3.Request.Builder()
+                                    .url("https://$domain")
+                                    .head()
+                                    .build()
+                                client.newCall(request).execute().use { it.isSuccessful || it.code == 405 }
                             } catch (_: Exception) {
                                 false
                             }
