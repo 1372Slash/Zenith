@@ -47,6 +47,7 @@ import kotlinx.coroutines.launch
 fun GeneralSettings(
     preferences: UserPreferences,
     onSetTarget: (Int) -> Unit,
+    onSetBlockAppsOnTargetReached: (Boolean) -> Unit = {},
     onSetEmergencyRecharge: (Int) -> Unit,
     onSetDelayAppDuration: (Int) -> Unit,
     onSetDayStartTime: (Int, Int) -> Unit,
@@ -214,11 +215,13 @@ fun GeneralSettings(
     if (showTargetSheet) {
         com.etrisad.zenith.ui.screens.home.ScreenTimeTargetBottomSheet(
             initialMinutes = preferences.screenTimeTargetMinutes,
+            initialBlockOnTargetReached = preferences.blockAppsOnTargetReached,
             onDismiss = { showTargetSheet = false },
             onSave = { minutes: Int ->
                 onSetTarget(minutes)
                 showTargetSheet = false
-            }
+            },
+            onBlockOnTargetReachedChange = onSetBlockAppsOnTargetReached
         )
     }
 

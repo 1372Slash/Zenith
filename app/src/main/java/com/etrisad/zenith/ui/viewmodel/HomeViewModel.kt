@@ -473,6 +473,7 @@ class HomeViewModel(
         .map { it }
         .distinctUntilChanged { old, new ->
             old.screenTimeTargetMinutes == new.screenTimeTargetMinutes &&
+                    old.blockAppsOnTargetReached == new.blockAppsOnTargetReached &&
                     old.homeQuickActions == new.homeQuickActions &&
                     old.showDatabaseIndicator == new.showDatabaseIndicator &&
                     old.expressiveColors == new.expressiveColors &&

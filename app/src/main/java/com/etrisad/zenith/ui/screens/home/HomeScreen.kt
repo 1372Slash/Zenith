@@ -188,6 +188,11 @@ fun HomeScreen(
         showBanner = bannerPrefs.profileBannerOnHome,
         innerPadding = innerPadding,
         onSetTarget = onSetTarget,
+        onSetBlockAppsOnTargetReached = { enabled ->
+            coroutineScope.launch {
+                userPreferencesRepository.setBlockAppsOnTargetReached(enabled)
+            }
+        },
         formatDuration = viewModel::formatDuration,
         onShieldSortTypeChange = viewModel::onShieldSortTypeChange,
         onGoalSortTypeChange = viewModel::onGoalSortTypeChange,
@@ -217,6 +222,7 @@ fun HomeScreenContent(
     bannerUri: String = "",
     showBanner: Boolean = false,
     onSetTarget: (Int) -> Unit,
+    onSetBlockAppsOnTargetReached: (Boolean) -> Unit = {},
     formatDuration: (Long) -> String,
     onShieldSortTypeChange: (ShieldSortType) -> Unit,
     onGoalSortTypeChange: (ShieldSortType) -> Unit,
@@ -858,11 +864,13 @@ fun HomeScreenContent(
     if (customizeState.targetOpen) {
         ScreenTimeTargetBottomSheet(
             initialMinutes = preferences.screenTimeTargetMinutes,
+            initialBlockOnTargetReached = preferences.blockAppsOnTargetReached,
             onDismiss = { customizeState.targetOpen = false },
             onSave = {
                 onSetTarget(it)
                 customizeState.targetOpen = false
-            }
+            },
+            onBlockOnTargetReachedChange = onSetBlockAppsOnTargetReached
         )
     }
 }
@@ -1346,8 +1354,10 @@ private class HeroBallState(initial: HeroBallSpec) {
 @Composable
 fun ScreenTimeTargetBottomSheet(
     initialMinutes: Int,
+    initialBlockOnTargetReached: Boolean = false,
     onDismiss: () -> Unit,
-    onSave: (Int) -> Unit
+    onSave: (Int) -> Unit,
+    onBlockOnTargetReachedChange: ((Boolean) -> Unit)? = null
 ) {
     val context = LocalContext.current
     val configuration = LocalConfiguration.current
@@ -1357,6 +1367,7 @@ fun ScreenTimeTargetBottomSheet(
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var hourText by remember { mutableStateOf((initialMinutes / 60).toString()) }
     var minuteText by remember { mutableStateOf((initialMinutes % 60).toString()) }
+    var blockOnTargetReached by remember(initialBlockOnTargetReached) { mutableStateOf(initialBlockOnTargetReached) }
 
     val containerColor by animateColorAsState(
         targetValue = MaterialTheme.colorScheme.surfaceContainerLow,
@@ -1507,6 +1518,28 @@ fun ScreenTimeTargetBottomSheet(
                             isFirst = index == 0,
                             isLast = index == presets.lastIndex,
                             contentScaleEnabled = false
+                        )
+                    }
+                }
+
+                if (onBlockOnTargetReachedChange != null) {
+                    Spacer(modifier = Modifier.height(24.dp))
+                    com.etrisad.zenith.ui.components.focus.PreferenceCategory(title = "Settings")
+                    val toggleShape = RoundedCornerShape(24.dp)
+                    com.etrisad.zenith.ui.components.focus.CardGroup(
+                        shape = toggleShape,
+                        containerColor = containerColor
+                    ) {
+                        com.etrisad.zenith.ui.components.focus.SettingsToggle(
+                            title = "Block apps when limit is reached",
+                            description = "Blocks all apps (except hidden & private) once today's target is exceeded",
+                            checked = blockOnTargetReached,
+                            onCheckedChange = { enabled ->
+                                blockOnTargetReached = enabled
+                                onBlockOnTargetReachedChange(enabled)
+                            },
+                            icon = Icons.Outlined.Block,
+                            shape = toggleShape
                         )
                     }
                 }
