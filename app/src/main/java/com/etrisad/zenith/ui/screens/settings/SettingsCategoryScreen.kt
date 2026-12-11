@@ -505,7 +505,19 @@ fun SettingsCategoryScreen(
                             coroutineScope.launch {
                                 val shield = app.shieldRepository.getShieldByPackageName(pkg)
                                 if (shield != null) {
-                                    app.shieldRepository.updateShield(shield.copy(currentStreak = streak, bestStreak = maxOf(shield.bestStreak, streak), lastStreakUpdateTimestamp = System.currentTimeMillis()))
+                                    val now = System.currentTimeMillis()
+                                    val todayStart = com.etrisad.zenith.util.DateTimeUtils.getDayStartForDate(now, preferences.dayStartHour, preferences.dayStartMinute)
+                                    val todayStr = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date(todayStart))
+                                    val minTimeAdded = now - (streak.toLong() + 1L) * 86_400_000L
+                                    com.etrisad.zenith.data.preferences.StreakCalculator.setDevAppStreakOverride(context, pkg, streak, todayStr)
+                                    app.shieldRepository.updateShield(
+                                        shield.copy(
+                                            currentStreak = streak,
+                                            bestStreak = maxOf(shield.bestStreak, streak),
+                                            timeAdded = minOf(shield.timeAdded, minTimeAdded),
+                                            lastStreakUpdateTimestamp = now
+                                        )
+                                    )
                                 }
                             }
                         },

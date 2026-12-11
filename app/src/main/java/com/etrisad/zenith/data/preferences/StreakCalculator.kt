@@ -32,6 +32,37 @@ class StreakCalculator(
     private val userPreferencesFlow: Flow<UserPreferences>
 ) {
 
+    companion object {
+        private const val DEV_STREAK_PREFS = "zenith_dev_streak_overrides"
+
+        fun setDevAppStreakOverride(context: Context, packageName: String, streak: Int, dateStr: String) {
+            val prefs = context.getSharedPreferences(DEV_STREAK_PREFS, Context.MODE_PRIVATE)
+            if (streak <= 0) {
+                prefs.edit().remove("streak_$packageName").remove("date_$packageName").apply()
+            } else {
+                prefs.edit()
+                    .putInt("streak_$packageName", streak)
+                    .putString("date_$packageName", dateStr)
+                    .apply()
+            }
+        }
+
+        fun clearDevAppStreakOverride(context: Context, packageName: String) {
+            context.getSharedPreferences(DEV_STREAK_PREFS, Context.MODE_PRIVATE)
+                .edit()
+                .remove("streak_$packageName")
+                .remove("date_$packageName")
+                .apply()
+        }
+
+        fun getDevAppStreakOverride(context: Context, packageName: String): Pair<Int, String>? {
+            val prefs = context.getSharedPreferences(DEV_STREAK_PREFS, Context.MODE_PRIVATE)
+            val streak = prefs.getInt("streak_$packageName", -1)
+            val date = prefs.getString("date_$packageName", null)
+            return if (streak > 0 && date != null) streak to date else null
+        }
+    }
+
     private var lastSavedGlobalStreak: Triple<Int, Int, Long>? = null
 
     private suspend fun updateGlobalStreak(current: Int, best: Int, timestamp: Long) {
@@ -491,7 +522,7 @@ class StreakCalculator(
 
                 shieldRepository.updateShield(shield.copy(
                     currentStreak = currentStreak,
-                    bestStreak = maxOf(bestStreak, currentStreak),
+                    bestStreak = maxOf(bestStreak, shield.bestStreak, currentStreak),
                     remainingTimeMillis = (limitMillis - todayUsage).coerceAtLeast(0L),
                     lastStreakUpdateTimestamp = if (isTodayActive && isSuccessToday) now else shield.lastStreakUpdateTimestamp
                 ))
@@ -503,9 +534,28 @@ class StreakCalculator(
                 } else {
                     if (isSuccessToday) pastStreak + 1 else 0
                 }
-                val currentStreak = rawCurrent.coerceAtMost(
+                var currentStreak = rawCurrent.coerceAtMost(
                     maxPossibleDailyStreak(creationStr, todayStr, shield.activeDays, dateFormat)
                 )
+                val devOverride = getDevAppStreakOverride(context, pkg)
+                if (devOverride != null) {
+                    val (baseStreak, setDateStr) = devOverride
+                    if (shield.type != FocusType.GOAL && isTodayActive && !isSuccessToday) {
+                        clearDevAppStreakOverride(context, pkg)
+                    } else if (todayStr <= setDateStr) {
+                        currentStreak = maxOf(currentStreak, baseStreak)
+                    } else if (pastStreak > 0) {
+                        val daysAfterSet = (maxPossibleDailyStreak(setDateStr, todayStr, shield.activeDays, dateFormat) - 1).coerceAtLeast(0)
+                        val adjustedDays = if (shield.type == FocusType.GOAL && isTodayActive && !isSuccessToday) {
+                            (daysAfterSet - 1).coerceAtLeast(0)
+                        } else {
+                            daysAfterSet
+                        }
+                        currentStreak = maxOf(currentStreak, baseStreak + adjustedDays)
+                    } else {
+                        clearDevAppStreakOverride(context, pkg)
+                    }
+                }
                 var bestStreak = 0
                 var tempStreak = 0
                 val calendarForBest = Calendar.getInstance()
@@ -546,7 +596,7 @@ class StreakCalculator(
 
                 shieldRepository.updateShield(shield.copy(
                     currentStreak = currentStreak,
-                    bestStreak = maxOf(bestStreak, currentStreak),
+                    bestStreak = maxOf(bestStreak, shield.bestStreak, currentStreak),
                     remainingTimeMillis = (limitMillis - todayUsage).coerceAtLeast(0L),
                     lastStreakUpdateTimestamp = if (isTodayActive && isSuccessToday) now else shield.lastStreakUpdateTimestamp
                 ))
@@ -712,7 +762,7 @@ class StreakCalculator(
 
                 shieldRepository.updateShield(shield.copy(
                     currentStreak = currentStreak,
-                    bestStreak = maxOf(bestStreak, currentStreak),
+                    bestStreak = maxOf(bestStreak, shield.bestStreak, currentStreak),
                     remainingTimeMillis = (limitMillis - todayUsage).coerceAtLeast(0L),
                     lastStreakUpdateTimestamp = if (isTodayActive && isSuccessToday) now else shield.lastStreakUpdateTimestamp
                 ))
@@ -765,7 +815,7 @@ class StreakCalculator(
 
                 shieldRepository.updateShield(shield.copy(
                     currentStreak = currentStreak,
-                    bestStreak = maxOf(bestStreak, currentStreak),
+                    bestStreak = maxOf(bestStreak, shield.bestStreak, currentStreak),
                     remainingTimeMillis = (limitMillis - todayUsage).coerceAtLeast(0L),
                     lastStreakUpdateTimestamp = if (isTodayActive && isSuccessToday) now else shield.lastStreakUpdateTimestamp
                 ))
