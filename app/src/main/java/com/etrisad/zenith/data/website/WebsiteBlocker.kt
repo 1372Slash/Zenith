@@ -8,26 +8,19 @@ class WebsiteBlocker {
     @Volatile private var enabled = false
     @Volatile private var blockAdult = true
     @Volatile private var userPatterns = WebsiteKeywordMatcher.Patterns(emptyList(), emptyList())
-    @Volatile private var bundledAdultDomains: Set<String> = emptySet()
+    @Volatile private var bundledAdultDomains: CompactDomainSet = CompactDomainSet.EMPTY
     @Volatile private var bundledLoaded = false
 
     private val adultPatterns =
         WebsiteKeywordMatcher.compile(AdultWebsitePreset.KEYWORDS)
 
     fun loadBundledAdultDomains(context: Context) {
-        if (bundledLoaded) return
+        if (bundledLoaded || !blockAdult) return
         bundledLoaded = true
         try {
-            val set = HashSet<String>(60_000)
-            context.assets.open(ADULT_DOMAINS_ASSET).bufferedReader().useLines { lines ->
-                lines.forEach { raw ->
-                    val domain = raw.trim()
-                    if (domain.isNotEmpty() && !domain.startsWith("#")) {
-                        set.add(domain)
-                    }
-                }
+            bundledAdultDomains = context.assets.open(ADULT_DOMAINS_ASSET).use { stream ->
+                CompactDomainSet.fromInputStream(stream)
             }
-            bundledAdultDomains = set
         } catch (_: Exception) {
             bundledLoaded = false
         }
@@ -35,6 +28,10 @@ class WebsiteBlocker {
 
     fun updatePreferences(preferences: UserPreferences) {
         blockAdult = preferences.websiteBlockerBlockAdult
+        if (!blockAdult) {
+            bundledAdultDomains = CompactDomainSet.EMPTY
+            bundledLoaded = false
+        }
         userPatterns = WebsiteKeywordMatcher.compile(preferences.websiteBlockerKeywords)
         enabled = blockAdult || !userPatterns.isEmpty
     }

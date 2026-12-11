@@ -128,6 +128,21 @@ object WebsiteKeywordMatcher {
         return false
     }
 
+    fun matchesDomainSet(domains: CompactDomainSet, urlIdentifier: String): Boolean {
+        if (domains.isEmpty()) return false
+        val normalized = normalize(urlIdentifier)
+        val host = normalized.substringBefore('/').substringBefore('?').substringBefore('#')
+        if (host.isEmpty()) return false
+        if (host in domains) return true
+        var dotIdx = host.indexOf('.')
+        while (dotIdx > 0 && dotIdx < host.length - 1) {
+            val parent = host.substring(dotIdx + 1)
+            if (parent in domains) return true
+            dotIdx = host.indexOf('.', dotIdx + 1)
+        }
+        return false
+    }
+
     fun matchesPatterns(patterns: Patterns, urlIdentifier: String): Boolean {
         if (patterns.isEmpty) return false
         val normalizedUrl = normalize(urlIdentifier)
