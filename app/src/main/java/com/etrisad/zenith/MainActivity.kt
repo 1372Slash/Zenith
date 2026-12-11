@@ -107,6 +107,7 @@ class MainActivity : ComponentActivity() {
                 translationCatalogs
             ) {
                 com.etrisad.zenith.i18n.TranslationRepository.appStringsFor(
+                    this@MainActivity,
                     translationPrefs.activeLanguageTag,
                     translationCatalogs
                 )

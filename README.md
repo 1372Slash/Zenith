@@ -29,6 +29,9 @@
   <br>
   <a href="https://ko-fi.com/1372slash">
     <img src="https://img.shields.io/badge/Support%20me%20on%20Ko--fi-F16061?style=for-the-badge&logo=ko-fi&logoColor=white">
+  </a>&nbsp;&nbsp;
+  <a href="https://hosted.weblate.org/engage/zenith/">
+    <img src="https://hosted.weblate.org/widget/zenith/app/svg-badge.svg" alt="Translation status" height="28">
   </a>
   <br><br>
   <a href="https://trendshift.io/repositories/44401?utm_source=repository-badge&amp;utm_medium=badge&amp;utm_campaign=badge-repository-44401" target="_blank" rel="noopener noreferrer"><img src="https://trendshift.io/api/badge/repositories/44401" alt="1372Slash%2FZenith | Trendshift" width="250" height="55"/></a>&nbsp;&nbsp;
@@ -160,6 +163,14 @@ These are optional, but they make Zenith much more reliable and powerful.
 16. **Calendar Access (`READ_CALENDAR`)**: Enables the "Show Current Event" feature, which displays your current calendar event (title, description, and progress) during the app-opening delay in the intercept overlay.
 17. **Camera (`CAMERA`)**: Only needed if you use QR Scan tasks in Pause Point, so you can scan one of your saved QR codes to continue. You can grant it from Settings > Features > Pause Point > QR Scan, or from the permission sheet under Optional Service.
 18. **NFC (`NFC`)**: Only needed if you use NFC Scan tasks in Pause Point, so you can tap one of your registered NFC tags to continue. Turn on NFC in Android Settings, register tags from Settings > Features > Pause Point > NFC Scan, or check status from the permission sheet under Optional Service.
+
+## Translations
+
+Zenith uses [Weblate](https://hosted.weblate.org/engage/zenith/) to manage community translations. You can help translate Zenith into your language directly in your browser—no coding or Git experience required!
+
+<a href="https://hosted.weblate.org/engage/zenith/">
+  <img src="https://hosted.weblate.org/widget/zenith/app/multi-auto.svg" alt="Translation status" />
+</a>
 
 ## Support the Project
 

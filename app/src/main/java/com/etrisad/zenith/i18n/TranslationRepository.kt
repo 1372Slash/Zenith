@@ -533,6 +533,24 @@ class TranslationRepository(context: Context) {
 
         fun appStringsFor(localeTag: String, catalogs: Map<String, TranslationCatalog>): AppStrings =
             AppStrings(catalogs[localeTag]?.strings.orEmpty(), localeTag)
+
+        fun appStringsFor(
+            context: Context,
+            localeTag: String,
+            catalogs: Map<String, TranslationCatalog>
+        ): AppStrings {
+            val tag = localeTag.trim()
+            val localized = if (tag.isNotEmpty() && AppLocaleSync.isBundled(tag)) {
+                AndroidStringBridge.localizedResources(context, tag)
+            } else {
+                null
+            }
+            return AppStrings(
+                overrides = catalogs[tag]?.strings.orEmpty(),
+                localeTag = tag,
+                localizedResources = localized
+            )
+        }
     }
 
     private fun escapedKey(key: String): String = key.replace('.', '_').replace('-', '_')

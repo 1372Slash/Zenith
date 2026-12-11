@@ -218,7 +218,11 @@ class ZenithApplication : Application(), ImageLoaderFactory {
                     translationRepository.catalogs
                 ) { prefs, catalogs -> prefs.activeLanguageTag to catalogs }
                     .collect { (tag, catalogs) ->
-                        com.etrisad.zenith.i18n.AppStringsHolder.update(tag, catalogs)
+                        com.etrisad.zenith.i18n.AppStringsHolder.update(
+                            this@ZenithApplication,
+                            tag,
+                            catalogs
+                        )
                     }
             } catch (_: Exception) {
             }

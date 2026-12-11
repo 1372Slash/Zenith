@@ -60,8 +60,9 @@ fun LanguageSettingsScreen(
 
     val activeTag = preferences.activeLanguageTag
     val activeLabel = when {
-        activeTag.isBlank() -> strings.t(StringKey.Language.english)
+        activeTag.isBlank() || activeTag == "en" -> strings.t(StringKey.Language.english)
         catalogs[activeTag] != null -> catalogs[activeTag]!!.displayName
+        AppLocaleSync.isBundled(activeTag) -> nativeDisplayNameFor(activeTag)
         else -> TranslationRepository.displayNameFor(activeTag)
     }
 
@@ -142,7 +143,23 @@ fun LanguageSettingsScreen(
                     subtitle = "en"
                 )
             )
+            val addedTags = mutableSetOf("en")
+            AppLocaleSync.bundledLocales
+                .filter { it != "en" }
+                .sortedBy { nativeDisplayNameFor(it).lowercase() }
+                .forEach { tag ->
+                    addedTags += tag
+                    val custom = catalogs[tag]
+                    add(
+                        AppLanguageOption(
+                            tag = tag,
+                            title = custom?.displayName?.ifBlank { null } ?: nativeDisplayNameFor(tag),
+                            subtitle = tag + " · " + strings.t(StringKey.Language.percent, 100)
+                        )
+                    )
+                }
             catalogs.values
+                .filter { it.locale !in addedTags }
                 .sortedBy { it.displayName.lowercase() }
                 .forEach {
                     add(
@@ -211,6 +228,15 @@ fun LanguageSettingsScreen(
                 )
             }
         }
+    }
+}
+
+private fun nativeDisplayNameFor(tag: String): String {
+    if (tag.isBlank()) return ""
+    val locale = java.util.Locale.forLanguageTag(tag)
+    val name = locale.getDisplayName(locale).ifBlank { tag }
+    return name.replaceFirstChar {
+        if (it.isLowerCase()) it.titlecase(locale) else it.toString()
     }
 }
 
