@@ -92,6 +92,8 @@ class InterceptOverlayManager(
         var lastHiddenTime: Long = 0L
         private var audioFocusRequest: AudioFocusRequest? = null
         private var focusRequestJob: kotlinx.coroutines.Job? = null
+        @Volatile
+        private var launcherHideJob: kotlinx.coroutines.Job? = null
         private val afChangeListener = AudioManager.OnAudioFocusChangeListener { }
 
         val SYSTEM_UI_PACKAGES = setOf(
@@ -161,6 +163,7 @@ class InterceptOverlayManager(
         onGoalDismiss: () -> Unit
     ) {
         synchronized(this) {
+            cancelPendingLauncherHide()
             if (isShowing && currentPackage == packageName) return
             if (isShowing && isScheduleOverlayShowing) return
             
@@ -276,7 +279,7 @@ class InterceptOverlayManager(
                 return
             }
             
-            if (isShowing || overlayView != null) hideOverlay(animated = false)
+            if (isShowing || overlayView != null) hideOverlay(animated = false, recordCooldown = false)
             
             isShowing = true
             isScheduleOverlayShowing = true
@@ -456,7 +459,7 @@ class InterceptOverlayManager(
                 return
             }
             
-            if (isShowing || overlayView != null) hideOverlay(animated = false)
+            if (isShowing || overlayView != null) hideOverlay(animated = false, recordCooldown = false)
             
             isShowing = true
             currentPackage = packageName
@@ -524,7 +527,7 @@ class InterceptOverlayManager(
                 return
             }
 
-            if (isShowing || overlayView != null) hideOverlay(animated = false)
+            if (isShowing || overlayView != null) hideOverlay(animated = false, recordCooldown = false)
 
             isShowing = true
             currentPackage = context.packageName
@@ -597,7 +600,7 @@ class InterceptOverlayManager(
                 return
             }
 
-            if (isShowing || overlayView != null) hideOverlay(animated = false)
+            if (isShowing || overlayView != null) hideOverlay(animated = false, recordCooldown = false)
 
             isShowing = true
             currentPackage = packageName
@@ -805,6 +808,47 @@ class InterceptOverlayManager(
         return launchable
     }
 
+    fun cancelPendingLauncherHide() {
+        launcherHideJob?.cancel()
+        launcherHideJob = null
+    }
+
+    /**
+     * Delays hiding the overlay briefly when a launcher/recents package appears so a
+     * cancelled bottom-edge swipe-up-and-down gesture cannot dismiss the block screen.
+     */
+    fun scheduleHideForLauncher(
+        delayMs: Long = 250L,
+        shouldStillHide: suspend () -> Boolean,
+        onStillBlocked: ((String) -> Unit)? = null
+    ) {
+        if (!isShowing || isStrictLockOverlayShowing) return
+        val expectedPackage = currentPackage ?: return
+        cancelPendingLauncherHide()
+        launcherHideJob = managerScope.launch {
+            kotlinx.coroutines.delay(delayMs)
+            if (!isShowing || isStrictLockOverlayShowing) return@launch
+            if (currentPackage != expectedPackage) return@launch
+            val confirmedLauncher = kotlinx.coroutines.withContext(Dispatchers.IO) {
+                try {
+                    shouldStillHide()
+                } catch (_: Exception) {
+                    true
+                }
+            }
+            if (!isShowing || isStrictLockOverlayShowing || currentPackage != expectedPackage) {
+                return@launch
+            }
+            if (confirmedLauncher) {
+                OverlayLogBuffer.d("OverlayMgr", "scheduleHideForLauncher confirmed: $expectedPackage")
+                hideOverlay(recordCooldown = false)
+            } else {
+                OverlayLogBuffer.d("OverlayMgr", "scheduleHideForLauncher cancelled: still on $expectedPackage")
+                onStillBlocked?.invoke(expectedPackage)
+            }
+        }
+    }
+
     fun checkAndHide(newPackage: String) {
         if (!isShowing) {
             OverlayLogBuffer.d("OverlayMgr", "checkAndHide SKIP (not showing): $newPackage")
@@ -827,6 +871,7 @@ class InterceptOverlayManager(
         val target = currentPackage ?: return
 
         if (newPackage == target || newPackage == context.packageName) {
+            cancelPendingLauncherHide()
             OverlayLogBuffer.d("OverlayMgr", "checkAndHide SKIP (same pkg): $newPackage")
             return
         }
@@ -839,8 +884,9 @@ class InterceptOverlayManager(
             return
         }
 
+        cancelPendingLauncherHide()
         OverlayLogBuffer.d("OverlayMgr", "checkAndHide: $target -> $newPackage")
-        hideOverlay()
+        hideOverlay(recordCooldown = false)
     }
 
     fun hideOverlay(animated: Boolean = true, recordCooldown: Boolean = true) {
@@ -849,6 +895,7 @@ class InterceptOverlayManager(
         val vStoreToClear: ViewModelStore?
 
         synchronized(this) {
+            cancelPendingLauncherHide()
             if (!isShowing && overlayView == null) {
                 OverlayLogBuffer.d("OverlayMgr", "hideOverlay SKIP (already hidden)")
                 return
@@ -1054,6 +1101,7 @@ class InterceptOverlayManager(
         val vStoreToClear: ViewModelStore?
 
         synchronized(this) {
+            cancelPendingLauncherHide()
             if (!isShowing && overlayView == null) return
 
             viewToRemove = overlayView
@@ -1104,7 +1152,7 @@ class InterceptOverlayManager(
                 return
             }
 
-            if (isShowing || overlayView != null) hideOverlay(animated = false)
+            if (isShowing || overlayView != null) hideOverlay(animated = false, recordCooldown = false)
 
             isShowing = true
             currentPackage = packageName
