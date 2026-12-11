@@ -77,7 +77,7 @@ class TotalScreenTimeWidget : GlanceAppWidget() {
                 val intent = Intent(context, MainActivity::class.java).apply { flags = Intent.FLAG_ACTIVITY_NEW_TASK }
                 val action = actionStartActivity(intent)
                 Box(
-                    modifier = GlanceModifier.fillMaxSize().cornerRadius(with(LocalSize.current) { minOf(width, height) / 10f }).clickable(action),
+                    modifier = GlanceModifier.fillMaxSize().clickable(action),
                     contentAlignment = Alignment.Center
                 ) {
                     TotalScreenTimeContent(
@@ -190,7 +190,12 @@ class TotalScreenTimeWidget : GlanceAppWidget() {
         val bitmap = Bitmap.createBitmap(sizePx, sizePx, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
         val path = shape.toPath()
-        val matrix = Matrix().apply { setScale(sizePx.toFloat(), sizePx.toFloat()) }
+        val inset = 2f
+        val drawSize = (sizePx - inset * 2f).coerceAtLeast(1f)
+        val matrix = Matrix().apply {
+            setScale(drawSize, drawSize)
+            postTranslate(inset, inset)
+        }
         path.transform(matrix)
         val paint = Paint().apply { color = Color.WHITE; this.alpha = alpha; isAntiAlias = true; isFilterBitmap = true; style = Paint.Style.FILL }
         canvas.drawPath(path, paint)

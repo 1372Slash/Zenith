@@ -149,7 +149,6 @@ class AppStreakWidget : GlanceAppWidget() {
 
                 Box(
                     modifier = GlanceModifier.fillMaxSize()
-                        .cornerRadius(with(LocalSize.current) { minOf(width, height) / 10f })
                         .clickable(mainAction)
                 ) {
                     if (!packageToDisplay.isNullOrEmpty()) {
@@ -213,8 +212,12 @@ class AppStreakWidget : GlanceAppWidget() {
         val bitmap = Bitmap.createBitmap(sizePx, sizePx, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
         val path = shape.toPath()
-        val matrix = Matrix()
-        matrix.setScale(sizePx.toFloat(), sizePx.toFloat())
+        val inset = 2f
+        val drawSize = (sizePx - inset * 2f).coerceAtLeast(1f)
+        val matrix = Matrix().apply {
+            setScale(drawSize, drawSize)
+            postTranslate(inset, inset)
+        }
         path.transform(matrix)
 
         val paint = Paint().apply {
