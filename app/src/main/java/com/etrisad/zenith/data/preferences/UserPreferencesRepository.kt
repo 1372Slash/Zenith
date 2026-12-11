@@ -44,6 +44,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.IOException
@@ -539,6 +540,10 @@ val ACHIEVEMENT_BANNERS_SEEN = stringPreferencesKey("achievement_banners_seen")
         val USER_TOTAL_SAVED_MILLIS = longPreferencesKey("user_total_saved_millis")
     }
 
+    private val repoScope = kotlinx.coroutines.CoroutineScope(
+        kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.IO
+    )
+
     val userPreferencesFlow: Flow<UserPreferences> = combine(
         context.dataStore.data.catch { exception -> if (exception is IOException) emit(emptyPreferences()) else throw exception },
         context.runtimeDataStore.data.catch { exception -> if (exception is IOException) emit(emptyPreferences()) else throw exception }
@@ -865,7 +870,13 @@ achievementBannersSeen = settings[PreferencesKeys.ACHIEVEMENT_BANNERS_SEEN] ?: "
             pausePointCountingVariants = parseVariantList(settings[PreferencesKeys.PAUSE_POINT_COUNTING_VARIANTS]).distinct(),
             pausePointTypingVariants = parseVariantList(settings[PreferencesKeys.PAUSE_POINT_TYPING_VARIANTS]).distinct()
         )
-    }.distinctUntilChanged()
+    }
+        .distinctUntilChanged()
+        .shareIn(
+            scope = repoScope,
+            started = kotlinx.coroutines.flow.SharingStarted.WhileSubscribed(15_000L),
+            replay = 1
+        )
     data class AppearancePrefs(
         val themeConfig: ThemeConfig = ThemeConfig.FOLLOW_SYSTEM,
         val dynamicColor: Boolean = true,

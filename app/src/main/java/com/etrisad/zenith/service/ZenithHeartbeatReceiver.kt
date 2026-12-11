@@ -35,7 +35,9 @@ class ZenithHeartbeatReceiver : BroadcastReceiver() {
                 val pending = goAsync()
                 CoroutineScope(Dispatchers.IO).launch {
                     try {
-                        val prefsRepo = com.etrisad.zenith.data.preferences.UserPreferencesRepository(context.applicationContext)
+                        val appContext = context.applicationContext
+                        val prefsRepo = (appContext as? com.etrisad.zenith.ZenithApplication)?.userPreferencesRepository
+                            ?: com.etrisad.zenith.data.preferences.UserPreferencesRepository(appContext)
                         val prefs = withTimeoutOrNull(3000) {
                             prefsRepo.userPreferencesFlow.first()
                         }

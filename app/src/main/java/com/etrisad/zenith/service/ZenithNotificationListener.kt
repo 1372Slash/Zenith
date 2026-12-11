@@ -37,8 +37,10 @@ class ZenithNotificationListener : NotificationListenerService() {
     override fun onCreate() {
         super.onCreate()
         database = ZenithDatabase.getDatabase(this)
+        val prefsRepo = (applicationContext as? com.etrisad.zenith.ZenithApplication)?.userPreferencesRepository
+            ?: UserPreferencesRepository(applicationContext)
         preferencesJob = serviceScope.launch {
-            UserPreferencesRepository(applicationContext).userPreferencesFlow.collectLatest { prefs ->
+            prefsRepo.userPreferencesFlow.collectLatest { prefs ->
                 SharedMonitoringState.privatePackages = prefs.privatePackages
                 SharedMonitoringState.notificationInterceptionEnabled = prefs.notificationInterceptionEnabled
                 SharedMonitoringState.notificationExcludedPackages = prefs.notificationExcludedPackages
