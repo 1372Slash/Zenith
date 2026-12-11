@@ -25,7 +25,10 @@ import java.time.format.DateTimeFormatter
 
 class ZenithNotificationListener : NotificationListenerService() {
 
-    private val serviceScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
+    private val exceptionHandler = CoroutineExceptionHandler { _, throwable ->
+        com.etrisad.zenith.data.local.database.DbLogBuffer.e("ZenithNotif", "Uncaught error: ${throwable.message}")
+    }
+    private val serviceScope = CoroutineScope(Dispatchers.IO + SupervisorJob() + exceptionHandler)
     private lateinit var database: ZenithDatabase
     private var cachedActiveSchedules: List<com.etrisad.zenith.data.local.entity.ScheduleEntity>? = null
     private var lastScheduleCacheTime = 0L

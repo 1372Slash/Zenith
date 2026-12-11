@@ -39,7 +39,10 @@ class ZenithApplication : Application(), ImageLoaderFactory {
 
     private var lastUiMode: Int = 0
     private var startedActivityCount = 0
-    private val applicationScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private val appExceptionHandler = kotlinx.coroutines.CoroutineExceptionHandler { _, throwable ->
+        DbLogBuffer.e("ZenithApp", "Uncaught coroutine error: ${throwable.message}")
+    }
+    private val applicationScope = CoroutineScope(SupervisorJob() + Dispatchers.Default + appExceptionHandler)
 
     companion object {
         private var workersEnqueued = false

@@ -42,7 +42,10 @@ import kotlinx.coroutines.withContext
 class ZenithService : AccessibilityService() {
 
     private val serviceJob = SupervisorJob()
-    private val serviceScope = CoroutineScope(Dispatchers.IO + serviceJob)
+    private val serviceExceptionHandler = kotlinx.coroutines.CoroutineExceptionHandler { _, throwable ->
+        com.etrisad.zenith.data.local.database.DbLogBuffer.e("ZenithService", "Uncaught coroutine error: ${throwable.message}")
+    }
+    private val serviceScope = CoroutineScope(Dispatchers.IO + serviceJob + serviceExceptionHandler)
     private val packageChangeFlow = MutableSharedFlow<String>(extraBufferCapacity = 1)
     private lateinit var shieldRepository: ShieldRepository
     private lateinit var preferencesRepository: UserPreferencesRepository
