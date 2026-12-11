@@ -1099,11 +1099,15 @@ class ZenithService : AccessibilityService() {
                     }
                 } else if (!InterceptOverlayManager.isShowing) {
                     sessionUsageOverlayManager.hideHUD(currentPkg, invokeOnSessionEnd = false)
-                    checkIfAppIsShielded(currentPkg)
+                    if (!checkSchedules(currentPkg)) {
+                        checkIfAppIsShielded(currentPkg)
+                    }
                 }
             } else if (!InterceptOverlayManager.isShowing) {
                 sessionUsageOverlayManager.hideHUD(currentPkg, invokeOnSessionEnd = false)
-                checkIfAppIsShielded(currentPkg)
+                if (!checkSchedules(currentPkg)) {
+                    checkIfAppIsShielded(currentPkg)
+                }
             }
         } else {
             val s = shield ?: SharedMonitoringState.allShieldsCache[currentPkg]
@@ -1124,11 +1128,30 @@ class ZenithService : AccessibilityService() {
                                     sessionUsageOverlayManager.hideHUD(currentPkg, invokeOnSessionEnd = false)
                                 } else if (!InterceptOverlayManager.isShowing) {
                                     sessionUsageOverlayManager.hideHUD(currentPkg, invokeOnSessionEnd = false)
-                                    checkIfAppIsShielded(currentPkg)
+                                    if (!checkSchedules(currentPkg)) {
+                                        checkIfAppIsShielded(currentPkg)
+                                    }
                                 }
                             } else if (!InterceptOverlayManager.isShowing) {
-                                checkIfAppIsShielded(currentPkg)
+                                if (!checkSchedules(currentPkg)) {
+                                    checkIfAppIsShielded(currentPkg)
+                                }
                             }
+                        }
+                    }
+                }
+            } else if (s == null) {
+                val prefs = SharedMonitoringState.currentPreferences
+                if (prefs != null && SharedMonitoringState.appliesMindfulGateway(
+                        currentPkg,
+                        prefs.mindfulGatewayEnabled,
+                        shouldBypassBlocking(currentPkg)
+                    )
+                ) {
+                    val allowedUntil = allowedApps[currentPkg]
+                    if ((allowedUntil == null || allowedUntil == 0L || currentTime > allowedUntil) && !InterceptOverlayManager.isShowing) {
+                        if (!checkSchedules(currentPkg)) {
+                            checkIfAppIsShielded(currentPkg)
                         }
                     }
                 }
@@ -1141,8 +1164,24 @@ class ZenithService : AccessibilityService() {
 
         val currentTime = System.currentTimeMillis()
         val isAppPaused = shield != null && isPaused(shield)
+        val allowedUntil = allowedApps[currentApp] ?: 0L
+        val isBedtimeBlocking = SharedMonitoringState.isBedtimeActive || (SharedMonitoringState.isWindDownActive && (SharedMonitoringState.currentPreferences?.bedtimeWindDownEnabled == true))
+        val isDailyTargetBlocking = SharedMonitoringState.currentPreferences?.let { it.blockAppsOnTargetReached && it.screenTimeTargetMinutes > 0 } == true
+        val shouldCheckSchedules = (isBedtimeBlocking && currentApp !in SharedMonitoringState.bedtimeWhitelistedPackages) || SharedMonitoringState.isPomodoroActive || isDailyTargetBlocking || currentTime > allowedUntil
         val wd = WebsiteStateHolder.currentWebsiteDomain.value
-        if (wd != null && WebsiteRepository.isKnownBrowser(currentApp) && !isOverlayCheckInProgress) {
+        val isBrowserWithDomain = wd != null && WebsiteRepository.isKnownBrowser(currentApp)
+
+        // Group/scheduled blocking always takes priority over individual app blocking
+        var isScheduled = false
+        if (shouldCheckSchedules && !isOverlayCheckInProgress && (isBrowserWithDomain || !InterceptOverlayManager.isShowing || !InterceptOverlayManager.isScheduleOverlayShowing)) {
+            isScheduled = checkSchedules(currentApp)
+            if (!isScheduled && isBrowserWithDomain && wd != null) {
+                isScheduled = checkSchedules("zenith-web:$wd")
+            }
+            if (isScheduled) return
+        }
+
+        if (isBrowserWithDomain && wd != null && !isOverlayCheckInProgress) {
             val websitePkg = "zenith-web:$wd"
             val websiteGrant = allowedApps[websitePkg]
             val hasActiveGrant = websiteGrant != null && System.currentTimeMillis() < websiteGrant
@@ -1151,28 +1190,16 @@ class ZenithService : AccessibilityService() {
             }
         }
 
-        if (!isAppPaused) {
-            val allowedUntil = allowedApps[currentApp] ?: 0L
-            val isBedtimeBlocking = SharedMonitoringState.isBedtimeActive || (SharedMonitoringState.isWindDownActive && (SharedMonitoringState.currentPreferences?.bedtimeWindDownEnabled == true))
-            val shouldCheckSchedules = (isBedtimeBlocking && currentApp !in SharedMonitoringState.bedtimeWhitelistedPackages) || SharedMonitoringState.isPomodoroActive || currentTime > allowedUntil
-
-            if (shouldCheckSchedules && !isOverlayCheckInProgress) {
-                val websiteDomain = WebsiteStateHolder.currentWebsiteDomain.value
-                val isBrowserWithDomain = WebsiteRepository.isKnownBrowser(currentApp) && websiteDomain != null
-                if (isBrowserWithDomain || !InterceptOverlayManager.isShowing) {
-                    var isScheduled = checkSchedules(currentApp)
-                    if (!isScheduled && isBrowserWithDomain && websiteDomain != null) {
-                        isScheduled = checkSchedules("zenith-web:$websiteDomain")
-                    }
-                    val prefs = SharedMonitoringState.currentPreferences ?: return
-                    val gatewayApplies = SharedMonitoringState.appliesMindfulGateway(
-                        currentApp,
-                        prefs.mindfulGatewayEnabled,
-                        shouldBypassBlocking(currentApp)
-                    )
-                    if (!isScheduled && (shield != null || isBrowserWithDomain || gatewayApplies) && currentTime > allowedUntil) {
-                        checkIfAppIsShielded(currentApp)
-                    }
+        if (!isAppPaused && shouldCheckSchedules && !isOverlayCheckInProgress) {
+            if (isBrowserWithDomain || !InterceptOverlayManager.isShowing) {
+                val prefs = SharedMonitoringState.currentPreferences ?: return
+                val gatewayApplies = SharedMonitoringState.appliesMindfulGateway(
+                    currentApp,
+                    prefs.mindfulGatewayEnabled,
+                    shouldBypassBlocking(currentApp)
+                )
+                if (!isScheduled && (shield != null || isBrowserWithDomain || gatewayApplies) && currentTime > allowedUntil) {
+                    checkIfAppIsShielded(currentApp)
                 }
             }
         }
