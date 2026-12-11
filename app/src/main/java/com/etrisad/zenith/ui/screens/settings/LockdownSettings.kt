@@ -4,6 +4,8 @@ import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -67,6 +69,7 @@ fun LockdownSettings(
         Column(
             modifier = Modifier
                 .fillMaxSize()
+                .verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp)
                 .padding(
                     top = innerPadding.calculateTopPadding() + 16.dp,
@@ -185,7 +188,15 @@ fun LockdownSettings(
 
                 Spacer(modifier = Modifier.height(16.dp))
                 ZenithButton(
-                    onClick = { showDisableSheet = true },
+                    onClick = {
+                        if (inLockdownNow) {
+                            showDisableSheet = true
+                        } else {
+                            coroutineScope.launch {
+                                preferencesRepository.setLockdownEnabled(false)
+                            }
+                        }
+                    },
                     text = "Disable Lockdown",
                     icon = Icons.Outlined.Lock,
                     type = ZenithButtonType.Text,

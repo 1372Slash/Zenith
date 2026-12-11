@@ -459,6 +459,7 @@ fun MainScreen(
 
     val scope = rememberCoroutineScope()
     var showPauseSheet by remember { mutableStateOf(false) }
+    var showDisableLockdownSheet by remember { mutableStateOf(false) }
     val performanceBackInterceptor = remember { mutableStateOf<() -> Boolean>({ false }) }
     val pausePointBackInterceptor = remember { mutableStateOf<() -> Boolean>({ false }) }
 
@@ -1105,7 +1106,13 @@ fun MainScreen(
                                                 checked = preferences.lockdownEnabled,
                                                 onCheckedChange = {
                                                     if (preferences.lockdownEnabled) {
-                                                        navController.navigate(Screen.Lockdown.route)
+                                                        if (preferences.isInLockdown()) {
+                                                            showDisableLockdownSheet = true
+                                                        } else {
+                                                            scope.launch {
+                                                                userPreferencesRepository.setLockdownEnabled(false)
+                                                            }
+                                                        }
                                                     } else {
                                                         scope.launch {
                                                             userPreferencesRepository.setLockdownEnabled(true)
@@ -1204,6 +1211,20 @@ fun MainScreen(
                     onConfirm = { _ ->
                         bedtimeViewModel.setBedtimeEnabled(false)
                         showPauseSheet = false
+                    },
+                    leverCount = 10,
+                    puzzleTimeoutSeconds = 10,
+                    showTimeSelection = false
+                )
+            }
+            if (showDisableLockdownSheet) {
+                ConfirmBottomSheet(
+                    onDismiss = { showDisableLockdownSheet = false },
+                    onConfirm = { _ ->
+                        scope.launch {
+                            userPreferencesRepository.setLockdownEnabled(false)
+                        }
+                        showDisableLockdownSheet = false
                     },
                     leverCount = 10,
                     puzzleTimeoutSeconds = 10,
