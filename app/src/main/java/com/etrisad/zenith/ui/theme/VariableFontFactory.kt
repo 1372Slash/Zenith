@@ -38,17 +38,33 @@ data class GSFlexSettings(
 )
 
 object VariableFontFactory {
-    
+
+    private val typographyCache = android.util.LruCache<GSFlexSettings, Typography>(4)
+
     fun createTypography(settings: GSFlexSettings): Typography {
-        if (settings.preset != GSFlexPreset.CUSTOM) {
-            val p = getPresetAxes(settings.preset)
-            return createExpressiveTypography(p.first, p.second, p.third)
+        val cacheKey = if (settings.preset != GSFlexPreset.CUSTOM) {
+            GSFlexSettings(preset = settings.preset)
+        } else {
+            settings
         }
-        return createExpressiveTypography(
-            settings.display.toVariationSettings(),
-            settings.headline.toVariationSettings(),
-            settings.body.toVariationSettings()
-        )
+        typographyCache.get(cacheKey)?.let { return it }
+
+        val typography = if (settings.preset != GSFlexPreset.CUSTOM) {
+            val p = getPresetAxes(settings.preset)
+            createExpressiveTypography(p.first, p.second, p.third)
+        } else {
+            createExpressiveTypography(
+                settings.display.toVariationSettings(),
+                settings.headline.toVariationSettings(),
+                settings.body.toVariationSettings()
+            )
+        }
+        typographyCache.put(cacheKey, typography)
+        return typography
+    }
+
+    fun clearCache() {
+        typographyCache.evictAll()
     }
 
     fun getPresetFontAxes(preset: GSFlexPreset): Triple<FontAxes, FontAxes, FontAxes> {
