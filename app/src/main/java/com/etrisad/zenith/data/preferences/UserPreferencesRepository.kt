@@ -1935,12 +1935,29 @@ achievementBannersSeen = settings[PreferencesKeys.ACHIEVEMENT_BANNERS_SEEN] ?: "
         context.dataStore.edit { preferences -> preferences[PreferencesKeys.GRACE_PERIOD_EDIT_LOCK_ENABLED] = enabled }
     }
 
+    private fun shiftTimeMinutes(time: String, deltaMinutes: Int): String {
+        val parts = time.split(":")
+        val totalMinutes = ((parts.getOrNull(0)?.toIntOrNull() ?: 0) * 60 +
+            (parts.getOrNull(1)?.toIntOrNull() ?: 0) + deltaMinutes)
+        val wrapped = ((totalMinutes % (24 * 60)) + (24 * 60)) % (24 * 60)
+        return String.format(java.util.Locale.US, "%02d:%02d", wrapped / 60, wrapped % 60)
+    }
+
     suspend fun setGracePeriodStartTime(time: String): Boolean {
         if (!isGracePeriodEditAllowed()) return false
-        val endTime = context.dataStore.data.first()[PreferencesKeys.GRACE_PERIOD_END_TIME] ?: "13:00"
-        if (!isGracePeriodDurationValid(time, endTime)) return false
+        val prefs = context.dataStore.data.first()
+        val prevStart = prefs[PreferencesKeys.GRACE_PERIOD_START_TIME] ?: "12:00"
+        val prevEnd = prefs[PreferencesKeys.GRACE_PERIOD_END_TIME] ?: "13:00"
+        val newEnd = if (isGracePeriodDurationValid(time, prevEnd)) {
+            prevEnd
+        } else {
+            val prevDur = getGracePeriodDurationMinutes(prevStart, prevEnd)
+                .takeIf { it in 1..GRACE_PERIOD_MAX_DURATION_MINUTES } ?: 60
+            shiftTimeMinutes(time, prevDur)
+        }
         context.dataStore.edit { preferences ->
             preferences[PreferencesKeys.GRACE_PERIOD_START_TIME] = time
+            preferences[PreferencesKeys.GRACE_PERIOD_END_TIME] = newEnd
             preferences[PreferencesKeys.GRACE_PERIOD_LAST_EDIT_TIMESTAMP] = System.currentTimeMillis()
         }
         return true
@@ -1948,9 +1965,18 @@ achievementBannersSeen = settings[PreferencesKeys.ACHIEVEMENT_BANNERS_SEEN] ?: "
 
     suspend fun setGracePeriodEndTime(time: String): Boolean {
         if (!isGracePeriodEditAllowed()) return false
-        val startTime = context.dataStore.data.first()[PreferencesKeys.GRACE_PERIOD_START_TIME] ?: "12:00"
-        if (!isGracePeriodDurationValid(startTime, time)) return false
+        val prefs = context.dataStore.data.first()
+        val prevStart = prefs[PreferencesKeys.GRACE_PERIOD_START_TIME] ?: "12:00"
+        val prevEnd = prefs[PreferencesKeys.GRACE_PERIOD_END_TIME] ?: "13:00"
+        val newStart = if (isGracePeriodDurationValid(prevStart, time)) {
+            prevStart
+        } else {
+            val prevDur = getGracePeriodDurationMinutes(prevStart, prevEnd)
+                .takeIf { it in 1..GRACE_PERIOD_MAX_DURATION_MINUTES } ?: 60
+            shiftTimeMinutes(time, -prevDur)
+        }
         context.dataStore.edit { preferences ->
+            preferences[PreferencesKeys.GRACE_PERIOD_START_TIME] = newStart
             preferences[PreferencesKeys.GRACE_PERIOD_END_TIME] = time
             preferences[PreferencesKeys.GRACE_PERIOD_LAST_EDIT_TIMESTAMP] = System.currentTimeMillis()
         }

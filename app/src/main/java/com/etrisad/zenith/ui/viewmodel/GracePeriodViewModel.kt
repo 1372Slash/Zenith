@@ -67,10 +67,6 @@ class GracePeriodViewModel(
                 _editError.value = "Grace Period settings are edit-locked (one change per week). ${getCooldownText(prefs)}"
                 return@launch
             }
-            if (!userPreferencesRepository.isGracePeriodDurationValid(time, prefs.gracePeriodEndTime)) {
-                _editError.value = "Grace period cannot exceed ${UserPreferencesRepository.GRACE_PERIOD_MAX_DURATION_MINUTES / 60} hours"
-                return@launch
-            }
             val ok = userPreferencesRepository.setGracePeriodStartTime(time)
             if (!ok) _editError.value = "Failed to update grace period"
         }
@@ -82,10 +78,6 @@ class GracePeriodViewModel(
             val remaining = userPreferencesRepository.getGracePeriodCooldownRemaining(prefs)
             if (remaining > 0L) {
                 _editError.value = "Grace Period settings are edit-locked (one change per week). ${getCooldownText(prefs)}"
-                return@launch
-            }
-            if (!userPreferencesRepository.isGracePeriodDurationValid(prefs.gracePeriodStartTime, time)) {
-                _editError.value = "Grace period cannot exceed ${UserPreferencesRepository.GRACE_PERIOD_MAX_DURATION_MINUTES / 60} hours"
                 return@launch
             }
             val ok = userPreferencesRepository.setGracePeriodEndTime(time)
