@@ -138,7 +138,11 @@ object WebsiteRepository {
         "com.jqssun.titanium",
         "io.github.jqssun.titanium",
         "com.jqssun.android.titanium",
-        "jqssun.titanium"
+        "jqssun.titanium",
+        "org.barebrowser",
+        "com.hicloud.browser",
+        "com.huawei.browser",
+        "com.petal.browser"
     )
 
     private val browserCheckCache = java.util.concurrent.ConcurrentHashMap<String, Boolean>()
@@ -150,7 +154,8 @@ object WebsiteRepository {
             lower.contains("chrome") ||
             lower.contains("firefox") ||
             lower.contains("opera") ||
-            lower.contains("edge") ||
+            lower.contains("microsoft.emmx") ||
+            lower.contains("microsoft.edge") ||
             lower.contains("brave") ||
             lower.contains("vivaldi") ||
             lower.contains("duckduckgo") ||
@@ -159,8 +164,9 @@ object WebsiteRepository {
             lower.contains("cromite") ||
             lower.contains("vanadium") ||
             lower.contains("kiwi") ||
-            lower.contains("via") ||
-            lower.contains("uc") ||
+            lower.contains("mark.via") ||
+            lower.contains("ucbrowser") ||
+            lower.contains(".uc.browser") ||
             lower.contains("fenix") ||
             lower.contains("fennec")
     }

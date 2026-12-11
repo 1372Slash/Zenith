@@ -15,18 +15,44 @@ object BrowserNewTabAction {
         }
 
         val info = NEW_TAB_BUTTON_ID_LIST[browserPackage]
-        if (info == null) {
-            return false
-        }
+            ?: com.etrisad.zenith.data.website.BrowserNewTabButtonInfo(
+                fallbackContentDescriptions = listOf("New tab", "Tabs", "Switch tabs")
+            )
 
         try {
-            val root = service.rootInActiveWindow ?: run {
-                return false
-            }
-
-            if (root.packageName != browserPackage) {
+            var root = service.rootInActiveWindow
+            if (root != null && root.packageName != browserPackage) {
                 root.recycle()
-                return false
+                root = null
+            }
+            if (root == null) {
+                val allWindows = try { service.windows } catch (_: Exception) { null }
+                if (allWindows != null) {
+                    for (win in allWindows) {
+                        val winRoot = win.root ?: continue
+                        if (winRoot.packageName == browserPackage) {
+                            root = winRoot
+                            break
+                        }
+                        winRoot.recycle()
+                    }
+                }
+            }
+            if (root == null) return false
+
+            if (info.newTabButtonId != null) {
+                val newTabNodes = try {
+                    root.findAccessibilityNodeInfosByViewId(info.newTabButtonId)
+                } catch (_: Exception) {
+                    null
+                }
+                if (!newTabNodes.isNullOrEmpty()) {
+                    newTabNodes[0].performAction(AccessibilityNodeInfo.ACTION_CLICK)
+                    newTabNodes.forEach { it.recycle() }
+                    root.recycle()
+                    return true
+                }
+                newTabNodes?.forEach { it.recycle() }
             }
             if (info.tabSwitcherId != null) {
                 val tabSwitcherNodes = try {
@@ -58,20 +84,6 @@ object BrowserNewTabAction {
                     return true
                 }
                 tabSwitcherNodes?.forEach { it.recycle() }
-            }
-            if (info.newTabButtonId != null) {
-                val newTabNodes = try {
-                    root.findAccessibilityNodeInfosByViewId(info.newTabButtonId)
-                } catch (_: Exception) {
-                    null
-                }
-                if (!newTabNodes.isNullOrEmpty()) {
-                    newTabNodes[0].performAction(AccessibilityNodeInfo.ACTION_CLICK)
-                    newTabNodes.forEach { it.recycle() }
-                    root.recycle()
-                    return true
-                }
-                newTabNodes?.forEach { it.recycle() }
             }
             for (desc in info.fallbackContentDescriptions) {
                 val nodes = try {

@@ -37,4 +37,8 @@ val URL_BAR_ID_LIST = mapOf(
     "com.jqssun.titanium" to BrowserUrlBarInfo("com.jqssun.titanium:id/url_bar"),
     "io.github.jqssun.titanium" to BrowserUrlBarInfo("io.github.jqssun.titanium:id/url_bar"),
     "com.jqssun.android.titanium" to BrowserUrlBarInfo("com.jqssun.android.titanium:id/url_bar"),
+    "org.barebrowser" to BrowserUrlBarInfo("org.barebrowser:id/url_bar"),
+    "com.hicloud.browser" to BrowserUrlBarInfo("com.hicloud.browser:id/url_bar"),
+    "com.huawei.browser" to BrowserUrlBarInfo("com.huawei.browser:id/url_bar"),
+    "com.petal.browser" to BrowserUrlBarInfo("com.petal.browser:id/url_bar"),
 )

@@ -597,6 +597,7 @@ class ZenithService : AccessibilityService() {
         if (!SharedMonitoringState.accessibilityLimitedMode &&
             com.etrisad.zenith.data.website.WebsiteRepository.isKnownBrowser(packageName)
         ) {
+            WebsiteStateHolder.lastBrowserPackage = packageName
             WebsiteStateHolder.currentWebsiteDomain.value?.let { domain ->
                 overlayActionHandler.cancelWebsiteSessionDismiss("zenith-web:$domain")
             }
@@ -1688,11 +1689,16 @@ class ZenithService : AccessibilityService() {
     }
 
     private fun quitWebsite() {
-        val browserPkg = WebsiteStateHolder.lastBrowserPackage
+        setCurrentWebsiteDomain(null)
+        val browserPkg = WebsiteStateHolder.lastBrowserPackage ?: lastForegroundApp
         if (browserPkg != null && WebsiteRepository.isKnownBrowser(browserPkg)) {
-            if (BrowserNewTabAction.performNewTabClick(this, browserPkg)) {
-                return
+            serviceScope.launch(Dispatchers.Main) {
+                delay(120)
+                if (!BrowserNewTabAction.performNewTabClick(this@ZenithService, browserPkg)) {
+                    performGlobalAction(GLOBAL_ACTION_HOME)
+                }
             }
+            return
         }
         performGlobalAction(GLOBAL_ACTION_HOME)
     }

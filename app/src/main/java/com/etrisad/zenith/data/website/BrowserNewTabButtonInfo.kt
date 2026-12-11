@@ -152,4 +152,24 @@ val NEW_TAB_BUTTON_ID_LIST = mapOf(
         newTabButtonId = "app.vanadium.browser:id/new_tab_button",
         fallbackContentDescriptions = listOf("New tab", "Tabs", "Switch tabs")
     ),
+    "org.barebrowser" to BrowserNewTabButtonInfo(
+        tabSwitcherId = "org.barebrowser:id/tab_switcher_button",
+        newTabButtonId = "org.barebrowser:id/new_tab_button",
+        fallbackContentDescriptions = listOf("New tab", "Tabs", "Switch tabs")
+    ),
+    "com.hicloud.browser" to BrowserNewTabButtonInfo(
+        tabSwitcherId = "com.hicloud.browser:id/tab_switcher_button",
+        newTabButtonId = "com.hicloud.browser:id/new_tab_button",
+        fallbackContentDescriptions = listOf("New tab", "Tabs", "Switch tabs")
+    ),
+    "com.huawei.browser" to BrowserNewTabButtonInfo(
+        tabSwitcherId = "com.huawei.browser:id/tab_switcher_button",
+        newTabButtonId = "com.huawei.browser:id/new_tab_button",
+        fallbackContentDescriptions = listOf("New tab", "Tabs", "Switch tabs")
+    ),
+    "com.petal.browser" to BrowserNewTabButtonInfo(
+        tabSwitcherId = "com.petal.browser:id/tab_switcher_button",
+        newTabButtonId = "com.petal.browser:id/new_tab_button",
+        fallbackContentDescriptions = listOf("New tab", "Tabs", "Switch tabs")
+    ),
 )
