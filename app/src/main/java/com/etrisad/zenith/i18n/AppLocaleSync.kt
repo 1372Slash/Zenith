@@ -5,11 +5,13 @@ import android.content.Context
 import android.os.Build
 import android.os.LocaleList
 import androidx.annotation.RequiresApi
+import com.etrisad.zenith.BuildConfig
 import java.util.Locale
 
 object AppLocaleSync {
 
-    val bundledLocales: Set<String> = setOf("en", "id", "ru")
+    val bundledLocales: Set<String> =
+        BuildConfig.BUNDLED_LOCALES.split(",").filter { it.isNotBlank() }.toSet()
 
     private const val PREFS = "app_locale_sync"
     private const val KEY_LAST_SYSTEM_TAG = "last_system_tag"

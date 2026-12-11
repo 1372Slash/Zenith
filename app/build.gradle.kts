@@ -22,6 +22,35 @@ android {
         versionCode = 20
         versionName = "1.6.6"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
+        val bundledLocaleTags = buildSet {
+            add("en")
+            file("src/main/res").listFiles()
+                ?.filter {
+                    it.isDirectory &&
+                        it.name.startsWith("values-") &&
+                        File(it, "strings.xml").isFile
+                }
+                ?.forEach { dir ->
+                    val qual = dir.name.removePrefix("values-")
+                    val tag = when {
+                        qual.startsWith("b+") -> qual.removePrefix("b+").replace('+', '-')
+                        Regex("^[a-z]{2,3}(-r[A-Z]{2})?$").matches(qual) -> {
+                            val parts = qual.split("-r")
+                            val lang = when (parts[0]) {
+                                "in" -> "id"
+                                "iw" -> "he"
+                                "ji" -> "yi"
+                                else -> parts[0]
+                            }
+                            if (parts.size == 2) "$lang-${parts[1]}" else lang
+                        }
+                        else -> null
+                    }
+                    if (tag != null) add(tag)
+                }
+        }.sorted().joinToString(",")
+        buildConfigField("String", "BUNDLED_LOCALES", "\"$bundledLocaleTags\"")
     }
 
     flavorDimensions += "distribution"
