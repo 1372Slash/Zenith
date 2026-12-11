@@ -9,7 +9,7 @@ import java.util.Locale
 
 object AppLocaleSync {
 
-    val bundledLocales: Set<String> = setOf("en", "ru")
+    val bundledLocales: Set<String> = setOf("en", "id", "ru")
 
     private const val PREFS = "app_locale_sync"
     private const val KEY_LAST_SYSTEM_TAG = "last_system_tag"
