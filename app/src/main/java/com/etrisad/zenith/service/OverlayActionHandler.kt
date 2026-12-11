@@ -864,13 +864,23 @@ class OverlayActionHandler(
     }
 
     fun shouldBypassBlocking(packageName: String): Boolean {
-        if (packageName == contextPkg) return true
         if (SharedMonitoringState.isPrivatePackage(packageName)) return true
 
         if (SharedMonitoringState.isPomodoroActive && !SharedMonitoringState.isPomodoroRelaxedMode) {
+            val strictLockActive = SharedMonitoringState.isPomodoroStrictLockMode &&
+                !SharedMonitoringState.isPomodoroBreakActive &&
+                !SharedMonitoringState.isPomodoroPaused
             if (packageName in SharedMonitoringState.CRITICAL_SYSTEM_PACKAGES) return true
-            if (SharedMonitoringState.isBlockingExempt(packageName)) return true
             if (isKeyboardApp(packageName)) return true
+            if (packageName.contains("dialer", ignoreCase = true) ||
+                packageName.contains("telecom", ignoreCase = true) ||
+                packageName.contains("incallui", ignoreCase = true)) return true
+            if (strictLockActive) {
+                if (packageName == contextPkg && SharedMonitoringState.strictLockAllowZenith) return true
+                return packageName in SharedMonitoringState.pomodoroAllowedPackages
+            }
+            if (packageName == contextPkg) return true
+            if (SharedMonitoringState.isBlockingExempt(packageName)) return true
             if (SharedMonitoringState.launcherPackages.contains(packageName) ||
                 SharedMonitoringState.defaultLauncherPackage == packageName ||
                 packageName.contains("launcher", ignoreCase = true) ||
@@ -902,6 +912,8 @@ class OverlayActionHandler(
                 packageName !in SharedMonitoringState.restrictedPackages
             } else false
         }
+
+        if (packageName == contextPkg) return true
 
         if (SharedMonitoringState.isGracePeriodActive) return true
 
@@ -1027,6 +1039,24 @@ class OverlayActionHandler(
         if (shouldBypassBlocking(packageName)) return false
 
         if (SharedMonitoringState.isPomodoroActive && !SharedMonitoringState.isPomodoroRelaxedMode) {
+            val strictLockActive = SharedMonitoringState.isPomodoroStrictLockMode &&
+                !SharedMonitoringState.isPomodoroBreakActive &&
+                !SharedMonitoringState.isPomodoroPaused
+            if (strictLockActive && packageName !in SharedMonitoringState.pomodoroAllowedPackages) {
+                val endTs = SharedMonitoringState.pomodoroSessionEndTimestamp
+                if (endTs > System.currentTimeMillis()) {
+                    scope.launch(Dispatchers.Main) {
+                        overlayManager.showStrictPhoneLockOverlay(
+                            packageName = packageName,
+                            sessionEndTimestamp = endTs,
+                            allowedPackages = SharedMonitoringState.pomodoroAllowedPackages,
+                            onLaunchAllowedApp = {},
+                            onTimerFinished = {}
+                        )
+                    }
+                    return true
+                }
+            }
             if (packageName !in SharedMonitoringState.pomodoroAllowedPackages) {
                 showPomodoroPuzzle(packageName, isBlocked = true)
                 return true

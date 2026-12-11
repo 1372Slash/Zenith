@@ -344,6 +344,103 @@ class InterceptOverlayManager(
         setupAndAddView(composeView, lOwner)
     }
 
+    fun showStrictPhoneLockOverlay(
+        packageName: String,
+        sessionEndTimestamp: Long,
+        allowedPackages: Set<String>,
+        onLaunchAllowedApp: (String) -> Unit,
+        onTimerFinished: () -> Unit
+    ) {
+        synchronized(this) {
+            if (isShowing && isStrictLockOverlayShowing) return
+
+            if (Looper.myLooper() != Looper.getMainLooper()) {
+                mainHandler.post {
+                    showStrictPhoneLockOverlay(packageName, sessionEndTimestamp, allowedPackages, onLaunchAllowedApp, onTimerFinished)
+                }
+                return
+            }
+
+            if (isShowing || overlayView != null) hideOverlay(animated = false, recordCooldown = false)
+
+            isShowing = true
+            isScheduleOverlayShowing = true
+            isStrictLockOverlayShowing = true
+            currentPackage = packageName
+        }
+
+        recreateOverlay = {
+            showStrictPhoneLockOverlay(packageName, sessionEndTimestamp, allowedPackages, onLaunchAllowedApp, onTimerFinished)
+        }
+
+        val vStore = ViewModelStore()
+        viewModelStore = vStore
+
+        val lOwner = MyLifecycleOwner()
+        lOwner.performRestore(null)
+        lOwner.handleLifecycleEvent(Lifecycle.Event.ON_CREATE)
+        lifecycleOwner = lOwner
+
+        val composeView = ComposeView(context).apply {
+            setViewTreeLifecycleOwner(lOwner)
+            setViewTreeViewModelStoreOwner(object : ViewModelStoreOwner {
+                override val viewModelStore: ViewModelStore = vStore
+            })
+            setViewTreeSavedStateRegistryOwner(lOwner)
+
+            setContent {
+                val userPrefs = SharedMonitoringState.currentPreferences
+                val darkTheme = when (userPrefs?.themeConfig) {
+                    com.etrisad.zenith.data.preferences.ThemeConfig.LIGHT -> false
+                    com.etrisad.zenith.data.preferences.ThemeConfig.DARK -> true
+                    else -> androidx.compose.foundation.isSystemInDarkTheme()
+                }
+                ZenithTheme(
+                    darkTheme = darkTheme,
+                    fontOption = userPrefs?.fontOption ?: com.etrisad.zenith.data.preferences.FontOption.SYSTEM,
+                    dynamicColor = userPrefs?.dynamicColor ?: true,
+                    expressiveColors = userPrefs?.expressiveColors ?: false,
+                    gsFlexSettings = userPrefs?.gsFlexSettings ?: GSFlexSettings()
+                ) {
+                    com.etrisad.zenith.ui.components.overlay.StrictPhoneLockOverlayContent(
+                        sessionEndTimestamp = sessionEndTimestamp,
+                        allowedPackages = allowedPackages,
+                        onLaunchAllowedApp = { pkg ->
+                            SharedMonitoringState.strictLockAllowZenith = false
+                            hideOverlay(animated = false, recordCooldown = false)
+                            try {
+                                val launchIntent = context.packageManager.getLaunchIntentForPackage(pkg)?.apply {
+                                    addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                                }
+                                if (launchIntent != null) {
+                                    context.startActivity(launchIntent)
+                                }
+                            } catch (_: Exception) {}
+                            onLaunchAllowedApp(pkg)
+                        },
+                        onBackToZenith = {
+                            SharedMonitoringState.strictLockAllowZenith = true
+                            hideOverlay(animated = false, recordCooldown = false)
+                            try {
+                                val launchIntent = context.packageManager.getLaunchIntentForPackage(context.packageName)?.apply {
+                                    addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)
+                                }
+                                if (launchIntent != null) {
+                                    context.startActivity(launchIntent)
+                                }
+                            } catch (_: Exception) {}
+                        },
+                        onTimerFinished = {
+                            hideOverlay(animated = false, recordCooldown = false)
+                            onTimerFinished()
+                        }
+                    )
+                }
+            }
+        }
+        setupAndAddView(composeView, lOwner)
+    }
+
     fun showBedtimeOverlay(
         packageName: String,
         appName: String,
@@ -713,6 +810,19 @@ class InterceptOverlayManager(
             OverlayLogBuffer.d("OverlayMgr", "checkAndHide SKIP (not showing): $newPackage")
             return
         }
+
+        if (isStrictLockOverlayShowing) {
+            val isAllowed = newPackage in SharedMonitoringState.pomodoroAllowedPackages ||
+                (newPackage == context.packageName && SharedMonitoringState.strictLockAllowZenith) ||
+                SharedMonitoringState.isPrivatePackage(newPackage) ||
+                newPackage.contains("dialer", ignoreCase = true) ||
+                newPackage.contains("telecom", ignoreCase = true) ||
+                newPackage.contains("incallui", ignoreCase = true)
+            if (isAllowed) {
+                hideOverlay(animated = false, recordCooldown = false)
+            }
+            return
+        }
         
         val target = currentPackage ?: return
 
@@ -733,7 +843,7 @@ class InterceptOverlayManager(
         hideOverlay()
     }
 
-    fun hideOverlay(animated: Boolean = true) {
+    fun hideOverlay(animated: Boolean = true, recordCooldown: Boolean = true) {
         val viewToRemove: ComposeView?
         val lOwnerToDestroy: MyLifecycleOwner?
         val vStoreToClear: ViewModelStore?

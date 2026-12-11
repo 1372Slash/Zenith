@@ -236,11 +236,13 @@ fun PomodoroScreen(
                         blockAllowedApps = uiState.blockAllowedApps,
                         pauseable = uiState.pauseable,
                         relaxedMode = uiState.relaxedMode,
+                        strictLockMode = uiState.strictLockMode,
                         presetsJson = uiState.presetsJson,
                         onAppPickerClick = { showAppPicker = true },
                         onBlockAllowedAppsChange = { viewModel.setBlockAllowedApps(it) },
                         onPauseableChange = { viewModel.setPauseable(it) },
                         onRelaxedModeChange = { viewModel.setRelaxedMode(it) },
+                        onStrictLockModeChange = { viewModel.setStrictLockMode(it) },
                         onMaxSelectionChange = { viewModel.setMaxSelection(it) },
                         onSavePreset = { presetNameInput = ""; showPresetSaveSheet = true },
                         onApplyPreset = { showPresetApplySheet = true },
@@ -747,11 +749,13 @@ fun AppSelectionCard(
     blockAllowedApps: Boolean,
     pauseable: Boolean,
     relaxedMode: Boolean,
+    strictLockMode: Boolean,
     presetsJson: String,
     onAppPickerClick: () -> Unit,
     onBlockAllowedAppsChange: (Boolean) -> Unit,
     onPauseableChange: (Boolean) -> Unit,
     onRelaxedModeChange: (Boolean) -> Unit,
+    onStrictLockModeChange: (Boolean) -> Unit,
     onMaxSelectionChange: (Int) -> Unit,
     onSavePreset: () -> Unit,
     onApplyPreset: () -> Unit,
@@ -783,6 +787,18 @@ fun AppSelectionCard(
                 description = "Selected apps require a puzzle to access",
                 checked = blockAllowedApps,
                 onCheckedChange = onBlockAllowedAppsChange,
+                icon = Icons.Outlined.Lock,
+                shape = middleShape,
+                enabled = !relaxedMode
+            )
+        }
+        Spacer(modifier = Modifier.height(4.dp))
+        CardGroup(shape = middleShape, containerColor = containerColor, enabled = !relaxedMode) {
+            SettingsToggle(
+                title = "Strict Phone Lock (Prevent Exit)",
+                description = "Locks your entire screen showing only the timer and allowed apps until the session finishes",
+                checked = strictLockMode,
+                onCheckedChange = onStrictLockModeChange,
                 icon = Icons.Outlined.Lock,
                 shape = middleShape,
                 enabled = !relaxedMode

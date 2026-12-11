@@ -44,6 +44,7 @@ data class PomodoroUiState(
     val maxSelection: Int = 7,
     val pauseable: Boolean = true,
     val relaxedMode: Boolean = false,
+    val strictLockMode: Boolean = false,
     val presetsJson: String = "{}",
     val installedApps: List<AppInfo> = emptyList(),
     val searchQuery: String = "",
@@ -98,6 +99,7 @@ class PomodoroViewModel(
                         maxSelection = prefs.pomodoroMaxAllowedApps,
                         pauseable = prefs.pomodoroPauseable,
                         relaxedMode = prefs.pomodoroRelaxedMode,
+                        strictLockMode = prefs.pomodoroStrictLockMode,
                         presetsJson = prefs.pomodoroPresets,
                         remainingBreakMillis = if (isPaused) it.remainingBreakMillis else (prefs.pomodoroBreakEndTimestamp - now).coerceAtLeast(0L),
                         remainingSessionMillis = if (isPaused) it.remainingSessionMillis else (prefs.pomodoroSessionEndTimestamp - now).coerceAtLeast(0L)
@@ -106,6 +108,8 @@ class PomodoroViewModel(
                 SharedMonitoringState.isPomodoroActive = isActive
                 SharedMonitoringState.isPomodoroBlockingActive = isActive && !isPaused && !prefs.pomodoroRelaxedMode
                 SharedMonitoringState.isPomodoroRelaxedMode = isActive && prefs.pomodoroRelaxedMode
+                SharedMonitoringState.isPomodoroStrictLockMode = isActive && prefs.pomodoroStrictLockMode && !prefs.pomodoroRelaxedMode
+                SharedMonitoringState.pomodoroSessionEndTimestamp = if (isActive) prefs.pomodoroSessionEndTimestamp else 0L
                 SharedMonitoringState.isPomodoroBreakActive = isBreak
                 SharedMonitoringState.pomodoroAllowedPackages = prefs.pomodoroAllowedPackages
                 SharedMonitoringState.pomodoroBlockAllowedApps = prefs.pomodoroBlockAllowedApps
@@ -347,6 +351,9 @@ class PomodoroViewModel(
             SharedMonitoringState.isPomodoroActive = true
             SharedMonitoringState.isPomodoroBlockingActive = !prefs.pomodoroRelaxedMode
             SharedMonitoringState.isPomodoroRelaxedMode = prefs.pomodoroRelaxedMode
+            SharedMonitoringState.isPomodoroStrictLockMode = prefs.pomodoroStrictLockMode && !prefs.pomodoroRelaxedMode
+            SharedMonitoringState.strictLockAllowZenith = false
+            SharedMonitoringState.pomodoroSessionEndTimestamp = sessionEnd
             SharedMonitoringState.isPomodoroBreakActive = false
             SharedMonitoringState.isPomodoroPaused = false
             SharedMonitoringState.pomodoroPauseTimestamp = 0L
@@ -366,6 +373,8 @@ class PomodoroViewModel(
             SharedMonitoringState.isPomodoroActive = false
             SharedMonitoringState.isPomodoroBlockingActive = false
             SharedMonitoringState.isPomodoroRelaxedMode = false
+            SharedMonitoringState.isPomodoroStrictLockMode = false
+            SharedMonitoringState.pomodoroSessionEndTimestamp = 0L
             SharedMonitoringState.isPomodoroBreakActive = false
             SharedMonitoringState.isPomodoroPaused = false
             SharedMonitoringState.pomodoroPauseTimestamp = 0L
@@ -427,8 +436,18 @@ class PomodoroViewModel(
             userPreferencesRepository.setPomodoroRelaxedMode(enabled)
             if (_uiState.value.isSessionActive) {
                 SharedMonitoringState.isPomodoroRelaxedMode = enabled
+                SharedMonitoringState.isPomodoroStrictLockMode = !enabled && _uiState.value.strictLockMode
                 SharedMonitoringState.isPomodoroBlockingActive =
                     !enabled && !_uiState.value.isPaused
+            }
+        }
+    }
+
+    fun setStrictLockMode(enabled: Boolean) {
+        viewModelScope.launch {
+            userPreferencesRepository.setPomodoroStrictLockMode(enabled)
+            if (_uiState.value.isSessionActive) {
+                SharedMonitoringState.isPomodoroStrictLockMode = enabled && !_uiState.value.relaxedMode
             }
         }
     }
