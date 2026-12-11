@@ -82,6 +82,8 @@ import com.etrisad.zenith.ui.viewmodel.FocusViewModel
 import com.etrisad.zenith.ui.viewmodel.ShieldSortType
 import com.etrisad.zenith.ui.components.focus.*
 import com.etrisad.zenith.data.preferences.UserPreferencesRepository
+import com.etrisad.zenith.i18n.LocalAppStrings
+import com.etrisad.zenith.i18n.StringKey
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalMaterial3Api::class)
 @Composable
@@ -93,6 +95,7 @@ fun FocusScreen(
     onDeleteShield: (ShieldEntity) -> Unit,
     onDismissUninstalled: (String) -> Unit
 ) {
+    val strings = LocalAppStrings.current
     val uiState by viewModel.uiState.collectAsState()
     val context = androidx.compose.ui.platform.LocalContext.current
     val app = context.applicationContext as com.etrisad.zenith.ZenithApplication
@@ -234,7 +237,7 @@ fun FocusScreen(
                         )
                         Spacer(modifier = Modifier.width(12.dp))
                         Text(
-                            "Editing is currently restricted",
+                            strings.t(StringKey.Focus.editingRestricted),
                             style = MaterialTheme.typography.labelLarge,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onErrorContainer,
@@ -251,7 +254,7 @@ fun FocusScreen(
                         Column {
                             Spacer(modifier = Modifier.height(8.dp))
                             Text(
-                                "Editing shields, goals, and schedules is restricted during your set lockdown hours. Disable lockdown in settings to make changes.",
+                                strings.t(StringKey.Focus.editingRestrictedDesc),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onErrorContainer
                             )
@@ -292,7 +295,7 @@ fun FocusScreen(
                         ) {
                             Icon(
                                 imageVector = Icons.Outlined.Add,
-                                contentDescription = if (isFabMenuExpanded) "Close Menu" else "Add Shield",
+                                contentDescription = if (isFabMenuExpanded) strings.t(StringKey.Focus.closeMenu) else strings.t(StringKey.Focus.addShield),
                                 modifier = Modifier
                                     .size(iconSize)
                                     .rotate(rotation),
@@ -310,7 +313,7 @@ fun FocusScreen(
                             isAppPickerOpen.value = true
                         },
                         icon = { Icon(Icons.Outlined.Shield, contentDescription = null) },
-                        text = { Text("Add Shield") }
+                        text = { Text(strings.t(StringKey.Focus.addShield)) }
                     )
                 }
 
@@ -322,7 +325,7 @@ fun FocusScreen(
                             isAppPickerOpen.value = true
                         },
                         icon = { Icon(Icons.Outlined.Flag, contentDescription = null) },
-                        text = { Text("Add Goal") }
+                        text = { Text(strings.t(StringKey.Focus.addGoal)) }
                     )
                 }
 
@@ -333,7 +336,7 @@ fun FocusScreen(
                             viewModel.openSchedulePicker()
                         },
                         icon = { Icon(Icons.Outlined.Schedule, contentDescription = null) },
-                        text = { Text("Add Schedule") }
+                        text = { Text(strings.t(StringKey.Focus.addSchedule)) }
                     )
                 }
             }
@@ -496,6 +499,7 @@ fun FocusScreenContent(
     onToggleScheduleSelection: (Long) -> Unit = {},
     onDismissUninstalled: (String) -> Unit = {}
 ) {
+    val strings = LocalAppStrings.current
     val nowMillis by produceState(initialValue = System.currentTimeMillis()) {
         while (true) {
             delay(60000)
@@ -547,7 +551,7 @@ fun FocusScreenContent(
 
                 activeShieldSection(
                     key = "goals",
-                title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Focus.activeGoals),
+                title = strings.t(StringKey.Focus.activeGoals),
                 shields = uiState.activeGoals,
                 sortType = uiState.goalSortType,
                 onSortTypeChange = onGoalSortTypeChange,
@@ -570,7 +574,7 @@ fun FocusScreenContent(
     
             item(key = "shields_header") {
                 ShieldSortHeader(
-                    title = com.etrisad.zenith.i18n.LocalAppStrings.current.t(com.etrisad.zenith.i18n.StringKey.Focus.activeShields),
+                    title = strings.t(StringKey.Focus.activeShields),
                     currentSortType = uiState.shieldSortType,
                     onSortTypeChange = onShieldSortTypeChange
                 )
@@ -586,10 +590,10 @@ fun FocusScreenContent(
                     ) {
                         Column(modifier = Modifier.padding(16.dp)) {
                             val tierLabel = when {
-                                uiState.incentiveProgress < 0.25f -> "Locked"
-                                uiState.incentiveProgress < 0.5f -> "Limited Access"
-                                uiState.incentiveProgress < 0.75f -> "Moderate Access"
-                                else -> "Almost Unlocked"
+                                uiState.incentiveProgress < 0.25f -> strings.t(StringKey.Focus.incentiveLocked)
+                                uiState.incentiveProgress < 0.5f -> strings.t(StringKey.Focus.incentiveLimited)
+                                uiState.incentiveProgress < 0.75f -> strings.t(StringKey.Focus.incentiveModerate)
+                                else -> strings.t(StringKey.Focus.incentiveAlmost)
                             }
                             val animatedProgress by animateFloatAsState(
                                 targetValue = uiState.incentiveProgress,
@@ -606,7 +610,7 @@ fun FocusScreenContent(
                                         val total = uiState.incentiveTier.bonusUses
                                         Surface(shape = RoundedCornerShape(8.dp), color = if (uiState.bonusUsesLeft > 0) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.surfaceVariant, tonalElevation = 2.dp, shadowElevation = 2.dp, modifier = Modifier.align(Alignment.BottomCenter).offset(y = 3.dp)) {
                                             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.dp)) {
-                                                Icon(imageVector = Icons.Outlined.Timer, contentDescription = "Bonus", modifier = Modifier.size(10.dp), tint = if (uiState.bonusUsesLeft > 0) MaterialTheme.colorScheme.onTertiary else MaterialTheme.colorScheme.onSurfaceVariant)
+                                                Icon(imageVector = Icons.Outlined.Timer, contentDescription = strings.t(StringKey.Focus.bonus), modifier = Modifier.size(10.dp), tint = if (uiState.bonusUsesLeft > 0) MaterialTheme.colorScheme.onTertiary else MaterialTheme.colorScheme.onSurfaceVariant)
                                                 Text(text = "${uiState.bonusUsesLeft}/$total", style = MaterialTheme.typography.labelSmall, fontSize = 8.sp, fontWeight = FontWeight.Bold, color = if (uiState.bonusUsesLeft > 0) MaterialTheme.colorScheme.onTertiary else MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 2.dp))
                                             }
                                         }
@@ -614,8 +618,8 @@ fun FocusScreenContent(
                                 }
                                 Spacer(modifier = Modifier.width(16.dp))
                                 Column(modifier = Modifier.weight(1f)) {
-                                    Text(text = com.etrisad.zenith.i18n.LocalAppStrings.current.t(com.etrisad.zenith.i18n.StringKey.Focus.shieldsTier, tierLabel), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
-                                    Text(text = com.etrisad.zenith.i18n.LocalAppStrings.current.t(com.etrisad.zenith.i18n.StringKey.Focus.shieldsHint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    Text(text = strings.t(StringKey.Focus.shieldsTier, tierLabel), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
+                                    Text(text = strings.t(StringKey.Focus.shieldsHint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 }
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Text(text = "$percentage%", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -636,7 +640,7 @@ fun FocusScreenContent(
 
             activeShieldSection(
                 key = "shields",
-                title = "Active Shields",
+                title = strings.t(StringKey.Focus.activeShields),
                 shields = uiState.activeShields,
                 sortType = uiState.shieldSortType,
                 onSortTypeChange = onShieldSortTypeChange,
