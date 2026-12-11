@@ -168,9 +168,7 @@ class OverlayActionHandler(
             val domain = WebsiteRepository.extractDomainFromPackageName(packageName)
             return WebsiteRepository.getDisplayName(domain, domain)
         }
-        return try {
-            packageManager.getApplicationLabel(packageManager.getApplicationInfo(packageName, 0)).toString()
-        } catch (_: Exception) { packageName }
+        return com.etrisad.zenith.util.InstalledAppsCache.getAppLabel(packageManager, packageName)
     }
 
     fun showShieldOverlay(

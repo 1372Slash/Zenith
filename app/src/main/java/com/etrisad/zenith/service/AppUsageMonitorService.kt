@@ -2259,7 +2259,7 @@ class AppUsageMonitorService : Service() {
 
     private fun refreshLauncherCache() {
         try {
-            val snapshot = com.etrisad.zenith.util.UsagePackageFilter.getSnapshot(this, forceRefresh = true)
+            val snapshot = com.etrisad.zenith.util.UsagePackageFilter.getSnapshot(this)
             if (snapshot.isReady) {
                 SharedMonitoringState.launcherAppsCache = snapshot.launcherApps
                 SharedMonitoringState.launcherPackages = snapshot.homePackages

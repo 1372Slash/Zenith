@@ -43,6 +43,22 @@ class UsageSyncManager(
         @Volatile
         private var cachedLastSyncTimestamp = 0L
 
+        @Volatile
+        private var cachedSelfInstallTime: Long = -1L
+
+        fun getCachedSelfInstallTime(context: Context): Long {
+            val existing = cachedSelfInstallTime
+            if (existing >= 0L) return existing
+            val resolved = try {
+                context.applicationContext.packageManager
+                    .getPackageInfo(context.packageName, 0).firstInstallTime
+            } catch (_: Exception) {
+                0L
+            }
+            cachedSelfInstallTime = resolved
+            return resolved
+        }
+
         fun invalidateSyncCache() {
             cachedLastSyncTimestamp = 0L
         }
@@ -66,7 +82,7 @@ class UsageSyncManager(
             return@withLock
         }
 
-        val packageSnapshot = UsagePackageFilter.getSnapshot(context, forceRefresh = force)
+        val packageSnapshot = UsagePackageFilter.getSnapshot(context)
         if (!packageSnapshot.isReady) {
             DbLogBuffer.w("ZenithDB", "USAGE_SYNC_DEFERRED: PackageManager launcher list not ready; skipping without advancing sync timestamp")
             return@withLock
@@ -88,11 +104,7 @@ class UsageSyncManager(
         val dateFormat = DateTimeUtils.getDateFormat()
         val todayStr = dateFormat.format(Date(todayStart))
 
-        val installTime = try {
-            context.packageManager.getPackageInfo(context.packageName, 0).firstInstallTime
-        } catch (_: Exception) {
-            0L
-        }
+        val installTime = getCachedSelfInstallTime(context)
         val installDayStart = if (installTime > 0L) {
             DateTimeUtils.getDayStartTime(installTime, dayStartHour, dayStartMinute)
         } else {

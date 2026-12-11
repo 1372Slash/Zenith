@@ -173,6 +173,9 @@ object WebsiteRepository {
 
     fun isKnownBrowser(context: Context, packageName: String): Boolean {
         if (isKnownBrowser(packageName)) return true
+        if (browserCheckCache.size > 300) {
+            browserCheckCache.clear()
+        }
         return browserCheckCache.getOrPut(packageName) {
             try {
                 val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://example.com")).apply {
@@ -183,6 +186,14 @@ object WebsiteRepository {
             } catch (_: Exception) {
                 false
             }
+        }
+    }
+
+    fun clearBrowserCache(packageName: String? = null) {
+        if (packageName != null) {
+            browserCheckCache.remove(packageName)
+        } else {
+            browserCheckCache.clear()
         }
     }
 

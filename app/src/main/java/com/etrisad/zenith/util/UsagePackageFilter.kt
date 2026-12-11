@@ -12,8 +12,6 @@ import java.util.concurrent.ConcurrentHashMap
 
 object UsagePackageFilter {
 
-    private const val CACHE_TTL_MS = 120_000L
-
     @Volatile
     private var cachedLauncherApps: Set<String> = emptySet()
     @Volatile
@@ -23,7 +21,7 @@ object UsagePackageFilter {
     @Volatile
     private var cachedInputMethodPackages: Set<String> = emptySet()
     @Volatile
-    private var lastCacheRefreshMs: Long = 0L
+    private var cacheDirty: Boolean = true
 
     private val userInstalledAppCache = ConcurrentHashMap<String, Boolean>()
     private val cacheLock = Any()
@@ -38,9 +36,10 @@ object UsagePackageFilter {
     }
 
     fun getSnapshot(context: Context, forceRefresh: Boolean = false): PackageSnapshot {
-        val now = System.currentTimeMillis()
         val currentApps = cachedLauncherApps
-        if (!forceRefresh && currentApps.isNotEmpty() && now - lastCacheRefreshMs < CACHE_TTL_MS) {
+        // Event-driven cache (Issue #126): stay valid until a package broadcast invalidates it.
+        // Only query PackageManager when uninitialized, invalidated by a package event, or explicitly forced while empty/dirty.
+        if (!cacheDirty && currentApps.isNotEmpty() && !forceRefresh) {
             return PackageSnapshot(
                 launcherApps = currentApps,
                 defaultLauncherPackage = cachedDefaultLauncher,
@@ -51,7 +50,7 @@ object UsagePackageFilter {
 
         synchronized(cacheLock) {
             val recheckApps = cachedLauncherApps
-            if (!forceRefresh && recheckApps.isNotEmpty() && now - lastCacheRefreshMs < CACHE_TTL_MS) {
+            if (!cacheDirty && recheckApps.isNotEmpty() && !forceRefresh) {
                 return PackageSnapshot(
                     launcherApps = recheckApps,
                     defaultLauncherPackage = cachedDefaultLauncher,
@@ -120,7 +119,7 @@ object UsagePackageFilter {
                 cachedDefaultLauncher = defaultLauncher
                 cachedHomePackages = homePkgs
                 cachedInputMethodPackages = imePkgs
-                lastCacheRefreshMs = now
+                cacheDirty = false
                 if (userInstalledAppCache.size > 500) {
                     userInstalledAppCache.clear()
                 }
@@ -142,7 +141,7 @@ object UsagePackageFilter {
 
     fun invalidateCache() {
         synchronized(cacheLock) {
-            lastCacheRefreshMs = 0L
+            cacheDirty = true
             userInstalledAppCache.clear()
         }
     }
@@ -175,16 +174,14 @@ object UsagePackageFilter {
         if (packageName in snapshot.launcherApps) return true
         if (packageName == snapshot.defaultLauncherPackage) return false
 
-        val pm = context.packageManager
-        val hasLaunchIntent = try {
-            pm.getLaunchIntentForPackage(packageName) != null
-        } catch (_: Exception) {
-            false
-        }
-        if (hasLaunchIntent) return true
-
         return userInstalledAppCache.getOrPut(packageName) {
-            isNonSystemUserInstalledPackage(pm, packageName, snapshot.homePackages)
+            val pm = context.packageManager
+            val hasLaunchIntent = try {
+                pm.getLaunchIntentForPackage(packageName) != null
+            } catch (_: Exception) {
+                false
+            }
+            hasLaunchIntent || isNonSystemUserInstalledPackage(pm, packageName, snapshot.homePackages)
         }
     }
 

@@ -138,11 +138,16 @@ class ZenithApplication : Application(), ImageLoaderFactory {
             addAction(Intent.ACTION_PACKAGE_ADDED)
             addAction(Intent.ACTION_PACKAGE_REMOVED)
             addAction(Intent.ACTION_PACKAGE_REPLACED)
+            addAction(Intent.ACTION_PACKAGE_CHANGED)
             addDataScheme("package")
         }
         val pkgReceiver = object : BroadcastReceiver() {
             override fun onReceive(ctx: Context?, intent: Intent?) {
+                val pkgName = intent?.data?.schemeSpecificPart
+                com.etrisad.zenith.util.InstalledAppsCache.onPackageChanged(pkgName)
                 com.etrisad.zenith.util.UsagePackageFilter.invalidateCache()
+                com.etrisad.zenith.service.SharedMonitoringState.systemAppCache.clear()
+                com.etrisad.zenith.data.website.WebsiteRepository.clearBrowserCache(pkgName)
             }
         }
         try {
@@ -150,6 +155,26 @@ class ZenithApplication : Application(), ImageLoaderFactory {
                 registerReceiver(pkgReceiver, pkgFilter, Context.RECEIVER_NOT_EXPORTED)
             } else {
                 registerReceiver(pkgReceiver, pkgFilter)
+            }
+        } catch (_: Exception) {}
+
+        val externalPkgFilter = IntentFilter().apply {
+            addAction(Intent.ACTION_EXTERNAL_APPLICATIONS_AVAILABLE)
+            addAction(Intent.ACTION_EXTERNAL_APPLICATIONS_UNAVAILABLE)
+        }
+        val externalPkgReceiver = object : BroadcastReceiver() {
+            override fun onReceive(ctx: Context?, intent: Intent?) {
+                com.etrisad.zenith.util.InstalledAppsCache.onPackageChanged(null)
+                com.etrisad.zenith.util.UsagePackageFilter.invalidateCache()
+                com.etrisad.zenith.service.SharedMonitoringState.systemAppCache.clear()
+                com.etrisad.zenith.data.website.WebsiteRepository.clearBrowserCache(null)
+            }
+        }
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                registerReceiver(externalPkgReceiver, externalPkgFilter, Context.RECEIVER_NOT_EXPORTED)
+            } else {
+                registerReceiver(externalPkgReceiver, externalPkgFilter)
             }
         } catch (_: Exception) {}
 

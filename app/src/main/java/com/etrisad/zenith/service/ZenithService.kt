@@ -180,12 +180,7 @@ class ZenithService : AccessibilityService() {
 
     private fun getBankingAppsCount(): Int {
         return SharedMonitoringState.FINANCIAL_APPS.count { pkg ->
-            try {
-                packageManager.getPackageInfo(pkg, 0)
-                true
-            } catch (_: Exception) {
-                false
-            }
+            com.etrisad.zenith.util.InstalledAppsCache.isPackageInstalled(this, pkg)
         }
     }
 
@@ -1527,7 +1522,7 @@ class ZenithService : AccessibilityService() {
 
     private fun refreshLauncherCache() {
         try {
-            val snapshot = com.etrisad.zenith.util.UsagePackageFilter.getSnapshot(this, forceRefresh = true)
+            val snapshot = com.etrisad.zenith.util.UsagePackageFilter.getSnapshot(this)
             if (snapshot.isReady) {
                 SharedMonitoringState.launcherAppsCache = snapshot.launcherApps
                 SharedMonitoringState.launcherPackages = snapshot.homePackages
