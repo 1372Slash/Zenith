@@ -38,9 +38,7 @@ class GlobalStreakWidget : GlanceAppWidget() {
     override val stateDefinition: GlanceStateDefinition<*> = PreferencesGlanceStateDefinition
 
     companion object {
-        private val bitmapCache = android.util.LruCache<String, Bitmap>(20)
-        @Volatile private var lastProvideMs = 0L
-        fun clearCache() { try { bitmapCache.evictAll() } catch (_: Exception) {} }
+        fun clearCache() { WidgetBitmapCache.clear() }
     }
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
@@ -88,7 +86,7 @@ class GlobalStreakWidget : GlanceAppWidget() {
     ): Bitmap {
         val uiMode = context.resources.configuration.uiMode
         val cacheKey = "shape_${sizeDp}_${shape.hashCode()}_$uiMode"
-        bitmapCache.get(cacheKey)?.let { if (!it.isRecycled) return it }
+        WidgetBitmapCache.get(cacheKey)?.let { return it }
 
         val density = context.resources.displayMetrics.density
         val sizePx = (sizeDp * density).toInt().coerceAtLeast(1)
@@ -112,7 +110,7 @@ class GlobalStreakWidget : GlanceAppWidget() {
         }
         canvas.drawPath(path, paint)
         
-        bitmapCache.put(cacheKey, bitmap)
+        WidgetBitmapCache.put(cacheKey, bitmap)
         return bitmap
     }
 

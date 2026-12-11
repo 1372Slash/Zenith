@@ -291,11 +291,22 @@ class ZenithApplication : Application(), ImageLoaderFactory {
         applicationScope.launch {
             try {
                 kotlinx.coroutines.delay(1000)
-                AppStreakWidget().updateAll(this@ZenithApplication)
-                GlobalStreakWidget().updateAll(this@ZenithApplication)
-                TotalScreenTimeWidget().updateAll(this@ZenithApplication)
-                RemainingTargetWidget().updateAll(this@ZenithApplication)
-                PhoneFreeTimeWidget().updateAll(this@ZenithApplication)
+                val manager = androidx.glance.appwidget.GlanceAppWidgetManager(this@ZenithApplication)
+                if (manager.getGlanceIds(AppStreakWidget::class.java).isNotEmpty()) {
+                    AppStreakWidget().updateAll(this@ZenithApplication)
+                }
+                if (manager.getGlanceIds(GlobalStreakWidget::class.java).isNotEmpty()) {
+                    GlobalStreakWidget().updateAll(this@ZenithApplication)
+                }
+                if (manager.getGlanceIds(TotalScreenTimeWidget::class.java).isNotEmpty()) {
+                    TotalScreenTimeWidget().updateAll(this@ZenithApplication)
+                }
+                if (manager.getGlanceIds(RemainingTargetWidget::class.java).isNotEmpty()) {
+                    RemainingTargetWidget().updateAll(this@ZenithApplication)
+                }
+                if (manager.getGlanceIds(PhoneFreeTimeWidget::class.java).isNotEmpty()) {
+                    PhoneFreeTimeWidget().updateAll(this@ZenithApplication)
+                }
             } catch (_: Exception) {}
         }
     }

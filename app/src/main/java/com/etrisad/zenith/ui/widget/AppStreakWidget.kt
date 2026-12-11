@@ -60,9 +60,8 @@ class AppStreakWidget : GlanceAppWidget() {
 
     companion object {
         val SELECTED_PACKAGE_KEY = stringPreferencesKey("selected_package")
-        private val bitmapCache = android.util.LruCache<String, Bitmap>(20)
         @Volatile private var lastProvideMs = 0L
-        fun clearCache() { try { bitmapCache.evictAll() } catch (_: Exception) {} }
+        fun clearCache() { WidgetBitmapCache.clear() }
     }
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
@@ -99,10 +98,9 @@ class AppStreakWidget : GlanceAppWidget() {
             }
 
             val iconBitmap = remember(packageToDisplay, context.resources.configuration.uiMode) {
-                packageToDisplay?.let {
+                packageToDisplay?.let { pkg ->
                     try {
-                        val original = context.packageManager.getApplicationIcon(it).toBitmap()
-                        createShapeBitmap(context, 120, MaterialShapes.Cookie12Sided, sourceBitmap = original)
+                        createAppIconShapeBitmap(context, pkg, 120, MaterialShapes.Cookie12Sided)
                     } catch (_: Exception) {
                         null
                     }
@@ -191,6 +189,31 @@ class AppStreakWidget : GlanceAppWidget() {
         return date == LocalDate.now()
     }
 
+    private fun createAppIconShapeBitmap(
+        context: Context,
+        packageName: String,
+        sizeDp: Int,
+        shape: RoundedPolygon,
+        alpha: Int = 255
+    ): Bitmap {
+        val uiMode = context.resources.configuration.uiMode
+        val cacheKey = "app_icon_${packageName}_${sizeDp}_${shape.hashCode()}_$uiMode"
+        WidgetBitmapCache.get(cacheKey)?.let { return it }
+
+        val density = context.resources.displayMetrics.density
+        val sizePx = (sizeDp * density).toInt().coerceAtLeast(1)
+        val original = context.packageManager.getApplicationIcon(packageName).toBitmap(width = sizePx, height = sizePx)
+        return try {
+            renderShapeBitmap(sizePx, shape, alpha, original).also {
+                WidgetBitmapCache.put(cacheKey, it)
+            }
+        } finally {
+            if (!original.isRecycled) {
+                original.recycle()
+            }
+        }
+    }
+
     private fun createShapeBitmap(
         context: Context,
         sizeDp: Int,
@@ -202,13 +225,24 @@ class AppStreakWidget : GlanceAppWidget() {
         val cacheKey = if (sourceBitmap != null) {
             "pkg_${sourceBitmap.hashCode()}_${sizeDp}_${shape.hashCode()}_$uiMode"
         } else {
-            "shape_${sizeDp}_${shape.hashCode()}_$uiMode"
+            "shape_${sizeDp}_${shape.hashCode()}_${alpha}_$uiMode"
         }
 
-        bitmapCache.get(cacheKey)?.let { if (!it.isRecycled) return it }
+        WidgetBitmapCache.get(cacheKey)?.let { return it }
 
         val density = context.resources.displayMetrics.density
         val sizePx = (sizeDp * density).toInt().coerceAtLeast(1)
+        return renderShapeBitmap(sizePx, shape, alpha, sourceBitmap).also {
+            WidgetBitmapCache.put(cacheKey, it)
+        }
+    }
+
+    private fun renderShapeBitmap(
+        sizePx: Int,
+        shape: RoundedPolygon,
+        alpha: Int,
+        sourceBitmap: Bitmap?
+    ): Bitmap {
         val bitmap = Bitmap.createBitmap(sizePx, sizePx, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
         val path = shape.toPath()
@@ -234,7 +268,6 @@ class AppStreakWidget : GlanceAppWidget() {
             canvas.drawBitmap(it, null, Rect(0, 0, sizePx, sizePx), paint)
         }
 
-        bitmapCache.put(cacheKey, bitmap)
         return bitmap
     }
 
