@@ -1040,10 +1040,34 @@ class OverlayActionHandler(
 
         if (SharedMonitoringState.isGracePeriodActive) return false
 
+        val prefs = SharedMonitoringState.currentPreferences ?: return false
+
+        if (prefs.blockAppsOnTargetReached && prefs.screenTimeTargetMinutes > 0 &&
+            packageName !in SharedMonitoringState.excludedFromTrackingPackages &&
+            !SharedMonitoringState.isPrivatePackage(packageName) &&
+            !SharedMonitoringState.isBlockingExempt(packageName)
+        ) {
+            val targetMs = prefs.screenTimeTargetMinutes * 60_000L
+            val totalGlobalUsageToday = getTotalGlobalUsageToday()
+            if (totalGlobalUsageToday >= targetMs) {
+                val dailyLimitSchedule = ScheduleEntity(
+                    id = -999L,
+                    name = "Daily Screen Time Limit",
+                    packageNames = listOf(packageName),
+                    startTime = "00:00",
+                    endTime = "23:59",
+                    mode = ScheduleMode.BLOCK,
+                    isActive = true,
+                    emergencyUseCount = 0,
+                    maxEmergencyUses = 0
+                )
+                showScheduleOverlay(packageName, dailyLimitSchedule, totalGlobalUsageToday, updateShieldCache, recheckSchedules)
+                return true
+            }
+        }
+
         val allowedUntil = allowedApps[packageName] ?: 0L
         if (System.currentTimeMillis() < allowedUntil) return false
-
-        val prefs = SharedMonitoringState.currentPreferences ?: return false
 
         if (SharedMonitoringState.isBedtimeActive) {
             if (packageName !in SharedMonitoringState.bedtimeWhitelistedPackages) {
