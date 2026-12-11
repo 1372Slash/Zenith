@@ -43,6 +43,7 @@ fun InterceptBottomSheet(
     sheetContentAlpha: Float = 1f,
     contentKey: Any? = Unit,
     dismissOnOutsideTap: Boolean = false,
+    swipeToDismissEnabled: Boolean = true,
     onCloseApp: () -> Unit = {},
     content: @Composable ColumnScope.(key: Any?) -> Unit
 ) {
@@ -161,39 +162,52 @@ fun InterceptBottomSheet(
                                     Modifier.fillMaxSize()
                                 else Modifier.fillMaxWidth()
                             ) {
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .pointerInput(onCloseApp) {
-                                            detectVerticalDragGestures(
-                                                onDragStart = {
-                                                    scope.launch {
-                                                        dragOffset.snapTo(dragOffset.value)
-                                                    }
-                                                },
-                                                onVerticalDrag = { change, dragAmount ->
-                                                    change.consume()
-                                                    if (dragAmount > 0f) {
+                                if (swipeToDismissEnabled) {
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .pointerInput(onCloseApp) {
+                                                detectVerticalDragGestures(
+                                                    onDragStart = {
                                                         scope.launch {
-                                                            dragOffset.snapTo(
-                                                                (dragOffset.value + dragAmount * 0.5f).coerceAtLeast(0f)
-                                                            )
+                                                            dragOffset.snapTo(dragOffset.value)
                                                         }
-                                                    }
-                                                },
-                                                onDragEnd = {
-                                                    if (dragOffset.value > closeThresholdPx) {
-                                                        scope.launch {
-                                                            dragOffset.animateTo(
-                                                                targetValue = closeThresholdPx * 5f,
-                                                                animationSpec = spring(
-                                                                    dampingRatio = Spring.DampingRatioNoBouncy,
-                                                                    stiffness = Spring.StiffnessMedium
+                                                    },
+                                                    onVerticalDrag = { change, dragAmount ->
+                                                        change.consume()
+                                                        if (dragAmount > 0f) {
+                                                            scope.launch {
+                                                                dragOffset.snapTo(
+                                                                    (dragOffset.value + dragAmount * 0.5f).coerceAtLeast(0f)
                                                                 )
-                                                            )
-                                                            onCloseApp()
+                                                            }
                                                         }
-                                                    } else {
+                                                    },
+                                                    onDragEnd = {
+                                                        if (dragOffset.value > closeThresholdPx) {
+                                                            scope.launch {
+                                                                dragOffset.animateTo(
+                                                                    targetValue = closeThresholdPx * 5f,
+                                                                    animationSpec = spring(
+                                                                        dampingRatio = Spring.DampingRatioNoBouncy,
+                                                                        stiffness = Spring.StiffnessMedium
+                                                                    )
+                                                                )
+                                                                onCloseApp()
+                                                            }
+                                                        } else {
+                                                            scope.launch {
+                                                                dragOffset.animateTo(
+                                                                    targetValue = 0f,
+                                                                    animationSpec = spring(
+                                                                        dampingRatio = Spring.DampingRatioMediumBouncy,
+                                                                        stiffness = Spring.StiffnessMedium
+                                                                    )
+                                                                )
+                                                            }
+                                                        }
+                                                    },
+                                                    onDragCancel = {
                                                         scope.launch {
                                                             dragOffset.animateTo(
                                                                 targetValue = 0f,
@@ -204,29 +218,20 @@ fun InterceptBottomSheet(
                                                             )
                                                         }
                                                     }
-                                                },
-                                                onDragCancel = {
-                                                    scope.launch {
-                                                        dragOffset.animateTo(
-                                                            targetValue = 0f,
-                                                            animationSpec = spring(
-                                                                dampingRatio = Spring.DampingRatioMediumBouncy,
-                                                                stiffness = Spring.StiffnessMedium
-                                                            )
-                                                        )
-                                                    }
-                                                }
-                                            )
-                                        }
-                                ) {
-                                    OverlayDragHandleWithIndicators(
-                                        currentUses = if (isLandscape) null else dragHandleCurrentUses,
-                                        maxUses = if (isLandscape) null else dragHandleMaxUses,
-                                        emergencyCount = if (isLandscape) null else dragHandleEmergencyCount,
-                                        isIncentiveLocked = if (isLandscape) false else dragHandleIsIncentiveLocked,
-                                        incentiveTier = if (isLandscape) null else dragHandleIncentiveTier,
-                                        bonusUsesLeft = if (isLandscape) 0 else dragHandleBonusUsesLeft
-                                    )
+                                                )
+                                            }
+                                    ) {
+                                        OverlayDragHandleWithIndicators(
+                                            currentUses = if (isLandscape) null else dragHandleCurrentUses,
+                                            maxUses = if (isLandscape) null else dragHandleMaxUses,
+                                            emergencyCount = if (isLandscape) null else dragHandleEmergencyCount,
+                                            isIncentiveLocked = if (isLandscape) false else dragHandleIsIncentiveLocked,
+                                            incentiveTier = if (isLandscape) null else dragHandleIncentiveTier,
+                                            bonusUsesLeft = if (isLandscape) 0 else dragHandleBonusUsesLeft
+                                        )
+                                    }
+                                } else {
+                                    Spacer(modifier = Modifier.height(12.dp))
                                 }
                                 Box(
                                     modifier = Modifier.then(

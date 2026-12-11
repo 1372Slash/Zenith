@@ -59,13 +59,8 @@ fun EyeCareOverlayContent(
         backgroundAlpha = 0.6f,
         isLandscape = isLandscape,
         userPreferences = userPrefs,
-        onCloseApp = {
-            scope.launch {
-                showContent = false
-                delay(300)
-                onRestComplete()
-            }
-        }
+        swipeToDismissEnabled = false,
+        onCloseApp = {}
     ) { _ ->
         Column(
             modifier = Modifier
