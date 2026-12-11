@@ -570,6 +570,8 @@ class FocusViewModel(
         viewModelScope.launch {
             val editing = _uiState.value.editingSchedule
             val schedule = if (editing != null) {
+                val delta = maxEmergencyUses - editing.maxEmergencyUses
+                val updatedEmergencyCount = (editing.emergencyUseCount + delta).coerceIn(0, maxEmergencyUses)
                 editing.copy(
                     name = name,
                     packageNames = packageNames,
@@ -577,7 +579,7 @@ class FocusViewModel(
                     endTime = endTime,
                     mode = mode,
                     interceptNotifications = interceptNotifications,
-                    emergencyUseCount = editing.emergencyUseCount,
+                    emergencyUseCount = updatedEmergencyCount,
                     maxEmergencyUses = maxEmergencyUses,
                     linkedGoalPackageName = linkedGoalPackageName,
                     activeDays = activeDays
@@ -590,7 +592,7 @@ class FocusViewModel(
                     endTime = endTime,
                     mode = mode,
                     interceptNotifications = interceptNotifications,
-                    emergencyUseCount = 0,
+                    emergencyUseCount = maxEmergencyUses,
                     maxEmergencyUses = maxEmergencyUses,
                     linkedGoalPackageName = linkedGoalPackageName,
                     activeDays = activeDays

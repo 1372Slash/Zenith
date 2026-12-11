@@ -443,10 +443,12 @@ class ShieldRepository(
 
     suspend fun resetAllRemainingTimes() {
         shieldDao.resetAllRemainingTimes()
+        scheduleDao.resetDailyEmergencyUses()
     }
 
     suspend fun resetDailyRemainingTimes() {
         shieldDao.resetDailyRemainingTimes()
+        scheduleDao.resetDailyEmergencyUses()
     }
 
     suspend fun resetWeeklyRemainingTimes() {

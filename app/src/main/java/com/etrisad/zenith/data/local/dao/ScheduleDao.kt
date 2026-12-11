@@ -23,4 +23,7 @@ interface ScheduleDao {
 
     @Query("SELECT * FROM schedules WHERE id = :id")
     suspend fun getScheduleById(id: Long): ScheduleEntity?
+
+    @Query("UPDATE schedules SET emergencyUseCount = maxEmergencyUses")
+    suspend fun resetDailyEmergencyUses()
 }
