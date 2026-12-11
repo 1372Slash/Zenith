@@ -2,7 +2,6 @@ package com.etrisad.zenith.data.local.database
 
 import java.text.SimpleDateFormat
 import java.util.*
-import java.util.concurrent.CopyOnWriteArrayList
 
 data class OverlayLogEntry(
     val timestamp: Long = System.currentTimeMillis(),
@@ -19,8 +18,9 @@ data class OverlayLogEntry(
 }
 
 object OverlayLogBuffer {
-    private const val MAX_ENTRIES = 500
-    private val entries = CopyOnWriteArrayList<OverlayLogEntry>()
+    private const val MAX_ENTRIES = 350
+    private val lock = Any()
+    private val entries = ArrayDeque<OverlayLogEntry>(32)
 
     fun d(tag: String, message: String) {
         add(OverlayLogEntry(level = OverlayLogEntry.Level.D, tag = tag, message = message))
@@ -35,30 +35,43 @@ object OverlayLogBuffer {
     }
 
     private fun add(entry: OverlayLogEntry) {
-        entries.add(entry)
-        if (entries.size > MAX_ENTRIES) {
-            val toRemove = entries.size - MAX_ENTRIES
-            repeat(toRemove) { entries.removeAt(0) }
+        synchronized(lock) {
+            if (entries.size >= MAX_ENTRIES) {
+                entries.removeFirst()
+            }
+            entries.addLast(entry)
         }
     }
 
-    fun getAll(): List<OverlayLogEntry> = entries.toList()
+    fun getAll(): List<OverlayLogEntry> = synchronized(lock) { entries.toList() }
 
     fun getFiltered(tag: String? = null, level: OverlayLogEntry.Level? = null): List<OverlayLogEntry> {
-        return entries.filter { e ->
-            (tag == null || e.tag == tag) && (level == null || e.level == level)
+        return synchronized(lock) {
+            entries.filter { e ->
+                (tag == null || e.tag == tag) && (level == null || e.level == level)
+            }
         }
     }
 
-    fun clear() = entries.clear()
+    fun clear() = synchronized(lock) { entries.clear() }
+
+    fun trimTo(maxKeep: Int = 100) {
+        synchronized(lock) {
+            val target = maxKeep.coerceAtLeast(0)
+            while (entries.size > target) {
+                entries.removeFirst()
+            }
+        }
+    }
 
     fun copyAll(): String {
+        val snapshot = getAll()
         val sb = StringBuilder()
         sb.appendLine("=== Zenith Overlay Log Dump ===")
         sb.appendLine("Date: ${SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.getDefault()).format(Date())}")
-        sb.appendLine("Entries: ${entries.size}")
+        sb.appendLine("Entries: ${snapshot.size}")
         sb.appendLine("================================")
-        entries.forEach { sb.appendLine(it.format()) }
+        snapshot.forEach { sb.appendLine(it.format()) }
         return sb.toString()
     }
 

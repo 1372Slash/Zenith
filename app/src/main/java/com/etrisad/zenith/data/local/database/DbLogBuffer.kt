@@ -2,7 +2,6 @@ package com.etrisad.zenith.data.local.database
 
 import java.text.SimpleDateFormat
 import java.util.*
-import java.util.concurrent.CopyOnWriteArrayList
 
 data class DbLogEntry(
     val timestamp: Long = System.currentTimeMillis(),
@@ -19,8 +18,9 @@ data class DbLogEntry(
 }
 
 object DbLogBuffer {
-    private const val MAX_ENTRIES = 2_000
-    private val entries = CopyOnWriteArrayList<DbLogEntry>()
+    private const val MAX_ENTRIES = 1_000
+    private val lock = Any()
+    private val entries = ArrayDeque<DbLogEntry>(64)
 
     fun d(tag: String, message: String) {
         add(DbLogEntry(level = DbLogEntry.Level.D, tag = tag, message = message))
@@ -35,30 +35,43 @@ object DbLogBuffer {
     }
 
     private fun add(entry: DbLogEntry) {
-        entries.add(entry)
-        if (entries.size > MAX_ENTRIES) {
-            val toRemove = entries.size - MAX_ENTRIES
-            repeat(toRemove) { entries.removeAt(0) }
+        synchronized(lock) {
+            if (entries.size >= MAX_ENTRIES) {
+                entries.removeFirst()
+            }
+            entries.addLast(entry)
         }
     }
 
-    fun getAll(): List<DbLogEntry> = entries.toList()
+    fun getAll(): List<DbLogEntry> = synchronized(lock) { entries.toList() }
 
     fun getFiltered(tag: String? = null, level: DbLogEntry.Level? = null): List<DbLogEntry> {
-        return entries.filter { e ->
-            (tag == null || e.tag == tag) && (level == null || e.level == level)
+        return synchronized(lock) {
+            entries.filter { e ->
+                (tag == null || e.tag == tag) && (level == null || e.level == level)
+            }
         }
     }
 
-    fun clear() = entries.clear()
+    fun clear() = synchronized(lock) { entries.clear() }
+
+    fun trimTo(maxKeep: Int = 200) {
+        synchronized(lock) {
+            val target = maxKeep.coerceAtLeast(0)
+            while (entries.size > target) {
+                entries.removeFirst()
+            }
+        }
+    }
 
     fun copyAll(): String {
+        val snapshot = getAll()
         val sb = StringBuilder()
         sb.appendLine("=== Zenith DB Log Dump ===")
         sb.appendLine("Date: ${SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.getDefault()).format(Date())}")
-        sb.appendLine("Entries: ${entries.size}")
+        sb.appendLine("Entries: ${snapshot.size}")
         sb.appendLine("==========================")
-        entries.forEach { sb.appendLine(it.format()) }
+        snapshot.forEach { sb.appendLine(it.format()) }
         return sb.toString()
     }
 
