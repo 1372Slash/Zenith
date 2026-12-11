@@ -164,13 +164,36 @@ These are optional, but they make Zenith much more reliable and powerful.
 17. **Camera (`CAMERA`)**: Only needed if you use QR Scan tasks in Pause Point, so you can scan one of your saved QR codes to continue. You can grant it from Settings > Features > Pause Point > QR Scan, or from the permission sheet under Optional Service.
 18. **NFC (`NFC`)**: Only needed if you use NFC Scan tasks in Pause Point, so you can tap one of your registered NFC tags to continue. Turn on NFC in Android Settings, register tags from Settings > Features > Pause Point > NFC Scan, or check status from the permission sheet under Optional Service.
 
-## Translations
+## Contributing
 
-Zenith uses [Weblate](https://hosted.weblate.org/engage/zenith/) to manage community translations. You can help translate Zenith into your language directly in your browser—no coding or Git experience required!
+Contributions of all kinds are welcome, whether you translate the app, report bugs, suggest ideas, or submit code!
+
+### Translations
+
+Zenith uses [Hosted Weblate](https://hosted.weblate.org/engage/zenith/) to manage community translations. You can help translate Zenith into your language directly in your browser—no coding or Git experience required. Completed translations are automatically synced via pull requests and bundled natively into upcoming releases.
+
+> Want to preview a custom or work-in-progress language before it is bundled? You can also create, import, and test translations directly inside Zenith under **Settings → Appearance → Language**.
 
 <a href="https://hosted.weblate.org/engage/zenith/">
   <img src="https://hosted.weblate.org/widget/zenith/app/multi-auto.svg" alt="Translation status" />
 </a>
+
+### Bug Reports & Feature Requests
+
+- Found a bug? Open an issue on [GitHub Issues](https://github.com/1372Slash/Zenith/issues) with your Android version, device model, and steps to reproduce.
+- Have an idea for a new feature or UX improvement? Check existing issues first, then open a feature request describing your use case.
+
+### Code Contributions
+
+1. Fork the repository and create a new branch from `master`.
+2. Keep changes focused and consistent with Zenith's Material Design 3 Expressive UI and existing code style.
+3. Put user-facing strings in `app/src/main/res/values/strings.xml` so translators on Weblate can localize them automatically.
+4. Test your changes on a device/emulator and open a Pull Request.
+
+### Other Ways to Help
+
+- Star this repository and share Zenith with others who might find it useful.
+- Help answer questions or verify bug reports in [GitHub Issues](https://github.com/1372Slash/Zenith/issues).
 
 ## Support the Project
 
