@@ -265,15 +265,7 @@ fun ProfileScreen(
         profileViewModel.refresh()
         profileHeatmap = com.etrisad.zenith.ui.screens.recap.loadTrailingYearHeatmap(context)
         installedPackages = withContext(Dispatchers.IO) {
-            runCatching {
-                val pm = context.packageManager
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                    pm.getInstalledPackages(PackageManager.PackageInfoFlags.of(0L))
-                } else {
-                    @Suppress("DEPRECATION")
-                    pm.getInstalledPackages(0)
-                }
-            }.getOrDefault(emptyList()).map { it.packageName }.toSet()
+            com.etrisad.zenith.util.InstalledAppsCache.getInstalledPackageNames(context)
         }
     }
 

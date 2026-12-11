@@ -264,18 +264,8 @@ class FocusViewModel(
 
             try {
                 val (apps, installedPackages) = withContext(Dispatchers.IO) {
-                    val pm = context.packageManager
-                    val installedApps = try {
-                        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
-                            pm.getInstalledApplications(PackageManager.ApplicationInfoFlags.of(0L))
-                        } else {
-                            @Suppress("DEPRECATION")
-                            pm.getInstalledApplications(0)
-                        }
-                    } catch (e: Exception) {
-                        emptyList()
-                    }
-                    val allInstalledPackages = installedApps.mapTo(mutableSetOf()) { it.packageName }
+                    val launchableApps = com.etrisad.zenith.util.InstalledAppsCache.getLaunchableApps(context)
+                    val allInstalledPackages = com.etrisad.zenith.util.InstalledAppsCache.getInstalledPackageNames(context)
 
                     val exemptFromPicking = try {
                         val prefs = preferencesRepository.userPreferencesFlow.first()
@@ -284,34 +274,27 @@ class FocusViewModel(
                         emptySet()
                     }
 
-                    val visibleApps = installedApps
+                    val visibleApps = launchableApps
+                        .asSequence()
                         .filter { app ->
                             val pkg = app.packageName
-                            val isSystemFlag = (app.flags and (ApplicationInfo.FLAG_SYSTEM or ApplicationInfo.FLAG_UPDATED_SYSTEM_APP)) != 0
-                            val hasLauncher = pm.getLaunchIntentForPackage(pkg) != null
                             val isCoreComponent = pkg == "android" ||
-                                    pkg.startsWith("com.android.settings") ||
-                                    pkg.startsWith("com.android.systemui") ||
-                                    pkg.startsWith("com.android.shell") ||
-                                    pkg.startsWith("com.android.phone") ||
-                                    pkg.startsWith("com.android.angle") ||
-                                    pkg.startsWith("com.android.providers") ||
-                                    pkg.startsWith("com.google.android.angle") ||
-                                    pkg.startsWith("com.google.android.setupwizard") ||
-                                    pkg.contains("restore") ||
-                                    pkg.contains("overlay") ||
-                                    pkg.contains("documentsui")
-                            val isCoreSystemApp = isSystemFlag && (!hasLauncher || isCoreComponent)
+                                pkg.startsWith("com.android.settings") ||
+                                pkg.startsWith("com.android.systemui") ||
+                                pkg.startsWith("com.android.shell") ||
+                                pkg.startsWith("com.android.phone") ||
+                                pkg.startsWith("com.android.angle") ||
+                                pkg.startsWith("com.android.providers") ||
+                                pkg.startsWith("com.google.android.angle") ||
+                                pkg.startsWith("com.google.android.setupwizard") ||
+                                pkg.contains("restore") ||
+                                pkg.contains("overlay") ||
+                                pkg.contains("documentsui")
+                            val isCoreSystemApp = app.isSystemApp && isCoreComponent
                             pkg !in exemptFromPicking && !isCoreSystemApp
                         }
-                        .filter { it.packageName != context.packageName }
-                        .map {
-                            AppInfo(
-                                packageName = it.packageName,
-                                appName = pm.getApplicationLabel(it).toString()
-                            )
-                        }
-                        .sortedBy { it.appName.lowercase() }
+                        .map { AppInfo(packageName = it.packageName, appName = it.label) }
+                        .toList()
                     visibleApps to allInstalledPackages
                 }
                 _allInstalledApps.value = apps

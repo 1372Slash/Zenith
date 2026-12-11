@@ -2002,20 +2002,13 @@ private fun WakeUpAppPickerSheet(
     onPackagesSelected: (Set<String>) -> Unit,
     onDismiss: () -> Unit
 ) {
-    val pm = LocalContext.current.packageManager
-    val installedApps = remember {
-        val intent = android.content.Intent(android.content.Intent.ACTION_MAIN).apply {
-            addCategory(android.content.Intent.CATEGORY_LAUNCHER)
+    val sheetContext = LocalContext.current
+    var installedApps by remember { mutableStateOf<List<AppInfo>>(emptyList()) }
+    LaunchedEffect(Unit) {
+        installedApps = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            com.etrisad.zenith.util.InstalledAppsCache.getLaunchableApps(sheetContext)
+                .map { AppInfo(packageName = it.packageName, appName = it.label) }
         }
-        val activities = pm.queryIntentActivities(intent, 0)
-        activities.map { resolveInfo ->
-            AppInfo(
-                packageName = resolveInfo.activityInfo.packageName,
-                appName = resolveInfo.loadLabel(pm).toString()
-            )
-        }
-            .distinctBy { it.packageName }
-            .sortedBy { it.appName }
     }
 
     var searchQuery by remember { mutableStateOf("") }

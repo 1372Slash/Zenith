@@ -30,7 +30,9 @@ import androidx.compose.ui.unit.dp
 import com.etrisad.zenith.data.preferences.UserPreferences
 import com.etrisad.zenith.data.preferences.UserPreferencesRepository
 import com.etrisad.zenith.service.SharedMonitoringState
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -48,24 +50,17 @@ fun BankingWarningBottomSheet(
     var showError by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
 
-    val repository = remember { UserPreferencesRepository(context) }
+    val repository = remember { (context.applicationContext as com.etrisad.zenith.ZenithApplication).userPreferencesRepository }
     val preferences by repository.userPreferencesFlow.collectAsState(initial = UserPreferences())
 
-    val installedBankingApps = remember {
-        val allInstalled = context.packageManager.getInstalledApplications(0)
-            .map { it.packageName }
-            .toSet()
-        SharedMonitoringState.FINANCIAL_APPS
-            .filter { it in allInstalled }
-            .mapNotNull { pkg ->
-                try {
-                    val info = context.packageManager.getApplicationInfo(pkg, 0)
-                    val label = context.packageManager.getApplicationLabel(info).toString()
-                    Pair(pkg, label)
-                } catch (_: Exception) {
-                    null
-                }
-            }
+    var installedBankingApps by remember { mutableStateOf<List<Pair<String, String>>>(emptyList()) }
+    LaunchedEffect(Unit) {
+        installedBankingApps = withContext(Dispatchers.IO) {
+            com.etrisad.zenith.util.InstalledAppsCache.getInstalledCandidatesWithLabels(
+                context,
+                SharedMonitoringState.FINANCIAL_APPS
+            )
+        }
     }
 
     ModalBottomSheet(

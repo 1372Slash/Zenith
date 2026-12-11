@@ -72,24 +72,12 @@ fun WhitelistBottomSheet(
 
     LaunchedEffect(Unit) {
         withContext(Dispatchers.IO) {
-            val installedApps = try {
-                if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
-                    pm.getInstalledApplications(PackageManager.ApplicationInfoFlags.of(0L))
-                } else {
-                    @Suppress("DEPRECATION")
-                    pm.getInstalledApplications(0)
-                }
-            } catch (e: Exception) {
-                emptyList()
-            }
+            val installedApps = com.etrisad.zenith.util.InstalledAppsCache.getAllInstalledApps(context)
 
             val mappedApps = installedApps
                 .filter { allowedPackages == null || it.packageName in allowedPackages }
-                .map {
-                    val isSystemFlag = (it.flags and (ApplicationInfo.FLAG_SYSTEM or ApplicationInfo.FLAG_UPDATED_SYSTEM_APP)) != 0
-                    val hasLauncher = pm.getLaunchIntentForPackage(it.packageName) != null
-                    val pkg = it.packageName
-
+                .map { app ->
+                    val pkg = app.packageName
                     val isCoreComponent = pkg == "android" ||
                             pkg.startsWith("com.android.settings") ||
                             pkg.startsWith("com.android.systemui") ||
@@ -105,9 +93,9 @@ fun WhitelistBottomSheet(
 
                     WhitelistAppInfo(
                         packageName = pkg,
-                        appName = pm.getApplicationLabel(it).toString(),
-                        isSystemApp = isSystemFlag && (!hasLauncher || isCoreComponent),
-                        isPreinstalledApp = isSystemFlag && hasLauncher && !isCoreComponent
+                        appName = app.label,
+                        isSystemApp = app.isSystemApp && (!app.hasLauncher || isCoreComponent),
+                        isPreinstalledApp = app.isSystemApp && app.hasLauncher && !isCoreComponent
                     )
                 }.sortedWith(
                     compareBy(

@@ -342,22 +342,13 @@ fun PomodoroScreen(
     }
 
     if (showAppPicker) {
-        val pm = LocalContext.current.packageManager
-        val installedApps = remember {
-            try {
-                val intent = Intent(Intent.ACTION_MAIN).apply {
-                    addCategory(Intent.CATEGORY_LAUNCHER)
-                }
-                val activities = pm.queryIntentActivities(intent, 0)
-                activities.map { resolveInfo ->
-                    AppInfo(
-                        packageName = resolveInfo.activityInfo.packageName,
-                        appName = resolveInfo.loadLabel(pm).toString()
-                    )
-                }
-                    .distinctBy { it.packageName }
-                    .sortedBy { it.appName }
-            } catch (_: Exception) { emptyList() }
+        val pickerContext = LocalContext.current
+        var installedApps by remember { mutableStateOf<List<AppInfo>>(emptyList()) }
+        LaunchedEffect(Unit) {
+            installedApps = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                com.etrisad.zenith.util.InstalledAppsCache.getLaunchableApps(pickerContext)
+                    .map { AppInfo(packageName = it.packageName, appName = it.label) }
+            }
         }
 
         var searchQuery by remember { mutableStateOf("") }

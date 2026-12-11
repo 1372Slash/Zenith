@@ -54,10 +54,13 @@ data class PomodoroUiState(
 )
 
 class PomodoroViewModel(
-    private val context: Context,
+    context: Context,
     private val userPreferencesRepository: UserPreferencesRepository,
     private val shieldRepository: com.etrisad.zenith.data.repository.ShieldRepository
 ) : ViewModel() {
+
+    private val context: Context = context.applicationContext
+    private var allCachedApps: List<AppInfo> = emptyList()
 
     private val _uiState = MutableStateFlow(PomodoroUiState())
     val uiState: StateFlow<PomodoroUiState> = _uiState.asStateFlow()
@@ -502,7 +505,19 @@ class PomodoroViewModel(
 
     fun onSearchQueryChange(query: String) {
         _uiState.update { it.copy(searchQuery = query) }
-        loadInstalledApps()
+        if (allCachedApps.isEmpty()) {
+            loadInstalledApps()
+        } else {
+            val filtered = if (query.isBlank()) {
+                allCachedApps
+            } else {
+                allCachedApps.filter {
+                    it.appName.contains(query, ignoreCase = true) ||
+                        it.packageName.contains(query, ignoreCase = true)
+                }
+            }
+            _uiState.update { it.copy(installedApps = filtered) }
+        }
     }
 
     data class PomodoroDayStat(
@@ -634,52 +649,38 @@ class PomodoroViewModel(
             _uiState.update { it.copy(isLoadingApps = true) }
             try {
                 val query = _uiState.value.searchQuery
-                val apps = withContext(Dispatchers.IO) {
-                    val pm = context.packageManager
-                    val installedApps = try {
-                        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
-                            pm.getInstalledApplications(PackageManager.ApplicationInfoFlags.of(0L))
-                        } else {
-                            @Suppress("DEPRECATION")
-                            pm.getInstalledApplications(0)
-                        }
-                    } catch (e: Exception) {
-                        emptyList()
-                    }
-
-                    installedApps
+                val allApps = withContext(Dispatchers.IO) {
+                    com.etrisad.zenith.util.InstalledAppsCache.getLaunchableApps(context)
+                        .asSequence()
                         .filter { app ->
                             val pkg = app.packageName
-                            val hasLauncher = pm.getLaunchIntentForPackage(pkg) != null
-                            if (!hasLauncher) return@filter false
-                            val isSystemFlag = (app.flags and (ApplicationInfo.FLAG_SYSTEM or ApplicationInfo.FLAG_UPDATED_SYSTEM_APP)) != 0
                             val isCoreComponent = pkg == "android" ||
-                                    pkg.startsWith("com.android.settings") ||
-                                    pkg.startsWith("com.android.systemui") ||
-                                    pkg.startsWith("com.android.shell") ||
-                                    pkg.startsWith("com.android.phone") ||
-                                    pkg.startsWith("com.android.angle") ||
-                                    pkg.startsWith("com.android.providers") ||
-                                    pkg.startsWith("com.google.android.angle") ||
-                                    pkg.startsWith("com.google.android.setupwizard") ||
-                                    pkg.contains("restore") ||
-                                    pkg.contains("overlay") ||
-                                    pkg.contains("documentsui")
-                            !(isSystemFlag && isCoreComponent)
+                                pkg.startsWith("com.android.settings") ||
+                                pkg.startsWith("com.android.systemui") ||
+                                pkg.startsWith("com.android.shell") ||
+                                pkg.startsWith("com.android.phone") ||
+                                pkg.startsWith("com.android.angle") ||
+                                pkg.startsWith("com.android.providers") ||
+                                pkg.startsWith("com.google.android.angle") ||
+                                pkg.startsWith("com.google.android.setupwizard") ||
+                                pkg.contains("restore") ||
+                                pkg.contains("overlay") ||
+                                pkg.contains("documentsui")
+                            !(app.isSystemApp && isCoreComponent)
                         }
-                        .filter { it.packageName != context.packageName }
-                        .map {
-                            AppInfo(
-                                packageName = it.packageName,
-                                appName = pm.getApplicationLabel(it).toString()
-                            )
-                        }
-                        .sortedBy { it.appName.lowercase() }
-                        .filter {
-                            query.isBlank() || it.appName.contains(query, ignoreCase = true) || it.packageName.contains(query, ignoreCase = true)
-                        }
+                        .map { AppInfo(packageName = it.packageName, appName = it.label) }
+                        .toList()
                 }
-                _uiState.update { it.copy(installedApps = apps, isLoadingApps = false) }
+                allCachedApps = allApps
+                val filtered = if (query.isBlank()) {
+                    allApps
+                } else {
+                    allApps.filter {
+                        it.appName.contains(query, ignoreCase = true) ||
+                            it.packageName.contains(query, ignoreCase = true)
+                    }
+                }
+                _uiState.update { it.copy(installedApps = filtered, isLoadingApps = false) }
             } catch (e: Exception) {
                 _uiState.update { it.copy(isLoadingApps = false) }
             }

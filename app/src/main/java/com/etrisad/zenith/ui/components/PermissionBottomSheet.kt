@@ -105,11 +105,13 @@ fun PermissionBottomSheet(
     var showInterceptWarning by remember { mutableStateOf(false) }
     var showPrivacyInfoSheet by remember { mutableStateOf(false) }
 
-    val installedBankingApps = remember {
-        val allInstalled = context.packageManager.getInstalledApplications(0)
-            .map { it.packageName }
-            .toSet()
-        SharedMonitoringState.FINANCIAL_APPS.filter { it in allInstalled }
+    var installedBankingApps by remember { mutableStateOf<List<String>>(emptyList()) }
+    LaunchedEffect(Unit) {
+        installedBankingApps = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            SharedMonitoringState.FINANCIAL_APPS.filter {
+                com.etrisad.zenith.util.InstalledAppsCache.isPackageInstalled(context, it)
+            }
+        }
     }
 
     val optionalAllGranted = if (preferences.accessibilityRequired) hasNotificationListener else (hasAccessibility && hasNotificationListener)

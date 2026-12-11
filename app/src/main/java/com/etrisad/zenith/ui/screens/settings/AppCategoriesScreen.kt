@@ -125,17 +125,7 @@ fun AppCategoriesScreen(
 
     LaunchedEffect(Unit) {
         withContext(Dispatchers.IO) {
-            val pm = context.packageManager
-            val installed = try {
-                if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
-                    pm.getInstalledApplications(PackageManager.ApplicationInfoFlags.of(0L))
-                } else {
-                    @Suppress("DEPRECATION")
-                    pm.getInstalledApplications(0)
-                }
-            } catch (_: Exception) {
-                emptyList()
-            }
+            val launchable = com.etrisad.zenith.util.InstalledAppsCache.getLaunchableApps(context)
 
             val websiteItems = runCatching {
                 shieldRepository.getWebsiteDomains().map { domain ->
@@ -148,12 +138,7 @@ fun AppCategoriesScreen(
             }.getOrDefault(emptyList())
 
             apps = (
-                installed
-                    .asSequence()
-                    .filter { it.packageName != context.packageName }
-                    .filter { pm.getLaunchIntentForPackage(it.packageName) != null }
-                    .map { CategorisedApp(it.packageName, pm.getApplicationLabel(it).toString()) }
-                    .toList() + websiteItems
+                launchable.map { CategorisedApp(it.packageName, it.label) } + websiteItems
                 ).sortedBy { it.appName.lowercase() }
             isLoading = false
         }
