@@ -6,14 +6,16 @@ object WebsiteKeywordMatcher {
 
     data class Patterns(
         val regexes: List<Regex>,
-        val literals: List<String>
+        val literals: List<String>,
+        val exactDomains: Set<String> = emptySet()
     ) {
-        val isEmpty: Boolean get() = regexes.isEmpty() && literals.isEmpty()
+        val isEmpty: Boolean get() = regexes.isEmpty() && literals.isEmpty() && exactDomains.isEmpty()
     }
 
     fun compile(keywords: Collection<String>): Patterns {
         val regexes = ArrayList<Regex>(keywords.size)
         val literals = ArrayList<String>(keywords.size)
+        val exactDomains = HashSet<String>()
         for (input in keywords) {
             val keyword = input.trim()
             if (keyword.isEmpty()) continue
@@ -25,10 +27,17 @@ object WebsiteKeywordMatcher {
                         ?.let { regexes.add(it) }
                 keyword.contains('*') || keyword.contains('?') ->
                     regexes.add(wildcardToRegex(normalize(keyword)))
-                else -> literals.add(normalize(keyword))
+                else -> {
+                    val normalized = normalize(keyword)
+                    if (normalized.contains('.') && !normalized.contains('/') && !normalized.contains('?') && !normalized.contains('#')) {
+                        exactDomains.add(normalized)
+                    } else {
+                        literals.add(normalized)
+                    }
+                }
             }
         }
-        return Patterns(regexes, literals)
+        return Patterns(regexes, literals, exactDomains)
     }
 
     private fun wildcardToRegex(pattern: String): Regex {
@@ -104,9 +113,27 @@ object WebsiteKeywordMatcher {
         return false
     }
 
+    fun matchesDomainSet(domains: Set<String>, urlIdentifier: String): Boolean {
+        if (domains.isEmpty()) return false
+        val normalized = normalize(urlIdentifier)
+        val host = normalized.substringBefore('/').substringBefore('?').substringBefore('#')
+        if (host.isEmpty()) return false
+        if (host in domains) return true
+        var dotIdx = host.indexOf('.')
+        while (dotIdx > 0 && dotIdx < host.length - 1) {
+            val parent = host.substring(dotIdx + 1)
+            if (parent in domains) return true
+            dotIdx = host.indexOf('.', dotIdx + 1)
+        }
+        return false
+    }
+
     fun matchesPatterns(patterns: Patterns, urlIdentifier: String): Boolean {
         if (patterns.isEmpty) return false
         val normalizedUrl = normalize(urlIdentifier)
+        if (patterns.exactDomains.isNotEmpty() && matchesDomainSet(patterns.exactDomains, normalizedUrl)) {
+            return true
+        }
         return patterns.regexes.any { it.containsMatchIn(normalizedUrl) } ||
             patterns.literals.any { matchesLiteral(it, normalizedUrl) }
     }

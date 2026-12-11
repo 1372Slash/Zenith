@@ -303,6 +303,11 @@ class ZenithService : AccessibilityService() {
                 reelsTrackingWanted = preferences.reelsShieldEnabled && !preferences.accessibilityLimitedMode
                 reelsShield.updatePreferences(preferences)
                 websiteBlocker.updatePreferences(preferences)
+                if (preferences.websiteBlockerBlockAdult) {
+                    serviceScope.launch(Dispatchers.IO) {
+                        websiteBlocker.loadBundledAdultDomains(applicationContext)
+                    }
+                }
                 redirectShield.updatePreferences(preferences)
                 applyAccessibilityServiceInfo(preferences.accessibilityLimitedMode)
                 SharedMonitoringState.updateRestrictedPackages()

@@ -1,5 +1,6 @@
 package com.etrisad.zenith.data.website
 
+import android.content.Context
 import com.etrisad.zenith.data.preferences.UserPreferences
 
 class WebsiteBlocker {
@@ -7,9 +8,30 @@ class WebsiteBlocker {
     @Volatile private var enabled = false
     @Volatile private var blockAdult = true
     @Volatile private var userPatterns = WebsiteKeywordMatcher.Patterns(emptyList(), emptyList())
+    @Volatile private var bundledAdultDomains: Set<String> = emptySet()
+    @Volatile private var bundledLoaded = false
 
     private val adultPatterns =
         WebsiteKeywordMatcher.compile(AdultWebsitePreset.KEYWORDS)
+
+    fun loadBundledAdultDomains(context: Context) {
+        if (bundledLoaded) return
+        bundledLoaded = true
+        try {
+            val set = HashSet<String>(60_000)
+            context.assets.open(ADULT_DOMAINS_ASSET).bufferedReader().useLines { lines ->
+                lines.forEach { raw ->
+                    val domain = raw.trim()
+                    if (domain.isNotEmpty() && !domain.startsWith("#")) {
+                        set.add(domain)
+                    }
+                }
+            }
+            bundledAdultDomains = set
+        } catch (_: Exception) {
+            bundledLoaded = false
+        }
+    }
 
     fun updatePreferences(preferences: UserPreferences) {
         blockAdult = preferences.websiteBlockerBlockAdult
@@ -28,7 +50,11 @@ class WebsiteBlocker {
             listOf(identifier)
         }
 
-        if (blockAdult && candidates.any { WebsiteKeywordMatcher.matchesPatterns(adultPatterns, it) }) {
+        if (blockAdult && candidates.any {
+                WebsiteKeywordMatcher.matchesDomainSet(bundledAdultDomains, it) ||
+                    WebsiteKeywordMatcher.matchesPatterns(adultPatterns, it)
+            }
+        ) {
             return REASON_ADULT
         }
         if (candidates.any { WebsiteKeywordMatcher.matchesPatterns(userPatterns, it) }) {
@@ -58,5 +84,6 @@ class WebsiteBlocker {
     companion object {
         const val REASON_ADULT = "adult"
         const val REASON_KEYWORD = "keyword"
+        private const val ADULT_DOMAINS_ASSET = "adult_domains.txt"
     }
 }
