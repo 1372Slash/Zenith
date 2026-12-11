@@ -79,60 +79,122 @@ object BackupUtils {
         }
     }
 
+    private const val MAX_RESTORE_BYTES = 100L * 1024L * 1024L // 100 MB uncompressed cap (anti zip-bomb)
+
+    internal fun copyBounded(input: java.io.InputStream, output: java.io.OutputStream, maxBytes: Long = MAX_RESTORE_BYTES): Long {
+        val buffer = ByteArray(8192)
+        var total = 0L
+        while (true) {
+            val read = input.read(buffer)
+            if (read <= 0) break
+            total += read
+            if (total > maxBytes) {
+                throw java.io.IOException("Backup archive exceeds maximum allowed uncompressed size ($maxBytes bytes)")
+            }
+            output.write(buffer, 0, read)
+        }
+        return total
+    }
+
     suspend fun restoreDatabase(context: Context, sourceUri: Uri): Result<Unit> = withContext(Dispatchers.IO) {
+        val stagingDir = File(context.noBackupFilesDir, "restore_staging")
         try {
-            ZenithDatabase.closeDatabase()
+            if (stagingDir.exists()) stagingDir.deleteRecursively()
+            stagingDir.mkdirs()
+
+            val stagedDb = File(stagingDir, DATABASE_NAME)
+            val stagedWal = File(stagingDir, "$DATABASE_NAME-wal")
+            val stagedShm = File(stagingDir, "$DATABASE_NAME-shm")
+            val stagedPrefs = File(stagingDir, PREFS_FILE_NAME)
+
+            var totalExtracted = 0L
+            var hasStagedDb = false
+            var hasStagedWal = false
+            var hasStagedShm = false
+            var hasStagedPrefs = false
 
             context.contentResolver.openInputStream(sourceUri)?.use { inputStream ->
                 ZipInputStream(inputStream).use { zipIn ->
                     var entry: ZipEntry? = zipIn.nextEntry
                     while (entry != null) {
-                        when {
-                            entry.name == DATABASE_NAME -> {
-                                val dbFile = context.getDatabasePath(DATABASE_NAME)
-                                dbFile.parentFile?.mkdirs()
-                                FileOutputStream(dbFile).use { zipIn.copyTo(it) }
+                        val remaining = (MAX_RESTORE_BYTES - totalExtracted).coerceAtLeast(0L)
+                        when (entry.name) {
+                            DATABASE_NAME -> {
+                                FileOutputStream(stagedDb).use { totalExtracted += copyBounded(zipIn, it, remaining) }
+                                hasStagedDb = true
                             }
-                            entry.name == "$DATABASE_NAME-wal" -> {
-                                val walFile = File("${context.getDatabasePath(DATABASE_NAME).path}-wal")
-                                walFile.parentFile?.mkdirs()
-                                FileOutputStream(walFile).use { zipIn.copyTo(it) }
+                            "$DATABASE_NAME-wal" -> {
+                                FileOutputStream(stagedWal).use { totalExtracted += copyBounded(zipIn, it, remaining) }
+                                hasStagedWal = true
                             }
-                            entry.name == "$DATABASE_NAME-shm" -> {
-                                val shmFile = File("${context.getDatabasePath(DATABASE_NAME).path}-shm")
-                                shmFile.parentFile?.mkdirs()
-                                FileOutputStream(shmFile).use { zipIn.copyTo(it) }
+                            "$DATABASE_NAME-shm" -> {
+                                FileOutputStream(stagedShm).use { totalExtracted += copyBounded(zipIn, it, remaining) }
+                                hasStagedShm = true
                             }
-                            entry.name == PREFS_FILE_NAME -> {
-                                val prefsFile = File(context.filesDir, "datastore/$PREFS_FILE_NAME")
-                                prefsFile.parentFile?.mkdirs()
-                                FileOutputStream(prefsFile).use { zipIn.copyTo(it) }
+                            PREFS_FILE_NAME -> {
+                                FileOutputStream(stagedPrefs).use { totalExtracted += copyBounded(zipIn, it, remaining) }
+                                hasStagedPrefs = true
                             }
                         }
                         zipIn.closeEntry()
                         entry = zipIn.nextEntry
                     }
                 }
+            } ?: return@withContext Result.failure(java.io.IOException("Unable to open backup stream"))
+
+            if (!hasStagedDb && !hasStagedPrefs) {
+                return@withContext Result.failure(IllegalArgumentException("Backup archive contains neither database nor preferences"))
             }
-            val dbPath = context.getDatabasePath(DATABASE_NAME).path
-            context.contentResolver.openInputStream(sourceUri)?.use { input ->
-                ZipInputStream(input).use { zipIn ->
-                    var hasWal = false
-                    var entry = zipIn.nextEntry
-                    while (entry != null) {
-                        if (entry.name.endsWith("-wal")) hasWal = true
-                        entry = zipIn.nextEntry
+
+            // Validate SQLite integrity before touching the live database
+            if (hasStagedDb) {
+                val testDb = android.database.sqlite.SQLiteDatabase.openDatabase(
+                    stagedDb.path, null, android.database.sqlite.SQLiteDatabase.OPEN_READONLY
+                )
+                try {
+                    val checkResult = testDb.rawQuery("PRAGMA quick_check", null).use { cursor ->
+                        if (cursor.moveToFirst()) cursor.getString(0) else null
                     }
-                    if (!hasWal) {
-                        File("$dbPath-wal").delete()
-                        File("$dbPath-shm").delete()
+                    if (!checkResult.equals("ok", ignoreCase = true)) {
+                        return@withContext Result.failure(IllegalStateException("Backup database failed integrity check: $checkResult"))
                     }
+                } finally {
+                    testDb.close()
                 }
+            }
+
+            ZenithDatabase.closeDatabase()
+
+            if (hasStagedDb) {
+                val dbFile = context.getDatabasePath(DATABASE_NAME)
+                dbFile.parentFile?.mkdirs()
+                stagedDb.copyTo(dbFile, overwrite = true)
+
+                val walFile = File("${dbFile.path}-wal")
+                val shmFile = File("${dbFile.path}-shm")
+                if (hasStagedWal && stagedWal.exists()) {
+                    stagedWal.copyTo(walFile, overwrite = true)
+                } else {
+                    walFile.delete()
+                }
+                if (hasStagedShm && stagedShm.exists()) {
+                    stagedShm.copyTo(shmFile, overwrite = true)
+                } else {
+                    shmFile.delete()
+                }
+            }
+
+            if (hasStagedPrefs) {
+                val prefsFile = File(context.filesDir, "datastore/$PREFS_FILE_NAME")
+                prefsFile.parentFile?.mkdirs()
+                stagedPrefs.copyTo(prefsFile, overwrite = true)
             }
 
             Result.success(Unit)
         } catch (e: Exception) {
             Result.failure(e)
+        } finally {
+            try { stagingDir.deleteRecursively() } catch (_: Exception) {}
         }
     }
 
@@ -185,19 +247,24 @@ object BackupUtils {
                 var otherU = 0L
 
                 if (hasDb) {
+                    val previewDir = File(context.noBackupFilesDir, "restore_preview")
+                    if (previewDir.exists()) previewDir.deleteRecursively()
+                    previewDir.mkdirs()
+                    val tempDbFile = File(previewDir, "temp_restore.db")
+                    val tempWalFile = File(previewDir, "temp_restore.db-wal")
+                    val tempShmFile = File(previewDir, "temp_restore.db-shm")
+                    var db: android.database.sqlite.SQLiteDatabase? = null
                     try {
-                        val tempDbFile = File(context.cacheDir, "temp_restore.db")
-                        val tempWalFile = File(context.cacheDir, "temp_restore.db-wal")
-                        val tempShmFile = File(context.cacheDir, "temp_restore.db-shm")
-
+                        var totalRead = 0L
                         context.contentResolver.openInputStream(uri)?.use { input ->
                             ZipInputStream(input).use { zipIn ->
                                 var entry = zipIn.nextEntry
                                 while (entry != null) {
+                                    val remaining = (MAX_RESTORE_BYTES - totalRead).coerceAtLeast(0L)
                                     when (entry.name) {
-                                        DATABASE_NAME -> FileOutputStream(tempDbFile).use { zipIn.copyTo(it) }
-                                        "$DATABASE_NAME-wal" -> FileOutputStream(tempWalFile).use { zipIn.copyTo(it) }
-                                        "$DATABASE_NAME-shm" -> FileOutputStream(tempShmFile).use { zipIn.copyTo(it) }
+                                        DATABASE_NAME -> FileOutputStream(tempDbFile).use { totalRead += copyBounded(zipIn, it, remaining) }
+                                        "$DATABASE_NAME-wal" -> FileOutputStream(tempWalFile).use { totalRead += copyBounded(zipIn, it, remaining) }
+                                        "$DATABASE_NAME-shm" -> FileOutputStream(tempShmFile).use { totalRead += copyBounded(zipIn, it, remaining) }
                                     }
                                     zipIn.closeEntry()
                                     entry = zipIn.nextEntry
@@ -206,13 +273,13 @@ object BackupUtils {
 
                             if (!tempDbFile.exists() || tempDbFile.length() == 0L) {
                                 context.contentResolver.openInputStream(uri)?.use { rawInput ->
-                                    FileOutputStream(tempDbFile).use { rawInput.copyTo(it) }
+                                    FileOutputStream(tempDbFile).use { copyBounded(rawInput, it, MAX_RESTORE_BYTES) }
                                 }
                             }
                         }
 
                         if (tempDbFile.exists() && tempDbFile.length() > 0) {
-                            val db = android.database.sqlite.SQLiteDatabase.openDatabase(
+                            db = android.database.sqlite.SQLiteDatabase.openDatabase(
                                 tempDbFile.path, null, android.database.sqlite.SQLiteDatabase.OPEN_READONLY
                             )
 
@@ -317,13 +384,11 @@ object BackupUtils {
                                 }
                             } catch (_: Exception) {}
 
-                            db.close()
                         }
-                        tempDbFile.delete()
-                        tempWalFile.delete()
-                        tempShmFile.delete()
-                    } catch (e: Exception) {
-                        e.printStackTrace()
+                    } catch (_: Exception) {
+                    } finally {
+                        try { db?.close() } catch (_: Exception) {}
+                        try { previewDir.deleteRecursively() } catch (_: Exception) {}
                     }
                 }
 
