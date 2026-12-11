@@ -76,6 +76,7 @@ fun UpdateBottomSheet(
             val loader = coil.Coil.imageLoader(context)
             val request = ImageRequest.Builder(context)
                 .data(firstImageUrl)
+                .size(128, 128)
                 .allowHardware(false)
                 .build()
             val result = loader.execute(request)
@@ -291,6 +292,7 @@ fun ChangelogVersionCard(
             val loader = coil.Coil.imageLoader(context)
             val request = ImageRequest.Builder(context)
                 .data(firstImageUrl)
+                .size(128, 128)
                 .allowHardware(false)
                 .build()
             val result = try { loader.execute(request) } catch (e: Exception) { null }

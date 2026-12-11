@@ -45,17 +45,21 @@ class GitHubUpdateManager(private val context: Context) {
             if (response.isSuccessful) {
                 val body = response.body()
                 if (!body.isNullOrEmpty()) {
-                    try {
-                        cacheFile.writeText(listAdapter.toJson(body))
-                    } catch (e: Exception) {
+                    kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                        try {
+                            cacheFile.writeText(listAdapter.toJson(body))
+                        } catch (_: Exception) {
+                        }
                     }
                     return body
                 }
             }
-        } catch (e: Exception) {
+        } catch (_: Exception) {
         }
 
-        return getCachedReleasesFallback(cacheFile)
+        return kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            getCachedReleasesFallback(cacheFile)
+        }
     }
 
     private fun getCachedReleasesFallback(cacheFile: java.io.File): List<GitHubRelease>? {
@@ -95,18 +99,42 @@ class GitHubUpdateManager(private val context: Context) {
         }
     }
 
-    private fun isNewerVersion(latest: String, current: String): Boolean {
-        val latestParts = latest.split(".").mapNotNull { it.toIntOrNull() }
-        val currentParts = current.split(".").mapNotNull { it.toIntOrNull() }
-        
-        val maxLength = maxOf(latestParts.size, currentParts.size)
-        for (i in 0 until maxLength) {
-            val latestPart = latestParts.getOrElse(i) { 0 }
-            val currentPart = currentParts.getOrElse(i) { 0 }
-            if (latestPart > currentPart) return true
-            if (latestPart < currentPart) return false
+    internal fun isNewerVersion(latest: String, current: String): Boolean {
+        return compareVersions(latest, current) > 0
+    }
+
+    companion object {
+        /**
+         * SemVer-aware comparison supporting optional `v` prefix and pre-release suffixes
+         * (e.g., `1.7.0` > `1.7.0-beta1` > `1.6.6`).
+         */
+        internal fun compareVersions(a: String, b: String): Int {
+            val cleanA = a.trim().removePrefix("v").removePrefix("V")
+            val cleanB = b.trim().removePrefix("v").removePrefix("V")
+
+            val coreA = cleanA.substringBefore('-').substringBefore('+')
+            val coreB = cleanB.substringBefore('-').substringBefore('+')
+            val preA = cleanA.substringAfter('-', "").substringBefore('+')
+            val preB = cleanB.substringAfter('-', "").substringBefore('+')
+
+            val partsA = coreA.split(".").map { it.takeWhile { c -> c.isDigit() }.toIntOrNull() ?: 0 }
+            val partsB = coreB.split(".").map { it.takeWhile { c -> c.isDigit() }.toIntOrNull() ?: 0 }
+
+            val maxLen = maxOf(partsA.size, partsB.size)
+            for (i in 0 until maxLen) {
+                val pa = partsA.getOrElse(i) { 0 }
+                val pb = partsB.getOrElse(i) { 0 }
+                if (pa != pb) return pa.compareTo(pb)
+            }
+
+            // Equal numeric core: stable release (empty pre-release) > pre-release
+            return when {
+                preA.isEmpty() && preB.isEmpty() -> 0
+                preA.isEmpty() -> 1
+                preB.isEmpty() -> -1
+                else -> preA.compareTo(preB, ignoreCase = true)
+            }
         }
-        return false
     }
 
     sealed class UpdateResult {
