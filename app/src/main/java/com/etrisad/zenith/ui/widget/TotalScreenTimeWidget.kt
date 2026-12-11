@@ -25,6 +25,7 @@ import androidx.glance.GlanceModifier
 import androidx.glance.GlanceTheme
 import androidx.glance.Image
 import androidx.glance.ImageProvider
+import androidx.glance.LocalContext
 import androidx.glance.LocalSize
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.GlanceAppWidget
@@ -99,24 +100,26 @@ class TotalScreenTimeWidget : GlanceAppWidget() {
         val size = LocalSize.current
         val squareSize = minOf(size.width, size.height)
         val scaleFactor = squareSize.value / 100f
+        val fontScale = LocalContext.current.resources.configuration.fontScale.coerceAtLeast(1f)
+        val textScale = scaleFactor / fontScale
 
-        val contentPadding = (8 * scaleFactor).dp
-        val containerSize = (40 * scaleFactor).dp
-        val iconSize = (20 * scaleFactor).dp
+        val contentPadding = (6 * scaleFactor).dp
+        val containerSize = (36 * scaleFactor).dp
+        val iconSize = (18 * scaleFactor).dp
 
         val hours = totalMillis / 3600000
         val minutes = (totalMillis % 3600000) / 60000
         val timeText = if (hours > 0) "${hours}h ${minutes}m" else "${minutes}m"
 
         val mainFontSize = when {
-            timeText.length >= 7 -> (16 * scaleFactor).sp
-            timeText.length == 6 -> (18 * scaleFactor).sp
-            timeText.length == 5 -> (22 * scaleFactor).sp
-            timeText.length == 4 -> (26 * scaleFactor).sp
-            else -> (30 * scaleFactor).sp
+            timeText.length >= 7 -> (14 * textScale).sp
+            timeText.length == 6 -> (16 * textScale).sp
+            timeText.length == 5 -> (19 * textScale).sp
+            timeText.length == 4 -> (21 * textScale).sp
+            else -> (22 * textScale).sp
         }
 
-        val labelFontSize = (10 * scaleFactor).sp
+        val labelFontSize = (9 * textScale).sp
 
         val backgroundColor = GlanceTheme.colors.widgetBackground
 
@@ -159,6 +162,7 @@ class TotalScreenTimeWidget : GlanceAppWidget() {
                         }
                         Text(
                             text = timeText,
+                            maxLines = 1,
                             style = TextStyle(
                                 fontSize = mainFontSize,
                                 fontWeight = FontWeight.Medium,
@@ -167,6 +171,7 @@ class TotalScreenTimeWidget : GlanceAppWidget() {
                         )
                         Text(
                             text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Widgets.today),
+                            maxLines = 1,
                             style = TextStyle(
                                 fontSize = labelFontSize,
                                 fontWeight = FontWeight.Medium,
