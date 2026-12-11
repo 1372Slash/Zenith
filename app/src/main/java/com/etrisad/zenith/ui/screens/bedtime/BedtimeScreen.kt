@@ -51,6 +51,8 @@ import coil.request.ImageRequest
 import com.etrisad.zenith.data.local.entity.FocusType
 import com.etrisad.zenith.data.preferences.BlockingMode
 import com.etrisad.zenith.data.website.WebsiteRepository
+import com.etrisad.zenith.i18n.LocalAppStrings
+import com.etrisad.zenith.i18n.StringKey
 import com.etrisad.zenith.ui.components.ConfirmBottomSheet
 import com.etrisad.zenith.ui.components.UsageHistoryCard
 import com.etrisad.zenith.ui.components.ZenithButtonSize
@@ -76,6 +78,7 @@ fun BedtimeScreen(
     val preferences by viewModel.userPreferences.collectAsState()
     val uiState by viewModel.uiState.collectAsState()
     val bedtimeContext = LocalContext.current
+    val strings = LocalAppStrings.current
 
     val bedtimeTargetMillis = remember(uiState.bedtimeDurationTotalMillis) { (uiState.bedtimeDurationTotalMillis * 0.1f).toLong() }
 
@@ -235,7 +238,7 @@ fun BedtimeScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "Usage",
+                        text = strings.t(StringKey.Bedtime.usage),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface
@@ -285,7 +288,7 @@ fun BedtimeScreen(
                                 )
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Text(
-                                    text = "Apps used at ${String.format(locale, "%02d:00", currentTargetHour)}",
+                                    text = strings.t(StringKey.Bedtime.appsUsedAt, String.format(locale, "%02d:00", currentTargetHour)),
                                     style = MaterialTheme.typography.labelMedium,
                                     fontWeight = FontWeight.Bold,
                                     color = MaterialTheme.colorScheme.tertiary,
@@ -293,8 +296,8 @@ fun BedtimeScreen(
                                 )
                                 ZenithToggleButtonGroup(
                                     options = listOf(
-                                        ZenithToggleOption(text = "Usage", icon = Icons.Outlined.Sort),
-                                        ZenithToggleOption(text = "Recent", icon = Icons.Outlined.Schedule)
+                                        ZenithToggleOption(text = strings.t(StringKey.Bedtime.usage), icon = Icons.Outlined.Sort),
+                                        ZenithToggleOption(text = strings.t(StringKey.Bedtime.recent), icon = Icons.Outlined.Schedule)
                                     ),
                                     selectedIndices = setOf(if (hourlySortType == HourlySortType.USAGE_TIME) 0 else 1),
                                     onToggle = { index ->
@@ -345,14 +348,14 @@ fun BedtimeScreen(
                                 ListItem(
                                     headlineContent = {
                                         Text(
-                                            text = "Other Websites",
+                                            text = strings.t(StringKey.Bedtime.otherWebsites),
                                             style = MaterialTheme.typography.titleMedium,
                                             fontWeight = FontWeight.Bold
                                         )
                                     },
                                     supportingContent = {
                                         Text(
-                                            text = "${hourlyWebsiteUsage.size} domains visited",
+                                            text = strings.t(StringKey.Bedtime.domainsVisited, hourlyWebsiteUsage.size),
                                             style = MaterialTheme.typography.bodyMedium,
                                             color = MaterialTheme.colorScheme.tertiary
                                         )
@@ -437,14 +440,14 @@ fun BedtimeScreen(
                                 ListItem(
                                     headlineContent = {
                                         Text(
-                                            text = "Other Apps",
+                                            text = strings.t(StringKey.Bedtime.otherApps),
                                             style = MaterialTheme.typography.titleMedium,
                                             fontWeight = FontWeight.Bold
                                         )
                                     },
                                     supportingContent = {
                                         Text(
-                                            text = "${lowUsageHourApps.size} apps with minimal usage",
+                                            text = strings.t(StringKey.Bedtime.minimalUsageApps, lowUsageHourApps.size),
                                             style = MaterialTheme.typography.bodyMedium,
                                             color = MaterialTheme.colorScheme.tertiary
                                         )
@@ -520,7 +523,7 @@ fun BedtimeScreen(
                         targetMillis = bedtimeTargetMillis,
                         focusType = FocusType.SHIELD,
                         formatDuration = { viewModel.formatDuration(it) },
-                        title = "History",
+                        title = strings.t(StringKey.Bedtime.history),
                         containerColor = containerColor,
                         shape = RoundedCornerShape(8.dp)
                     )
@@ -557,7 +560,7 @@ fun BedtimeScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "Settings",
+                        text = strings.t(StringKey.Bedtime.settings),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface
@@ -581,8 +584,8 @@ fun BedtimeScreen(
                 Column(modifier = Modifier.animateItem()) {
                     FeatureCard(
                         icon = Icons.Outlined.NotificationsActive,
-                        title = "Wind Down Notification",
-                        subtitle = "Notify 30 minutes before bedtime",
+                        title = strings.t(StringKey.Bedtime.windDownNotification),
+                        subtitle = strings.t(StringKey.Bedtime.windDownNotificationDesc),
                         enabled = preferences.bedtimeNotificationEnabled,
                         onToggle = { viewModel.setBedtimeNotificationEnabled(it) },
                         containerColor = containerColor,
@@ -596,12 +599,12 @@ fun BedtimeScreen(
                 Column(modifier = Modifier.animateItem()) {
                     FeatureCard(
                         icon = Icons.Outlined.DoNotDisturbOn,
-                        title = "Do Not Disturb",
-                        subtitle = "Silence notifications during bedtime",
+                        title = strings.t(StringKey.Bedtime.dnd),
+                        subtitle = strings.t(StringKey.Bedtime.dndDesc),
                         enabled = preferences.bedtimeDndEnabled,
                         onToggle = {
                             if (it && !hasNotificationPolicyAccess(bedtimeContext)) {
-                                Toast.makeText(bedtimeContext, "Allow Do Not Disturb access in settings", Toast.LENGTH_LONG).show()
+                                Toast.makeText(bedtimeContext, strings.t(StringKey.Bedtime.dndPermissionToast), Toast.LENGTH_LONG).show()
                                 bedtimeContext.startActivity(
                                     Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)
                                         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -621,8 +624,8 @@ fun BedtimeScreen(
                 Column(modifier = Modifier.animateItem()) {
                     FeatureCard(
                         icon = Icons.Outlined.Block,
-                        title = "Wind Down Restrictions",
-                        subtitle = "Restrict app usage 30-min before bedtime",
+                        title = strings.t(StringKey.Bedtime.windDownRestrictions),
+                        subtitle = strings.t(StringKey.Bedtime.windDownRestrictionsDesc),
                         enabled = preferences.bedtimeWindDownEnabled,
                         onToggle = { viewModel.setBedtimeWindDownEnabled(it) },
                         containerColor = containerColor,
@@ -699,7 +702,8 @@ fun BedtimeStatusProgress(
     }
 
     val locale = LocalConfiguration.current.locales[0]
-    val (label, remainingText, progressValue) = remember(currentTime, startTime, endTime, isBedtime, locale) {
+    val strings = LocalAppStrings.current
+    val (label, remainingText, progressValue) = remember(currentTime, startTime, endTime, isBedtime, locale, strings) {
         if (isBedtime) {
             val totalDuration = if (endTime.isAfter(startTime)) {
                 Duration.between(startTime, endTime)
@@ -718,7 +722,7 @@ fun BedtimeStatusProgress(
             val minutes = remaining.toMinutes() % 60
             
             Triple(
-                "Bedtime ends in",
+                strings.t(StringKey.Bedtime.endsIn),
                 if (hours > 0) "${hours}h ${minutes}m" else "${minutes}m",
                 (elapsed.toMinutes().toFloat() / totalDuration.toMinutes().toFloat()).coerceIn(0f, 1f)
             )
@@ -733,7 +737,7 @@ fun BedtimeStatusProgress(
             val minutes = timeToStart.toMinutes() % 60
             
             Triple(
-                "Starts in",
+                strings.t(StringKey.Bedtime.startsIn),
                 if (hours > 0) "${hours}h ${minutes}m" else "${minutes}m",
                 1f - (timeToStart.toMinutes().toFloat() / (24 * 60).toFloat()).coerceIn(0f, 1f)
             )
@@ -828,6 +832,7 @@ fun BedtimeHourlyUsageChart(
     val maxUsage = remember(hourlyUsage) { hourlyUsage.maxOfOrNull { it.usageTimeMillis }?.coerceAtLeast(1L) ?: 1L }
     val accentColor = MaterialTheme.colorScheme.tertiary
     val locale = LocalConfiguration.current.locales[0]
+    val strings = LocalAppStrings.current
 
     GroupedCard(index = index, total = total, containerColor = containerColor) {
         Column(modifier = Modifier.padding(20.dp)) {
@@ -845,7 +850,7 @@ fun BedtimeHourlyUsageChart(
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text = "Bedtime Activity",
+                        text = strings.t(StringKey.Bedtime.activity),
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Bold
                     )
@@ -939,7 +944,7 @@ fun BedtimeHourlyUsageChart(
             ) {
                 if (hourlyUsage.isNotEmpty()) {
                     Text(String.format(locale, "%02d:00", hourlyUsage.first().hour), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text("Time distribution", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f))
+                    Text(strings.t(StringKey.Bedtime.timeDistribution), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f))
                     Text(String.format(locale, "%02d:00", (hourlyUsage.last().hour + 1) % 24), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
@@ -967,6 +972,7 @@ fun BedtimeEfficiencyCard(
 
     val isGoalMet = !isExceeded
     val statusColor = if (isGoalMet) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.error
+    val strings = LocalAppStrings.current
 
     GroupedCard(index = index, total = total, containerColor = containerColor) {
         Column(modifier = Modifier.padding(20.dp)) {
@@ -988,12 +994,12 @@ fun BedtimeEfficiencyCard(
                 Spacer(modifier = Modifier.width(16.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "Usage Efficiency",
+                        text = strings.t(StringKey.Bedtime.usageEfficiency),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = if (isGoalMet) "Great job! Very low usage." else "High usage during bedtime.",
+                        text = if (isGoalMet) strings.t(StringKey.Bedtime.efficiencyGood) else strings.t(StringKey.Bedtime.efficiencyHigh),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -1053,7 +1059,7 @@ fun BedtimeEfficiencyCard(
                 ) {
                     Column {
                         Text(
-                            text = "Usage",
+                            text = strings.t(StringKey.Bedtime.usage),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -1066,7 +1072,7 @@ fun BedtimeEfficiencyCard(
                     }
                     Column(horizontalAlignment = Alignment.End) {
                         Text(
-                            text = "Total Period",
+                            text = strings.t(StringKey.Bedtime.totalPeriod),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -1081,7 +1087,7 @@ fun BedtimeEfficiencyCard(
 
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(
-                        text = if (isExceeded) "Exceeded" else "Left",
+                        text = if (isExceeded) strings.t(StringKey.Bedtime.exceeded) else strings.t(StringKey.Bedtime.left),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -1099,6 +1105,7 @@ fun BedtimeEfficiencyCard(
 
 @Composable
 fun BedtimeToggleCard(enabled: Boolean, onToggle: (Boolean) -> Unit) {
+    val strings = LocalAppStrings.current
     val containerColor by animateColorAsState(
         targetValue = if (enabled) MaterialTheme.colorScheme.primaryContainer 
                       else MaterialTheme.colorScheme.surfaceContainerLow,
@@ -1138,12 +1145,12 @@ fun BedtimeToggleCard(enabled: Boolean, onToggle: (Boolean) -> Unit) {
             Spacer(modifier = Modifier.width(16.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "Bedtime Mode",
+                    text = strings.t(StringKey.Bedtime.bedtimeMode),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold
                 )
                 Text(
-                    text = if (enabled) "Active based on schedule" else "Currently disabled",
+                    text = if (enabled) strings.t(StringKey.Bedtime.activeSchedule) else strings.t(StringKey.Bedtime.currentlyDisabled),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -1202,6 +1209,7 @@ fun TimeSelectionRow(
     onStartTimeClick: () -> Unit,
     onEndTimeClick: () -> Unit
 ) {
+    val strings = LocalAppStrings.current
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(4.dp)
@@ -1231,7 +1239,7 @@ fun TimeSelectionRow(
                     }
                     Spacer(modifier = Modifier.width(12.dp))
                     Text(
-                        text = "Start", 
+                        text = strings.t(StringKey.Bedtime.start), 
                         style = MaterialTheme.typography.labelLarge, 
                         color = MaterialTheme.colorScheme.primary, 
                         fontWeight = FontWeight.Bold
@@ -1273,7 +1281,7 @@ fun TimeSelectionRow(
                     }
                     Spacer(modifier = Modifier.width(12.dp))
                     Text(
-                        text = "End", 
+                        text = strings.t(StringKey.Bedtime.end), 
                         style = MaterialTheme.typography.labelLarge, 
                         color = MaterialTheme.colorScheme.primary, 
                         fontWeight = FontWeight.Bold
@@ -1300,6 +1308,7 @@ fun DaysSelectionCard(
     containerColor: Color,
     shape: androidx.compose.ui.graphics.Shape
 ) {
+    val strings = LocalAppStrings.current
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = shape,
@@ -1322,7 +1331,7 @@ fun DaysSelectionCard(
                 }
                 Spacer(modifier = Modifier.width(16.dp))
                 Text(
-                    text = "Repeat Days",
+                    text = strings.t(StringKey.Bedtime.repeatDays),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold
                 )
@@ -1340,6 +1349,7 @@ fun BedtimeStreakCard(
     containerColor: Color,
     shape: androidx.compose.ui.graphics.Shape
 ) {
+    val strings = LocalAppStrings.current
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = shape,
@@ -1356,7 +1366,7 @@ fun BedtimeStreakCard(
         ) {
             Column {
                 Text(
-                    text = "Bedtime Streak",
+                    text = strings.t(StringKey.Bedtime.streakTitle),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.tertiary,
                     fontWeight = FontWeight.Bold
@@ -1369,7 +1379,7 @@ fun BedtimeStreakCard(
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 Text(
-                    text = "Best Streak",
+                    text = strings.t(StringKey.Bedtime.bestStreak),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.outline
                 )
@@ -1392,7 +1402,7 @@ fun BedtimeStreakCard(
                 }
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
-                    text = "night streak",
+                    text = strings.t(StringKey.Bedtime.nightStreak),
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -1458,6 +1468,7 @@ fun UsageItem(
     containerColor: Color = MaterialTheme.colorScheme.surfaceContainerLow,
     accentColor: Color = MaterialTheme.colorScheme.secondary
 ) {
+    val strings = LocalAppStrings.current
     GroupedCard(index = index, total = total, onClick = onClick, modifier = modifier, containerColor = containerColor) {
         ListItem(
             headlineContent = {
@@ -1476,10 +1487,10 @@ fun UsageItem(
                         else -> MaterialTheme.colorScheme.secondary
                     }
                     val badgeText = when (type) {
-                        "GOAL" -> "Goal"
-                        "SHIELD" -> "Shield"
-                        "ALLOWED" -> "Allowed"
-                        else -> "Other"
+                        "GOAL" -> strings.t(StringKey.Bedtime.typeGoal)
+                        "SHIELD" -> strings.t(StringKey.Bedtime.typeShield)
+                        "ALLOWED" -> strings.t(StringKey.Bedtime.typeAllowed)
+                        else -> strings.t(StringKey.Bedtime.typeOther)
                     }
                     Surface(
                         color = badgeColor.copy(alpha = 0.1f),
@@ -1546,6 +1557,7 @@ fun AllowedAppsCard(
     containerColor: Color,
     shape: androidx.compose.ui.graphics.Shape = RoundedCornerShape(24.dp)
 ) {
+    val strings = LocalAppStrings.current
     Card(
         onClick = onClick,
         modifier = Modifier.fillMaxWidth(),
@@ -1566,8 +1578,8 @@ fun AllowedAppsCard(
             }
             Spacer(modifier = Modifier.width(16.dp))
             Column(modifier = Modifier.weight(1f)) {
-                Text(text = "Allowed Apps", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                Text(text = "$allowedCount apps bypass bedtime", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(text = strings.t(StringKey.Bedtime.allowedApps), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                Text(text = strings.t(StringKey.Bedtime.allowedAppsSummary, allowedCount), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Icon(
                 imageVector = Icons.Outlined.ChevronRight,
@@ -1664,6 +1676,7 @@ fun TimePickerDialog(
     onDismiss: () -> Unit,
     onTimeSelected: (String) -> Unit
 ) {
+    val strings = LocalAppStrings.current
     val parts = initialTime.split(":")
     val timeState = rememberTimePickerState(
         initialHour = parts.getOrNull(0)?.toIntOrNull() ?: 0,
@@ -1676,10 +1689,10 @@ fun TimePickerDialog(
             TextButton(onClick = {
                 val time = String.format(java.util.Locale.US, "%02d:%02d", timeState.hour, timeState.minute)
                 onTimeSelected(time)
-            }) { Text("OK") }
+            }) { Text(strings.t(StringKey.Bedtime.ok)) }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancel") }
+            TextButton(onClick = onDismiss) { Text(strings.t(StringKey.Bedtime.cancel)) }
         },
         text = {
             MaterialTheme(
