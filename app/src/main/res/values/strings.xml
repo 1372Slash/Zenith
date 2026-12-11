@@ -441,6 +441,9 @@
     <string name="i18n_language_module_overlay">Overlays</string>
     <string name="i18n_language_module_notifications">Notifications</string>
     <string name="i18n_language_module_widgets">Widgets</string>
+    <string name="i18n_language_module_alarm">Alarm</string>
+    <string name="i18n_language_module_pomodoro">Pomodoro</string>
+    <string name="i18n_language_module_bedtime">Bedtime</string>
     <string name="i18n_language_screen_settings">Language settings</string>
     <string name="i18n_language_screen_languages">Translation contributions</string>
     <string name="i18n_language_screen_strings">String list</string>

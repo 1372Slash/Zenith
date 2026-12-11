@@ -1,6 +1,8 @@
 package com.etrisad.zenith.i18n
 
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Alarm
+import androidx.compose.material.icons.outlined.Bedtime
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Extension
 import androidx.compose.material.icons.outlined.FormatListBulleted
@@ -83,7 +85,10 @@ object TranslationScreens {
         StringKey.Language.moduleFocus,
         StringKey.Language.moduleOverlay,
         StringKey.Language.moduleNotifications,
-        StringKey.Language.moduleWidgets
+        StringKey.Language.moduleWidgets,
+        StringKey.Language.moduleAlarm,
+        StringKey.Language.modulePomodoro,
+        StringKey.Language.moduleBedtime
     )
 
     private val languageEditorKeys = setOf(
@@ -167,6 +172,9 @@ object TranslationScreens {
         "about" to Icons.Outlined.Info,
         "home" to Icons.Outlined.Home,
         "focus" to Icons.Outlined.Timer,
+        "alarm" to Icons.Outlined.Alarm,
+        "pomodoro" to Icons.Outlined.Timer,
+        "bedtime" to Icons.Outlined.Bedtime,
         "overlay" to Icons.Outlined.Layers,
         "notifications" to Icons.Outlined.Notifications,
         "widgets" to Icons.Outlined.Widgets,
