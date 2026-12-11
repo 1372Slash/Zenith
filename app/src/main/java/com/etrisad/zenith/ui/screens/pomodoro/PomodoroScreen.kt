@@ -42,6 +42,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.etrisad.zenith.data.preferences.UserPreferences
 import com.etrisad.zenith.data.preferences.UserPreferencesRepository
+import com.etrisad.zenith.i18n.LocalAppStrings
+import com.etrisad.zenith.i18n.StringKey
 import com.etrisad.zenith.ui.components.StreakCard
 import com.etrisad.zenith.ui.components.StreakGauge
 import com.etrisad.zenith.ui.viewmodel.PomodoroUiState
@@ -77,6 +79,7 @@ fun PomodoroScreen(
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val preferences by viewModel.userPreferences.collectAsState()
+    val strings = LocalAppStrings.current
     val coroutineScope = rememberCoroutineScope()
 
     var showAppPicker by remember { mutableStateOf(false) }
@@ -206,7 +209,7 @@ fun PomodoroScreen(
 
                 item(key = "stats_and_streak") {
                     Column {
-                        PreferenceCategory(title = "Statistics")
+                        PreferenceCategory(title = strings.t(StringKey.Pomodoro.statistics))
                         PomodoroStatsSection(
                             viewModel = viewModel,
                             shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
@@ -282,7 +285,7 @@ fun PomodoroScreen(
                         )
                         ZenithButton(
                             onClick = { startWithPreflight() },
-                            text = "Start Focus",
+                            text = strings.t(StringKey.Pomodoro.startFocus),
                             icon = Icons.Outlined.PlayArrow,
                             size = ZenithButtonSize.ExtraLarge,
                             fillMaxWidth = true
@@ -304,7 +307,7 @@ fun PomodoroScreen(
                                         if (paused) viewModel.resumeSession()
                                         else viewModel.pauseSession()
                                     },
-                                    text = if (paused) "Resume Session" else "Pause Session",
+                                    text = if (paused) strings.t(StringKey.Pomodoro.resumeSession) else strings.t(StringKey.Pomodoro.pauseSession),
                                     icon = if (paused) Icons.Outlined.PlayArrow else Icons.Outlined.Pause,
                                     type = if (paused) ZenithButtonType.Filled else ZenithButtonType.Outlined,
                                     containerColor = if (paused) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.tertiaryContainer,
@@ -318,7 +321,7 @@ fun PomodoroScreen(
                     if (uiState.isBreakActive) {
                         ZenithButton(
                             onClick = { viewModel.skipToNextSession() },
-                            text = if (uiState.currentSessionNumber >= uiState.sessionCount) "Skip to End" else "Skip Break",
+                            text = if (uiState.currentSessionNumber >= uiState.sessionCount) strings.t(StringKey.Pomodoro.skipToEnd) else strings.t(StringKey.Pomodoro.skipBreak),
                             icon = Icons.Outlined.SkipNext,
                             type = ZenithButtonType.Text,
                             size = ZenithButtonSize.Large,
@@ -328,7 +331,7 @@ fun PomodoroScreen(
 
                     ZenithButton(
                         onClick = { showDisableSheet = true },
-                        text = if (uiState.currentSessionNumber >= uiState.sessionCount) "End Pomodoro Session" else "End Session",
+                        text = if (uiState.currentSessionNumber >= uiState.sessionCount) strings.t(StringKey.Pomodoro.endPomodoroSession) else strings.t(StringKey.Pomodoro.endSession),
                         icon = Icons.Outlined.Stop,
                         type = ZenithButtonType.Text,
                         size = ZenithButtonSize.Large,
@@ -382,7 +385,7 @@ fun PomodoroScreen(
             },
             onSearchQueryChange = { searchQuery = it },
             showTabs = false,
-            title = "Select Allowed Apps",
+            title = strings.t(StringKey.Pomodoro.selectAllowedApps),
             maxSelection = uiState.maxSelection
         )
     }
@@ -436,12 +439,12 @@ fun PomodoroScreen(
                     .navigationBarsPadding()
             ) {
                 Text(
-                    text = "Save App Selection",
+                    text = strings.t(StringKey.Pomodoro.saveAppSelection),
                     style = MaterialTheme.typography.headlineSmall,
                     fontWeight = FontWeight.Bold
                 )
                 Text(
-                    text = "Name this app selection preset to easily apply it later.",
+                    text = strings.t(StringKey.Pomodoro.savePresetDesc),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -449,7 +452,7 @@ fun PomodoroScreen(
                 OutlinedTextField(
                     value = presetNameInput,
                     onValueChange = { presetNameInput = it },
-                    placeholder = { Text("e.g., Work, Study, Focus") },
+                    placeholder = { Text(strings.t(StringKey.Pomodoro.presetPlaceholder)) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(16.dp),
@@ -469,7 +472,7 @@ fun PomodoroScreen(
                             }
                         }
                     },
-                    text = "Save Preset",
+                    text = strings.t(StringKey.Pomodoro.savePreset),
                     icon = Icons.Outlined.Save,
                     fillMaxWidth = true,
                     enabled = presetNameInput.isNotBlank()
@@ -482,7 +485,7 @@ fun PomodoroScreen(
                             showPresetSaveSheet = false
                         }
                     },
-                    text = "Cancel",
+                    text = strings.t(StringKey.Pomodoro.cancel),
                     type = ZenithButtonType.Text,
                     fillMaxWidth = true
                 )
@@ -506,14 +509,14 @@ fun PomodoroScreen(
                     .navigationBarsPadding()
             ) {
                 Text(
-                    text = "Apply Preset",
+                    text = strings.t(StringKey.Pomodoro.applyPreset),
                     style = MaterialTheme.typography.headlineSmall,
                     fontWeight = FontWeight.Bold
                 )
                 Spacer(modifier = Modifier.height(16.dp))
                 
                 if (presetList.isEmpty()) {
-                    Text("No presets saved yet.", modifier = Modifier.padding(vertical = 32.dp))
+                    Text(strings.t(StringKey.Pomodoro.noPresetsSaved), modifier = Modifier.padding(vertical = 32.dp))
                 } else {
                     presetList.forEachIndexed { index, pair ->
                         val name = pair.first
@@ -548,7 +551,7 @@ fun PomodoroScreen(
                             ) {
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                                    Text("${packages.size} apps", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    Text(strings.t(StringKey.Pomodoro.appsCount, packages.size), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 }
                                 Icon(Icons.Outlined.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
@@ -578,6 +581,7 @@ fun TimeSettingsCard(
     onSessionsBeforeLongBreakChange: (Int) -> Unit,
     containerColor: androidx.compose.ui.graphics.Color
 ) {
+    val strings = LocalAppStrings.current
     val middleShape = RoundedCornerShape(8.dp)
     val bottomShape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
 
@@ -594,7 +598,7 @@ fun TimeSettingsCard(
         ) {
             TimeAdjustmentCard(
                 modifier = Modifier.weight(1f),
-                title = "Focus",
+                title = strings.t(StringKey.Pomodoro.focus),
                 value = focusText,
                 onValueChange = { focusText = it; it.toIntOrNull()?.let(onSessionDurationChange) },
                 shape = RoundedCornerShape(topStart = 24.dp, topEnd = 8.dp, bottomStart = 8.dp, bottomEnd = 8.dp),
@@ -602,7 +606,7 @@ fun TimeSettingsCard(
             )
             TimeAdjustmentCard(
                 modifier = Modifier.weight(1f),
-                title = "Break",
+                title = strings.t(StringKey.Pomodoro.breakLabel),
                 value = breakText,
                 onValueChange = { breakText = it; it.toIntOrNull()?.let(onBreakDurationChange) },
                 shape = middleShape,
@@ -610,7 +614,7 @@ fun TimeSettingsCard(
             )
             TimeAdjustmentCard(
                 modifier = Modifier.weight(1f),
-                title = "Long",
+                title = strings.t(StringKey.Pomodoro.longBreak),
                 value = longBreakText,
                 onValueChange = { longBreakText = it; it.toIntOrNull()?.let(onLongBreakDurationChange) },
                 shape = RoundedCornerShape(topEnd = 24.dp, topStart = 8.dp, bottomStart = 8.dp, bottomEnd = 8.dp),
@@ -622,8 +626,8 @@ fun TimeSettingsCard(
         CardGroup(shape = middleShape, containerColor = containerColor) {
             ToggleOptionRow(
                 icon = Icons.Outlined.Repeat,
-                title = "Sessions",
-                subtitle = "Total sessions to complete",
+                title = strings.t(StringKey.Pomodoro.sessions),
+                subtitle = strings.t(StringKey.Pomodoro.sessionsSubtitle),
                 options = listOf(2, 3, 4, 6, 8, 10),
                 selected = sessionCount,
                 onSelect = onSessionCountChange
@@ -633,8 +637,8 @@ fun TimeSettingsCard(
         CardGroup(shape = bottomShape, containerColor = containerColor) {
             ToggleOptionRow(
                 icon = Icons.Outlined.HourglassEmpty,
-                title = "Long Break Every",
-                subtitle = "Sessions before a long break",
+                title = strings.t(StringKey.Pomodoro.longBreakEvery),
+                subtitle = strings.t(StringKey.Pomodoro.longBreakEverySubtitle),
                 options = listOf(2, 3, 4, 6, 8),
                 selected = sessionsBeforeLongBreak,
                 onSelect = onSessionsBeforeLongBreakChange
@@ -761,16 +765,17 @@ fun AppSelectionCard(
     containerColor: androidx.compose.ui.graphics.Color,
     viewModel: PomodoroViewModel
 ) {
+    val strings = LocalAppStrings.current
     val topShape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
     val middleShape = RoundedCornerShape(8.dp)
     val bottomShape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
 
     Column {
-        PreferenceCategory(title = "App Protection")
+        PreferenceCategory(title = strings.t(StringKey.Pomodoro.appProtection))
         CardGroup(shape = topShape, containerColor = containerColor) {
             SettingsToggle(
-                title = "Relaxed Mode",
-                description = "Skip Pomodoro app locking so only normal shields apply",
+                title = strings.t(StringKey.Pomodoro.relaxedMode),
+                description = strings.t(StringKey.Pomodoro.relaxedModeDesc),
                 checked = relaxedMode,
                 onCheckedChange = onRelaxedModeChange,
                 icon = Icons.Outlined.Spa,
@@ -780,8 +785,8 @@ fun AppSelectionCard(
         Spacer(modifier = Modifier.height(4.dp))
         CardGroup(shape = middleShape, containerColor = containerColor, enabled = !relaxedMode) {
             SettingsToggle(
-                title = "Block apps behind puzzle",
-                description = "Selected apps require a puzzle to access",
+                title = strings.t(StringKey.Pomodoro.blockBehindPuzzle),
+                description = strings.t(StringKey.Pomodoro.blockBehindPuzzleDesc),
                 checked = blockAllowedApps,
                 onCheckedChange = onBlockAllowedAppsChange,
                 icon = Icons.Outlined.Lock,
@@ -792,8 +797,8 @@ fun AppSelectionCard(
         Spacer(modifier = Modifier.height(4.dp))
         CardGroup(shape = middleShape, containerColor = containerColor, enabled = !relaxedMode) {
             SettingsToggle(
-                title = "Strict Phone Lock (Prevent Exit)",
-                description = "Locks your entire screen showing only the timer and allowed apps until the session finishes",
+                title = strings.t(StringKey.Pomodoro.strictPhoneLock),
+                description = strings.t(StringKey.Pomodoro.strictPhoneLockDesc),
                 checked = strictLockMode,
                 onCheckedChange = onStrictLockModeChange,
                 icon = Icons.Outlined.Lock,
@@ -804,8 +809,8 @@ fun AppSelectionCard(
         Spacer(modifier = Modifier.height(4.dp))
         CardGroup(shape = bottomShape, containerColor = containerColor) {
             SettingsToggle(
-                title = "Pauseable Session",
-                description = "Allow pausing to access apps freely",
+                title = strings.t(StringKey.Pomodoro.pauseableSession),
+                description = strings.t(StringKey.Pomodoro.pauseableSessionDesc),
                 checked = pauseable,
                 onCheckedChange = onPauseableChange,
                 icon = Icons.Outlined.PauseCircle,
@@ -815,7 +820,7 @@ fun AppSelectionCard(
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        PreferenceCategory(title = "App Selection")
+        PreferenceCategory(title = strings.t(StringKey.Pomodoro.appSelection))
         CardGroup(shape = topShape, containerColor = containerColor) {
             val context = LocalContext.current
             val selectedCount = allowedPackages.size
@@ -844,18 +849,18 @@ fun AppSelectionCard(
                     Spacer(modifier = Modifier.width(16.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            "Allowed Apps",
+                            strings.t(StringKey.Pomodoro.allowedApps),
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold
                         )
                         Text(
-                            "All apps will be blocked",
+                            strings.t(StringKey.Pomodoro.allAppsBlocked),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                     val maxOptions = remember { listOf(3, 5, 7, 10, 15) }
-                    val maxDropdownOptions = remember { maxOptions.map { "$it apps" to it } }
+                    val maxDropdownOptions = remember(strings) { maxOptions.map { strings.t(StringKey.Pomodoro.appsCount, it) to it } }
                     ZenithDropdown(
                         options = maxDropdownOptions,
                         selectedOption = maxSelection,
@@ -888,7 +893,7 @@ fun AppSelectionCard(
                     Spacer(modifier = Modifier.width(16.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "$selectedCount Apps Selected",
+                            text = strings.t(StringKey.Pomodoro.appsSelected, selectedCount),
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold
                         )
@@ -898,14 +903,14 @@ fun AppSelectionCard(
                                     if (index > 0) append(", ")
                                     append(name)
                                 }
-                                if (selectedCount > 2) append(" +${selectedCount - 2} more")
+                                if (selectedCount > 2) append(" " + strings.t(StringKey.Pomodoro.moreApps, selectedCount - 2))
                             },
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                     val maxOptions = remember { listOf(3, 5, 7, 10, 15) }
-                    val maxDropdownOptions = remember { maxOptions.map { "$it apps" to it } }
+                    val maxDropdownOptions = remember(strings) { maxOptions.map { strings.t(StringKey.Pomodoro.appsCount, it) to it } }
                     ZenithDropdown(
                         options = maxDropdownOptions,
                         selectedOption = maxSelection,
@@ -920,7 +925,7 @@ fun AppSelectionCard(
             Box(modifier = Modifier.padding(16.dp)) {
                 ZenithButton(
                     onClick = onAppPickerClick,
-                    text = if (allowedPackages.isEmpty()) "Select apps" else "Change selection",
+                    text = if (allowedPackages.isEmpty()) strings.t(StringKey.Pomodoro.selectApps) else strings.t(StringKey.Pomodoro.changeSelection),
                     icon = Icons.Outlined.Edit,
                     type = ZenithButtonType.Outlined,
                     size = ZenithButtonSize.Large,
@@ -932,7 +937,7 @@ fun AppSelectionCard(
         val presets = remember(presetsJson) { viewModel.getPresets() }
         if (presets.isNotEmpty() || allowedPackages.isNotEmpty()) {
             Spacer(modifier = Modifier.height(16.dp))
-            PreferenceCategory(title = "Presets")
+            PreferenceCategory(title = strings.t(StringKey.Pomodoro.presets))
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -941,7 +946,7 @@ fun AppSelectionCard(
             ) {
                 ZenithButton(
                     onClick = onSavePreset,
-                    text = "Save current",
+                    text = strings.t(StringKey.Pomodoro.saveCurrent),
                     icon = Icons.Outlined.Save,
                     type = ZenithButtonType.Tonal,
                     size = ZenithButtonSize.Medium,
@@ -950,7 +955,7 @@ fun AppSelectionCard(
                 if (presets.isNotEmpty()) {
                     ZenithButton(
                         onClick = onApplyPreset,
-                        text = "Load preset",
+                        text = strings.t(StringKey.Pomodoro.loadPreset),
                         icon = Icons.Outlined.Download,
                         type = ZenithButtonType.Tonal,
                         size = ZenithButtonSize.Medium,
@@ -988,11 +993,11 @@ fun AppSelectionCard(
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                                Text("${packages.size} apps", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text(strings.t(StringKey.Pomodoro.appsCount, packages.size), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                             Icon(Icons.Outlined.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                             IconButton(onClick = { onDeletePreset(name) }) {
-                                Icon(Icons.Outlined.Delete, contentDescription = "Delete", modifier = Modifier.size(20.dp), tint = MaterialTheme.colorScheme.error)
+                                Icon(Icons.Outlined.Delete, contentDescription = strings.t(StringKey.Pomodoro.delete), modifier = Modifier.size(20.dp), tint = MaterialTheme.colorScheme.error)
                             }
                         }
                     }
@@ -1020,6 +1025,7 @@ fun PomodoroStatusProgress(
     isLongBreak: Boolean = false,
     circleSize: androidx.compose.ui.unit.Dp = 240.dp
 ) {
+    val strings = LocalAppStrings.current
     val remaining = if (isBreakActive) remainingBreakMillis else remainingSessionMillis
     val total = if (isBreakActive) totalBreakMillis else totalSessionMillis
     val progressValue = when {
@@ -1118,10 +1124,10 @@ fun PomodoroStatusProgress(
                 )
                 Text(
                     text = when {
-                        isPreview -> "Ready to Focus"
-                        isBreakActive -> if (isLongBreak) "Long Break $currentSession/$totalSessions" else "Break $currentSession/$totalSessions"
-                        isPaused -> "Paused - Session $currentSession/$totalSessions"
-                        else -> "Session $currentSession/$totalSessions"
+                        isPreview -> strings.t(StringKey.Pomodoro.readyToFocus)
+                        isBreakActive -> if (isLongBreak) strings.t(StringKey.Pomodoro.longBreakProgress, currentSession, totalSessions) else strings.t(StringKey.Pomodoro.breakProgress, currentSession, totalSessions)
+                        isPaused -> strings.t(StringKey.Pomodoro.pausedProgress, currentSession, totalSessions)
+                        else -> strings.t(StringKey.Pomodoro.sessionProgress, currentSession, totalSessions)
                     },
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -1178,6 +1184,7 @@ fun PomodoroStreakCard(
     expressiveColors: Boolean,
     shape: RoundedCornerShape = RoundedCornerShape(24.dp)
 ) {
+    val strings = LocalAppStrings.current
     val todayDate = remember(dayStartHour, dayStartMinute) {
         DateTimeUtils.getDayStartDateString(System.currentTimeMillis(), dayStartHour, dayStartMinute)
     }
@@ -1193,9 +1200,9 @@ fun PomodoroStreakCard(
         bestStreak = bestStreak,
         expressiveColors = expressiveColors,
         shape = shape,
-        title = "Pomodoro Streak",
-        bestLabel = "Best Pomodoro Streak",
-        currentLabel = "days streak",
+        title = strings.t(StringKey.Pomodoro.streakTitle),
+        bestLabel = strings.t(StringKey.Pomodoro.bestStreak),
+        currentLabel = strings.t(StringKey.Pomodoro.daysStreak),
         showDivider = false,
         footer = {
             StreakGauge(
@@ -1229,12 +1236,12 @@ fun PomodoroStreakCard(
                     Spacer(modifier = Modifier.width(14.dp))
                     Column {
                         Text(
-                            text = "Next Session Boost",
+                            text = strings.t(StringKey.Pomodoro.nextSessionBoost),
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold
                         )
                         Text(
-                            text = "+$bonus% XP bonus for next session",
+                            text = strings.t(StringKey.Pomodoro.xpBonusNext, bonus),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -1263,6 +1270,7 @@ fun PomodoroXpInfoCard(
     uiState: PomodoroUiState,
     preferences: UserPreferences
 ) {
+    val strings = LocalAppStrings.current
     val todayDate = remember(preferences.dayStartHour, preferences.dayStartMinute) {
         DateTimeUtils.getDayStartDateString(System.currentTimeMillis(), preferences.dayStartHour, preferences.dayStartMinute)
     }
@@ -1296,7 +1304,7 @@ fun PomodoroXpInfoCard(
                 )
                 Spacer(modifier = Modifier.width(12.dp))
                 AnimatedContent(
-                    targetState = "Earn up to $totalXp XP ($multiplier)",
+                    targetState = strings.t(StringKey.Pomodoro.earnUpToXp, totalXp, multiplier),
                     transitionSpec = {
                         (fadeIn(animationSpec = tween(220)) + slideInVertically { it / 2 })
                             .togetherWith(fadeOut(animationSpec = tween(140)) + slideOutVertically { -it / 2 })
@@ -1321,7 +1329,13 @@ fun PomodoroXpInfoCard(
                 Column {
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
-                        text = "Complete all ${uiState.sessionCount} focus sessions (${uiState.sessionDurationMinutes}m each) successfully with streak bonus ($multiplier) to earn this XP. Mode: ${if (uiState.relaxedMode) "Relaxed" else "Full Focus"}.",
+                        text = strings.t(
+                            StringKey.Pomodoro.xpExplanation,
+                            uiState.sessionCount,
+                            uiState.sessionDurationMinutes,
+                            multiplier,
+                            if (uiState.relaxedMode) strings.t(StringKey.Pomodoro.modeRelaxed) else strings.t(StringKey.Pomodoro.modeFullFocus)
+                        ),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -1338,6 +1352,7 @@ private fun PomodoroPermissionBottomSheet(
     onStartSession: () -> Unit
 ) {
     val context = LocalContext.current
+    val strings = LocalAppStrings.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val scope = rememberCoroutineScope()
@@ -1385,12 +1400,12 @@ private fun PomodoroPermissionBottomSheet(
                 )
                 Spacer(modifier = Modifier.height(12.dp))
                 Text(
-                    text = "Focus Permissions",
+                    text = strings.t(StringKey.Pomodoro.permissionsTitle),
                     style = MaterialTheme.typography.headlineSmall,
                     fontWeight = FontWeight.Bold
                 )
                 Text(
-                    text = "Display over other apps is required to show blocking overlays. Accessibility and Notification Access are optional.",
+                    text = strings.t(StringKey.Pomodoro.permissionsDesc),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,
@@ -1400,7 +1415,7 @@ private fun PomodoroPermissionBottomSheet(
                 Spacer(modifier = Modifier.height(16.dp))
 
                 Text(
-                    text = "Required",
+                    text = strings.t(StringKey.Pomodoro.required),
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.primary,
                     fontWeight = FontWeight.SemiBold,
@@ -1409,8 +1424,8 @@ private fun PomodoroPermissionBottomSheet(
                         .padding(start = 4.dp, bottom = 6.dp)
                 )
                 PomodoroPermissionItemRow(
-                    title = "Display Over Other Apps",
-                    description = "Required to display blocking overlays during focus sessions",
+                    title = strings.t(StringKey.Pomodoro.overlayPermission),
+                    description = strings.t(StringKey.Pomodoro.overlayPermissionDesc),
                     isGranted = hasOverlay,
                     isOptional = false,
                     icon = Icons.Outlined.Layers,
@@ -1428,7 +1443,7 @@ private fun PomodoroPermissionBottomSheet(
                 Spacer(modifier = Modifier.height(14.dp))
 
                 Text(
-                    text = "Optional (Recommended)",
+                    text = strings.t(StringKey.Pomodoro.optionalRecommended),
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontWeight = FontWeight.SemiBold,
@@ -1437,8 +1452,8 @@ private fun PomodoroPermissionBottomSheet(
                         .padding(start = 4.dp, bottom = 6.dp)
                 )
                 PomodoroPermissionItemRow(
-                    title = "Accessibility Service",
-                    description = "Faster app detection (uses Usage Stats fallback when off)",
+                    title = strings.t(StringKey.Pomodoro.accessibilityService),
+                    description = strings.t(StringKey.Pomodoro.accessibilityServiceDesc),
                     isGranted = hasAccessibility,
                     isOptional = true,
                     icon = Icons.Outlined.AccessibilityNew,
@@ -1452,8 +1467,8 @@ private fun PomodoroPermissionBottomSheet(
                 )
                 Spacer(modifier = Modifier.height(4.dp))
                 PomodoroPermissionItemRow(
-                    title = "Notification Access",
-                    description = "Hides distracting notifications from non-allowed apps",
+                    title = strings.t(StringKey.Pomodoro.notificationAccess),
+                    description = strings.t(StringKey.Pomodoro.notificationAccessDesc),
                     isGranted = hasNotificationListener,
                     isOptional = true,
                     icon = Icons.Outlined.NotificationsOff,
@@ -1502,9 +1517,9 @@ private fun PomodoroPermissionBottomSheet(
                     },
                     modifier = Modifier.fillMaxWidth(),
                     text = when {
-                        !hasOverlay -> "Grant Overlay Permission"
-                        allOptionalGranted -> "Start Focus Session"
-                        else -> "Continue & Start Session"
+                        !hasOverlay -> strings.t(StringKey.Pomodoro.grantOverlayPermission)
+                        allOptionalGranted -> strings.t(StringKey.Pomodoro.startFocusSession)
+                        else -> strings.t(StringKey.Pomodoro.continueStartSession)
                     },
                     type = if (hasOverlay) ZenithButtonType.Filled else ZenithButtonType.Outlined,
                     fillMaxWidth = true
@@ -1524,6 +1539,7 @@ private fun PomodoroPermissionItemRow(
     shape: RoundedCornerShape,
     onClick: () -> Unit
 ) {
+    val strings = LocalAppStrings.current
     val backgroundColor by animateColorAsState(
         targetValue = if (isGranted) {
             MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f)
@@ -1589,7 +1605,7 @@ private fun PomodoroPermissionItemRow(
                             color = MaterialTheme.colorScheme.secondaryContainer
                         ) {
                             Text(
-                                text = "Optional",
+                                text = strings.t(StringKey.Pomodoro.optional),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSecondaryContainer,
                                 modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
@@ -1609,14 +1625,14 @@ private fun PomodoroPermissionItemRow(
             if (isGranted) {
                 Icon(
                     imageVector = Icons.Filled.CheckCircle,
-                    contentDescription = "Granted",
+                    contentDescription = strings.t(StringKey.Pomodoro.granted),
                     tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.size(24.dp)
                 )
             } else {
                 Icon(
                     imageVector = Icons.Outlined.ChevronRight,
-                    contentDescription = "Open Settings",
+                    contentDescription = strings.t(StringKey.Pomodoro.openSettings),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(22.dp)
                 )
