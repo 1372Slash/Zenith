@@ -106,28 +106,29 @@ fun ZenithHeader(
     val smoothedAlpha = smoothed.alpha
     val smoothedOffset = smoothed.offset
 
+    val topBgAlpha by animateFloatAsState(
+        targetValue = if (overMedia) 0.6f else 1f,
+        animationSpec = tween(durationMillis = 260, easing = FastOutSlowInEasing),
+        label = "HeaderTopBgAlpha"
+    )
+    val midBgAlpha by animateFloatAsState(
+        targetValue = if (overMedia) 0.3f else 0.8f,
+        animationSpec = tween(durationMillis = 260, easing = FastOutSlowInEasing),
+        label = "HeaderMidBgAlpha"
+    )
+
     Box(
         modifier = Modifier
             .fillMaxWidth()
             .graphicsLayer { alpha = smoothedAlpha.value }
             .background(
-                if (overMedia) {
-                    Brush.verticalGradient(
-                        colors = listOf(
-                            MaterialTheme.colorScheme.surface.copy(alpha = 0.6f),
-                            MaterialTheme.colorScheme.surface.copy(alpha = 0.3f),
-                            Color.Transparent
-                        )
+                Brush.verticalGradient(
+                    colors = listOf(
+                        MaterialTheme.colorScheme.surface.copy(alpha = topBgAlpha),
+                        MaterialTheme.colorScheme.surface.copy(alpha = midBgAlpha),
+                        Color.Transparent
                     )
-                } else {
-                    Brush.verticalGradient(
-                        colors = listOf(
-                            MaterialTheme.colorScheme.surface,
-                            MaterialTheme.colorScheme.surface.copy(alpha = 0.8f),
-                            Color.Transparent
-                        )
-                    )
-                }
+                )
             )
     ) {
         CenterAlignedTopAppBar(
