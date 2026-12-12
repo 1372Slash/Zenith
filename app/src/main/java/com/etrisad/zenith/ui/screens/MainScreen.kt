@@ -80,10 +80,18 @@ import com.etrisad.zenith.ui.components.onboarding.OnboardingStatsBottomSheet
 import com.etrisad.zenith.ui.components.onboarding.OnboardingUpdateBottomSheet
 import com.etrisad.zenith.ui.components.ZenithHeader
 import com.etrisad.zenith.ui.components.TopSheet
+import com.etrisad.zenith.ui.components.ActiveRouteTransition
 import com.etrisad.zenith.ui.components.AppSharedTransition
 import com.etrisad.zenith.ui.components.ConfirmBottomSheet
 import com.etrisad.zenith.ui.components.LocalSharedTransitionAnimationScope
 import com.etrisad.zenith.ui.components.LocalSharedTransitionScope
+import com.etrisad.zenith.ui.components.LocalSharedTransitionsEnabled
+import com.etrisad.zenith.ui.components.appSharedBounds
+import com.etrisad.zenith.ui.components.appSharedElement
+import com.etrisad.zenith.ui.components.featureSwitchSharedKey
+import com.etrisad.zenith.ui.components.profileAvatarSharedKey
+import com.etrisad.zenith.ui.components.renderInSharedChromeOverlay
+import com.etrisad.zenith.ui.theme.LocalReduceMotion
 import com.etrisad.zenith.ui.navigation.Screen
 import com.etrisad.zenith.ui.navigation.navItems
 import com.etrisad.zenith.ui.screens.focus.FocusScreen
@@ -160,9 +168,37 @@ import com.etrisad.zenith.data.preferences.UserPreferences
 import androidx.compose.material3.windowsizeclass.WindowSizeClass
 import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
 
-private fun NavBackStackEntry.hasSharedSource(): Boolean {
-    if (destination.route == Screen.Level.route) return true
-    return !arguments?.getString("origin").isNullOrBlank()
+private fun isDeepRoute(route: String?): Boolean {
+    if (route == null) return false
+    return route == Screen.UsageStats.route ||
+        route == Screen.Bedtime.route ||
+        route == Screen.Alarm.route ||
+        route == Screen.GracePeriod.route ||
+        route == Screen.EyeCare.route ||
+        route == Screen.ReelsShield.route ||
+        route == Screen.RedirectShield.route ||
+        route == Screen.AppCategories.route ||
+        route == Screen.Lockdown.route ||
+        route == Screen.TamperProtection.route ||
+        route == Screen.Pomodoro.route ||
+        route.startsWith("recap") ||
+        route.startsWith("profile") ||
+        route.startsWith("achievements") ||
+        route == Screen.Level.route ||
+        route == Screen.PausePoint.route ||
+        route.startsWith("pause_point_type") ||
+        route == Screen.DatabaseDebug.route ||
+        route == Screen.DataRepairment.route ||
+        route == Screen.FontTest.route ||
+        route == Screen.GSFlexCustomizer.route ||
+        route == Screen.SystemUsageDebug.route ||
+        route == Screen.ScreenTimeDebug.route ||
+        route == Screen.OverlayAppearance.route ||
+        route.startsWith("settings_category") ||
+        route == Screen.LanguageSettings.route ||
+        route.startsWith("translation_") ||
+        route.startsWith("app_detail") ||
+        route.startsWith("category_detail")
 }
 
 @OptIn(
@@ -260,41 +296,12 @@ fun MainScreen(
 
     LaunchedEffect(initialRecap) {
         if (initialRecap) {
-            navController.navigate(Screen.Recap.route) { launchSingleTop = true }
+            navController.navigate(Screen.Recap.createRoute()) { launchSingleTop = true }
             onInitialRecapHandled()
         }
     }
 
-    val isDeepScreen =
-        currentRoute == Screen.UsageStats.route ||
-                currentRoute == Screen.Bedtime.route ||
-                currentRoute == Screen.Alarm.route ||
-                currentRoute == Screen.GracePeriod.route ||
-                currentRoute == Screen.EyeCare.route ||
-                currentRoute == Screen.ReelsShield.route ||
-                currentRoute == Screen.RedirectShield.route ||
-                currentRoute == Screen.AppCategories.route ||
-                currentRoute == Screen.Lockdown.route ||
-                currentRoute == Screen.TamperProtection.route ||
-                currentRoute == Screen.Pomodoro.route ||
-                currentRoute == Screen.Recap.route ||
-                currentRoute == Screen.Profile.route ||
-                currentRoute == Screen.Achievements.route ||
-                currentRoute == Screen.Level.route ||
-                currentRoute == Screen.PausePoint.route ||
-                currentRoute?.startsWith("pause_point_type") == true ||
-                currentRoute == Screen.DatabaseDebug.route ||
-                currentRoute == Screen.DataRepairment.route ||
-                currentRoute == Screen.FontTest.route ||
-                currentRoute == Screen.GSFlexCustomizer.route ||
-                currentRoute == Screen.SystemUsageDebug.route ||
-                currentRoute == Screen.ScreenTimeDebug.route ||
-                currentRoute == Screen.OverlayAppearance.route ||
-                currentRoute?.startsWith("settings_category") == true ||
-                currentRoute == Screen.LanguageSettings.route ||
-                currentRoute?.startsWith("translation_") == true ||
-                currentRoute?.startsWith("app_detail") == true ||
-                currentRoute?.startsWith("category_detail") == true
+    val isDeepScreen = isDeepRoute(currentRoute)
 
     val enterAlwaysScrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
     val pinnedScrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
@@ -429,15 +436,17 @@ fun MainScreen(
     if (preferencesResult == null) return
 
     val preferences = preferencesResult!!
-    AppSharedTransition.ENABLED = preferences.sharedTransitionsEnabled
+    val reduceMotion = LocalReduceMotion.current
+    val sharedTransitionsEnabled = preferences.sharedTransitionsEnabled && !reduceMotion
 
     val visibleNavEntries by navController.visibleEntries.collectAsState()
-    AppSharedTransition.setSharedRouteActive(
-        visibleNavEntries.any { entry ->
-            val route = entry.destination.route
-            route?.startsWith("app_detail") == true || route == Screen.Level.route
-        }
+    val activeRouteTransition = AppSharedTransition.resolveActiveRouteTransition(
+        enabled = sharedTransitionsEnabled,
+        visibleEntries = visibleNavEntries,
+        currentEntry = navBackStackEntry,
+        previousEntry = navController.previousBackStackEntry
     )
+    AppSharedTransition.setActiveRouteTransition(activeRouteTransition)
 
     val focusUiState by focusViewModel.uiState.collectAsState()
     val headerProfile by profileViewModel.uiState.collectAsState()
@@ -504,7 +513,7 @@ fun MainScreen(
     fun isCurrentGuideRoute(target: String): Boolean {
         val entry = navController.currentBackStackEntry ?: return false
         val destination = entry.destination.route ?: return false
-        if (destination == target) return true
+        if (destination == target || destination.substringBefore("?") == target.substringBefore("?")) return true
         return destination.startsWith("settings_category") &&
             target == Screen.SettingsCategory.createRoute(
                 entry.arguments?.getString("category").orEmpty()
@@ -725,43 +734,21 @@ fun MainScreen(
     CompositionLocalProvider(
         LocalOnboardingTargets provides guideTargets,
         LocalOnboardingActions provides guideActions,
-        LocalOnboardingScroll provides guideScroll
+        LocalOnboardingScroll provides guideScroll,
+        LocalSharedTransitionsEnabled provides sharedTransitionsEnabled
     ) {
+    SharedTransitionLayout(modifier = Modifier.fillMaxSize()) {
+        CompositionLocalProvider(LocalSharedTransitionScope provides this) {
     Box(modifier = Modifier.fillMaxSize()) {
     Row(
         modifier = Modifier.fillMaxSize()
     ) {
-        val showNavRail =
-            currentRoute != Screen.UsageStats.route &&
-                    currentRoute != Screen.Bedtime.route &&
-                    currentRoute != Screen.Alarm.route &&
-                    currentRoute != Screen.GracePeriod.route &&
-                    currentRoute != Screen.EyeCare.route &&
-                    currentRoute != Screen.ReelsShield.route &&
-                    currentRoute != Screen.RedirectShield.route &&
-                    currentRoute != Screen.Lockdown.route &&
-                    currentRoute != Screen.TamperProtection.route &&
-                    currentRoute != Screen.Pomodoro.route &&
-                    currentRoute != Screen.Recap.route &&
-                    currentRoute != Screen.Profile.route &&
-                    currentRoute != Screen.Achievements.route &&
-                    currentRoute != Screen.Level.route &&
-                    currentRoute != Screen.PausePoint.route &&
-                    currentRoute?.startsWith("pause_point_type") == false &&
-                    currentRoute != Screen.DatabaseDebug.route &&
-                    currentRoute != Screen.DataRepairment.route &&
-                    currentRoute != Screen.FontTest.route &&
-                    currentRoute != Screen.GSFlexCustomizer.route &&
-                    currentRoute != Screen.SystemUsageDebug.route &&
-                    currentRoute != Screen.ScreenTimeDebug.route &&
-                    currentRoute != Screen.OverlayAppearance.route &&
-                    currentRoute?.startsWith("settings_category") == false &&
-                    currentRoute?.startsWith("app_detail") == false &&
-                    currentRoute?.startsWith("category_detail") == false
+        val showNavRail = !isDeepScreen
 
         if (useNavigationRail) {
             AnimatedVisibility(
                 visible = showNavRail,
+                modifier = Modifier.renderInSharedChromeOverlay(AppSharedTransition.Z_CHROME),
                 enter = slideInHorizontally(initialOffsetX = { -it }) + expandHorizontally(expandFrom = Alignment.Start),
                 exit = slideOutHorizontally(targetOffsetX = { -it }) + shrinkHorizontally(shrinkTowards = Alignment.Start)
             ) {
@@ -804,11 +791,17 @@ fun MainScreen(
                 .weight(1f)
                 .nestedScroll(scrollBehavior.nestedScrollConnection),
             topBar = {
+                val topBarOverlayMod = if (activeRouteTransition.usesContainerOverlay) {
+                    Modifier.renderInSharedChromeOverlay(AppSharedTransition.Z_CHROME)
+                } else {
+                    Modifier
+                }
+                Box(modifier = topBarOverlayMod) {
                 ZenithHeader(
                     currentRoute = currentRoute,
                     scrollBehavior = scrollBehavior,
                     isNavRailVisible = useNavigationRail && !isDeepScreen,
-                    overMedia = currentRoute == Screen.Profile.route,
+                    overMedia = currentRoute?.startsWith("profile") == true,
                     userName = preferences.userName,
                     categoryName = navBackStackEntry?.arguments?.getString("category"),
                     pausePointTypeName = navBackStackEntry?.arguments?.getString("type")
@@ -912,6 +905,11 @@ fun MainScreen(
                             val isSelectionMode = currentRoute == Screen.Focus.route && focusUiState.isSelectionMode
                             val hasSelection = focusUiState.selectedShields.isNotEmpty() || focusUiState.selectedSchedules.isNotEmpty()
 
+                            val isProfileAvatarTransition =
+                                activeRouteTransition is ActiveRouteTransition.ProfileAvatar ||
+                                    (currentRoute?.startsWith("profile") == true &&
+                                        navBackStackEntry?.arguments?.getString("origin") == AppSharedTransition.ORIGIN_HEADER_AVATAR)
+
                             AnimatedContent(
                                 targetState = when {
                                     isSelectionMode -> "selection"
@@ -921,14 +919,25 @@ fun MainScreen(
                                     else -> "none"
                                 },
                                 transitionSpec = {
-                                    (fadeIn(animationSpec = spring(stiffness = Spring.StiffnessMediumLow)) +
-                                            scaleIn(initialScale = 0.92f, animationSpec = spring(dampingRatio = Spring.DampingRatioLowBouncy, stiffness = Spring.StiffnessMediumLow)) +
-                                            slideInHorizontally(initialOffsetX = { it / 2 }, animationSpec = spring(stiffness = Spring.StiffnessMediumLow)))
-                                        .togetherWith(
-                                            fadeOut(animationSpec = spring(stiffness = Spring.StiffnessMediumLow)) +
-                                            scaleOut(targetScale = 0.92f) +
-                                            slideOutHorizontally(targetOffsetX = { it / 2 }, animationSpec = spring(stiffness = Spring.StiffnessMediumLow))
-                                        )
+                                    val isUserProfileSwap = sharedTransitionsEnabled &&
+                                        isProfileAvatarTransition &&
+                                        ((initialState == "user" && targetState == "none") ||
+                                            (initialState == "none" && targetState == "user"))
+                                    if (isUserProfileSwap) {
+                                        fadeIn(animationSpec = tween(durationMillis = 160, easing = FastOutSlowInEasing))
+                                            .togetherWith(
+                                                fadeOut(animationSpec = tween(durationMillis = 140, easing = FastOutSlowInEasing))
+                                            )
+                                    } else {
+                                        (fadeIn(animationSpec = spring(stiffness = Spring.StiffnessMediumLow)) +
+                                                scaleIn(initialScale = 0.92f, animationSpec = spring(dampingRatio = Spring.DampingRatioLowBouncy, stiffness = Spring.StiffnessMediumLow)) +
+                                                slideInHorizontally(initialOffsetX = { it / 2 }, animationSpec = spring(stiffness = Spring.StiffnessMediumLow)))
+                                            .togetherWith(
+                                                fadeOut(animationSpec = spring(stiffness = Spring.StiffnessMediumLow)) +
+                                                scaleOut(targetScale = 0.92f) +
+                                                slideOutHorizontally(targetOffsetX = { it / 2 }, animationSpec = spring(stiffness = Spring.StiffnessMediumLow))
+                                            )
+                                    }
                                 },
                                 label = "RightActionsContent"
                             ) { state ->
@@ -985,21 +994,48 @@ fun MainScreen(
                                         }
                                     }
                                     "user" -> {
+                                        val hasCustomAvatar = preferences.userAvatarUri.isNotEmpty()
+                                        var headerImgError by remember(preferences.userAvatarUri) {
+                                            mutableStateOf(false)
+                                        }
+                                        val showPhotoAvatar = hasCustomAvatar && !headerImgError
+                                        val avatarSharedModifier = if (showPhotoAvatar) {
+                                            Modifier.appSharedElement(
+                                                key = profileAvatarSharedKey(),
+                                                zIndexInOverlay = AppSharedTransition.Z_HERO_CHROME,
+                                                alwaysActive = true,
+                                                animatedVisibilityScopeOverride = this@AnimatedContent,
+                                                clipShape = headerShape
+                                            )
+                                        } else {
+                                            Modifier.appSharedBounds(
+                                                key = profileAvatarSharedKey(),
+                                                scaleToBounds = true,
+                                                zIndexInOverlay = AppSharedTransition.Z_HERO_CHROME,
+                                                enter = fadeIn(tween(180, easing = FastOutSlowInEasing)),
+                                                exit = fadeOut(tween(160, easing = FastOutSlowInEasing)),
+                                                alwaysActive = true,
+                                                animatedVisibilityScopeOverride = this@AnimatedContent,
+                                                clipShape = headerShape
+                                            )
+                                        }
                                         IconButton(
-                                            onClick = { navController.navigate(Screen.Profile.route) },
+                                            onClick = {
+                                                navController.navigate(
+                                                    Screen.Profile.createRoute(
+                                                        sharedOrigin = AppSharedTransition.ORIGIN_HEADER_AVATAR
+                                                    )
+                                                )
+                                            },
                                             modifier = Modifier.padding(end = 12.dp).size(48.dp).clip(CircleShape)
                                         ) {
-                                            if (preferences.userAvatarUri.isEmpty()) {
-                                                Icon(
-                                                    imageVector = Icons.Outlined.AccountCircle,
-                                                    contentDescription = "User Profile",
-                                                    modifier = Modifier.size(24.dp)
-                                                )
-                                            } else {
-                                                var headerImgError by remember(preferences.userAvatarUri) {
-                                                    mutableStateOf(false)
-                                                }
-                                                if (headerImgError) {
+                                            Box(
+                                                modifier = Modifier
+                                                    .size(32.dp)
+                                                    .then(avatarSharedModifier),
+                                                contentAlignment = Alignment.Center
+                                            ) {
+                                                if (!showPhotoAvatar) {
                                                     Icon(
                                                         imageVector = Icons.Outlined.AccountCircle,
                                                         contentDescription = "User Profile",
@@ -1009,12 +1045,14 @@ fun MainScreen(
                                                     AsyncImage(
                                                         model = ImageRequest.Builder(context)
                                                             .data(preferences.userAvatarUri)
-                                                            .crossfade(300).build(),
+                                                            .memoryCacheKey("profile_avatar_${preferences.userAvatarUri}")
+                                                            .crossfade(false)
+                                                            .build(),
                                                         contentDescription = "User Profile",
                                                         contentScale = ContentScale.Crop,
                                                         onError = { headerImgError = true },
                                                         modifier = Modifier
-                                                            .size(32.dp)
+                                                            .fillMaxSize()
                                                             .then(
                                                                 if (headerBorder != null) {
                                                                     Modifier
@@ -1046,18 +1084,18 @@ fun MainScreen(
                                 }
                             }
 
+                            var lastHeaderSwitchKey by remember { mutableStateOf<String?>(null) }
+                            LaunchedEffect(headerSwitchKey) {
+                                if (headerSwitchKey != null) lastHeaderSwitchKey = headerSwitchKey
+                            }
+
                             androidx.compose.animation.AnimatedVisibility(
                                 visible = headerSwitchKey != null,
-                                enter = fadeIn(animationSpec = spring(stiffness = Spring.StiffnessLow)) +
-                                        scaleIn(initialScale = 0.7f, animationSpec = spring(dampingRatio = Spring.DampingRatioLowBouncy, stiffness = Spring.StiffnessLow)) +
-                                        slideInHorizontally(initialOffsetX = { it / 2 }, animationSpec = spring(stiffness = Spring.StiffnessLow)) +
-                                        expandHorizontally(expandFrom = Alignment.End, animationSpec = spring(stiffness = Spring.StiffnessLow)),
-                                exit = fadeOut(animationSpec = spring(stiffness = Spring.StiffnessLow)) +
-                                        scaleOut(targetScale = 0.7f, animationSpec = spring(stiffness = Spring.StiffnessLow)) +
-                                        slideOutHorizontally(targetOffsetX = { it / 2 }, animationSpec = spring(stiffness = Spring.StiffnessLow)) +
-                                        shrinkHorizontally(shrinkTowards = Alignment.End, animationSpec = spring(stiffness = Spring.StiffnessLow)),
+                                enter = fadeIn(animationSpec = spring(stiffness = Spring.StiffnessMediumLow)),
+                                exit = fadeOut(animationSpec = spring(stiffness = Spring.StiffnessMediumLow)),
                                 label = "HeaderSwitchSlot"
                             ) {
+                                val switchAnimScope = this
                                 Box(
                                     modifier = Modifier
                                         .padding(end = 16.dp)
@@ -1066,20 +1104,29 @@ fun MainScreen(
                                     contentAlignment = Alignment.Center
                                 ) {
                                     AnimatedContent(
-                                        targetState = headerSwitchKey,
+                                        targetState = headerSwitchKey ?: lastHeaderSwitchKey,
                                         transitionSpec = {
-                                            (fadeIn(animationSpec = spring(stiffness = Spring.StiffnessLow)) +
-                                                    scaleIn(initialScale = 0.7f, animationSpec = spring(dampingRatio = Spring.DampingRatioLowBouncy, stiffness = Spring.StiffnessLow)))
+                                            fadeIn(animationSpec = spring(stiffness = Spring.StiffnessMediumLow))
                                                 .togetherWith(
-                                                    fadeOut(animationSpec = spring(stiffness = Spring.StiffnessLow)) +
-                                                            scaleOut(targetScale = 0.7f, animationSpec = spring(stiffness = Spring.StiffnessLow))
+                                                    fadeOut(animationSpec = spring(stiffness = Spring.StiffnessMediumLow))
                                                 )
                                         },
                                         label = "HeaderSwitchContent"
                                     ) { key ->
+                                        val sharedSwitchMod = if (key != null && key != "alarm") {
+                                            Modifier.appSharedElement(
+                                                key = featureSwitchSharedKey(key),
+                                                zIndexInOverlay = AppSharedTransition.Z_HERO_CHROME,
+                                                alwaysActive = true,
+                                                animatedVisibilityScopeOverride = switchAnimScope
+                                            )
+                                        } else {
+                                            Modifier
+                                        }
                                         when (key) {
                                             "bedtime" -> HeaderSwitch(
                                                 checked = preferences.bedtimeEnabled,
+                                                modifier = sharedSwitchMod,
                                                 onCheckedChange = {
                                                     if (preferences.bedtimeEnabled) {
                                                         showPauseSheet = true
@@ -1090,12 +1137,14 @@ fun MainScreen(
                                             )
                                             "grace" -> HeaderSwitch(
                                                 checked = preferences.gracePeriodEnabled,
+                                                modifier = sharedSwitchMod,
                                                 onCheckedChange = {
                                                     gracePeriodViewModel.setGracePeriodEnabled(!preferences.gracePeriodEnabled)
                                                 }
                                             )
                                             "eye" -> HeaderSwitch(
                                                 checked = preferences.eyeCareEnabled,
+                                                modifier = sharedSwitchMod,
                                                 onCheckedChange = {
                                                     scope.launch {
                                                         userPreferencesRepository.setEyeCareEnabled(!preferences.eyeCareEnabled)
@@ -1104,6 +1153,7 @@ fun MainScreen(
                                             )
                                             "lockdown" -> HeaderSwitch(
                                                 checked = preferences.lockdownEnabled,
+                                                modifier = sharedSwitchMod,
                                                 onCheckedChange = {
                                                     if (preferences.lockdownEnabled) {
                                                         if (preferences.isInLockdown()) {
@@ -1122,6 +1172,7 @@ fun MainScreen(
                                             )
                                             "reels" -> HeaderSwitch(
                                                 checked = preferences.reelsShieldEnabled,
+                                                modifier = sharedSwitchMod,
                                                 onCheckedChange = {
                                                     scope.launch {
                                                         userPreferencesRepository.setReelsShieldEnabled(!preferences.reelsShieldEnabled)
@@ -1130,6 +1181,7 @@ fun MainScreen(
                                             )
                                             "redirect" -> HeaderSwitch(
                                                 checked = preferences.redirectShieldEnabled,
+                                                modifier = sharedSwitchMod,
                                                 onCheckedChange = {
                                                     scope.launch {
                                                         userPreferencesRepository.setRedirectShieldEnabled(!preferences.redirectShieldEnabled)
@@ -1138,6 +1190,7 @@ fun MainScreen(
                                             )
                                             "pause" -> HeaderSwitch(
                                                 checked = preferences.pausePointEnabled,
+                                                modifier = sharedSwitchMod,
                                                 onCheckedChange = {
                                                     scope.launch {
                                                         userPreferencesRepository.setPausePointEnabled(!preferences.pausePointEnabled)
@@ -1180,6 +1233,7 @@ fun MainScreen(
                         }
                     }
                 )
+                }
             }
         ) { innerPadding ->
             if (showBatchDeleteSheet) {
@@ -1250,8 +1304,6 @@ fun MainScreen(
         )
     }
             Box(modifier = Modifier.fillMaxSize()) {
-                SharedTransitionLayout(modifier = Modifier.fillMaxSize()) {
-                    CompositionLocalProvider(LocalSharedTransitionScope provides this) {
                 NavHost(
                     navController = navController,
                     startDestination = Screen.Home.route,
@@ -1259,85 +1311,15 @@ fun MainScreen(
                     enterTransition = {
                         val initialRoute = initialState.destination.route
                         val targetRoute = targetState.destination.route
-
-                        val isTargetDeep =
-                            targetRoute == Screen.UsageStats.route ||
-                                    targetRoute == Screen.Bedtime.route ||
-                                    targetRoute == Screen.Alarm.route ||
-                                    targetRoute == Screen.GracePeriod.route ||
-                                    targetRoute == Screen.EyeCare.route ||
-                                    targetRoute == Screen.ReelsShield.route ||
-                                    targetRoute == Screen.RedirectShield.route ||
-                                    targetRoute == Screen.Lockdown.route ||
-                                    targetRoute == Screen.TamperProtection.route ||
-                                    targetRoute == Screen.Pomodoro.route ||
-                                    targetRoute == Screen.Profile.route ||
-                                    targetRoute == Screen.Achievements.route ||
-                                    targetRoute == Screen.Recap.route ||
-                            targetRoute == Screen.Level.route ||
-                                    targetRoute == Screen.PausePoint.route ||
-                                    targetRoute?.startsWith("pause_point_type") == true ||
-                                    targetRoute == Screen.DatabaseDebug.route ||
-                                    targetRoute == Screen.DataRepairment.route ||
-                                    targetRoute == Screen.FontTest.route ||
-                                    targetRoute == Screen.GSFlexCustomizer.route ||
-                                    targetRoute == Screen.SystemUsageDebug.route ||
-                                    targetRoute == Screen.ScreenTimeDebug.route ||
-                                    targetRoute == Screen.OverlayAppearance.route ||
-                                    targetRoute?.startsWith("settings_category") == true ||
-                                    targetRoute == Screen.LanguageSettings.route ||
-                                    targetRoute?.startsWith("translation_") == true ||
-                                    targetRoute?.startsWith("app_detail") == true ||
-                                    targetRoute?.startsWith("category_detail") == true ||
-                                    targetRoute == Screen.AppCategories.route
-                        val isInitialDeep =
-                            initialRoute == Screen.UsageStats.route ||
-                                    initialRoute == Screen.Bedtime.route ||
-                                    initialRoute == Screen.Alarm.route ||
-                                    initialRoute == Screen.GracePeriod.route ||
-                                    initialRoute == Screen.EyeCare.route ||
-                                    initialRoute == Screen.ReelsShield.route ||
-                                    initialRoute == Screen.RedirectShield.route ||
-                                    initialRoute == Screen.Lockdown.route ||
-                                    initialRoute == Screen.TamperProtection.route ||
-                                    initialRoute == Screen.Pomodoro.route ||
-                                    initialRoute == Screen.Profile.route ||
-                                    initialRoute == Screen.Achievements.route ||
-                                    initialRoute == Screen.Recap.route ||
-                            initialRoute == Screen.Level.route ||
-                                    initialRoute == Screen.PausePoint.route ||
-                                    initialRoute?.startsWith("pause_point_type") == true ||
-                                    initialRoute == Screen.DatabaseDebug.route ||
-                                    initialRoute == Screen.DataRepairment.route ||
-                                    initialRoute == Screen.FontTest.route ||
-                                    initialRoute == Screen.GSFlexCustomizer.route ||
-                                    initialRoute == Screen.SystemUsageDebug.route ||
-                                    initialRoute == Screen.ScreenTimeDebug.route ||
-                                    initialRoute == Screen.OverlayAppearance.route ||
-                                    initialRoute?.startsWith("settings_category") == true ||
-                                    initialRoute == Screen.LanguageSettings.route ||
-                                    initialRoute?.startsWith("translation_") == true ||
-                                    initialRoute?.startsWith("app_detail") == true ||
-                                    initialRoute?.startsWith("category_detail") == true ||
-                                    initialRoute == Screen.AppCategories.route
+                        val isTargetDeep = isDeepRoute(targetRoute)
 
                         val animationSpec = spring<IntOffset>(
                             dampingRatio = Spring.DampingRatioLowBouncy,
                             stiffness = Spring.StiffnessLow
                         )
 
-                        val useSharedTransitions = preferences.sharedTransitionsEnabled
-                        val isSharedRoute = targetRoute?.startsWith("app_detail") == true ||
-                            targetRoute == Screen.Level.route
-                        val hasSource = targetState.hasSharedSource()
-
-                        if (useSharedTransitions && isSharedRoute && hasSource) {
-                            fadeIn(
-                                animationSpec = tween(
-                                    durationMillis = AppSharedTransition.DURATION_MILLIS,
-                                    easing = FastOutSlowInEasing
-                                )
-                            )
+                        if (AppSharedTransition.shouldUseSharedNavTransition(sharedTransitionsEnabled, targetState)) {
+                            AppSharedTransition.routeEnterFade
                         } else if (isTargetDeep) {
                             slideInHorizontally(
                                 initialOffsetX = { it },
@@ -1363,85 +1345,16 @@ fun MainScreen(
                     exitTransition = {
                         val initialRoute = initialState.destination.route
                         val targetRoute = targetState.destination.route
-
-                        val isTargetDeep =
-                            targetRoute == Screen.UsageStats.route ||
-                                    targetRoute == Screen.Bedtime.route ||
-                                    targetRoute == Screen.Alarm.route ||
-                                    targetRoute == Screen.GracePeriod.route ||
-                                    targetRoute == Screen.EyeCare.route ||
-                                    targetRoute == Screen.ReelsShield.route ||
-                                    targetRoute == Screen.RedirectShield.route ||
-                                    targetRoute == Screen.Lockdown.route ||
-                                    targetRoute == Screen.TamperProtection.route ||
-                                    targetRoute == Screen.Pomodoro.route ||
-                                    targetRoute == Screen.Profile.route ||
-                                    targetRoute == Screen.Achievements.route ||
-                                    targetRoute == Screen.Recap.route ||
-                            targetRoute == Screen.Level.route ||
-                                    targetRoute == Screen.PausePoint.route ||
-                                    targetRoute?.startsWith("pause_point_type") == true ||
-                                    targetRoute == Screen.DatabaseDebug.route ||
-                                    targetRoute == Screen.DataRepairment.route ||
-                                    targetRoute == Screen.FontTest.route ||
-                                    targetRoute == Screen.GSFlexCustomizer.route ||
-                                    targetRoute == Screen.SystemUsageDebug.route ||
-                                    targetRoute == Screen.ScreenTimeDebug.route ||
-                                    targetRoute == Screen.OverlayAppearance.route ||
-                                    targetRoute?.startsWith("settings_category") == true ||
-                                    targetRoute == Screen.LanguageSettings.route ||
-                                    targetRoute?.startsWith("translation_") == true ||
-                                    targetRoute?.startsWith("app_detail") == true ||
-                                    targetRoute?.startsWith("category_detail") == true ||
-                                    targetRoute == Screen.AppCategories.route
-                        val isInitialDeep =
-                            initialRoute == Screen.UsageStats.route ||
-                                    initialRoute == Screen.Bedtime.route ||
-                                    initialRoute == Screen.Alarm.route ||
-                                    initialRoute == Screen.GracePeriod.route ||
-                                    initialRoute == Screen.EyeCare.route ||
-                                    initialRoute == Screen.ReelsShield.route ||
-                                    initialRoute == Screen.RedirectShield.route ||
-                                    initialRoute == Screen.Lockdown.route ||
-                                    initialRoute == Screen.TamperProtection.route ||
-                                    initialRoute == Screen.Pomodoro.route ||
-                                    initialRoute == Screen.Profile.route ||
-                                    initialRoute == Screen.Achievements.route ||
-                                    initialRoute == Screen.Recap.route ||
-                            initialRoute == Screen.Level.route ||
-                                    initialRoute == Screen.PausePoint.route ||
-                                    initialRoute?.startsWith("pause_point_type") == true ||
-                                    initialRoute == Screen.DatabaseDebug.route ||
-                                    initialRoute == Screen.DataRepairment.route ||
-                                    initialRoute == Screen.FontTest.route ||
-                                    initialRoute == Screen.GSFlexCustomizer.route ||
-                                    initialRoute == Screen.SystemUsageDebug.route ||
-                                    initialRoute == Screen.ScreenTimeDebug.route ||
-                                    initialRoute == Screen.OverlayAppearance.route ||
-                                    initialRoute?.startsWith("settings_category") == true ||
-                                    initialRoute == Screen.LanguageSettings.route ||
-                                    initialRoute?.startsWith("translation_") == true ||
-                                    initialRoute?.startsWith("app_detail") == true ||
-                                    initialRoute?.startsWith("category_detail") == true ||
-                                    initialRoute == Screen.AppCategories.route
+                        val isTargetDeep = isDeepRoute(targetRoute)
+                        val isInitialDeep = isDeepRoute(initialRoute)
 
                         val animationSpec = spring<IntOffset>(
                             dampingRatio = Spring.DampingRatioNoBouncy,
                             stiffness = Spring.StiffnessLow
                         )
 
-                        val useSharedTransitions = preferences.sharedTransitionsEnabled
-                        val isSharedRoute = targetRoute?.startsWith("app_detail") == true ||
-                            targetRoute == Screen.Level.route
-                        val hasSource = targetState.hasSharedSource()
-
-                        if (useSharedTransitions && isSharedRoute && hasSource) {
-                            fadeOut(
-                                animationSpec = tween(
-                                    durationMillis = AppSharedTransition.DURATION_MILLIS,
-                                    easing = FastOutSlowInEasing
-                                )
-                            )
+                        if (AppSharedTransition.shouldUseSharedNavTransition(sharedTransitionsEnabled, targetState)) {
+                            AppSharedTransition.routeExitFade
                         } else if (isTargetDeep) {
                             slideOutHorizontally(
                                 targetOffsetX = { -it / 3 },
@@ -1470,18 +1383,8 @@ fun MainScreen(
                         }
                     },
                     popEnterTransition = {
-                        val useSharedTransitions = preferences.sharedTransitionsEnabled
-                        val initialRoute = initialState.destination.route
-                        val isSharedRoute = initialRoute?.startsWith("app_detail") == true ||
-                            initialRoute == Screen.Level.route
-                        val hasSource = initialState.hasSharedSource()
-                        if (useSharedTransitions && isSharedRoute && hasSource) {
-                            fadeIn(
-                                animationSpec = tween(
-                                    durationMillis = AppSharedTransition.DURATION_MILLIS,
-                                    easing = FastOutSlowInEasing
-                                )
-                            )
+                        if (AppSharedTransition.shouldUseSharedNavTransition(sharedTransitionsEnabled, initialState)) {
+                            AppSharedTransition.routeEnterFade
                         } else {
                             slideInHorizontally(
                                 initialOffsetX = { -it / 3 },
@@ -1493,18 +1396,8 @@ fun MainScreen(
                         }
                     },
                     popExitTransition = {
-                        val useSharedTransitions = preferences.sharedTransitionsEnabled
-                        val initialRoute = initialState.destination.route
-                        val isSharedRoute = initialRoute?.startsWith("app_detail") == true ||
-                            initialRoute == Screen.Level.route
-                        val hasSource = initialState.hasSharedSource()
-                        if (useSharedTransitions && isSharedRoute && hasSource) {
-                            fadeOut(
-                                animationSpec = tween(
-                                    durationMillis = AppSharedTransition.DURATION_MILLIS,
-                                    easing = FastOutSlowInEasing
-                                )
-                            )
+                        if (AppSharedTransition.shouldUseSharedNavTransition(sharedTransitionsEnabled, initialState)) {
+                            AppSharedTransition.routeExitFade
                         } else {
                             slideOutHorizontally(
                                 targetOffsetX = { it },
@@ -1581,16 +1474,18 @@ fun MainScreen(
                         }
                     }
                     composable(Screen.Settings.route) {
-                        SettingsScreen(
-                            preferencesRepository = userPreferencesRepository,
-                            innerPadding = innerPadding,
-                            navController = navController,
-                            onOpenPermissions = { showPermissionSheet = true },
-                            permissionsMissing = permissionsMissing,
-                            onOpenGuidedPath = {
-                                showGuidedPathHub = true
-                            }
-                        )
+                        CompositionLocalProvider(LocalSharedTransitionAnimationScope provides this) {
+                            SettingsScreen(
+                                preferencesRepository = userPreferencesRepository,
+                                innerPadding = innerPadding,
+                                navController = navController,
+                                onOpenPermissions = { showPermissionSheet = true },
+                                permissionsMissing = permissionsMissing,
+                                onOpenGuidedPath = {
+                                    showGuidedPathHub = true
+                                }
+                            )
+                        }
                     }
                     composable(Screen.LanguageSettings.route) {
                         com.etrisad.zenith.ui.screens.settings.LanguageSettingsScreen(
@@ -1638,65 +1533,94 @@ fun MainScreen(
                         )
                     }
                     composable(Screen.Bedtime.route) {
-                        BedtimeScreen(bedtimeViewModel, innerPadding)
+                        CompositionLocalProvider(LocalSharedTransitionAnimationScope provides this) {
+                            BedtimeScreen(bedtimeViewModel, innerPadding)
+                        }
                     }
                     composable(Screen.Alarm.route) {
-                        AlarmScreen(
-                            preferencesRepository = userPreferencesRepository,
-                            innerPadding = innerPadding,
-                            onBack = { navController.popBackStack() }
-                        )
+                        CompositionLocalProvider(LocalSharedTransitionAnimationScope provides this) {
+                            AlarmScreen(
+                                preferencesRepository = userPreferencesRepository,
+                                innerPadding = innerPadding,
+                                onBack = { navController.popBackStack() }
+                            )
+                        }
                     }
                     composable(Screen.GracePeriod.route) {
-                        GracePeriodScreen(gracePeriodViewModel, innerPadding)
+                        CompositionLocalProvider(LocalSharedTransitionAnimationScope provides this) {
+                            GracePeriodScreen(gracePeriodViewModel, innerPadding)
+                        }
                     }
                     composable(Screen.EyeCare.route) {
-                        EyeCareScreen(
-                            preferences = preferences,
-                            preferencesRepository = userPreferencesRepository,
-                            innerPadding = innerPadding
-                        )
+                        CompositionLocalProvider(LocalSharedTransitionAnimationScope provides this) {
+                            EyeCareScreen(
+                                preferences = preferences,
+                                preferencesRepository = userPreferencesRepository,
+                                innerPadding = innerPadding
+                            )
+                        }
                     }
                     composable(Screen.ReelsShield.route) {
-                        com.etrisad.zenith.ui.screens.settings.ReelsShieldScreen(
-                            preferencesRepository = userPreferencesRepository,
-                            innerPadding = innerPadding
-                        )
+                        CompositionLocalProvider(LocalSharedTransitionAnimationScope provides this) {
+                            com.etrisad.zenith.ui.screens.settings.ReelsShieldScreen(
+                                preferencesRepository = userPreferencesRepository,
+                                innerPadding = innerPadding
+                            )
+                        }
                     }
                     composable(Screen.RedirectShield.route) {
-                        com.etrisad.zenith.ui.screens.settings.RedirectShieldScreen(
-                            preferencesRepository = userPreferencesRepository,
-                            innerPadding = innerPadding,
-                        )
+                        CompositionLocalProvider(LocalSharedTransitionAnimationScope provides this) {
+                            com.etrisad.zenith.ui.screens.settings.RedirectShieldScreen(
+                                preferencesRepository = userPreferencesRepository,
+                                innerPadding = innerPadding,
+                            )
+                        }
                     }
                     composable(Screen.Lockdown.route) {
-                        LockdownSettings(
-                            preferences = preferences,
-                            innerPadding = innerPadding,
-                            preferencesRepository = userPreferencesRepository
-                        )
+                        CompositionLocalProvider(LocalSharedTransitionAnimationScope provides this) {
+                            LockdownSettings(
+                                preferences = preferences,
+                                innerPadding = innerPadding,
+                                preferencesRepository = userPreferencesRepository
+                            )
+                        }
                     }
                     composable(Screen.TamperProtection.route) {
-                        TamperProtectionSettings(
-                            preferences = preferences,
-                            innerPadding = innerPadding,
-                            preferencesRepository = userPreferencesRepository
-                        )
+                        CompositionLocalProvider(LocalSharedTransitionAnimationScope provides this) {
+                            TamperProtectionSettings(
+                                preferences = preferences,
+                                innerPadding = innerPadding,
+                                preferencesRepository = userPreferencesRepository
+                            )
+                        }
                     }
                     composable(Screen.Pomodoro.route) {
-                        PomodoroScreen(
-                            viewModel = PomodoroViewModel,
-                            innerPadding = innerPadding,
-                            preferencesRepository = userPreferencesRepository
-                        )
+                        CompositionLocalProvider(LocalSharedTransitionAnimationScope provides this) {
+                            PomodoroScreen(
+                                viewModel = PomodoroViewModel,
+                                innerPadding = innerPadding,
+                                preferencesRepository = userPreferencesRepository
+                            )
+                        }
                     }
-                    composable(Screen.Profile.route) {
+                    composable(
+                        route = Screen.Profile.route,
+                        arguments = listOf(
+                            androidx.navigation.navArgument("origin") {
+                                type = androidx.navigation.NavType.StringType
+                                nullable = true
+                                defaultValue = null
+                            }
+                        )
+                    ) { backStackEntry ->
+                        val sharedOrigin = backStackEntry.arguments?.getString("origin")
                         CompositionLocalProvider(LocalSharedTransitionAnimationScope provides this) {
                             ProfileScreen(
                                 profileViewModel = profileViewModel,
                                 homeViewModel = homeViewModel,
                                 preferencesRepository = userPreferencesRepository,
                                 innerPadding = innerPadding,
+                                sharedOrigin = sharedOrigin,
                                 onAppClick = { target ->
                                     navController.navigate(
                                         Screen.AppDetail.createRoute(
@@ -1708,13 +1632,21 @@ fun MainScreen(
                                     )
                                 },
                                 onSeeAllAchievements = {
-                                    navController.navigate(Screen.Achievements.route)
+                                    navController.navigate(
+                                        Screen.Achievements.createRoute(
+                                            sharedOrigin = AppSharedTransition.ORIGIN_PROFILE_ACHIEVEMENTS
+                                        )
+                                    )
                                 },
                                 onOpenLevel = {
                                     navController.navigate(Screen.Level.route)
                                 },
                                 onOpenRecap = {
-                                    navController.navigate(Screen.Recap.route)
+                                    navController.navigate(
+                                        Screen.Recap.createRoute(
+                                            sharedOrigin = AppSharedTransition.ORIGIN_PROFILE_RECAP
+                                        )
+                                    )
                                 },
                                 onOpenGuidedPathHub = {
                                     showGuidedPathHub = true
@@ -1738,27 +1670,38 @@ fun MainScreen(
                                 type = androidx.navigation.NavType.StringType
                                 nullable = true
                                 defaultValue = null
+                            },
+                            androidx.navigation.navArgument("origin") {
+                                type = androidx.navigation.NavType.StringType
+                                nullable = true
+                                defaultValue = null
                             }
                         )
                     ) { backStackEntry ->
                         val highlightId = backStackEntry.arguments?.getString("highlightId")
-                        AchievementsScreen(
-                            profileViewModel = profileViewModel,
-                            innerPadding = innerPadding,
-                            highlightAchievementId = highlightId
-                        )
+                        val sharedOrigin = backStackEntry.arguments?.getString("origin")
+                        CompositionLocalProvider(LocalSharedTransitionAnimationScope provides this) {
+                            AchievementsScreen(
+                                profileViewModel = profileViewModel,
+                                innerPadding = innerPadding,
+                                highlightAchievementId = highlightId,
+                                sharedOrigin = sharedOrigin
+                            )
+                        }
                     }
                     composable(Screen.PausePoint.route) {
-                        PausePointScreen(
-                            preferences = preferences,
-                            innerPadding = innerPadding,
-                            preferencesRepository = userPreferencesRepository,
-                            onTaskTypeClick = { taskType ->
-                                navController.navigate(Screen.PausePointTypeSettings.createRoute(taskType.name))
-                            },
-                            onBack = { navController.popBackStack() },
-                            backInterceptor = pausePointBackInterceptor
-                        )
+                        CompositionLocalProvider(LocalSharedTransitionAnimationScope provides this) {
+                            PausePointScreen(
+                                preferences = preferences,
+                                innerPadding = innerPadding,
+                                preferencesRepository = userPreferencesRepository,
+                                onTaskTypeClick = { taskType ->
+                                    navController.navigate(Screen.PausePointTypeSettings.createRoute(taskType.name))
+                                },
+                                onBack = { navController.popBackStack() },
+                                backInterceptor = pausePointBackInterceptor
+                            )
+                        }
                     }
                     composable(
                         route = Screen.PausePointTypeSettings.route,
@@ -1771,27 +1714,42 @@ fun MainScreen(
                             PausePointTaskType.valueOf(typeName)
                         }.getOrNull()
                         if (taskType != null) {
-                            PausePointTypeSettingsScreen(
-                                taskType = taskType,
-                                preferences = preferences,
-                                innerPadding = innerPadding,
-                                preferencesRepository = userPreferencesRepository
-                            )
+                            CompositionLocalProvider(LocalSharedTransitionAnimationScope provides this) {
+                                PausePointTypeSettingsScreen(
+                                    taskType = taskType,
+                                    preferences = preferences,
+                                    innerPadding = innerPadding,
+                                    preferencesRepository = userPreferencesRepository
+                                )
+                            }
                         } else {
                             LaunchedEffect(Unit) { navController.popBackStack() }
                         }
                     }
-                    composable(Screen.Recap.route) {
+                    composable(
+                        route = Screen.Recap.route,
+                        arguments = listOf(
+                            androidx.navigation.navArgument("origin") {
+                                type = androidx.navigation.NavType.StringType
+                                nullable = true
+                                defaultValue = null
+                            }
+                        )
+                    ) { backStackEntry ->
+                        val sharedOrigin = backStackEntry.arguments?.getString("origin")
                         val app = context.applicationContext as com.etrisad.zenith.ZenithApplication
                         val recapViewModel: RecapViewModel =
                             androidx.lifecycle.viewmodel.compose.viewModel(
                                 factory = RecapViewModelFactory(app, app.recapRepository)
                             )
-                        RecapScreen(
-                            viewModel = recapViewModel,
-                            preferencesRepository = userPreferencesRepository,
-                            innerPadding = innerPadding
-                        )
+                        CompositionLocalProvider(LocalSharedTransitionAnimationScope provides this) {
+                            RecapScreen(
+                                viewModel = recapViewModel,
+                                preferencesRepository = userPreferencesRepository,
+                                innerPadding = innerPadding,
+                                sharedOrigin = sharedOrigin
+                            )
+                        }
                     }
                     composable(Screen.UsageStats.route) {
                         CompositionLocalProvider(LocalSharedTransitionAnimationScope provides this) {
@@ -1811,8 +1769,13 @@ fun MainScreen(
                                     )
                                 )
                             },
-                            onCategoryClick = { category ->
-                                navController.navigate(Screen.CategoryDetail.createRoute(category.id))
+                            onCategoryClick = { category, origin ->
+                                navController.navigate(
+                                    Screen.CategoryDetail.createRoute(
+                                        category = category.id,
+                                        sharedOrigin = origin
+                                    )
+                                )
                             }
                         )
                         }
@@ -1899,7 +1862,12 @@ fun MainScreen(
                             userPreferencesRepository = userPreferencesRepository,
                             innerPadding = innerPadding,
                             onOpenCategoryDetails = { category ->
-                                navController.navigate(Screen.CategoryDetail.createRoute(category.id))
+                                navController.navigate(
+                                    Screen.CategoryDetail.createRoute(
+                                        category = category.id,
+                                        sharedOrigin = AppSharedTransition.ORIGIN_APP_DETAIL_CATEGORY
+                                    )
+                                )
                             },
                             onReOpen = {
                                 navController.navigate(
@@ -1916,14 +1884,23 @@ fun MainScreen(
                     }
                     composable(
                         route = Screen.CategoryDetail.route,
-                        arguments = listOf(androidx.navigation.navArgument("category") {
-                            type = androidx.navigation.NavType.StringType
-                        })
+                        arguments = listOf(
+                            androidx.navigation.navArgument("category") {
+                                type = androidx.navigation.NavType.StringType
+                            },
+                            androidx.navigation.navArgument("origin") {
+                                type = androidx.navigation.NavType.StringType
+                                nullable = true
+                                defaultValue = null
+                            }
+                        )
                     ) { backStackEntry ->
                         val categoryId = backStackEntry.arguments?.getString("category") ?: ""
+                        val sharedOrigin = backStackEntry.arguments?.getString("origin")
                         CompositionLocalProvider(LocalSharedTransitionAnimationScope provides this) {
                             com.etrisad.zenith.ui.screens.home.CategoryDetailScreen(
                                 categoryId = categoryId,
+                                sharedOrigin = sharedOrigin,
                                 viewModel = homeViewModel,
                                 userPreferencesRepository = userPreferencesRepository,
                                 innerPadding = innerPadding,
@@ -1947,67 +1924,41 @@ fun MainScreen(
                         })
                     ) { backStackEntry ->
                         val category = backStackEntry.arguments?.getString("category") ?: ""
-                        com.etrisad.zenith.ui.screens.settings.SettingsCategoryScreen(
-                            category = category,
-                            preferencesRepository = userPreferencesRepository,
-                            navController = navController,
-                            innerPadding = innerPadding,
-                            onOpenPermissions = { showPermissionSheet = true },
-                            onTriggerOnboardingStats = { showOnboardingStatsSheet = true },
-                            onTriggerOnboardingUpdate = { showOnboardingUpdateSheet = true },
-                            onResetOnboardingGuide = {
-                                scope.launch { userPreferencesRepository.resetOnboardingGuide() }
-                                showGuideCard = true
-                                showGuideResumeCard = false
-                                Toast.makeText(context, "Guided Path reset", Toast.LENGTH_SHORT).show()
-                            },
-                            onTestAchievementBanner = {
-                                profileViewModel.testUnlockBanner()
-                                navController.navigate(Screen.Profile.route)
-                            },
-                            performanceBackInterceptor = performanceBackInterceptor
-                        )
-                    }
-                }
+                        CompositionLocalProvider(LocalSharedTransitionAnimationScope provides this) {
+                            com.etrisad.zenith.ui.screens.settings.SettingsCategoryScreen(
+                                category = category,
+                                preferencesRepository = userPreferencesRepository,
+                                navController = navController,
+                                innerPadding = innerPadding,
+                                onOpenPermissions = { showPermissionSheet = true },
+                                onTriggerOnboardingStats = { showOnboardingStatsSheet = true },
+                                onTriggerOnboardingUpdate = { showOnboardingUpdateSheet = true },
+                                onResetOnboardingGuide = {
+                                    scope.launch { userPreferencesRepository.resetOnboardingGuide() }
+                                    showGuideCard = true
+                                    showGuideResumeCard = false
+                                    Toast.makeText(context, "Guided Path reset", Toast.LENGTH_SHORT).show()
+                                },
+                                onTestAchievementBanner = {
+                                    profileViewModel.testUnlockBanner()
+                                    navController.navigate(Screen.Profile.createRoute())
+                                },
+                                performanceBackInterceptor = performanceBackInterceptor
+                            )
+                        }
                     }
                 }
 
                 if (!useNavigationRail) {
                     val showBottomBar =
-                    currentRoute != Screen.UsageStats.route &&
-                            currentRoute != Screen.Bedtime.route &&
-                            currentRoute != Screen.Alarm.route &&
-                            currentRoute != Screen.GracePeriod.route &&
-                            currentRoute != Screen.EyeCare.route &&
-                            currentRoute != Screen.ReelsShield.route &&
-                            currentRoute != Screen.RedirectShield.route &&
-                            currentRoute != Screen.Lockdown.route &&
-                            currentRoute != Screen.TamperProtection.route &&
-                            currentRoute != Screen.DatabaseDebug.route &&
-                            currentRoute != Screen.DataRepairment.route &&
-                            currentRoute != Screen.FontTest.route &&
-                            currentRoute != Screen.GSFlexCustomizer.route &&
-                            currentRoute != Screen.SystemUsageDebug.route &&
-                    currentRoute != Screen.ScreenTimeDebug.route &&
-                            currentRoute != Screen.OverlayAppearance.route &&
-                            currentRoute != Screen.Pomodoro.route &&
-                            currentRoute != Screen.Recap.route &&
-                            currentRoute != Screen.Profile.route &&
-                            currentRoute != Screen.Achievements.route &&
-                    currentRoute != Screen.Level.route &&
-                            currentRoute != Screen.PausePoint.route &&
-                            currentRoute?.startsWith("pause_point_type") == false &&
-                            currentRoute?.startsWith("settings_category") == false &&
-                            currentRoute?.startsWith("app_detail") == false &&
-                            currentRoute?.startsWith("category_detail") == false &&
-                            currentRoute != Screen.LanguageSettings.route &&
-                            currentRoute?.startsWith("translation_") == false &&
-                            currentRoute != Screen.AppCategories.route &&
+                        !isDeepScreen &&
                             !(currentRoute == Screen.Home.route && homeCustomizeState.quickEditOpen)
 
                     androidx.compose.animation.AnimatedVisibility(
                         visible = showBottomBar,
-                        modifier = Modifier.align(Alignment.BottomCenter),
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .renderInSharedChromeOverlay(AppSharedTransition.Z_CHROME),
                         enter = slideInVertically(initialOffsetY = { it }) + expandVertically(expandFrom = Alignment.Top),
                         exit = slideOutVertically(targetOffsetY = { it }) + shrinkVertically(shrinkTowards = Alignment.Top)
                     ) {
@@ -2226,10 +2177,12 @@ fun MainScreen(
                             onClearAll = { profileViewModel.clearAllBanners() },
                             onOpenRecent = {
                                 showNotifCenter = false
-                                navController.navigate(Screen.Achievements.route)
+                                navController.navigate(Screen.Achievements.createRoute())
                             },
             onDismiss = { showNotifCenter = false }
         )
+    }
+        }
     }
     }
 }
@@ -2638,11 +2591,13 @@ private fun GlobalAchievementBanners(
 @Composable
 private fun HeaderSwitch(
     checked: Boolean,
-    onCheckedChange: (Boolean) -> Unit
+    onCheckedChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier
 ) {
     Switch(
         checked = checked,
         onCheckedChange = onCheckedChange,
+        modifier = modifier,
         thumbContent = {
             val thumbSize by animateDpAsState(
                 targetValue = if (checked) 28.dp else 24.dp,
