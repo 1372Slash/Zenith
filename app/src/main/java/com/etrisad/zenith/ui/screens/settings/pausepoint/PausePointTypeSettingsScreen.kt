@@ -3,6 +3,7 @@ package com.etrisad.zenith.ui.screens.settings.pausepoint
 import android.provider.Settings
 import android.widget.Toast
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.spring
@@ -36,15 +37,24 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import com.etrisad.zenith.BuildConfig
 import com.etrisad.zenith.data.preferences.UserPreferences
 import com.etrisad.zenith.data.preferences.UserPreferencesRepository
 import com.etrisad.zenith.service.InterceptOverlayManager
+import com.etrisad.zenith.ui.components.AppSharedTransition
+import com.etrisad.zenith.ui.components.LocalSharedTransitionAnimationScope
 import com.etrisad.zenith.ui.components.ZenithButton
 import com.etrisad.zenith.ui.components.ZenithButtonSize
 import com.etrisad.zenith.ui.components.ZenithButtonType
 import com.etrisad.zenith.ui.components.ZenithButtonWeighted
 import com.etrisad.zenith.ui.components.ZenithGroupedButton
+import com.etrisad.zenith.ui.components.appSharedBounds
+import com.etrisad.zenith.ui.components.pausePointContainerSharedKey
+import com.etrisad.zenith.ui.components.pausePointDescSharedKey
+import com.etrisad.zenith.ui.components.pausePointIconSharedKey
+import com.etrisad.zenith.ui.components.pausePointTitleSharedKey
+import com.etrisad.zenith.ui.components.sharedSkipToLookaheadSize
 import com.etrisad.zenith.ui.components.pausepoint.MathOperator
 import com.etrisad.zenith.ui.components.pausepoint.PausePointTaskType
 import com.etrisad.zenith.ui.components.pausepoint.PausePointVariant
@@ -86,10 +96,29 @@ fun PausePointTypeSettingsScreen(
         }
     }
 
+    val animScope = LocalSharedTransitionAnimationScope.current
+    val isExiting = animScope?.transition?.targetState == EnterExitState.PostExit
+    val containerKey = remember(taskType.name) { pausePointContainerSharedKey(taskType.name) }
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .zIndex(if (isExiting) -1f else 1f)
+            .appSharedBounds(
+                key = containerKey,
+                zIndexInOverlay = AppSharedTransition.Z_CONTAINER,
+                animatePlaceholderSize = false,
+                enter = AppSharedTransition.containerEnter,
+                exit = AppSharedTransition.containerExit
+            )
+            .background(MaterialTheme.colorScheme.background)
+    ) {
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
+            .sharedSkipToLookaheadSize()
             .padding(horizontal = 16.dp),
+        userScrollEnabled = !isExiting,
         contentPadding = PaddingValues(
             top = innerPadding.calculateTopPadding() + 16.dp,
             bottom = innerPadding.calculateBottomPadding() + 32.dp
@@ -180,6 +209,7 @@ fun PausePointTypeSettingsScreen(
             }
         }
     }
+    }
 }
 
 private fun PausePointVariant.composesKey(): String =
@@ -213,6 +243,10 @@ internal fun PausePointTestButton(
 
 @Composable
 private fun PausePointTypeHeader(taskType: PausePointTaskType, variantCount: Int) {
+    val iconKey = remember(taskType.name) { pausePointIconSharedKey(taskType.name) }
+    val titleKey = remember(taskType.name) { pausePointTitleSharedKey(taskType.name) }
+    val descKey = remember(taskType.name) { pausePointDescSharedKey(taskType.name) }
+
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -222,6 +256,12 @@ private fun PausePointTypeHeader(taskType: PausePointTaskType, variantCount: Int
         Box(
             modifier = Modifier
                 .size(80.dp)
+                .appSharedBounds(
+                    key = iconKey,
+                    scaleToBounds = true,
+                    zIndexInOverlay = AppSharedTransition.Z_ICON,
+                    clipShape = CircleShape
+                )
                 .clip(CircleShape)
                 .background(MaterialTheme.colorScheme.primaryContainer),
             contentAlignment = Alignment.Center
@@ -240,14 +280,24 @@ private fun PausePointTypeHeader(taskType: PausePointTaskType, variantCount: Int
             text = taskType.displayName,
             style = MaterialTheme.typography.headlineMedium,
             fontWeight = FontWeight.Bold,
-            textAlign = TextAlign.Center
+            textAlign = TextAlign.Center,
+            modifier = Modifier.appSharedBounds(
+                key = titleKey,
+                scaleToBounds = true,
+                zIndexInOverlay = AppSharedTransition.Z_TITLE
+            )
         )
 
         Text(
             text = taskType.description,
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center
+            textAlign = TextAlign.Center,
+            modifier = Modifier.appSharedBounds(
+                key = descKey,
+                scaleToBounds = true,
+                zIndexInOverlay = AppSharedTransition.Z_TITLE
+            )
         )
 
         Surface(

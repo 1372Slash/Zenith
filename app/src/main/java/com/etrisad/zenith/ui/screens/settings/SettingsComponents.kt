@@ -30,11 +30,14 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.etrisad.zenith.data.preferences.FontOption
 import com.etrisad.zenith.data.preferences.ThemeConfig
+import com.etrisad.zenith.ui.components.AppSharedTransition
 import com.etrisad.zenith.ui.components.ZenithButton
 import com.etrisad.zenith.ui.components.ZenithButtonSize
 import com.etrisad.zenith.ui.components.ZenithButtonType
+import com.etrisad.zenith.ui.components.ZenithSharedKey
 import com.etrisad.zenith.ui.components.ZenithToggleButtonGroup
 import com.etrisad.zenith.ui.components.ZenithToggleOption
+import com.etrisad.zenith.ui.components.appSharedBounds
 
 @Composable
 fun PreferenceCategory(title: String) {
@@ -174,12 +177,18 @@ fun SettingsActionItem(
     icon: ImageVector,
     shape: Shape,
     trailing: @Composable (() -> Unit)? = null,
-    badge: @Composable (() -> Unit)? = null
+    badge: @Composable (() -> Unit)? = null,
+    containerSharedKey: ZenithSharedKey? = null
 ) {
     Surface(
         onClick = onClick,
         modifier = Modifier
             .fillMaxWidth()
+            .appSharedBounds(
+                key = containerSharedKey,
+                zIndexInOverlay = AppSharedTransition.Z_CONTAINER,
+                clipShape = shape
+            )
             .semantics(mergeDescendants = true) {},
         shape = shape,
         color = MaterialTheme.colorScheme.surfaceContainerLow

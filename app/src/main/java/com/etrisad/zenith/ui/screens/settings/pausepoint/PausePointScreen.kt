@@ -34,9 +34,17 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.etrisad.zenith.data.preferences.UserPreferences
 import com.etrisad.zenith.data.preferences.UserPreferencesRepository
+import com.etrisad.zenith.ui.components.AppSharedTransition
 import com.etrisad.zenith.ui.components.ZenithButton
 import com.etrisad.zenith.ui.components.ZenithButtonSize
 import com.etrisad.zenith.ui.components.ZenithButtonType
+import com.etrisad.zenith.ui.components.appSharedBounds
+import com.etrisad.zenith.ui.components.appSharedElement
+import com.etrisad.zenith.ui.components.featureSwitchSharedKey
+import com.etrisad.zenith.ui.components.pausePointContainerSharedKey
+import com.etrisad.zenith.ui.components.pausePointDescSharedKey
+import com.etrisad.zenith.ui.components.pausePointIconSharedKey
+import com.etrisad.zenith.ui.components.pausePointTitleSharedKey
 import com.etrisad.zenith.ui.components.pausepoint.PausePointTaskType
 import com.etrisad.zenith.ui.screens.settings.PreferenceCategory
 import kotlinx.coroutines.launch
@@ -181,6 +189,12 @@ fun PausePointScreen(
             Column {
                 PausePointToggleCard(
                     enabled = preferences.pausePointEnabled,
+                    switchModifier = Modifier.appSharedElement(
+                        key = featureSwitchSharedKey("pause"),
+                        zIndexInOverlay = AppSharedTransition.Z_HERO_CHROME,
+                        alwaysActive = true,
+                        animatedVisibilityScopeOverride = this@AnimatedVisibility
+                    ),
                     onToggle = { enabled ->
                         coroutineScope.launch { preferencesRepository.setPausePointEnabled(enabled) }
                     }
@@ -227,6 +241,7 @@ fun PausePointScreen(
                 }
 
                 SettingsToggleWithNavigation(
+                    taskTypeKey = taskType.name,
                     title = taskType.displayName,
                     description = taskType.description,
                     summary = pausePointSummary(taskType, preferences),
@@ -245,7 +260,11 @@ fun PausePointScreen(
 }
 
 @Composable
-private fun PausePointToggleCard(enabled: Boolean, onToggle: (Boolean) -> Unit) {
+private fun PausePointToggleCard(
+    enabled: Boolean,
+    onToggle: (Boolean) -> Unit,
+    switchModifier: Modifier = Modifier
+) {
     val containerColor by animateColorAsState(
         targetValue = if (enabled) MaterialTheme.colorScheme.primaryContainer
                       else MaterialTheme.colorScheme.surfaceContainerLow,
@@ -296,6 +315,7 @@ private fun PausePointToggleCard(enabled: Boolean, onToggle: (Boolean) -> Unit) 
             Switch(
                 checked = enabled,
                 onCheckedChange = onToggle,
+                modifier = switchModifier,
                 thumbContent = {
                     val thumbSize by animateDpAsState(
                         targetValue = if (enabled) 28.dp else 24.dp,
@@ -351,6 +371,7 @@ private fun pausePointSummary(taskType: PausePointTaskType, preferences: UserPre
 
 @Composable
 private fun SettingsToggleWithNavigation(
+    taskTypeKey: String,
     title: String,
     description: String,
     summary: String,
@@ -360,9 +381,20 @@ private fun SettingsToggleWithNavigation(
     shape: androidx.compose.ui.graphics.Shape,
     onClick: () -> Unit
 ) {
+    val containerKey = remember(taskTypeKey) { pausePointContainerSharedKey(taskTypeKey) }
+    val iconKey = remember(taskTypeKey) { pausePointIconSharedKey(taskTypeKey) }
+    val titleKey = remember(taskTypeKey) { pausePointTitleSharedKey(taskTypeKey) }
+    val descKey = remember(taskTypeKey) { pausePointDescSharedKey(taskTypeKey) }
+
     Card(
         onClick = onClick,
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .appSharedBounds(
+                key = containerKey,
+                zIndexInOverlay = AppSharedTransition.Z_CONTAINER,
+                clipShape = shape
+            ),
         shape = shape,
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainerLow
@@ -377,6 +409,12 @@ private fun SettingsToggleWithNavigation(
             Box(
                 modifier = Modifier
                     .size(40.dp)
+                    .appSharedBounds(
+                        key = iconKey,
+                        scaleToBounds = true,
+                        zIndexInOverlay = AppSharedTransition.Z_ICON,
+                        clipShape = CircleShape
+                    )
                     .background(
                         MaterialTheme.colorScheme.primaryContainer,
                         CircleShape
@@ -397,12 +435,22 @@ private fun SettingsToggleWithNavigation(
                 Text(
                     text = title,
                     style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.appSharedBounds(
+                        key = titleKey,
+                        scaleToBounds = true,
+                        zIndexInOverlay = AppSharedTransition.Z_TITLE
+                    )
                 )
                 Text(
                     text = description,
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.appSharedBounds(
+                        key = descKey,
+                        scaleToBounds = true,
+                        zIndexInOverlay = AppSharedTransition.Z_TITLE
+                    )
                 )
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(

@@ -31,6 +31,7 @@ import com.etrisad.zenith.data.preferences.UserPreferences
 import com.etrisad.zenith.data.preferences.UserPreferencesRepository
 import com.etrisad.zenith.data.preferences.detectPreset
 import com.etrisad.zenith.data.remote.model.GitHubRelease
+import com.etrisad.zenith.ui.components.settingsCategoryContainerSharedKey
 import com.etrisad.zenith.ui.navigation.Screen
 import com.etrisad.zenith.util.DiagnosticReportUtils
 import kotlinx.coroutines.flow.first
@@ -206,7 +207,8 @@ fun SettingsScreen(
                     summary = strings.t(com.etrisad.zenith.i18n.StringKey.Hub.featuresSummary),
                     onClick = { navController.navigate(Screen.SettingsCategory.createRoute("Features")) },
                     icon = Icons.Outlined.AutoFixHigh,
-                    shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
+                    shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp),
+                    containerSharedKey = remember { settingsCategoryContainerSharedKey("features") }
                 )
                 
                 Spacer(modifier = Modifier.height(4.dp))
@@ -215,7 +217,8 @@ fun SettingsScreen(
                     summary = strings.t(com.etrisad.zenith.i18n.StringKey.Hub.appearanceSummary),
                     onClick = { navController.navigate(Screen.SettingsCategory.createRoute("Appearance")) },
                     icon = Icons.Outlined.Palette,
-                    shape = RoundedCornerShape(8.dp)
+                    shape = RoundedCornerShape(8.dp),
+                    containerSharedKey = remember { settingsCategoryContainerSharedKey("appearance") }
                 )
                 
                 Spacer(modifier = Modifier.height(4.dp))
@@ -226,6 +229,7 @@ fun SettingsScreen(
                     onClick = { navController.navigate(Screen.SettingsCategory.createRoute("Performance")) },
                     icon = Icons.Outlined.Timer,
                     shape = RoundedCornerShape(8.dp),
+                    containerSharedKey = remember { settingsCategoryContainerSharedKey("performance") },
                     badge = {
                         Surface(
                             color = MaterialTheme.colorScheme.tertiary,
@@ -248,7 +252,8 @@ fun SettingsScreen(
                     summary = strings.t(com.etrisad.zenith.i18n.StringKey.Hub.privacySummary),
                     onClick = { navController.navigate(Screen.SettingsCategory.createRoute("Privacy")) },
                     icon = Icons.Outlined.Security,
-                    shape = RoundedCornerShape(8.dp)
+                    shape = RoundedCornerShape(8.dp),
+                    containerSharedKey = remember { settingsCategoryContainerSharedKey("privacy") }
                 )
 
                 Spacer(modifier = Modifier.height(4.dp))
@@ -261,7 +266,8 @@ fun SettingsScreen(
                         topStart = 8.dp, topEnd = 8.dp,
                         bottomStart = if (preferences.developerModeEnabled) 8.dp else 24.dp,
                         bottomEnd = if (preferences.developerModeEnabled) 8.dp else 24.dp
-                    )
+                    ),
+                    containerSharedKey = remember { settingsCategoryContainerSharedKey("data management") }
                 )
 
                 if (preferences.developerModeEnabled) {
@@ -271,7 +277,8 @@ fun SettingsScreen(
                         summary = strings.t(com.etrisad.zenith.i18n.StringKey.Hub.developerSummary),
                         onClick = { navController.navigate(Screen.SettingsCategory.createRoute("developer")) },
                         icon = Icons.Outlined.Build,
-                        shape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
+                        shape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp),
+                        containerSharedKey = remember { settingsCategoryContainerSharedKey("developer") }
                     )
                 }
             }
