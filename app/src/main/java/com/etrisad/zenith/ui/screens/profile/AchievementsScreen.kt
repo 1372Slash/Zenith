@@ -35,6 +35,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -44,13 +45,19 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.etrisad.zenith.ui.components.AppSharedTransition
+import com.etrisad.zenith.ui.components.StaggeredItem
+import com.etrisad.zenith.ui.components.achievementsTierStripSharedKey
+import com.etrisad.zenith.ui.components.appSharedBounds
+import kotlinx.coroutines.delay
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun AchievementsScreen(
     profileViewModel: ProfileViewModel,
     innerPadding: PaddingValues,
-    highlightAchievementId: String? = null
+    highlightAchievementId: String? = null,
+    sharedOrigin: String? = null
 ) {
     val state by profileViewModel.uiState.collectAsState()
     var selectedId by remember { mutableStateOf<String?>(null) }
@@ -68,6 +75,34 @@ fun AchievementsScreen(
         countTierSymbols(state.achievements)
     }
     val listState = rememberLazyListState()
+    var hasStaggered by remember { mutableStateOf(false) }
+    var staggerStage by remember { mutableIntStateOf(0) }
+    val tierStripKey = remember(sharedOrigin) {
+        if (sharedOrigin == AppSharedTransition.ORIGIN_PROFILE_ACHIEVEMENTS) {
+            achievementsTierStripSharedKey()
+        } else {
+            null
+        }
+    }
+
+    LaunchedEffect(listState.isScrollInProgress) {
+        if (listState.isScrollInProgress) {
+            staggerStage = 5
+        }
+    }
+
+    LaunchedEffect(Unit) {
+        if (!hasStaggered) {
+            hasStaggered = true
+            staggerStage = 1
+            for (i in 2..5) {
+                delay(AppSharedTransition.STAGGER_INTERVAL_MS)
+                if (staggerStage < i) {
+                    staggerStage = i
+                }
+            }
+        }
+    }
     var pulseId by remember { mutableStateOf<String?>(highlightAchievementId) }
     LaunchedEffect(highlightAchievementId) {
         pulseId = highlightAchievementId
@@ -104,71 +139,86 @@ fun AchievementsScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item(key = "summary") {
-            Card(
-                shape = RoundedCornerShape(24.dp),
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-                ),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(20.dp),
-                    verticalAlignment = Alignment.CenterVertically
+            StaggeredItem(index = 0, staggerStage = staggerStage) {
+                Card(
+                    shape = RoundedCornerShape(24.dp),
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+                    ),
+                    modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text(
-                        text = "$unlocked",
-                        style = MaterialTheme.typography.displaySmall,
-                        fontWeight = FontWeight.Black,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                    Spacer(modifier = Modifier.width(12.dp))
-                    Text(
-                        text = "of ${state.achievements.size} badges unlocked",
-                        style = MaterialTheme.typography.titleSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.weight(1f)
-                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(20.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "$unlocked",
+                            style = MaterialTheme.typography.displaySmall,
+                            fontWeight = FontWeight.Black,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                        Spacer(modifier = Modifier.width(12.dp))
+                        Text(
+                            text = "of ${state.achievements.size} badges unlocked",
+                            style = MaterialTheme.typography.titleSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
                 }
             }
         }
 
         item(key = "symbol_strip") {
-            TierCountStrip(counts = symbolCounts)
+            TierCountStrip(
+                counts = symbolCounts,
+                modifier = Modifier.appSharedBounds(
+                    key = tierStripKey,
+                    zIndexInOverlay = AppSharedTransition.Z_ICON,
+                    clipShape = RoundedCornerShape(20.dp)
+                )
+            )
         }
 
         item(key = "explorer_rows") {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                explorer.forEachIndexed { index, ach ->
-                    AchievementFullRow(
-                        achievement = ach,
-                        index = index,
-                        total = explorer.size,
-                        highlighted = ach.def.id == highlightedId,
-                        onClick = { selectedId = ach.def.id }
-                    )
+            StaggeredItem(index = 1, staggerStage = staggerStage) {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    explorer.forEachIndexed { index, ach ->
+                        AchievementFullRow(
+                            achievement = ach,
+                            index = index,
+                            total = explorer.size,
+                            highlighted = ach.def.id == highlightedId,
+                            onClick = { selectedId = ach.def.id }
+                        )
+                    }
                 }
             }
         }
 
         item(key = "acc_label") {
-            Text(
-                text = "Accumulation - grow over time",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.tertiary,
-                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-            )
+            StaggeredItem(index = 2, staggerStage = staggerStage) {
+                Text(
+                    text = "Accumulation - grow over time",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.tertiary,
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                )
+            }
         }
         item(key = "acc_rows") {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                accumulation.forEachIndexed { index, ach ->
-                    AchievementFullRow(
-                        achievement = ach,
-                        index = index,
-                        total = accumulation.size,
-                        highlighted = ach.def.id == highlightedId,
-                        onClick = { selectedId = ach.def.id }
-                    )
+            StaggeredItem(index = 3, staggerStage = staggerStage) {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    accumulation.forEachIndexed { index, ach ->
+                        AchievementFullRow(
+                            achievement = ach,
+                            index = index,
+                            total = accumulation.size,
+                            highlighted = ach.def.id == highlightedId,
+                            onClick = { selectedId = ach.def.id }
+                        )
+                    }
                 }
             }
         }

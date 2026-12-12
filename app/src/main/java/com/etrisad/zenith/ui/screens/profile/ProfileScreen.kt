@@ -12,13 +12,17 @@ import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.core.EaseOutCubic
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloat
@@ -124,6 +128,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.activity.compose.LocalActivity
 import androidx.lifecycle.Lifecycle
@@ -140,13 +145,19 @@ import com.etrisad.zenith.ui.components.LongTermSection
 import com.etrisad.zenith.ui.components.StreakCard
 import com.etrisad.zenith.ui.components.AppClickTarget
 import com.etrisad.zenith.ui.components.AppSharedTransition
+import com.etrisad.zenith.ui.components.LocalSharedTransitionAnimationScope
+import com.etrisad.zenith.ui.components.ZenithSharedKey
+import com.etrisad.zenith.ui.components.achievementsTierStripSharedKey
 import com.etrisad.zenith.ui.components.appContainerSharedKey
 import com.etrisad.zenith.ui.components.appIconSharedKey
 import com.etrisad.zenith.ui.components.appSharedBounds
+import com.etrisad.zenith.ui.components.appSharedElement
 import com.etrisad.zenith.ui.components.appTitleSharedKey
 import com.etrisad.zenith.ui.components.levelCardSharedKey
 import com.etrisad.zenith.ui.components.levelBadgeSharedKey
 import com.etrisad.zenith.ui.components.levelXpSharedKey
+import com.etrisad.zenith.ui.components.profileAvatarSharedKey
+import com.etrisad.zenith.ui.components.recapEntryContainerSharedKey
 import com.etrisad.zenith.ui.components.StaggeredItem
 import com.etrisad.zenith.ui.components.ZenithButton
 import com.etrisad.zenith.ui.components.ZenithButtonSize
@@ -225,6 +236,7 @@ fun ProfileScreen(
     homeViewModel: HomeViewModel,
     preferencesRepository: UserPreferencesRepository,
     innerPadding: PaddingValues,
+    sharedOrigin: String? = null,
     onAppClick: (AppClickTarget) -> Unit,
     onSeeAllAchievements: () -> Unit = {},
     onOpenLevel: () -> Unit = {},
@@ -356,10 +368,19 @@ fun ProfileScreen(
         }
     }
 
-    Box(modifier = Modifier.fillMaxSize()) {
+    val animScope = LocalSharedTransitionAnimationScope.current
+    val isExiting = animScope?.transition?.targetState == EnterExitState.PostExit
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .zIndex(if (isExiting) -1f else 1f)
+            .background(MaterialTheme.colorScheme.background)
+    ) {
     LazyColumn(
         state = guideListState,
         modifier = Modifier.fillMaxSize(),
+        userScrollEnabled = !isExiting,
         contentPadding = PaddingValues(
             top = 0.dp,
             bottom = innerPadding.calculateBottomPadding() + 96.dp
@@ -384,6 +405,13 @@ fun ProfileScreen(
                 modifier = Modifier.onboardingAnchor("profile.identity")
             ) {
                 Column {
+                    val avatarSharedKey = remember(sharedOrigin) {
+                        if (sharedOrigin == AppSharedTransition.ORIGIN_HEADER_AVATAR) {
+                            profileAvatarSharedKey()
+                        } else {
+                            null
+                        }
+                    }
                     ProfileHero(
                         userName = preferences.userName,
                         userBio = preferences.userBio,
@@ -396,6 +424,7 @@ fun ProfileScreen(
                         heroShape = heroShape,
                         isEditing = isEditing,
                         rotationEnabled = PROFILE_SUN_ROTATION_ENABLED && isForeground,
+                        avatarSharedKey = avatarSharedKey,
                         onEditName = { showNameDialog = true },
                         onEditBio = { showBioDialog = true },
                         onAvatarClick = { avatarPicker.launch("image/*") },
@@ -596,7 +625,15 @@ fun ProfileScreen(
                         }
                     }
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        TierCountStrip(counts = symbolCounts)
+                        val tierStripKey = remember { achievementsTierStripSharedKey() }
+                        TierCountStrip(
+                            counts = symbolCounts,
+                            modifier = Modifier.appSharedBounds(
+                                key = tierStripKey,
+                                zIndexInOverlay = AppSharedTransition.Z_ICON,
+                                clipShape = RoundedCornerShape(20.dp)
+                            )
+                        )
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -990,13 +1027,22 @@ private fun RecapEntryRow(
     onClick: () -> Unit,
     shape: Shape = StatsGroupBottomShape
 ) {
+    val recapKey = remember {
+        recapEntryContainerSharedKey(AppSharedTransition.ORIGIN_PROFILE_RECAP)
+    }
     Card(
         onClick = onClick,
         shape = shape,
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainerLow
         ),
-        modifier = Modifier.fillMaxWidth()
+        modifier = Modifier
+            .fillMaxWidth()
+            .appSharedBounds(
+                key = recapKey,
+                zIndexInOverlay = AppSharedTransition.Z_CONTAINER,
+                clipShape = shape
+            )
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -1106,6 +1152,7 @@ private fun ProfileHero(
     heroShape: Shape,
     isEditing: Boolean,
     rotationEnabled: Boolean,
+    avatarSharedKey: ZenithSharedKey? = null,
     onEditName: () -> Unit,
     onEditBio: () -> Unit,
     onAvatarClick: () -> Unit,
@@ -1142,16 +1189,54 @@ private fun ProfileHero(
         )
         val rotation = if (rotationEnabled) sunAngle.value else 0f
 
+        val animScope = LocalSharedTransitionAnimationScope.current
+        val bannerRevealModifier = if (avatarSharedKey != null && animScope != null) {
+            with(animScope) {
+                Modifier.animateEnterExit(
+                    enter = fadeIn(tween(300, easing = FastOutSlowInEasing)) +
+                        slideInVertically(
+                            animationSpec = spring(dampingRatio = 0.88f, stiffness = 360f),
+                            initialOffsetY = { -it / 6 }
+                        ),
+                    exit = fadeOut(tween(180, easing = FastOutSlowInEasing)) +
+                        slideOutVertically(
+                            animationSpec = tween(180, easing = FastOutSlowInEasing),
+                            targetOffsetY = { -it / 8 }
+                        )
+                )
+            }
+        } else {
+            Modifier
+        }
+        val identityTextRevealModifier = if (avatarSharedKey != null && animScope != null) {
+            with(animScope) {
+                Modifier.animateEnterExit(
+                    enter = fadeIn(tween(280, delayMillis = 50, easing = FastOutSlowInEasing)) +
+                        slideInVertically(
+                            animationSpec = spring(dampingRatio = 0.88f, stiffness = 360f),
+                            initialOffsetY = { it / 3 }
+                        ),
+                    exit = fadeOut(tween(140, easing = FastOutSlowInEasing))
+                )
+            }
+        } else {
+            Modifier
+        }
+
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(bannerHeight)
+                .then(bannerRevealModifier)
                 .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f))
         ) {
             if (bannerUri.isNotEmpty()) {
                 SubcomposeAsyncImage(
                     model = ImageRequest.Builder(LocalContext.current)
-                        .data(bannerUri).crossfade(300).build(),
+                        .data(bannerUri)
+                        .memoryCacheKey("profile_banner_$bannerUri")
+                        .crossfade(false)
+                        .build(),
                     contentDescription = null,
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.fillMaxSize(),
@@ -1225,9 +1310,30 @@ private fun ProfileHero(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Box(modifier = Modifier.size(96.dp), contentAlignment = Alignment.Center) {
+                var imgError by remember(avatarUri) { mutableStateOf(false) }
+                val showPhotoAvatar = avatarUri.isNotEmpty() && !imgError
+                val avatarSharedModifier = if (showPhotoAvatar) {
+                    Modifier.appSharedElement(
+                        key = avatarSharedKey,
+                        zIndexInOverlay = AppSharedTransition.Z_HERO_CHROME,
+                        alwaysActive = true,
+                        clipShape = equippedShape
+                    )
+                } else {
+                    Modifier.appSharedBounds(
+                        key = avatarSharedKey,
+                        scaleToBounds = true,
+                        zIndexInOverlay = AppSharedTransition.Z_HERO_CHROME,
+                        enter = fadeIn(tween(200, easing = FastOutSlowInEasing)),
+                        exit = fadeOut(tween(160, easing = FastOutSlowInEasing)),
+                        alwaysActive = true,
+                        clipShape = equippedShape
+                    )
+                }
                 Box(
                     modifier = Modifier
                         .size(92.dp)
+                        .then(avatarSharedModifier)
                         .then(
                             if (equippedBorder != null) {
                                 Modifier
@@ -1255,13 +1361,15 @@ private fun ProfileHero(
                         .background(MaterialTheme.colorScheme.tertiaryContainer),
                     contentAlignment = Alignment.Center
                 ) {
-                    var imgError by remember(avatarUri) { mutableStateOf(false) }
-                    if (avatarUri.isEmpty() || imgError) {
+                    if (!showPhotoAvatar) {
                         DefaultAvatarIcon()
                     } else {
                         AsyncImage(
                             model = ImageRequest.Builder(LocalContext.current)
-                                .data(avatarUri).crossfade(300).build(),
+                                .data(avatarUri)
+                                .memoryCacheKey("profile_avatar_$avatarUri")
+                                .crossfade(false)
+                                .build(),
                             contentDescription = null,
                             contentScale = ContentScale.Crop,
                             onError = { imgError = true },
@@ -1300,6 +1408,7 @@ private fun ProfileHero(
             }
             Spacer(modifier = Modifier.height(12.dp))
             Row(
+                modifier = identityTextRevealModifier,
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.Center
             ) {

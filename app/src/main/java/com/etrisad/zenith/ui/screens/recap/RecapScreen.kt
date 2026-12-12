@@ -98,7 +98,10 @@ import androidx.compose.ui.unit.dp
 import com.etrisad.zenith.data.model.AppCategory
 import com.etrisad.zenith.data.model.recap.RecapAvailability
 import com.etrisad.zenith.data.model.recap.RecapRange
+import com.etrisad.zenith.ui.components.AppSharedTransition
 import com.etrisad.zenith.ui.components.appCategoryIcon
+import com.etrisad.zenith.ui.components.appSharedBounds
+import com.etrisad.zenith.ui.components.recapEntryContainerSharedKey
 import com.etrisad.zenith.data.model.recap.RecapStats
 import com.etrisad.zenith.data.preferences.UserPreferences
 import com.etrisad.zenith.data.preferences.UserPreferencesRepository
@@ -114,7 +117,8 @@ private enum class CardStage { Idle, Story, Locked }
 fun RecapScreen(
     viewModel: RecapViewModel,
     preferencesRepository: UserPreferencesRepository,
-    innerPadding: PaddingValues
+    innerPadding: PaddingValues,
+    sharedOrigin: String? = null
 ) {
     val state by viewModel.uiState.collectAsState()
     val preferences by preferencesRepository.userPreferencesFlow.collectAsState(
@@ -245,10 +249,18 @@ fun RecapScreen(
 
             item(key = "card") {
                 val canPlay = stats != null && !stats.isEmpty
+                val recapCardKey = remember(sharedOrigin) {
+                    recapEntryContainerSharedKey(sharedOrigin)
+                }
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
                         .animateItem()
+                        .appSharedBounds(
+                            key = recapCardKey,
+                            zIndexInOverlay = AppSharedTransition.Z_CONTAINER,
+                            clipShape = RoundedCornerShape(24.dp)
+                        )
                         .graphicsLayer { alpha = if (covering) 0f else 1f }
                         .onGloballyPositioned { cardRect = it.boundsInWindow() }
                         .semantics {
