@@ -1,5 +1,7 @@
 package com.etrisad.zenith.ui.screens.settings
 
+import com.etrisad.zenith.ui.components.appSharedElement
+
 import android.content.Intent
 import android.provider.Settings
 import androidx.compose.animation.AnimatedContent
@@ -214,6 +216,12 @@ fun ReelsShieldScreen(
                 Column {
                     ReelsShieldToggleCard(
                         enabled = preferences.reelsShieldEnabled,
+                        switchModifier = Modifier.appSharedElement(
+                            key = com.etrisad.zenith.ui.components.featureSwitchSharedKey("reels"),
+                            zIndexInOverlay = com.etrisad.zenith.ui.components.AppSharedTransition.Z_HERO_CHROME,
+                            alwaysActive = true,
+                            animatedVisibilityScopeOverride = this@AnimatedVisibility
+                        ),
                         onToggle = { enabled ->
                             if (enabled) {
                                 coroutineScope.launch {
@@ -429,7 +437,11 @@ private fun ReelsSectionHeader(title: String) {
 }
 
 @Composable
-private fun ReelsShieldToggleCard(enabled: Boolean, onToggle: (Boolean) -> Unit) {
+private fun ReelsShieldToggleCard(
+    enabled: Boolean,
+    onToggle: (Boolean) -> Unit,
+    switchModifier: Modifier = Modifier
+) {
     val containerColor by animateColorAsState(
         targetValue = if (enabled) MaterialTheme.colorScheme.primaryContainer
         else MaterialTheme.colorScheme.surfaceContainerLow,
@@ -485,6 +497,7 @@ private fun ReelsShieldToggleCard(enabled: Boolean, onToggle: (Boolean) -> Unit)
             Switch(
                 checked = enabled,
                 onCheckedChange = onToggle,
+                modifier = switchModifier,
                 thumbContent = {
                     val thumbSize by animateDpAsState(
                         targetValue = if (enabled) 28.dp else 24.dp,

@@ -22,6 +22,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.etrisad.zenith.data.preferences.UserPreferences
 import com.etrisad.zenith.data.preferences.UserPreferencesRepository
+import com.etrisad.zenith.ui.components.AppSharedTransition
+import com.etrisad.zenith.ui.components.appSharedElement
+import com.etrisad.zenith.ui.components.featureSwitchSharedKey
 import kotlinx.coroutines.launch
 
 @Composable
@@ -58,6 +61,12 @@ fun EyeCareScreen(
                 Column {
                     EyeCareToggleCard(
                         enabled = preferences.eyeCareEnabled,
+                        switchModifier = Modifier.appSharedElement(
+                            key = featureSwitchSharedKey("eye"),
+                            zIndexInOverlay = AppSharedTransition.Z_HERO_CHROME,
+                            alwaysActive = true,
+                            animatedVisibilityScopeOverride = this@AnimatedVisibility
+                        ),
                         onToggle = { enabled ->
                             coroutineScope.launch { preferencesRepository.setEyeCareEnabled(enabled) }
                         }
@@ -220,7 +229,11 @@ fun EyeCareScreen(
 }
 
 @Composable
-fun EyeCareToggleCard(enabled: Boolean, onToggle: (Boolean) -> Unit) {
+fun EyeCareToggleCard(
+    enabled: Boolean,
+    onToggle: (Boolean) -> Unit,
+    switchModifier: Modifier = Modifier
+) {
     val containerColor by animateColorAsState(
         targetValue = if (enabled) MaterialTheme.colorScheme.primaryContainer
         else MaterialTheme.colorScheme.surfaceContainerLow,
@@ -272,6 +285,7 @@ fun EyeCareToggleCard(enabled: Boolean, onToggle: (Boolean) -> Unit) {
             Switch(
                 checked = enabled,
                 onCheckedChange = onToggle,
+                modifier = switchModifier,
                 thumbContent = {
                     val thumbSize by animateDpAsState(
                         targetValue = if (enabled) 28.dp else 24.dp,

@@ -1,5 +1,7 @@
 package com.etrisad.zenith.ui.screens.settings
 
+import com.etrisad.zenith.ui.components.appSharedElement
+
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
@@ -87,6 +89,12 @@ fun LockdownSettings(
                 Column {
                     LockdownToggleCard(
                         enabled = preferences.lockdownEnabled,
+                        switchModifier = Modifier.appSharedElement(
+                            key = com.etrisad.zenith.ui.components.featureSwitchSharedKey("lockdown"),
+                            zIndexInOverlay = com.etrisad.zenith.ui.components.AppSharedTransition.Z_HERO_CHROME,
+                            alwaysActive = true,
+                            animatedVisibilityScopeOverride = this@AnimatedVisibility
+                        ),
                         onToggle = {
                             coroutineScope.launch {
                                 preferencesRepository.setLockdownEnabled(!preferences.lockdownEnabled)
@@ -251,7 +259,11 @@ fun LockdownSettings(
 }
 
 @Composable
-fun LockdownToggleCard(enabled: Boolean, onToggle: (Boolean) -> Unit) {
+fun LockdownToggleCard(
+    enabled: Boolean,
+    onToggle: (Boolean) -> Unit,
+    switchModifier: Modifier = Modifier
+) {
     val containerColor by animateColorAsState(
         targetValue = if (enabled) MaterialTheme.colorScheme.primaryContainer
                       else MaterialTheme.colorScheme.surfaceContainerLow,
@@ -302,6 +314,7 @@ fun LockdownToggleCard(enabled: Boolean, onToggle: (Boolean) -> Unit) {
             Switch(
                 checked = enabled,
                 onCheckedChange = onToggle,
+                modifier = switchModifier,
                 thumbContent = {
                     val thumbSize by animateDpAsState(
                         targetValue = if (enabled) 28.dp else 24.dp,

@@ -1,5 +1,7 @@
 package com.etrisad.zenith.ui.screens.settings
 
+import com.etrisad.zenith.ui.components.appSharedElement
+
 import android.content.Intent
 import android.provider.Settings
 import androidx.compose.animation.AnimatedContent
@@ -124,6 +126,12 @@ fun RedirectShieldScreen(
             ) {
                 RedirectShieldToggleCard(
                     enabled = preferences.redirectShieldEnabled,
+                    switchModifier = Modifier.appSharedElement(
+                        key = com.etrisad.zenith.ui.components.featureSwitchSharedKey("redirect"),
+                        zIndexInOverlay = com.etrisad.zenith.ui.components.AppSharedTransition.Z_HERO_CHROME,
+                        alwaysActive = true,
+                        animatedVisibilityScopeOverride = this@AnimatedVisibility
+                    ),
                     onToggle = { enabled ->
                         coroutineScope.launch {
                             preferencesRepository.setRedirectShieldEnabled(enabled)
@@ -298,7 +306,11 @@ fun RedirectShieldScreen(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun RedirectShieldToggleCard(enabled: Boolean, onToggle: (Boolean) -> Unit) {
+private fun RedirectShieldToggleCard(
+    enabled: Boolean,
+    onToggle: (Boolean) -> Unit,
+    switchModifier: Modifier = Modifier
+) {
     val containerColor by animateColorAsState(
         targetValue = if (enabled) MaterialTheme.colorScheme.primaryContainer
         else MaterialTheme.colorScheme.surfaceContainerLow,
@@ -353,6 +365,7 @@ private fun RedirectShieldToggleCard(enabled: Boolean, onToggle: (Boolean) -> Un
             Switch(
                 checked = enabled,
                 onCheckedChange = onToggle,
+                modifier = switchModifier,
                 thumbContent = {
                     val thumbSize by animateDpAsState(
                         targetValue = if (enabled) 28.dp else 24.dp,

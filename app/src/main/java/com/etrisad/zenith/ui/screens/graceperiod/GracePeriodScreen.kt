@@ -1,5 +1,7 @@
 package com.etrisad.zenith.ui.screens.graceperiod
 
+import com.etrisad.zenith.ui.components.appSharedElement
+
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
@@ -95,6 +97,12 @@ fun GracePeriodScreen(
                 Column {
                     GracePeriodToggleCard(
                         enabled = preferences.gracePeriodEnabled,
+                        switchModifier = Modifier.appSharedElement(
+                            key = com.etrisad.zenith.ui.components.featureSwitchSharedKey("grace"),
+                            zIndexInOverlay = com.etrisad.zenith.ui.components.AppSharedTransition.Z_HERO_CHROME,
+                            alwaysActive = true,
+                            animatedVisibilityScopeOverride = this@AnimatedVisibility
+                        ),
                         onToggle = {
                             if (preferences.gracePeriodEnabled) {
                                 showPauseSheet = true
@@ -321,7 +329,11 @@ fun GracePeriodScreen(
 }
 
 @Composable
-fun GracePeriodToggleCard(enabled: Boolean, onToggle: (Boolean) -> Unit) {
+fun GracePeriodToggleCard(
+    enabled: Boolean,
+    onToggle: (Boolean) -> Unit,
+    switchModifier: Modifier = Modifier
+) {
     val containerColor by animateColorAsState(
         targetValue = if (enabled) MaterialTheme.colorScheme.primaryContainer
                       else MaterialTheme.colorScheme.surfaceContainerLow,
@@ -372,6 +384,7 @@ fun GracePeriodToggleCard(enabled: Boolean, onToggle: (Boolean) -> Unit) {
             Switch(
                 checked = enabled,
                 onCheckedChange = onToggle,
+                modifier = switchModifier,
                 thumbContent = {
                     val thumbSize by animateDpAsState(
                         targetValue = if (enabled) 28.dp else 24.dp,

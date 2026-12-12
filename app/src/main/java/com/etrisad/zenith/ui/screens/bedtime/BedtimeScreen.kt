@@ -1,5 +1,7 @@
 package com.etrisad.zenith.ui.screens.bedtime
 
+import com.etrisad.zenith.ui.components.appSharedElement
+
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.Image
@@ -165,6 +167,12 @@ fun BedtimeScreen(
                 Column(modifier = Modifier.onboardingAnchor("bedtime.hero")) {
                     BedtimeToggleCard(
                         enabled = preferences.bedtimeEnabled,
+                        switchModifier = Modifier.appSharedElement(
+                            key = com.etrisad.zenith.ui.components.featureSwitchSharedKey("bedtime"),
+                            zIndexInOverlay = com.etrisad.zenith.ui.components.AppSharedTransition.Z_HERO_CHROME,
+                            alwaysActive = true,
+                            animatedVisibilityScopeOverride = this@AnimatedVisibility
+                        ),
                         onToggle = { 
                             if (preferences.bedtimeEnabled) {
                                 showPauseSheet = true
@@ -1104,7 +1112,11 @@ fun BedtimeEfficiencyCard(
 }
 
 @Composable
-fun BedtimeToggleCard(enabled: Boolean, onToggle: (Boolean) -> Unit) {
+fun BedtimeToggleCard(
+    enabled: Boolean,
+    onToggle: (Boolean) -> Unit,
+    switchModifier: Modifier = Modifier
+) {
     val strings = LocalAppStrings.current
     val containerColor by animateColorAsState(
         targetValue = if (enabled) MaterialTheme.colorScheme.primaryContainer 
@@ -1158,6 +1170,7 @@ fun BedtimeToggleCard(enabled: Boolean, onToggle: (Boolean) -> Unit) {
             Switch(
                 checked = enabled,
                 onCheckedChange = onToggle,
+                modifier = switchModifier,
                 thumbContent = {
                     val thumbSize by animateDpAsState(
                         targetValue = if (enabled) 28.dp else 24.dp,
