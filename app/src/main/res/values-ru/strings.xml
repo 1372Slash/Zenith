@@ -1,13 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Russian translation by DarkPulseDev (#122) & lidnessmu (#129) -->
-<resources>
+<!-- Russian translation by DarkPulseDev (#122) & lidnessmu (#129) --><resources>
     <string name="accessibility_service_description">Определяет, какое приложение находится на переднем плане, поэтому Zenith может отображать полезные сообщения и экраны. Стандартный режим также считывает адресные строки браузера на предмет блокировки веб-сайтов и учитывает пролистывания в каналах коротких видео, которые вы решили ограничить. Ограниченный режим получает только события переключения приложений и не получает содержимое экрана или уведомлений. Зенит никогда не записывает нажатия клавиш.</string>
     <string name="global_streak_widget_description">Дней подряд меньше целевого времени использования экрана.</string>
     <string name="app_streak_widget_description">Полоса для одного приложения: щит остается ниже предела, цель достигает цели.</string>
     <string name="total_screen_time_widget_description">Показывает общее время экрана за сегодня.</string>
     <string name="remaining_target_widget_description">Показывает оставшееся время до достижения дневной цели по экранному времени.</string>
     <string name="phone_free_time_widget_description">Показывает время без телефона за сегодня — как долго вы не пользовались телефоном, сбрасывается ежедневно.</string>
-
     <!-- Guided Path -->
     <string name="onboarding_next">Далее</string>
     <string name="onboarding_back">Назад</string>
@@ -56,13 +54,11 @@
     <string name="onboarding_quest_title">Дополнительный квест · Нарисуйте свою первую линию</string>
     <string name="onboarding_quest_done">Уже сделано — здорово.</string>
     <string name="onboarding_quest_pending">Создайте Щит или Цель, когда будете готовы. Значок уже ваш.</string>
-
     <string name="onboarding_chapter_first_light">Первый свет</string>
     <string name="onboarding_chapter_first_light_sub">Посмотрите за день, прежде чем менять его.</string>
     <string name="onboarding_chapter_first_light_badge">Первый свет</string>
     <string name="onboarding_chapter_first_light_close">Приборная панель ваша. Далее: нарисуйте первую границу.</string>
     <string name="onboarding_chapter_first_light_also">История использования: нажмите на день, чтобы изучить его.\nТоп приложений: три главных потребителя времени сегодня.\nВаш аватар — дверь к уровню и достижениям.\nИстория становится достоверной примерно через три дня.</string>
-
     <string name="onboarding_step_dashboard_title">Ваш день, краткий обзор</string>
     <string name="onboarding_step_dashboard_body">Это кольцо — сегодняшнее экранное время относительно вашей цели. Пламя — ваша текущая серия. Вы можете нажать на цель в любое время, чтобы изменить её.</string>
     <string name="onboarding_step_trends_title">Три дня до истины</string>
@@ -71,13 +67,11 @@
     <string name="onboarding_step_focus_list_body">Щит блокирует. Награды за цель. Оба появляются в этом списке; коснитесь одного, чтобы открыть сведения о приложении.</string>
     <string name="onboarding_step_quick_actions_title">Ваши ярлыки</string>
     <string name="onboarding_step_quick_actions_body">Режимы «Время сна», «Будильник», «Статистика» и «Помидор» находятся в одном касании. Используйте меню «Настройка», чтобы выбрать ярлыки, которые вы хотите видеть.</string>
-
     <string name="onboarding_chapter_shield">Щит</string>
     <string name="onboarding_chapter_shield_sub">Защита — это граница, а не наказание</string>
     <string name="onboarding_chapter_shield_badge">Щитоносец</string>
     <string name="onboarding_chapter_shield_close">Нарисуйте первую линию, а остальное станет проще.</string>
     <string name="onboarding_chapter_shield_also">Задержка приложения: пауза перед открытием защищённого приложения.\nСтрогий режим убирает лёгкий выход.\nЭкстренные использования — запланированный запасной выход.\nАвтовыход закрывает приложение при достижении лимита.\nОбход ограничений пропускает расписания, но всё равно отслеживается.</string>
-
     <string name="onboarding_step_focus_tabs_title">Три инструмента, один экран</string>
     <string name="onboarding_step_focus_tabs_body">Фокус содержит щиты, цели и графики. Приложения и веб-сайты — это отдельные поверхности, и в каждом списке отображается только то, что вы создали.</string>
     <string name="onboarding_step_fab_title">Одна кнопка</string>
@@ -88,13 +82,11 @@
     <string name="onboarding_step_add_goal_body">Цели не блокируют. Они награждают вас за соблюдение лимита и приносят вам XP.</string>
     <string name="onboarding_step_add_schedule_title">Пусть часы решают</string>
     <string name="onboarding_step_add_schedule_body">Расписание автоматизирует БЛОКИРОВКУ или РАЗРЕШЕНИЕ окон по дням и времени. Расписания БЛОК могут перехватывать уведомления.</string>
-
     <string name="onboarding_chapter_pause">Пауза</string>
     <string name="onboarding_chapter_pause_sub">Трение прерывает автопилот</string>
     <string name="onboarding_chapter_pause_badge">Неподвижность</string>
     <string name="onboarding_chapter_pause_close">Маленькие трения, выбранные вами.</string>
     <string name="onboarding_chapter_pause_also">Для QR и NFC задач сначала нужно зарегистрировать код или метку.\nИндикатор сессии показывает оставшееся время поверх экрана.\nКраткий обзор показывает итог каждые пять минут.\nПерехват аудиофокуса ставит медиа на паузу во время оверлея.</string>
-
     <string name="onboarding_step_mindful_title">Пауза, а не тюрьма</string>
     <string name="onboarding_step_mindful_body">Осознанный шлюз прерывает каждое приложение не из белого списка, даже если у него нет Щита. Настройки по умолчанию управляют использованиями, экстренным доступом и поведением паузы.</string>
     <string name="onboarding_step_pause_point_title">Сломай автопилот</string>
@@ -105,13 +97,11 @@
     <string name="onboarding_step_early_kick_body">Early Kick выбрасывает вас за пять минут до лимита, поэтому остановка является предупреждением, а не сюрпризом.</string>
     <string name="onboarding_step_eye_care_title">Отвести взгляд, намеренно</string>
     <string name="onboarding_step_eye_care_body">Защита зрения работает по правилу 20-20-20 с оверлеями отдыха, которые нельзя пропустить. Длительность работы и отдыха вы задаёте сами.</string>
-
     <string name="onboarding_chapter_clock">Часы</string>
     <string name="onboarding_chapter_clock_sub">Рутина должна выполняться без силы воли</string>
     <string name="onboarding_chapter_clock_badge">Хронометрист</string>
     <string name="onboarding_chapter_clock_close">Пусть день сохранится.</string>
     <string name="onboarding_chapter_clock_also">История режима сна и подготовка ко сну находятся на экране режима сна.\nПомодоро хранит пресеты и статистику сессий.\nЛьготный период может переходить через полночь с еженедельной блокировкой редактирования.\nЗащита от вмешательства добавляет шаг удаления и PIN-код.</string>
-
     <string name="onboarding_step_bedtime_title">Закройте день намеренно</string>
     <string name="onboarding_step_bedtime_body">Перед сном блокируются отвлекающие приложения, могут утомить вас и отключить уведомления. Добавьте доверенные приложения в белый список.</string>
     <string name="onboarding_step_pomodoro_title">Работайте волнами</string>
@@ -122,13 +112,11 @@
     <string name="onboarding_step_lockdown_body">Блокировка блокирует редактирование Щитов, Целей и Расписаний в выбранные часы. Для его отключения требуется намеренное подтверждение.</string>
     <string name="onboarding_step_alarm_title">Просыпайся, нежно</string>
     <string name="onboarding_step_alarm_body">Сигналы будильника поддерживают преобразование текста в речь, отклонение миссий, постепенную громкость и запуск приложения для пробуждения.</string>
-
     <string name="onboarding_chapter_mirror">Зеркало</string>
     <string name="onboarding_chapter_mirror_sub">Данные превращают намерение в обратную связь</string>
     <string name="onboarding_chapter_mirror_badge">Оракул</string>
     <string name="onboarding_chapter_mirror_close">Цифры вы можете прочитать.</string>
     <string name="onboarding_chapter_mirror_also">Сводка уведомлений подводит итоги вашего дня и недели.\nПерехваченные уведомления идут в зачёт достижения.\nЕженедельные и ежемесячные сводки хранят неограниченную историю.\nВ сведениях о приложении можно изменить, приостановить или удалить его Щит или Цель.</string>
-
     <string name="onboarding_step_donut_title">Куда ушли часы</string>
     <string name="onboarding_step_donut_body">Этот пончик разделит ваш день на «Щит», «Цель» и «Другое». Часы пик и временной профиль находятся прямо ниже.</string>
     <string name="onboarding_step_heatmap_title">Длинная дуга</string>
@@ -137,13 +125,11 @@
     <string name="onboarding_step_top_apps_body">Коснитесь любого приложения, чтобы просмотреть сведения о приложении: 21-дневные и часовые графики, заряд батареи, час пик, а также прикрепленный к нему щит или цель.</string>
     <string name="onboarding_step_websites_title">Сайты тоже учитываются</string>
     <string name="onboarding_step_websites_body">Автоматическое отслеживание веб-сайтов записывает время в доменах во всех поддерживаемых браузерах, а защита веб-сайта работает так же, как защита приложения.</string>
-
     <string name="onboarding_chapter_summit">Саммит</string>
     <string name="onboarding_chapter_summit_sub">Личность и устойчивость делают это надолго</string>
     <string name="onboarding_chapter_summit_badge">Куратор</string>
     <string name="onboarding_chapter_summit_close">Сделайте это своим, а затем сохраните.</string>
     <string name="onboarding_chapter_summit_also">Виджеты выводят серию и прогресс фокуса на главный экран.\nКонфиденциальность скрывает приложения и содержимое уведомлений.\nУмное восстановление и экспорт диагностики находятся в разделе «Управление данными».\nЗащита от вмешательства и блокировка оберегают вас в будущем.</string>
-
     <string name="onboarding_step_identity_title">Создайте свою личность</string>
     <string name="onboarding_step_identity_body">Аватар, баннер, имя и биография являются локальными для вашего устройства. Карта акций рендерится из них.</string>
     <string name="onboarding_step_xp_title">Заработано, а не куплено</string>
@@ -154,7 +140,6 @@
     <string name="onboarding_step_appearance_body">Тема, динамический цвет, выразительные цвета, шрифты, плавающая панель вкладок и внешний вид наложения — все это находится здесь.</string>
     <string name="onboarding_step_data_title">Держите это в безопасности</string>
     <string name="onboarding_step_data_body">Автоматическое и ручное резервное копирование, восстановление, интеллектуальное восстановление, профили конфиденциальности и производительности. Поставь резервную копию и забудь.</string>
-
     <!-- In-app UI strings (Weblate / Android XML) -->
     <string name="i18n_hub_categories">Категории</string>
     <string name="i18n_hub_features">Функции</string>
@@ -512,4 +497,35 @@
     <string name="i18n_widgets_no_target">Цель не задана</string>
     <string name="i18n_widgets_tap_to_select_app">Нажмите, чтобы выбрать приложение</string>
     <string name="i18n_widgets_select_app_title">Выбор приложения</string>
+    <string name="i18n_language_module_alarm">Будильник</string>
+    <string name="i18n_language_module_pomodoro">Помодоро</string>
+    <string name="i18n_language_module_bedtime">Ночной режим</string>
+    <string name="i18n_home_data_inaccurate_notice">Сегодняшние данные могут быть неточными, поскольку Zenith всё ещё собирает информацию о том, как вы используете приложение. Мы рекомендуем пользоваться Zenith не менее 3 дней, чтобы получать более точные данные и аналитику.</string>
+    <string name="i18n_home_past_day_inaccurate_notice">Данные за выбранный день получены непосредственно из системной статистики использования и могут быть не совсем точными. Так что относитесь к ним с долей скептицизма.</string>
+    <string name="i18n_home_bonus">Бонус</string>
+    <string name="i18n_home_limit_exceeded">Превышен лимит! Пора отдохнуть и восстановить силы к завтрашнему дню.</string>
+    <string name="i18n_home_daily_target_title">Дневная Цель Экранного Времени</string>
+    <string name="i18n_home_daily_target_subtitle">Задайте себе цель, чтобы контролировать время использования устройства</string>
+    <string name="i18n_home_hours">Часа(ов)</string>
+    <string name="i18n_home_minutes">Минут(ы)</string>
+    <string name="i18n_home_settings">Настройки</string>
+    <string name="i18n_home_block_on_limit">Блокировать приложения при достижении лимита</string>
+    <string name="i18n_home_block_on_limit_desc">Блокировать все приложения (кроме скрытых и личных) при превышении дневного лимита экранного времени</string>
+    <string name="i18n_home_remove">Удалить</string>
+    <string name="i18n_home_save_target">Сохранить Цель</string>
+    <string name="i18n_home_yesterday">Вчера</string>
+    <string name="i18n_home_top_used_apps">Самые Используемые</string>
+    <string name="i18n_home_collapse">Свернуть</string>
+    <string name="i18n_home_expand">Раскрыть</string>
+    <string name="i18n_home_see_full_list">Показать Все</string>
+    <string name="i18n_home_left">Осталось</string>
+    <string name="i18n_home_uses_exhausted_reset">Лимит Использований Исчерпан • Сброс через %1$s</string>
+    <string name="i18n_home_target_remaining">Цель: %1$s (осталось %2$s)</string>
+    <string name="i18n_home_quick_actions">Быстрые Действия</string>
+    <string name="i18n_home_quick_actions_full">Ряд заполнен · удалите один элемент, чтобы добавить другой</string>
+    <string name="i18n_home_quick_actions_hint">Зажмите элемент и перетащите его в ряд · максимум %1$d элемента</string>
+    <string name="i18n_home_close_editor">Закрыть редактор</string>
+    <string name="i18n_home_quick_actions_all_added">Все быстрые действия уже добавлены в ряд.</string>
+    <string name="i18n_home_save">Сохранить</string>
+    <string name="i18n_home_customize_home">Настройка Главного Экрана</string>
 </resources>
