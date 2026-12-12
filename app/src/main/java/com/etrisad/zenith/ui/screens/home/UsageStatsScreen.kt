@@ -78,6 +78,9 @@ import com.etrisad.zenith.ui.components.appContainerSharedKey
 import com.etrisad.zenith.ui.components.appIconSharedKey
 import com.etrisad.zenith.ui.components.appSharedBounds
 import com.etrisad.zenith.ui.components.appTitleSharedKey
+import com.etrisad.zenith.ui.components.categoryContainerSharedKey
+import com.etrisad.zenith.ui.components.categoryIconSharedKey
+import com.etrisad.zenith.ui.components.categoryTitleSharedKey
 import com.etrisad.zenith.ui.components.appCategoryColor
 import com.etrisad.zenith.ui.components.appCategoryIcon
 import com.etrisad.zenith.ui.components.SnapshotSection
@@ -118,7 +121,7 @@ fun UsageStatsScreen(
     innerPadding: PaddingValues,
     showDatabaseIndicator: Boolean,
     onAppClick: (AppClickTarget) -> Unit,
-    onCategoryClick: (AppCategory) -> Unit
+    onCategoryClick: (AppCategory, String?) -> Unit
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val preferences by userPreferencesRepository.userPreferencesFlow.collectAsState(
@@ -397,7 +400,9 @@ fun UsageStatsScreen(
                     highlightedCategory = highlightedCategory,
                     onCategoryClick = { highlightedCategory = if (highlightedCategory == it) null else it },
                     categoryUsage = dashboardCategoryUsage,
-                    onOpenCategory = onCategoryClick,
+                    onOpenCategory = { cat ->
+                        onCategoryClick(cat, AppSharedTransition.ORIGIN_USAGE_STATS_DASHBOARD)
+                    },
                     showCategories = preferences.usageStatsShowCategories,
                     onShowCategoriesChange = { viewModel.setUsageStatsShowCategories(it) }
                 )
@@ -898,7 +903,9 @@ fun UsageStatsScreen(
                     formatDuration = viewModel::formatDuration,
                     index = 1,
                     total = aboutYouTotal,
-                    onCategoryClick = onCategoryClick
+                    onCategoryClick = { cat ->
+                        onCategoryClick(cat, AppSharedTransition.ORIGIN_USAGE_STATS_INSIGHT)
+                    }
                 )
                 Spacer(modifier = Modifier.height(4.dp))
             }
@@ -1654,6 +1661,12 @@ private fun CategoryZenithDashboard(
                         ) {
                             topSlices.forEach { (category, millis) ->
                                 val color = appCategoryColor(category)
+                                val catContainerKey = remember(category.id) {
+                                    categoryContainerSharedKey(
+                                        category.id,
+                                        AppSharedTransition.ORIGIN_USAGE_STATS_DASHBOARD
+                                    )
+                                }
                                 DashboardSmallCard(
                                     icon = appCategoryIcon(category),
                                     label = category.label,
@@ -1664,6 +1677,11 @@ private fun CategoryZenithDashboard(
                                     textColor = MaterialTheme.colorScheme.onSurface,
                                     modifier = Modifier
                                         .weight(1f)
+                                        .appSharedBounds(
+                                            key = catContainerKey,
+                                            zIndexInOverlay = AppSharedTransition.Z_CONTAINER,
+                                            clipShape = RoundedCornerShape(20.dp)
+                                        )
                                         .clip(RoundedCornerShape(20.dp))
                                         .clickable {
                                             if (highlightedCategory == category.id) {
@@ -1720,9 +1738,23 @@ private fun CategoryLegendRow(
 ) {
     val color = appCategoryColor(category)
     val percent = if (total > 0L) (millis.toFloat() / total * 100f).roundToInt() else 0
+    val containerKey = remember(category.id) {
+        categoryContainerSharedKey(category.id, AppSharedTransition.ORIGIN_USAGE_STATS_DASHBOARD)
+    }
+    val iconKey = remember(category.id) {
+        categoryIconSharedKey(category.id, AppSharedTransition.ORIGIN_USAGE_STATS_DASHBOARD)
+    }
+    val titleKey = remember(category.id) {
+        categoryTitleSharedKey(category.id, AppSharedTransition.ORIGIN_USAGE_STATS_DASHBOARD)
+    }
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .appSharedBounds(
+                key = containerKey,
+                zIndexInOverlay = AppSharedTransition.Z_CONTAINER,
+                clipShape = RoundedCornerShape(10.dp)
+            )
             .clip(RoundedCornerShape(10.dp))
             .clickable { onOpenCategory(category) }
             .padding(vertical = 4.dp, horizontal = 2.dp),
@@ -1731,6 +1763,12 @@ private fun CategoryLegendRow(
         Box(
             modifier = Modifier
                 .size(24.dp)
+                .appSharedBounds(
+                    key = iconKey,
+                    scaleToBounds = true,
+                    zIndexInOverlay = AppSharedTransition.Z_ICON,
+                    clipShape = CircleShape
+                )
                 .clip(CircleShape)
                 .background(color.copy(alpha = 0.15f)),
             contentAlignment = Alignment.Center
@@ -1749,7 +1787,12 @@ private fun CategoryLegendRow(
                 style = MaterialTheme.typography.labelMedium,
                 fontWeight = FontWeight.Bold,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.appSharedBounds(
+                    key = titleKey,
+                    scaleToBounds = true,
+                    zIndexInOverlay = AppSharedTransition.Z_TITLE
+                )
             )
             Text(
                 text = "$percent%",
@@ -2985,10 +3028,21 @@ fun CategoryInsightItem(
     val share = if (totalTime > 0L) (topTime.toFloat() / totalTime) * 100f else 0f
 
     var isExpanded by remember { mutableStateOf(false) }
+    val insightContainerKey = remember(topCategory?.id) {
+        topCategory?.let {
+            categoryContainerSharedKey(it.id, AppSharedTransition.ORIGIN_USAGE_STATS_INSIGHT)
+        }
+    }
+    val insightIconKey = remember(topCategory?.id) {
+        topCategory?.let {
+            categoryIconSharedKey(it.id, AppSharedTransition.ORIGIN_USAGE_STATS_INSIGHT)
+        }
+    }
 
     GroupedCard(
         index = index,
         total = total,
+        sharedContainerKey = insightContainerKey,
         onClick = {
             isExpanded = !isExpanded
             topCategory?.let { onCategoryClick(it) }
@@ -3015,6 +3069,12 @@ fun CategoryInsightItem(
                     Box(
                         modifier = Modifier
                             .size(40.dp)
+                            .appSharedBounds(
+                                key = insightIconKey,
+                                scaleToBounds = true,
+                                zIndexInOverlay = AppSharedTransition.Z_ICON,
+                                clipShape = CircleShape
+                            )
                             .clip(CircleShape)
                             .background(color.copy(alpha = 0.1f)),
                         contentAlignment = Alignment.Center

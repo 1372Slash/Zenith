@@ -342,6 +342,7 @@ fun AppDetailScreen(
                             AppCategoryCard(
                                 category = category,
                                 isSuggested = categoryCatalog.isSuggested(packageName, uiState.appName),
+                                sharedOrigin = AppSharedTransition.ORIGIN_APP_DETAIL_CATEGORY,
                                 onClick = { showCategorySheet = true },
                                 onDetailsClick = { onOpenCategoryDetails(category) },
                                 shape = RoundedCornerShape(8.dp)

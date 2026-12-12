@@ -8,6 +8,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -27,6 +28,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import coil.compose.SubcomposeAsyncImage
 import coil.request.ImageRequest
 import com.etrisad.zenith.data.model.AppCategory
@@ -35,6 +37,8 @@ import com.etrisad.zenith.data.preferences.UserPreferences
 import com.etrisad.zenith.data.preferences.UserPreferencesRepository
 import com.etrisad.zenith.ui.components.CategoryHeader
 import com.etrisad.zenith.ui.components.CategorySettingsBottomSheet
+import com.etrisad.zenith.ui.components.LocalSharedTransitionAnimationScope
+import com.etrisad.zenith.ui.components.StaggeredItem
 import com.etrisad.zenith.ui.components.appCategoryColor
 import com.etrisad.zenith.ui.components.appCategoryIcon
 import com.etrisad.zenith.ui.components.AppClickTarget
@@ -43,8 +47,12 @@ import com.etrisad.zenith.ui.components.appContainerSharedKey
 import com.etrisad.zenith.ui.components.appIconSharedKey
 import com.etrisad.zenith.ui.components.appSharedBounds
 import com.etrisad.zenith.ui.components.appTitleSharedKey
+import com.etrisad.zenith.ui.components.categoryContainerSharedKey
+import com.etrisad.zenith.ui.components.categoryIconSharedKey
+import com.etrisad.zenith.ui.components.categoryTitleSharedKey
 import com.etrisad.zenith.ui.viewmodel.AppUsageInfo
 import com.etrisad.zenith.ui.viewmodel.HomeViewModel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.util.Calendar
 import java.util.Locale
@@ -57,7 +65,8 @@ fun CategoryDetailScreen(
     viewModel: HomeViewModel,
     userPreferencesRepository: UserPreferencesRepository,
     innerPadding: PaddingValues,
-    onAppClick: (AppClickTarget) -> Unit
+    onAppClick: (AppClickTarget) -> Unit,
+    sharedOrigin: String? = null
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val detailUiState by viewModel.categoryDetailUiState.collectAsState()
@@ -167,8 +176,58 @@ fun CategoryDetailScreen(
         )
     }
 
+    val animScope = LocalSharedTransitionAnimationScope.current
+    val isExiting = animScope?.transition?.targetState == EnterExitState.PostExit
+    val containerKey = remember(category.id, sharedOrigin) {
+        categoryContainerSharedKey(category.id, sharedOrigin)
+    }
+    val iconKey = remember(category.id, sharedOrigin) {
+        categoryIconSharedKey(category.id, sharedOrigin)
+    }
+    val titleKey = remember(category.id, sharedOrigin) {
+        categoryTitleSharedKey(category.id, sharedOrigin)
+    }
+
+    val listState = rememberLazyListState()
+    var hasStaggered by remember(categoryId) { mutableStateOf(false) }
+    var staggerStage by remember(categoryId) { mutableIntStateOf(0) }
+
+    LaunchedEffect(listState.isScrollInProgress) {
+        if (listState.isScrollInProgress) {
+            staggerStage = 6
+        }
+    }
+
+    LaunchedEffect(categoryId) {
+        if (!hasStaggered) {
+            hasStaggered = true
+            staggerStage = 1
+            for (i in 2..6) {
+                delay(AppSharedTransition.STAGGER_INTERVAL_MS)
+                if (staggerStage < i) {
+                    staggerStage = i
+                }
+            }
+        }
+    }
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .zIndex(if (isExiting) -1f else 1f)
+            .appSharedBounds(
+                key = containerKey,
+                zIndexInOverlay = AppSharedTransition.Z_CONTAINER,
+                animatePlaceholderSize = false,
+                enter = AppSharedTransition.containerEnter,
+                exit = AppSharedTransition.containerExit
+            )
+            .background(MaterialTheme.colorScheme.background)
+    ) {
     LazyColumn(
+        state = listState,
         modifier = Modifier.fillMaxSize(),
+        userScrollEnabled = !isExiting,
         contentPadding = PaddingValues(
             start = 16.dp,
             end = 16.dp,
@@ -180,12 +239,15 @@ fun CategoryDetailScreen(
             CategoryHeader(
                 category = category,
                 color = color,
-                modifier = Modifier.padding(horizontal = 16.dp)
+                modifier = Modifier.padding(horizontal = 16.dp),
+                iconSharedKey = iconKey,
+                titleSharedKey = titleKey
             )
             Spacer(modifier = Modifier.height(24.dp))
         }
 
         item(key = "category_detail_usage_card") {
+            StaggeredItem(index = 0, staggerStage = staggerStage) {
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 colors = CardDefaults.cardColors(
@@ -233,9 +295,11 @@ fun CategoryDetailScreen(
                 }
             }
             Spacer(modifier = Modifier.height(4.dp))
+            }
         }
 
         item(key = "category_detail_stats_row1") {
+            StaggeredItem(index = 1, staggerStage = staggerStage) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(4.dp)
@@ -256,9 +320,11 @@ fun CategoryDetailScreen(
                 )
             }
             Spacer(modifier = Modifier.height(4.dp))
+            }
         }
 
         item(key = "category_detail_stats_row2") {
+            StaggeredItem(index = 2, staggerStage = staggerStage) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(4.dp)
@@ -279,9 +345,11 @@ fun CategoryDetailScreen(
                 )
             }
             Spacer(modifier = Modifier.height(4.dp))
+            }
         }
 
         item(key = "category_detail_hourly") {
+            StaggeredItem(index = 3, staggerStage = staggerStage) {
             Card(
                 shape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp),
                 colors = CardDefaults.cardColors(
@@ -294,9 +362,11 @@ fun CategoryDetailScreen(
                 }
             }
             Spacer(modifier = Modifier.height(4.dp))
+            }
         }
 
         item(key = "category_detail_apps_header") {
+            StaggeredItem(index = 4, staggerStage = staggerStage) {
             Text(
                 text = "Apps in this category",
                 style = MaterialTheme.typography.titleMedium,
@@ -304,6 +374,7 @@ fun CategoryDetailScreen(
                 modifier = Modifier.padding(start = 8.dp, top = 16.dp, end = 8.dp, bottom = 4.dp)
             )
             Spacer(modifier = Modifier.height(4.dp))
+            }
         }
 
         if (categoryApps.isEmpty()) {
@@ -357,6 +428,7 @@ fun CategoryDetailScreen(
                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
             )
         }
+    }
     }
 }
 

@@ -342,12 +342,28 @@ fun AppCategoryCard(
     shape: Shape,
     modifier: Modifier = Modifier,
     isSuggested: Boolean = false,
+    sharedOrigin: String? = null,
     onDetailsClick: (() -> Unit)? = null
 ) {
     val color = appCategoryColor(category)
+    val containerKey = remember(category.id, sharedOrigin) {
+        categoryContainerSharedKey(category.id, sharedOrigin)
+    }
+    val iconKey = remember(category.id, sharedOrigin) {
+        categoryIconSharedKey(category.id, sharedOrigin)
+    }
+    val titleKey = remember(category.id, sharedOrigin) {
+        categoryTitleSharedKey(category.id, sharedOrigin)
+    }
     Card(
         onClick = onClick,
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier
+            .fillMaxWidth()
+            .appSharedBounds(
+                key = containerKey,
+                zIndexInOverlay = AppSharedTransition.Z_CONTAINER,
+                clipShape = shape
+            ),
         shape = shape,
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainerLow
@@ -362,6 +378,12 @@ fun AppCategoryCard(
             Box(
                 modifier = Modifier
                     .size(40.dp)
+                    .appSharedBounds(
+                        key = iconKey,
+                        scaleToBounds = true,
+                        zIndexInOverlay = AppSharedTransition.Z_ICON,
+                        clipShape = CircleShape
+                    )
                     .clip(CircleShape)
                     .background(color.copy(alpha = 0.15f)),
                 contentAlignment = Alignment.Center
@@ -394,7 +416,12 @@ fun AppCategoryCard(
                 Text(
                     text = category.label,
                     style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.appSharedBounds(
+                        key = titleKey,
+                        scaleToBounds = true,
+                        zIndexInOverlay = AppSharedTransition.Z_TITLE
+                    )
                 )
                 Text(
                     text = category.description,
@@ -948,7 +975,9 @@ fun CategoryHeader(
     description: String,
     icon: ImageVector,
     color: Color,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    iconSharedKey: ZenithSharedKey? = null,
+    titleSharedKey: ZenithSharedKey? = null
 ) {
     Column(
         modifier = modifier
@@ -959,6 +988,12 @@ fun CategoryHeader(
         Box(
             modifier = Modifier
                 .size(80.dp)
+                .appSharedBounds(
+                    key = iconSharedKey,
+                    scaleToBounds = true,
+                    zIndexInOverlay = AppSharedTransition.Z_ICON,
+                    clipShape = CircleShape
+                )
                 .clip(CircleShape)
                 .background(color.copy(alpha = 0.15f)),
             contentAlignment = Alignment.Center
@@ -977,7 +1012,12 @@ fun CategoryHeader(
             text = title,
             style = MaterialTheme.typography.headlineMedium,
             fontWeight = FontWeight.Bold,
-            textAlign = TextAlign.Center
+            textAlign = TextAlign.Center,
+            modifier = Modifier.appSharedBounds(
+                key = titleSharedKey,
+                scaleToBounds = true,
+                zIndexInOverlay = AppSharedTransition.Z_TITLE
+            )
         )
 
         if (description.isNotBlank()) {
@@ -996,14 +1036,18 @@ fun CategoryHeader(
 fun CategoryHeader(
     category: AppCategory,
     color: Color = Color(category.colorArgb ?: MaterialTheme.colorScheme.primary.toArgb()),
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    iconSharedKey: ZenithSharedKey? = null,
+    titleSharedKey: ZenithSharedKey? = null
 ) {
     CategoryHeader(
         title = category.label,
         description = category.description,
         icon = appCategoryIcon(category),
         color = color,
-        modifier = modifier
+        modifier = modifier,
+        iconSharedKey = iconSharedKey,
+        titleSharedKey = titleSharedKey
     )
 }
 

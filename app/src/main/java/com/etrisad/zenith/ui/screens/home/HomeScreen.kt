@@ -436,7 +436,11 @@ fun HomeScreenContent(
                 if (showRecapBanner) {
                     Spacer(modifier = Modifier.height(4.dp))
                     RecapBanner(
-                        onClick = { onNavigateRoute(Screen.Recap.route) }
+                        onClick = {
+                            onNavigateRoute(
+                                Screen.Recap.createRoute(AppSharedTransition.ORIGIN_HOME_RECAP)
+                            )
+                        }
                     )
                 }
                 Spacer(modifier = Modifier.height(4.dp))
@@ -593,13 +597,15 @@ fun HomeScreenContent(
                                 }
                             },
                             dragState = quickActionDrag,
-                            onDragEnd = { finishQuickActionDrag() }
+                            onDragEnd = { finishQuickActionDrag() },
+                            animatedVisibilityScope = this@AnimatedContent
                         )
                     } else {
                         QuickActionsSection(
                             actions = quickActionDraft,
                             bedtimeStatus = bedtimeStatus,
                             pomodoroStatus = pomodoroStatus,
+                            animatedVisibilityScope = this@AnimatedContent,
                             onActionClick = { type ->
                                 when (type) {
                                     QuickActionType.ALARM -> onAlarmClick()
@@ -858,11 +864,22 @@ fun HomeScreenContent(
 @Composable
 private fun RecapBanner(onClick: () -> Unit) {
     val strings = LocalAppStrings.current
+    val recapKey = remember {
+        com.etrisad.zenith.ui.components.recapEntryContainerSharedKey(
+            AppSharedTransition.ORIGIN_HOME_RECAP
+        )
+    }
     Card(
         onClick = onClick,
         shape = RoundedCornerShape(8.dp),
         colors = CardDefaults.cardColors(containerColor = Color.Transparent),
-        modifier = Modifier.fillMaxWidth()
+        modifier = Modifier
+            .fillMaxWidth()
+            .appSharedBounds(
+                key = recapKey,
+                zIndexInOverlay = AppSharedTransition.Z_CONTAINER,
+                clipShape = RoundedCornerShape(8.dp)
+            )
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -1995,7 +2012,8 @@ fun QuickActionsSection(
     actions: List<String>,
     bedtimeStatus: BedtimeStatus,
     pomodoroStatus: PomodoroStatus,
-    onActionClick: (QuickActionType) -> Unit
+    onActionClick: (QuickActionType) -> Unit,
+    animatedVisibilityScope: AnimatedVisibilityScope? = null
 ) {
     val density = androidx.compose.ui.platform.LocalDensity.current
     val densityScale = 1f / density.density.pow(0.2f)
@@ -2013,13 +2031,30 @@ fun QuickActionsSection(
     ) {
         types.forEach { type ->
             key(type.id) {
-                QuickActionCardContent(
-                    type = type,
-                    bedtimeStatus = bedtimeStatus,
-                    pomodoroStatus = pomodoroStatus,
-                    densityScale = densityScale,
-                    onClick = { onActionClick(type) }
-                )
+                val tileKey = remember(type.id) {
+                    com.etrisad.zenith.ui.components.quickActionTileSharedKey(type.id)
+                }
+                Box(
+                    modifier = if (animatedVisibilityScope != null) {
+                        Modifier.appSharedBounds(
+                            key = tileKey,
+                            zIndexInOverlay = AppSharedTransition.Z_ICON,
+                            alwaysActive = true,
+                            animatedVisibilityScopeOverride = animatedVisibilityScope,
+                            clipShape = CircleShape
+                        )
+                    } else {
+                        Modifier
+                    }
+                ) {
+                    QuickActionCardContent(
+                        type = type,
+                        bedtimeStatus = bedtimeStatus,
+                        pomodoroStatus = pomodoroStatus,
+                        densityScale = densityScale,
+                        onClick = { onActionClick(type) }
+                    )
+                }
             }
         }
     }

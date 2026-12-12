@@ -2,6 +2,7 @@ package com.etrisad.zenith.ui.screens.home
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
@@ -100,9 +101,12 @@ import com.etrisad.zenith.data.preferences.HomeQuickActionsDefaults
 import com.etrisad.zenith.i18n.AppStrings
 import com.etrisad.zenith.i18n.LocalAppStrings
 import com.etrisad.zenith.i18n.StringKey
+import com.etrisad.zenith.ui.components.AppSharedTransition
 import com.etrisad.zenith.ui.components.ZenithButton
 import com.etrisad.zenith.ui.components.ZenithButtonSize
 import com.etrisad.zenith.ui.components.ZenithButtonType
+import com.etrisad.zenith.ui.components.appSharedBounds
+import com.etrisad.zenith.ui.components.quickActionTileSharedKey
 import com.etrisad.zenith.ui.navigation.Screen
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -852,7 +856,8 @@ internal fun QuickActionsEditRow(
     pomodoroStatus: PomodoroStatus,
     onRemove: (String) -> Unit,
     dragState: QuickActionDragState,
-    onDragEnd: () -> Unit
+    onDragEnd: () -> Unit,
+    animatedVisibilityScope: AnimatedVisibilityScope? = null
 ) {
     val strings = LocalAppStrings.current
     val density = LocalDensity.current
@@ -995,10 +1000,24 @@ internal fun QuickActionsEditRow(
 
                     if (type != null) {
                         val origin = remember { mutableStateOf(Offset.Zero) }
+                        val tileKey = remember(type.id) { quickActionTileSharedKey(type.id) }
                         Box(
                             modifier = Modifier
                                 .offset(x = ringGap, y = ringGap)
                                 .size(slotW, slotH)
+                                .then(
+                                    if (dragState.source == null && animatedVisibilityScope != null) {
+                                        Modifier.appSharedBounds(
+                                            key = tileKey,
+                                            zIndexInOverlay = AppSharedTransition.Z_ICON,
+                                            alwaysActive = true,
+                                            animatedVisibilityScopeOverride = animatedVisibilityScope,
+                                            clipShape = CircleShape
+                                        )
+                                    } else {
+                                        Modifier
+                                    }
+                                )
                                 .graphicsLayer { alpha = if (dragged) 0.22f else 1f }
                                 .quickActionDragSource(
                                     dragState = dragState,
