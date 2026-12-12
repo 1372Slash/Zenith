@@ -21,10 +21,10 @@ object FeatureInfoRegistry {
         route == Screen.TamperProtection.route -> tamperProtection
         route == Screen.Pomodoro.route -> pomodoro
         route == Screen.PausePoint.route -> pausePoint
-        route == Screen.Profile.route -> profile
-        route == Screen.Achievements.route -> achievements
+        route?.startsWith("profile") == true -> profile
+        route?.startsWith("achievements") == true -> achievements
         route == Screen.Level.route -> level
-        route == Screen.Recap.route -> recap
+        route?.startsWith("recap") == true -> recap
         route?.startsWith("pause_point_type") == true -> pausePointType
         route == Screen.OverlayAppearance.route -> overlayAppearance
         route == Screen.GSFlexCustomizer.route -> gsFlexCustomizer

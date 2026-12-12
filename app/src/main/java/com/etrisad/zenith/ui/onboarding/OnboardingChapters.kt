@@ -281,7 +281,7 @@ val guideChapters: List<GuideChapter> = listOf(
                 chapterId = "the_summit",
                 titleRes = R.string.onboarding_step_identity_title,
                 bodyRes = R.string.onboarding_step_identity_body,
-                route = Screen.Profile.route,
+                route = Screen.Profile.createRoute(),
                 targetId = "profile.identity"
             ),
             GuideStep(
@@ -289,7 +289,7 @@ val guideChapters: List<GuideChapter> = listOf(
                 chapterId = "the_summit",
                 titleRes = R.string.onboarding_step_xp_title,
                 bodyRes = R.string.onboarding_step_xp_body,
-                route = Screen.Profile.route,
+                route = Screen.Profile.createRoute(),
                 targetId = "profile.xp"
             ),
             GuideStep(
@@ -297,7 +297,7 @@ val guideChapters: List<GuideChapter> = listOf(
                 chapterId = "the_summit",
                 titleRes = R.string.onboarding_step_achievements_title,
                 bodyRes = R.string.onboarding_step_achievements_body,
-                route = Screen.Profile.route,
+                route = Screen.Profile.createRoute(),
                 targetId = "profile.achievements"
             ),
             GuideStep(

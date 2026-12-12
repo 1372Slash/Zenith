@@ -52,8 +52,14 @@ sealed class Screen(
 
     object AppCategories : Screen("app_categories", "App Categories", Icons.Filled.Settings, Icons.Outlined.Settings)
 
-    object CategoryDetail : Screen("category_detail/{category}", "Category", Icons.Filled.Settings, Icons.Outlined.Settings) {
-        fun createRoute(category: String) = "category_detail/$category"
+    object CategoryDetail : Screen("category_detail/{category}?origin={origin}", "Category", Icons.Filled.Settings, Icons.Outlined.Settings) {
+        fun createRoute(category: String, sharedOrigin: String? = null): String {
+            return if (sharedOrigin.isNullOrBlank()) {
+                "category_detail/$category"
+            } else {
+                "category_detail/$category?origin=${android.net.Uri.encode(sharedOrigin)}"
+            }
+        }
     }
 
 
@@ -135,16 +141,28 @@ sealed class Screen(
     }
 
     object Profile :
-        Screen("profile", "Profile", Icons.Filled.Person, Icons.Outlined.PersonOutline)
+        Screen("profile?origin={origin}", "Profile", Icons.Filled.Person, Icons.Outlined.PersonOutline) {
+        fun createRoute(sharedOrigin: String? = null): String =
+            if (sharedOrigin.isNullOrBlank()) "profile"
+            else "profile?origin=${android.net.Uri.encode(sharedOrigin)}"
+    }
 
     object Recap :
-        Screen("recap", "Recap", Icons.Filled.AutoAwesome, Icons.Outlined.AutoAwesome)
+        Screen("recap?origin={origin}", "Recap", Icons.Filled.AutoAwesome, Icons.Outlined.AutoAwesome) {
+        fun createRoute(sharedOrigin: String? = null): String =
+            if (sharedOrigin.isNullOrBlank()) "recap"
+            else "recap?origin=${android.net.Uri.encode(sharedOrigin)}"
+    }
 
     object Achievements :
-        Screen("achievements?highlightId={highlightId}", "Achievements", Icons.Filled.EmojiEvents, Icons.Outlined.EmojiEvents) {
-        fun createRoute(highlightId: String? = null) =
-            if (highlightId.isNullOrBlank()) "achievements"
-            else "achievements?highlightId=$highlightId"
+        Screen("achievements?highlightId={highlightId}&origin={origin}", "Achievements", Icons.Filled.EmojiEvents, Icons.Outlined.EmojiEvents) {
+        fun createRoute(highlightId: String? = null, sharedOrigin: String? = null): String {
+            val query = buildList {
+                if (!highlightId.isNullOrBlank()) add("highlightId=${android.net.Uri.encode(highlightId)}")
+                if (!sharedOrigin.isNullOrBlank()) add("origin=${android.net.Uri.encode(sharedOrigin)}")
+            }
+            return if (query.isEmpty()) "achievements" else "achievements?${query.joinToString("&")}"
+        }
     }
 
     object Level :
