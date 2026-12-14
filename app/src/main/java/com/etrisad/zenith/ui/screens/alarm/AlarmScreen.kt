@@ -79,7 +79,7 @@ fun AlarmScreen(
                             val alarmCal = java.util.Calendar.getInstance().apply {
                                 set(java.util.Calendar.HOUR_OF_DAY, alarm.hour)
                                 set(java.util.Calendar.MINUTE, alarm.minute)
-                                set(java.util.Calendar.SECOND, 0)
+                                set(java.util.Calendar.SECOND, alarm.second)
                                 set(java.util.Calendar.MILLISECOND, 0)
                             }
                             if (alarm.days.isEmpty()) {
@@ -473,6 +473,8 @@ fun AlarmScreen(
             AlarmItemSettingsBottomSheet(
                 alarmName = currentEditing.name,
                 soundUri = currentEditing.soundUri,
+                soundList = currentEditing.soundList,
+                playedSoundIds = currentEditing.playedSoundIds,
                 soundEnabled = currentEditing.soundEnabled,
                 autoRepeatEnabled = currentEditing.autoRepeatEnabled,
                 selectedDays = currentEditing.days,
@@ -496,6 +498,11 @@ fun AlarmScreen(
                 pausePointQrCodeCount = prefs.pausePointQrCodeCount,
                 pausePointNfcTagCount = prefs.pausePointNfcTagCount,
                 initialAlarmId = currentEditing.id,
+                alarmSecond = currentEditing.second,
+                existingAlarms = allAlarms,
+                bedtimeEnabled = prefs.bedtimeEnabled,
+                bedtimeStartTime = prefs.bedtimeStartTime,
+                bedtimeEndTime = prefs.bedtimeEndTime,
                 onTestAlarm = { draft ->
                     AlarmOverlayActivity.startTest(
                         context,
@@ -504,14 +511,20 @@ fun AlarmScreen(
                     )
                 },
                 onDismiss = { editingAlarm = null },
-                onSave = { name, soundUri, soundEnabled, autoRepeatEnabled, selectedDays, vibrateEnabled, snoozeDurationMinutes, snoozeMaxCount, gradualVolumeEnabled, gradualVolumeDurationSeconds, mathChallengeEnabled, alarmVolume, ttsEnabled, ttsCustomPhrase, ttsLanguage, ttsTalkAfterSeconds, ttsRepeatCount, ttsIntervalSeconds, preventVolumeDrop, wakeUpAppPackageNames, wakeUpAppDurationSeconds, dismissTaskTypeNames ->
+                onSave = { name, soundUri, soundList, soundEnabled, autoRepeatEnabled, selectedDays, vibrateEnabled, snoozeDurationMinutes, snoozeMaxCount, gradualVolumeEnabled, gradualVolumeDurationSeconds, mathChallengeEnabled, alarmVolume, ttsEnabled, ttsCustomPhrase, ttsLanguage, ttsTalkAfterSeconds, ttsRepeatCount, ttsIntervalSeconds, preventVolumeDrop, wakeUpAppPackageNames, wakeUpAppDurationSeconds, dismissTaskTypeNames, resolvedHour, resolvedMinute, resolvedSecond ->
                     val original = alarmList.find { it.id == currentEditing.id }
-                    val timeChanged = original != null && (original.hour != currentEditing.hour || original.minute != currentEditing.minute)
+                    val timeChanged = original != null && (original.hour != resolvedHour || original.minute != resolvedMinute || original.second != resolvedSecond)
                     val daysChanged = original != null && original.days != selectedDays
+                    val validIds = soundList.map { it.id }.toSet()
                     preferencesRepository.updateAlarm(
                         currentEditing.copy(
+                            hour = resolvedHour,
+                            minute = resolvedMinute,
+                            second = resolvedSecond,
                             name = name,
                             soundUri = soundUri,
+                            soundList = soundList,
+                            playedSoundIds = currentEditing.playedSoundIds.intersect(validIds),
                             soundEnabled = soundEnabled,
                             autoRepeatEnabled = autoRepeatEnabled,
                             days = selectedDays,
@@ -540,6 +553,9 @@ fun AlarmScreen(
                     }
                 },
                 onTimeClick = { showTimePicker = true },
+                onTimeChanged = { h, m, s ->
+                    editingAlarm = currentEditing.copy(hour = h, minute = m, second = s)
+                },
                 alarmTimeText = currentEditing.timeString
             )
         }
@@ -549,6 +565,8 @@ fun AlarmScreen(
             AlarmItemSettingsBottomSheet(
                 alarmName = currentNew.name,
                 soundUri = currentNew.soundUri,
+                soundList = currentNew.soundList,
+                playedSoundIds = currentNew.playedSoundIds,
                 soundEnabled = currentNew.soundEnabled,
                 autoRepeatEnabled = currentNew.autoRepeatEnabled,
                 selectedDays = currentNew.days,
@@ -572,6 +590,11 @@ fun AlarmScreen(
                 pausePointQrCodeCount = prefs.pausePointQrCodeCount,
                 pausePointNfcTagCount = prefs.pausePointNfcTagCount,
                 initialAlarmId = currentNew.id,
+                alarmSecond = currentNew.second,
+                existingAlarms = allAlarms,
+                bedtimeEnabled = prefs.bedtimeEnabled,
+                bedtimeStartTime = prefs.bedtimeStartTime,
+                bedtimeEndTime = prefs.bedtimeEndTime,
                 onTestAlarm = { draft ->
                     AlarmOverlayActivity.startTest(
                         context,
@@ -580,11 +603,16 @@ fun AlarmScreen(
                     )
                 },
                 onDismiss = { newAlarm = null },
-                onSave = { name, soundUri, soundEnabled, autoRepeatEnabled, selectedDays, vibrateEnabled, snoozeDurationMinutes, snoozeMaxCount, gradualVolumeEnabled, gradualVolumeDurationSeconds, mathChallengeEnabled, alarmVolume, ttsEnabled, ttsCustomPhrase, ttsLanguage, ttsTalkAfterSeconds, ttsRepeatCount, ttsIntervalSeconds, preventVolumeDrop, wakeUpAppPackageNames, wakeUpAppDurationSeconds, dismissTaskTypeNames ->
+                onSave = { name, soundUri, soundList, soundEnabled, autoRepeatEnabled, selectedDays, vibrateEnabled, snoozeDurationMinutes, snoozeMaxCount, gradualVolumeEnabled, gradualVolumeDurationSeconds, mathChallengeEnabled, alarmVolume, ttsEnabled, ttsCustomPhrase, ttsLanguage, ttsTalkAfterSeconds, ttsRepeatCount, ttsIntervalSeconds, preventVolumeDrop, wakeUpAppPackageNames, wakeUpAppDurationSeconds, dismissTaskTypeNames, resolvedHour, resolvedMinute, resolvedSecond ->
                     preferencesRepository.addAlarm(
                         currentNew.copy(
+                            hour = resolvedHour,
+                            minute = resolvedMinute,
+                            second = resolvedSecond,
                             name = name,
                             soundUri = soundUri,
+                            soundList = soundList,
+                            playedSoundIds = emptySet(),
                             soundEnabled = soundEnabled,
                             autoRepeatEnabled = autoRepeatEnabled,
                             days = selectedDays,
@@ -613,6 +641,9 @@ fun AlarmScreen(
                     newAlarm = null
                 },
                 onTimeClick = { showTimePicker = true },
+                onTimeChanged = { h, m, s ->
+                    newAlarm = currentNew.copy(hour = h, minute = m, second = s)
+                },
                 alarmTimeText = currentNew.timeString
             )
         }
@@ -778,7 +809,7 @@ private fun AlarmListItem(
             val alarmCal = java.util.Calendar.getInstance().apply {
                 set(java.util.Calendar.HOUR_OF_DAY, alarm.hour)
                 set(java.util.Calendar.MINUTE, alarm.minute)
-                set(java.util.Calendar.SECOND, 0)
+                set(java.util.Calendar.SECOND, alarm.second)
                 set(java.util.Calendar.MILLISECOND, 0)
             }
             if (alarm.days.isEmpty()) {
@@ -1050,7 +1081,7 @@ private suspend fun rescheduleAlarms(
         val enabledAlarms = alarms.filter { it.enabled }
         for (alarm in enabledAlarms) {
             try {
-                AlarmBroadcastReceiver.scheduleAlarm(context, alarm.timeString, alarm.days, alarm.id)
+                AlarmBroadcastReceiver.scheduleAlarm(context, alarm.timeString, alarm.days, alarm.id, alarm.second)
             } catch (_: Exception) { }
         }
     }

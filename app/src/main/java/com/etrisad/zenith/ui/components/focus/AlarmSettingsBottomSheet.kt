@@ -40,14 +40,21 @@ import com.etrisad.zenith.ui.components.ZenithButtonSize
 import com.etrisad.zenith.ui.components.ZenithButtonType
 import com.etrisad.zenith.ui.components.ZenithButtonWeighted
 import com.etrisad.zenith.ui.components.ZenithGroupedButton
+import com.etrisad.zenith.ui.components.ZenithScrollableToggleGroup
+import com.etrisad.zenith.ui.components.ZenithToggleButtonGroup
+import com.etrisad.zenith.ui.components.ZenithToggleOption
 import com.etrisad.zenith.ui.viewmodel.AppInfo
 import com.etrisad.zenith.ui.viewmodel.FocusUiState
 import com.etrisad.zenith.ui.viewmodel.PickerTab
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import com.etrisad.zenith.data.model.AlarmItem
+import com.etrisad.zenith.data.model.AlarmSoundItem
 import com.etrisad.zenith.ui.components.pausepoint.AlarmDismissTasks
 import com.etrisad.zenith.ui.components.pausepoint.PausePointTaskType
+import com.etrisad.zenith.ui.theme.LocalAnimationDurationScale
+import com.etrisad.zenith.ui.theme.ZenithMotion
+import com.etrisad.zenith.util.AlarmSuggestionHelper
 import androidx.core.net.toUri
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -55,6 +62,8 @@ import androidx.core.net.toUri
 fun AlarmItemSettingsBottomSheet(
     alarmName: String,
     soundUri: String?,
+    soundList: List<AlarmSoundItem> = emptyList(),
+    playedSoundIds: Set<String> = emptySet(),
     soundEnabled: Boolean,
     autoRepeatEnabled: Boolean,
     selectedDays: Set<Int>,
@@ -78,15 +87,23 @@ fun AlarmItemSettingsBottomSheet(
     pausePointQrCodeCount: Int = 0,
     pausePointNfcTagCount: Int = 0,
     initialAlarmId: Long = 0L,
+    alarmSecond: Int = 0,
+    existingAlarms: List<AlarmItem> = emptyList(),
+    bedtimeEnabled: Boolean = false,
+    bedtimeStartTime: String = "22:00",
+    bedtimeEndTime: String = "07:00",
     onTestAlarm: (AlarmItem) -> Unit = {},
     onDismiss: () -> Unit,
-    onSave: suspend (name: String, soundUri: String?, soundEnabled: Boolean, autoRepeatEnabled: Boolean, selectedDays: Set<Int>, vibrateEnabled: Boolean, snoozeDurationMinutes: Int, snoozeMaxCount: Int, gradualVolumeEnabled: Boolean, gradualVolumeDurationSeconds: Int, mathChallengeEnabled: Boolean, alarmVolume: Float, ttsEnabled: Boolean, ttsCustomPhrase: String?, ttsLanguage: String?, ttsTalkAfterSeconds: Int, ttsRepeatCount: Int, ttsIntervalSeconds: Int, preventVolumeDrop: Boolean, wakeUpAppPackageNames: List<String>, wakeUpAppDurationSeconds: Int, dismissTaskTypeNames: Set<String>) -> Unit,
+    onSave: suspend (name: String, soundUri: String?, soundList: List<AlarmSoundItem>, soundEnabled: Boolean, autoRepeatEnabled: Boolean, selectedDays: Set<Int>, vibrateEnabled: Boolean, snoozeDurationMinutes: Int, snoozeMaxCount: Int, gradualVolumeEnabled: Boolean, gradualVolumeDurationSeconds: Int, mathChallengeEnabled: Boolean, alarmVolume: Float, ttsEnabled: Boolean, ttsCustomPhrase: String?, ttsLanguage: String?, ttsTalkAfterSeconds: Int, ttsRepeatCount: Int, ttsIntervalSeconds: Int, preventVolumeDrop: Boolean, wakeUpAppPackageNames: List<String>, wakeUpAppDurationSeconds: Int, dismissTaskTypeNames: Set<String>, resolvedHour: Int, resolvedMinute: Int, resolvedSecond: Int) -> Unit,
     onTimeClick: (() -> Unit)? = null,
+    onTimeChanged: ((hour: Int, minute: Int, second: Int) -> Unit)? = null,
     alarmTimeText: String? = null
 ) {
     AlarmSettingsSheetContent(
         initialAlarmName = alarmName,
         initialSoundUri = soundUri,
+        initialSoundList = soundList,
+        initialPlayedSoundIds = playedSoundIds,
         initialSoundEnabled = soundEnabled,
         initialAutoRepeatEnabled = autoRepeatEnabled,
         initialSelectedDays = selectedDays,
@@ -110,19 +127,30 @@ fun AlarmItemSettingsBottomSheet(
         pausePointQrCodeCount = pausePointQrCodeCount,
         pausePointNfcTagCount = pausePointNfcTagCount,
         initialAlarmId = initialAlarmId,
+        initialAlarmSecond = alarmSecond,
+        existingAlarms = existingAlarms,
+        bedtimeEnabled = bedtimeEnabled,
+        bedtimeStartTime = bedtimeStartTime,
+        bedtimeEndTime = bedtimeEndTime,
         onTestAlarm = onTestAlarm,
         onDismiss = onDismiss,
         onSave = onSave,
         onTimeClick = onTimeClick,
+        onTimeChanged = onTimeChanged,
         alarmTimeText = alarmTimeText
     )
 }
+
+private enum class AlarmTimeInputMode { CLOCK, COUNTDOWN }
+private enum class CountdownAdjustUnit { HOURS, MINUTES, SECONDS }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun AlarmSettingsSheetContent(
     initialAlarmName: String = "Alarm",
     initialSoundUri: String?,
+    initialSoundList: List<AlarmSoundItem> = emptyList(),
+    initialPlayedSoundIds: Set<String> = emptySet(),
     initialSoundEnabled: Boolean,
     initialAutoRepeatEnabled: Boolean,
     initialSelectedDays: Set<Int> = emptySet(),
@@ -146,10 +174,16 @@ private fun AlarmSettingsSheetContent(
     pausePointQrCodeCount: Int = 0,
     pausePointNfcTagCount: Int = 0,
     initialAlarmId: Long = 0L,
+    initialAlarmSecond: Int = 0,
+    existingAlarms: List<AlarmItem> = emptyList(),
+    bedtimeEnabled: Boolean = false,
+    bedtimeStartTime: String = "22:00",
+    bedtimeEndTime: String = "07:00",
     onTestAlarm: (AlarmItem) -> Unit = {},
     onDismiss: () -> Unit,
-    onSave: suspend (name: String, soundUri: String?, soundEnabled: Boolean, autoRepeatEnabled: Boolean, selectedDays: Set<Int>, vibrateEnabled: Boolean, snoozeDurationMinutes: Int, snoozeMaxCount: Int, gradualVolumeEnabled: Boolean, gradualVolumeDurationSeconds: Int, mathChallengeEnabled: Boolean, alarmVolume: Float, ttsEnabled: Boolean, ttsCustomPhrase: String?, ttsLanguage: String?, ttsTalkAfterSeconds: Int, ttsRepeatCount: Int, ttsIntervalSeconds: Int, preventVolumeDrop: Boolean, wakeUpAppPackageNames: List<String>, wakeUpAppDurationSeconds: Int, dismissTaskTypeNames: Set<String>) -> Unit,
+    onSave: suspend (name: String, soundUri: String?, soundList: List<AlarmSoundItem>, soundEnabled: Boolean, autoRepeatEnabled: Boolean, selectedDays: Set<Int>, vibrateEnabled: Boolean, snoozeDurationMinutes: Int, snoozeMaxCount: Int, gradualVolumeEnabled: Boolean, gradualVolumeDurationSeconds: Int, mathChallengeEnabled: Boolean, alarmVolume: Float, ttsEnabled: Boolean, ttsCustomPhrase: String?, ttsLanguage: String?, ttsTalkAfterSeconds: Int, ttsRepeatCount: Int, ttsIntervalSeconds: Int, preventVolumeDrop: Boolean, wakeUpAppPackageNames: List<String>, wakeUpAppDurationSeconds: Int, dismissTaskTypeNames: Set<String>, resolvedHour: Int, resolvedMinute: Int, resolvedSecond: Int) -> Unit,
     onTimeClick: (() -> Unit)?,
+    onTimeChanged: ((hour: Int, minute: Int, second: Int) -> Unit)? = null,
     alarmTimeText: String?
 ) {
     val configuration = LocalConfiguration.current
@@ -159,19 +193,73 @@ private fun AlarmSettingsSheetContent(
     val scope = rememberCoroutineScope()
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
+    val durationScale = LocalAnimationDurationScale.current
     var currentTimeText by remember { mutableStateOf(alarmTimeText) }
+    var currentSecond by remember { mutableIntStateOf(initialAlarmSecond) }
     LaunchedEffect(alarmTimeText) {
         currentTimeText = alarmTimeText
+    }
+    var timeInputMode by remember { mutableStateOf(AlarmTimeInputMode.CLOCK) }
+    var countdownHours by remember { mutableIntStateOf(0) }
+    var countdownMinutes by remember { mutableIntStateOf(15) }
+    var countdownSeconds by remember { mutableIntStateOf(0) }
+    var activeCountdownUnit by remember { mutableStateOf(CountdownAdjustUnit.MINUTES) }
+    var liveNow by remember { mutableStateOf(java.time.LocalTime.now()) }
+    LaunchedEffect(timeInputMode) {
+        if (timeInputMode == AlarmTimeInputMode.COUNTDOWN) {
+            while (true) {
+                liveNow = java.time.LocalTime.now()
+                delay(1000L)
+            }
+        }
+    }
+    val clockSuggestions = remember(existingAlarms, bedtimeEnabled, bedtimeEndTime) {
+        AlarmSuggestionHelper.computeClockSuggestions(
+            existingAlarms = existingAlarms,
+            bedtimeEnabled = bedtimeEnabled,
+            bedtimeEndTime = bedtimeEndTime
+        )
+    }
+    val durationSuggestions = remember(existingAlarms, bedtimeEnabled, bedtimeStartTime, bedtimeEndTime) {
+        AlarmSuggestionHelper.computeDurationSuggestions(
+            existingAlarms = existingAlarms,
+            bedtimeEnabled = bedtimeEnabled,
+            bedtimeStartTime = bedtimeStartTime,
+            bedtimeEndTime = bedtimeEndTime
+        )
     }
 
     val containerColor by animateColorAsState(
         targetValue = MaterialTheme.colorScheme.surfaceContainerLow,
-        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+        animationSpec = ZenithMotion.scaledSpring(baseStiffness = Spring.StiffnessMediumLow, durationScale = durationScale),
         label = "containerColor"
     )
 
     var alarmName by remember { mutableStateOf(initialAlarmName) }
     var alarmSoundUri by remember { mutableStateOf(initialSoundUri) }
+    var alarmSoundList by remember {
+        mutableStateOf(
+            when {
+                initialSoundList.isNotEmpty() -> initialSoundList
+                initialSoundUri != null -> {
+                    val src = if (initialSoundUri.startsWith("content://media")) {
+                        AlarmSoundItem.SOURCE_SYSTEM
+                    } else {
+                        AlarmSoundItem.SOURCE_FILE
+                    }
+                    listOf(
+                        AlarmSoundItem(
+                            uri = initialSoundUri,
+                            name = resolveAudioDisplayName(context, initialSoundUri.toUri(), src),
+                            source = src
+                        )
+                    )
+                }
+                else -> listOf(AlarmSoundItem.defaultSound())
+            }
+        )
+    }
+    var previewingSoundId by remember { mutableStateOf<String?>(null) }
     var alarmSoundEnabled by remember { mutableStateOf(initialSoundEnabled) }
     var alarmAutoRepeatEnabled by remember { mutableStateOf(initialAutoRepeatEnabled) }
     var selectedDays by remember { mutableStateOf(initialSelectedDays) }
@@ -300,7 +388,14 @@ private fun AlarmSettingsSheetContent(
                 result.data?.getParcelableExtra(android.media.RingtoneManager.EXTRA_RINGTONE_PICKED_URI)
             }
             uri?.let {
-                alarmSoundUri = it.toString()
+                val uriStr = it.toString()
+                val displayName = resolveAudioDisplayName(context, it, AlarmSoundItem.SOURCE_SYSTEM)
+                alarmSoundUri = uriStr
+                alarmSoundList = alarmSoundList + AlarmSoundItem(
+                    uri = uriStr,
+                    name = displayName,
+                    source = AlarmSoundItem.SOURCE_SYSTEM
+                )
             }
         }
     }
@@ -309,17 +404,44 @@ private fun AlarmSettingsSheetContent(
         contract = androidx.activity.result.contract.ActivityResultContracts.OpenDocument()
     ) { uri ->
         uri?.let {
-            context.contentResolver.takePersistableUriPermission(
-                it,
-                android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION
+            try {
+                context.contentResolver.takePersistableUriPermission(
+                    it,
+                    android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION
+                )
+            } catch (_: Exception) { }
+            val uriStr = it.toString()
+            val displayName = resolveAudioDisplayName(context, it, AlarmSoundItem.SOURCE_FILE)
+            alarmSoundUri = uriStr
+            alarmSoundList = alarmSoundList + AlarmSoundItem(
+                uri = uriStr,
+                name = displayName,
+                source = AlarmSoundItem.SOURCE_FILE
             )
-            alarmSoundUri = it.toString()
         }
     }
+    fun resolveFinalTime(): Triple<Int, Int, Int> {
+        return if (timeInputMode == AlarmTimeInputMode.COUNTDOWN) {
+            AlarmSuggestionHelper.resolveCountdownTarget(
+                hours = countdownHours,
+                minutes = countdownMinutes,
+                seconds = countdownSeconds
+            )
+        } else {
+            val parts = (currentTimeText ?: "07:00").split(":")
+            val h = parts.getOrNull(0)?.toIntOrNull() ?: 7
+            val m = parts.getOrNull(1)?.toIntOrNull() ?: 0
+            Triple(h, m, currentSecond)
+        }
+    }
+
     suspend fun saveDraft() {
+        val (resolvedHour, resolvedMinute, resolvedSecond) = resolveFinalTime()
+        val effectiveList = alarmSoundList.ifEmpty { listOf(AlarmSoundItem.defaultSound()) }
         onSave(
             alarmName,
-            alarmSoundUri,
+            effectiveList.firstOrNull()?.uri,
+            effectiveList,
             alarmSoundEnabled,
             alarmAutoRepeatEnabled,
             selectedDays,
@@ -339,7 +461,10 @@ private fun AlarmSettingsSheetContent(
             preventVolumeDrop,
             if (useCertainAppEnabled && wakeUpAppPackageNames.isNotEmpty()) wakeUpAppPackageNames else emptyList(),
             wakeUpAppDurationSeconds,
-            dismissTaskTypeNames
+            dismissTaskTypeNames,
+            resolvedHour,
+            resolvedMinute,
+            resolvedSecond
         )
     }
 
@@ -479,7 +604,37 @@ private fun AlarmSettingsSheetContent(
                             }
                         }
 
-                        CardGroup(shape = topShape, containerColor = MaterialTheme.colorScheme.tertiary) {
+                        ZenithGroupedButton(size = ZenithButtonSize.Medium) {
+                            val isClock = timeInputMode == AlarmTimeInputMode.CLOCK
+                            ZenithButtonWeighted(
+                                onClick = { timeInputMode = AlarmTimeInputMode.CLOCK },
+                                text = "Clock",
+                                type = if (isClock) ZenithButtonType.Filled else ZenithButtonType.Tonal,
+                                selected = isClock,
+                                size = ZenithButtonSize.Medium,
+                                shape = RoundedCornerShape(topStart = 28.dp, bottomStart = 8.dp, topEnd = 8.dp, bottomEnd = 8.dp),
+                                isLast = false,
+                                isDisableWeight = true,
+                                containerColor = if (isClock) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.4f),
+                                contentColor = if (isClock) MaterialTheme.colorScheme.onTertiary else MaterialTheme.colorScheme.onTertiaryContainer
+                            )
+                            ZenithButtonWeighted(
+                                onClick = { timeInputMode = AlarmTimeInputMode.COUNTDOWN },
+                                text = "Countdown",
+                                type = if (!isClock) ZenithButtonType.Filled else ZenithButtonType.Tonal,
+                                selected = !isClock,
+                                size = ZenithButtonSize.Medium,
+                                shape = RoundedCornerShape(topEnd = 28.dp, bottomEnd = 8.dp, topStart = 8.dp, bottomStart = 8.dp),
+                                isFirst = false,
+                                isDisableWeight = true,
+                                containerColor = if (!isClock) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.4f),
+                                contentColor = if (!isClock) MaterialTheme.colorScheme.onTertiary else MaterialTheme.colorScheme.onTertiaryContainer
+                            )
+                        }
+
+                        Spacer(modifier = Modifier.height(4.dp))
+
+                        CardGroup(shape = middleShape, containerColor = MaterialTheme.colorScheme.tertiary) {
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -495,7 +650,23 @@ private fun AlarmSettingsSheetContent(
                                 )
                                 Spacer(modifier = Modifier.width(6.dp))
                                 Text(
-                                    text = countdownSubText,
+                                    text = if (timeInputMode == AlarmTimeInputMode.COUNTDOWN) {
+                                        val parts = mutableListOf<String>()
+                                        if (countdownHours > 0) parts.add("${countdownHours}h")
+                                        if (countdownMinutes > 0) parts.add("${countdownMinutes}m")
+                                        if (countdownSeconds > 0 || parts.isEmpty()) parts.add("${countdownSeconds}s")
+                                        val (th, tm, ts) = AlarmSuggestionHelper.resolveCountdownTarget(
+                                            countdownHours, countdownMinutes, countdownSeconds, liveNow
+                                        )
+                                        val targetLabel = if (ts > 0) {
+                                            String.format(java.util.Locale.US, "%02d:%02d:%02d", th, tm, ts)
+                                        } else {
+                                            String.format(java.util.Locale.US, "%02d:%02d", th, tm)
+                                        }
+                                        "in ${parts.joinToString(" ")} • $targetLabel"
+                                    } else {
+                                        countdownSubText
+                                    },
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.onTertiary
                                 )
@@ -505,30 +676,190 @@ private fun AlarmSettingsSheetContent(
                         Spacer(modifier = Modifier.height(4.dp))
 
                         Surface(
-                            onClick = { onTimeClick?.invoke() },
+                            onClick = {
+                                if (timeInputMode == AlarmTimeInputMode.CLOCK) {
+                                    onTimeClick?.invoke()
+                                }
+                            },
                             modifier = Modifier.fillMaxWidth(),
                             shape = middleShape,
                             color = containerColor
                         ) {
                             Column(
-                                modifier = Modifier.padding(16.dp),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(16.dp),
                                 horizontalAlignment = Alignment.CenterHorizontally
                             ) {
                                 Text(
-                                    text = "Alarm Time",
+                                    text = if (timeInputMode == AlarmTimeInputMode.CLOCK) "Alarm Time" else "Countdown",
                                     style = MaterialTheme.typography.labelLarge,
                                     color = MaterialTheme.colorScheme.primary,
                                     fontWeight = FontWeight.Bold
                                 )
                                 Spacer(modifier = Modifier.height(8.dp))
-                                Text(
-                                    text = currentTimeText ?: "--:--",
-                                    style = MaterialTheme.typography.displayLarge.copy(
-                                        fontSize = 28.sp,
-                                        fontWeight = FontWeight.Bold
-                                    )
-                                )
+                                AnimatedContent(
+                                    targetState = timeInputMode,
+                                    transitionSpec = {
+                                        (fadeIn(
+                                            animationSpec = ZenithMotion.defaultEffects(durationScale)
+                                        ) + scaleIn(
+                                            initialScale = 0.96f,
+                                            animationSpec = ZenithMotion.defaultSpatial(durationScale)
+                                        )) togetherWith (fadeOut(
+                                            animationSpec = ZenithMotion.fastEffects(durationScale)
+                                        ) + scaleOut(
+                                            targetScale = 0.96f,
+                                            animationSpec = ZenithMotion.defaultSpatial(durationScale)
+                                        ))
+                                    },
+                                    label = "AlarmTimeModeContent"
+                                ) { mode ->
+                                    if (mode == AlarmTimeInputMode.CLOCK) {
+                                        Text(
+                                            text = if (currentSecond > 0 && currentTimeText != null) {
+                                                String.format(java.util.Locale.US, "%s:%02d", currentTimeText, currentSecond)
+                                            } else {
+                                                currentTimeText ?: "--:--"
+                                            },
+                                            style = MaterialTheme.typography.displayLarge.copy(
+                                                fontSize = 28.sp,
+                                                fontWeight = FontWeight.Bold
+                                            )
+                                        )
+                                    } else {
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.Center
+                                        ) {
+                                            IconButton(
+                                                onClick = {
+                                                    when (activeCountdownUnit) {
+                                                        CountdownAdjustUnit.HOURS -> countdownHours = if (countdownHours <= 0) 23 else countdownHours - 1
+                                                        CountdownAdjustUnit.MINUTES -> countdownMinutes = if (countdownMinutes <= 0) 59 else countdownMinutes - 1
+                                                        CountdownAdjustUnit.SECONDS -> countdownSeconds = if (countdownSeconds <= 0) 59 else countdownSeconds - 1
+                                                    }
+                                                },
+                                                modifier = Modifier.background(MaterialTheme.colorScheme.secondaryContainer, CircleShape)
+                                            ) {
+                                                Text("-", style = MaterialTheme.typography.headlineMedium)
+                                            }
+                                            Row(
+                                                modifier = Modifier.padding(horizontal = 16.dp),
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                            ) {
+                                                Text(
+                                                    text = String.format(java.util.Locale.US, "%02dh", countdownHours),
+                                                    style = MaterialTheme.typography.displayLarge.copy(
+                                                        fontSize = 26.sp,
+                                                        fontWeight = FontWeight.Bold
+                                                    ),
+                                                    color = if (activeCountdownUnit == CountdownAdjustUnit.HOURS) {
+                                                        MaterialTheme.colorScheme.primary
+                                                    } else {
+                                                        MaterialTheme.colorScheme.onSurface
+                                                    },
+                                                    modifier = Modifier
+                                                        .clip(RoundedCornerShape(8.dp))
+                                                        .clickable { activeCountdownUnit = CountdownAdjustUnit.HOURS }
+                                                        .padding(horizontal = 4.dp, vertical = 2.dp)
+                                                )
+                                                Text(
+                                                    text = String.format(java.util.Locale.US, "%02dm", countdownMinutes),
+                                                    style = MaterialTheme.typography.displayLarge.copy(
+                                                        fontSize = 26.sp,
+                                                        fontWeight = FontWeight.Bold
+                                                    ),
+                                                    color = if (activeCountdownUnit == CountdownAdjustUnit.MINUTES) {
+                                                        MaterialTheme.colorScheme.primary
+                                                    } else {
+                                                        MaterialTheme.colorScheme.onSurface
+                                                    },
+                                                    modifier = Modifier
+                                                        .clip(RoundedCornerShape(8.dp))
+                                                        .clickable { activeCountdownUnit = CountdownAdjustUnit.MINUTES }
+                                                        .padding(horizontal = 4.dp, vertical = 2.dp)
+                                                )
+                                                Text(
+                                                    text = String.format(java.util.Locale.US, "%02ds", countdownSeconds),
+                                                    style = MaterialTheme.typography.displayLarge.copy(
+                                                        fontSize = 26.sp,
+                                                        fontWeight = FontWeight.Bold
+                                                    ),
+                                                    color = if (activeCountdownUnit == CountdownAdjustUnit.SECONDS) {
+                                                        MaterialTheme.colorScheme.primary
+                                                    } else {
+                                                        MaterialTheme.colorScheme.onSurface
+                                                    },
+                                                    modifier = Modifier
+                                                        .clip(RoundedCornerShape(8.dp))
+                                                        .clickable { activeCountdownUnit = CountdownAdjustUnit.SECONDS }
+                                                        .padding(horizontal = 4.dp, vertical = 2.dp)
+                                                )
+                                            }
+                                            IconButton(
+                                                onClick = {
+                                                    when (activeCountdownUnit) {
+                                                        CountdownAdjustUnit.HOURS -> countdownHours = if (countdownHours >= 23) 0 else countdownHours + 1
+                                                        CountdownAdjustUnit.MINUTES -> countdownMinutes = if (countdownMinutes >= 59) 0 else countdownMinutes + 1
+                                                        CountdownAdjustUnit.SECONDS -> countdownSeconds = if (countdownSeconds >= 59) 0 else countdownSeconds + 1
+                                                    }
+                                                },
+                                                modifier = Modifier.background(MaterialTheme.colorScheme.secondaryContainer, CircleShape)
+                                            ) {
+                                                Text("+", style = MaterialTheme.typography.headlineMedium)
+                                            }
+                                        }
+                                    }
+                                }
                             }
+                        }
+
+                        if (timeInputMode == AlarmTimeInputMode.CLOCK && clockSuggestions.isNotEmpty()) {
+                            Spacer(modifier = Modifier.height(4.dp))
+                            ZenithScrollableToggleGroup(
+                                modifier = Modifier.height(32.dp),
+                                options = clockSuggestions.map { suggestion ->
+                                    ZenithToggleOption(
+                                        text = suggestion.label,
+                                        icon = suggestionIconForReason(suggestion.reason, isCountdown = false)
+                                    )
+                                },
+                                selectedIndex = clockSuggestions.indexOfFirst {
+                                    currentTimeText == it.label && currentSecond == 0
+                                },
+                                onSelect = { index ->
+                                    val suggestion = clockSuggestions[index]
+                                    currentTimeText = suggestion.label
+                                    currentSecond = 0
+                                    onTimeChanged?.invoke(suggestion.hour, suggestion.minute, 0)
+                                },
+                                size = ZenithButtonSize.Small
+                            )
+                        } else if (timeInputMode == AlarmTimeInputMode.COUNTDOWN && durationSuggestions.isNotEmpty()) {
+                            Spacer(modifier = Modifier.height(4.dp))
+                            ZenithScrollableToggleGroup(
+                                modifier = Modifier.height(32.dp),
+                                options = durationSuggestions.map { suggestion ->
+                                    ZenithToggleOption(
+                                        text = suggestion.label,
+                                        icon = suggestionIconForReason(suggestion.reason, isCountdown = true)
+                                    )
+                                },
+                                selectedIndex = durationSuggestions.indexOfFirst {
+                                    countdownHours == it.hours &&
+                                        countdownMinutes == it.minutes &&
+                                        countdownSeconds == it.seconds
+                                },
+                                onSelect = { index ->
+                                    val suggestion = durationSuggestions[index]
+                                    countdownHours = suggestion.hours
+                                    countdownMinutes = suggestion.minutes
+                                    countdownSeconds = suggestion.seconds
+                                },
+                                size = ZenithButtonSize.Small
+                            )
                         }
 
                         Spacer(modifier = Modifier.height(4.dp))
@@ -1114,15 +1445,19 @@ private fun AlarmSettingsSheetContent(
                                 }
                                 ZenithButton(
                                     onClick = {
-                                        val parts = (currentTimeText ?: "07:00").split(":")
+                                        val (testHour, testMinute, testSecond) = resolveFinalTime()
+                                        val effectiveList = alarmSoundList.ifEmpty { listOf(AlarmSoundItem.defaultSound()) }
                                         onTestAlarm(
                                             AlarmItem(
                                                 id = initialAlarmId,
-                                                hour = parts.getOrNull(0)?.toIntOrNull() ?: 7,
-                                                minute = parts.getOrNull(1)?.toIntOrNull() ?: 0,
+                                                hour = testHour,
+                                                minute = testMinute,
+                                                second = testSecond,
                                                 name = alarmName,
                                                 days = selectedDays,
-                                                soundUri = alarmSoundUri,
+                                                soundUri = effectiveList.firstOrNull()?.uri,
+                                                soundList = effectiveList,
+                                                playedSoundIds = initialPlayedSoundIds,
                                                 soundEnabled = alarmSoundEnabled,
                                                 autoRepeatEnabled = alarmAutoRepeatEnabled,
                                                 vibrateEnabled = vibrateEnabled,
@@ -1220,37 +1555,189 @@ private fun AlarmSettingsSheetContent(
                                                 .fillMaxWidth()
                                                 .padding(16.dp)
                                         ) {
-                                            Text(
-                                                text = "Sound Source",
-                                                style = MaterialTheme.typography.titleSmall,
-                                                fontWeight = FontWeight.Bold,
-                                                color = MaterialTheme.colorScheme.primary
-                                            )
+                                            Row(
+                                                modifier = Modifier.fillMaxWidth(),
+                                                horizontalArrangement = Arrangement.SpaceBetween,
+                                                verticalAlignment = Alignment.CenterVertically
+                                            ) {
+                                                Text(
+                                                    text = "Sound Playlist",
+                                                    style = MaterialTheme.typography.titleSmall,
+                                                    fontWeight = FontWeight.Bold,
+                                                    color = MaterialTheme.colorScheme.primary
+                                                )
+                                                Text(
+                                                    text = if (alarmSoundList.size > 1) {
+                                                        "${alarmSoundList.size} sounds • No-repeat rotation"
+                                                    } else {
+                                                        "${alarmSoundList.size} sound"
+                                                    },
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                )
+                                            }
+                                            Spacer(modifier = Modifier.height(10.dp))
+
+                                            fun togglePreview(item: AlarmSoundItem) {
+                                                if (previewingSoundId == item.id && isPlayingPreview) {
+                                                    try {
+                                                        previewPlayer.stop()
+                                                        previewPlayer.reset()
+                                                    } catch (_: Exception) { }
+                                                    isPlayingPreview = false
+                                                    previewingSoundId = null
+                                                } else {
+                                                    try {
+                                                        val uri = item.uri?.toUri()
+                                                            ?: android.media.RingtoneManager.getDefaultUri(android.media.RingtoneManager.TYPE_ALARM)
+                                                        previewPlayer.reset()
+                                                        previewPlayer.setDataSource(context, uri)
+                                                        previewPlayer.setAudioAttributes(
+                                                            android.media.AudioAttributes.Builder()
+                                                                .setUsage(android.media.AudioAttributes.USAGE_ALARM)
+                                                                .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                                                                .build()
+                                                        )
+                                                        previewPlayer.setOnPreparedListener {
+                                                            it.setVolume(alarmVolume, alarmVolume)
+                                                            it.start()
+                                                            isPlayingPreview = true
+                                                            previewingSoundId = item.id
+                                                        }
+                                                        previewPlayer.setOnCompletionListener {
+                                                            isPlayingPreview = false
+                                                            previewingSoundId = null
+                                                            previewPlayer.reset()
+                                                        }
+                                                        previewPlayer.prepareAsync()
+                                                    } catch (e: Exception) {
+                                                        e.printStackTrace()
+                                                        isPlayingPreview = false
+                                                        previewingSoundId = null
+                                                    }
+                                                }
+                                            }
+
+                                            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                                alarmSoundList.forEachIndexed { idx, soundItem ->
+                                                    val isThisPlaying = isPlayingPreview && previewingSoundId == soundItem.id
+                                                    val sourceIcon = when (soundItem.source) {
+                                                        AlarmSoundItem.SOURCE_SYSTEM -> Icons.Outlined.LibraryMusic
+                                                        AlarmSoundItem.SOURCE_FILE -> Icons.Outlined.AudioFile
+                                                        else -> Icons.Outlined.NotificationsActive
+                                                    }
+                                                    val sourceSubtitle = when (soundItem.source) {
+                                                        AlarmSoundItem.SOURCE_SYSTEM -> "System ringtone"
+                                                        AlarmSoundItem.SOURCE_FILE -> "Audio file"
+                                                        else -> "Default alarm"
+                                                    }
+                                                    Surface(
+                                                        shape = RoundedCornerShape(14.dp),
+                                                        color = if (isThisPlaying) {
+                                                            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f)
+                                                        } else {
+                                                            MaterialTheme.colorScheme.surface
+                                                        },
+                                                        modifier = Modifier.fillMaxWidth()
+                                                    ) {
+                                                        Row(
+                                                            modifier = Modifier
+                                                                .fillMaxWidth()
+                                                                .padding(horizontal = 12.dp, vertical = 8.dp),
+                                                            verticalAlignment = Alignment.CenterVertically
+                                                        ) {
+                                                            Icon(
+                                                                imageVector = sourceIcon,
+                                                                contentDescription = null,
+                                                                tint = MaterialTheme.colorScheme.primary,
+                                                                modifier = Modifier.size(20.dp)
+                                                            )
+                                                            Spacer(modifier = Modifier.width(10.dp))
+                                                            Column(modifier = Modifier.weight(1f)) {
+                                                                Text(
+                                                                    text = soundItem.name,
+                                                                    style = MaterialTheme.typography.bodyMedium,
+                                                                    fontWeight = FontWeight.SemiBold,
+                                                                    maxLines = 1,
+                                                                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                                                                )
+                                                                Text(
+                                                                    text = "#${idx + 1} • $sourceSubtitle",
+                                                                    style = MaterialTheme.typography.labelSmall,
+                                                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                                )
+                                                            }
+                                                            IconButton(
+                                                                onClick = { togglePreview(soundItem) },
+                                                                modifier = Modifier.size(36.dp)
+                                                            ) {
+                                                                Icon(
+                                                                    imageVector = if (isThisPlaying) Icons.Outlined.StopCircle else Icons.Outlined.PlayCircle,
+                                                                    contentDescription = if (isThisPlaying) "Stop" else "Preview",
+                                                                    tint = if (isThisPlaying) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
+                                                                    modifier = Modifier.size(22.dp)
+                                                                )
+                                                            }
+                                                            if (alarmSoundList.size > 1) {
+                                                                IconButton(
+                                                                    onClick = {
+                                                                        if (previewingSoundId == soundItem.id && isPlayingPreview) {
+                                                                            try {
+                                                                                previewPlayer.stop()
+                                                                                previewPlayer.reset()
+                                                                            } catch (_: Exception) { }
+                                                                            isPlayingPreview = false
+                                                                            previewingSoundId = null
+                                                                        }
+                                                                        alarmSoundList = alarmSoundList.filterNot { it.id == soundItem.id }
+                                                                        alarmSoundUri = alarmSoundList.firstOrNull()?.uri
+                                                                    },
+                                                                    modifier = Modifier.size(36.dp)
+                                                                ) {
+                                                                    Icon(
+                                                                        imageVector = Icons.Outlined.Close,
+                                                                        contentDescription = "Remove sound",
+                                                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                                        modifier = Modifier.size(18.dp)
+                                                                    )
+                                                                }
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                            }
+
                                             Spacer(modifier = Modifier.height(12.dp))
+
+                                            Text(
+                                                text = "Add sound to list",
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
+                                            Spacer(modifier = Modifier.height(6.dp))
 
                                             Row(
                                                 modifier = Modifier.fillMaxWidth(),
                                                 horizontalArrangement = Arrangement.spacedBy(4.dp),
                                                 verticalAlignment = Alignment.CenterVertically
                                             ) {
-                                                val isDefault = alarmSoundUri == null
-                                                val isSystem = alarmSoundUri != null && alarmSoundUri?.startsWith("content://media") == true
-                                                val isFile = alarmSoundUri != null && alarmSoundUri?.startsWith("content://media") == false
-
+                                                val hasDefault = alarmSoundList.any { it.source == AlarmSoundItem.SOURCE_DEFAULT }
                                                 GroupedOptionButton(
-                                                    label = "Default",
-                                                    selected = isDefault,
-                                                    onClick = { alarmSoundUri = null },
+                                                    label = "+ Default",
+                                                    selected = hasDefault,
+                                                    onClick = {
+                                                        alarmSoundList = alarmSoundList + AlarmSoundItem.defaultSound()
+                                                    },
                                                     isFirst = true,
                                                     isLast = false
                                                 )
                                                 GroupedOptionButton(
-                                                    label = "System",
-                                                    selected = isSystem,
+                                                    label = "+ System",
+                                                    selected = false,
                                                     onClick = {
                                                         val intent = android.content.Intent(android.media.RingtoneManager.ACTION_RINGTONE_PICKER).apply {
                                                             putExtra(android.media.RingtoneManager.EXTRA_RINGTONE_TYPE, android.media.RingtoneManager.TYPE_ALARM)
-                                                            putExtra(android.media.RingtoneManager.EXTRA_RINGTONE_TITLE, "Select Alarm Sound")
+                                                            putExtra(android.media.RingtoneManager.EXTRA_RINGTONE_TITLE, "Add System Alarm Sound")
                                                             putExtra(android.media.RingtoneManager.EXTRA_RINGTONE_EXISTING_URI, alarmSoundUri?.toUri())
                                                             putExtra(android.media.RingtoneManager.EXTRA_RINGTONE_SHOW_DEFAULT, true)
                                                             putExtra(android.media.RingtoneManager.EXTRA_RINGTONE_SHOW_SILENT, false)
@@ -1261,88 +1748,12 @@ private fun AlarmSettingsSheetContent(
                                                     isLast = false
                                                 )
                                                 GroupedOptionButton(
-                                                    label = "File",
-                                                    selected = isFile,
+                                                    label = "+ File",
+                                                    selected = false,
                                                     onClick = { filePickerLauncher.launch(arrayOf("audio/*")) },
                                                     isFirst = false,
                                                     isLast = true
                                                 )
-                                            }
-
-                                            if (alarmSoundUri != null) {
-                                                Spacer(modifier = Modifier.height(8.dp))
-                                                Text(
-                                                    text = "Custom sound selected",
-                                                    style = MaterialTheme.typography.labelSmall,
-                                                    color = MaterialTheme.colorScheme.primary
-                                                )
-                                            }
-
-                                            Spacer(modifier = Modifier.height(12.dp))
-
-                                            val previewIcon = if (isPlayingPreview) Icons.Outlined.StopCircle else Icons.Outlined.PlayCircle
-                                            val previewText = if (isPlayingPreview) "Stop Preview" else "Preview Sound"
-                                            val previewColor = if (isPlayingPreview) MaterialTheme.colorScheme.error
-                                                               else MaterialTheme.colorScheme.primary
-
-                                            Surface(
-                                                onClick = {
-                                                    if (isPlayingPreview) {
-                                                        previewPlayer.stop()
-                                                        previewPlayer.reset()
-                                                        isPlayingPreview = false
-                                                    } else {
-                                                        try {
-                                                            val uri = if (alarmSoundUri != null) alarmSoundUri!!.toUri()
-                                                                       else android.media.RingtoneManager.getDefaultUri(android.media.RingtoneManager.TYPE_ALARM)
-                                                            previewPlayer.reset()
-                                                            previewPlayer.setDataSource(context, uri)
-                                                            previewPlayer.setAudioAttributes(
-                                                                android.media.AudioAttributes.Builder()
-                                                                    .setUsage(android.media.AudioAttributes.USAGE_ALARM)
-                                                                    .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SONIFICATION)
-                                                                    .build()
-                                                            )
-                                                            previewPlayer.setOnPreparedListener {
-                                                                it.setVolume(alarmVolume, alarmVolume)
-                                                                it.start()
-                                                                isPlayingPreview = true
-                                                            }
-                                                            previewPlayer.setOnCompletionListener {
-                                                                isPlayingPreview = false
-                                                                previewPlayer.reset()
-                                                            }
-                                                            previewPlayer.prepareAsync()
-                                                        } catch (e: Exception) {
-                                                            e.printStackTrace()
-                                                        }
-                                                    }
-                                                },
-                                                modifier = Modifier
-                                                    .fillMaxWidth()
-                                                    .height(44.dp),
-                                                shape = RoundedCornerShape(22.dp),
-                                                color = previewColor.copy(alpha = 0.12f)
-                                            ) {
-                                                Row(
-                                                    modifier = Modifier.fillMaxSize(),
-                                                    verticalAlignment = Alignment.CenterVertically,
-                                                    horizontalArrangement = Arrangement.Center
-                                                ) {
-                                                    Icon(
-                                                        imageVector = previewIcon,
-                                                        contentDescription = null,
-                                                        tint = previewColor,
-                                                        modifier = Modifier.size(20.dp)
-                                                    )
-                                                    Spacer(modifier = Modifier.width(8.dp))
-                                                    Text(
-                                                        text = previewText,
-                                                        style = MaterialTheme.typography.labelLarge,
-                                                        fontWeight = FontWeight.Bold,
-                                                        color = previewColor
-                                                    )
-                                                }
                                             }
                                         }
                                     }
@@ -2097,4 +2508,54 @@ private fun hasWakeUpUsageAccess(context: android.content.Context): Boolean {
     } catch (_: Exception) {
         true
     }
+}
+
+private fun suggestionIconForReason(
+    reason: String,
+    isCountdown: Boolean
+): androidx.compose.ui.graphics.vector.ImageVector {
+    val lower = reason.lowercase()
+    return when {
+        "bedtime" in lower || "sleep" in lower -> Icons.Outlined.Bedtime
+        "frequent" in lower || "from alarms" in lower -> Icons.Outlined.History
+        "snooze" in lower -> Icons.Outlined.Snooze
+        "backup" in lower || "next alarm" in lower -> Icons.Outlined.AlarmAdd
+        isCountdown -> Icons.Outlined.Timer
+        else -> Icons.Outlined.Schedule
+    }
+}
+
+private fun resolveAudioDisplayName(
+    context: android.content.Context,
+    uri: android.net.Uri,
+    source: String
+): String {
+    if (source == AlarmSoundItem.SOURCE_SYSTEM) {
+        try {
+            val title = android.media.RingtoneManager.getRingtone(context, uri)?.getTitle(context)
+            if (!title.isNullOrBlank()) return title
+        } catch (_: Exception) { }
+    }
+    try {
+        context.contentResolver.query(
+            uri,
+            arrayOf(android.provider.OpenableColumns.DISPLAY_NAME),
+            null,
+            null,
+            null
+        )?.use { cursor ->
+            if (cursor.moveToFirst()) {
+                val idx = cursor.getColumnIndex(android.provider.OpenableColumns.DISPLAY_NAME)
+                if (idx >= 0) {
+                    val name = cursor.getString(idx)
+                    if (!name.isNullOrBlank()) {
+                        return name.substringBeforeLast('.')
+                    }
+                }
+            }
+        }
+    } catch (_: Exception) { }
+    return uri.lastPathSegment?.substringAfterLast('/')?.substringBeforeLast('.')
+        ?.takeIf { it.isNotBlank() }
+        ?: if (source == AlarmSoundItem.SOURCE_SYSTEM) "System Ringtone" else "Audio File"
 }
