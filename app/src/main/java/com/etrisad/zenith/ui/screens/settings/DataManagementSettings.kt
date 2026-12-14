@@ -5,9 +5,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -26,6 +23,8 @@ import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.*
+import com.etrisad.zenith.ui.icons.ZenithIcon
+import com.etrisad.zenith.ui.icons.ZenithIcons
 
 @Composable
 fun DataManagementSettings(
@@ -46,7 +45,7 @@ fun DataManagementSettings(
             description = "Periodically copy the full database (history included) to a folder",
             checked = preferences.autoBackupEnabled,
             onCheckedChange = onAutoBackupEnabledChange,
-            icon = Icons.Outlined.AutoMode,
+            icon = ZenithIcons.AutoMode,
             shape = if (preferences.autoBackupEnabled)
                 RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
             else RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
@@ -76,7 +75,7 @@ fun DataManagementSettings(
             title = "Manual Backup",
             summary = "Save a full local copy (usage history + settings) to a file now",
             onClick = onBackup,
-            icon = Icons.Outlined.Backup,
+            icon = ZenithIcons.Backup,
             shape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
         )
 
@@ -85,7 +84,7 @@ fun DataManagementSettings(
             title = "Restore Data",
             summary = "Load data from a previous backup file",
             onClick = onRestore,
-            icon = Icons.Outlined.Restore,
+            icon = ZenithIcons.Restore,
             shape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
         )
 
@@ -97,7 +96,7 @@ fun DataManagementSettings(
             description = "Refresh usage stats every time you open the stats screen. Enable this if you experience data inconsistency.",
             checked = preferences.refreshOnOpenUsageStats,
             onCheckedChange = onRefreshOnOpenUsageStatsChange,
-            icon = Icons.Outlined.Sync,
+            icon = ZenithIcons.Sync,
             shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
         )
     }
@@ -195,8 +194,8 @@ fun AutoBackupSettings(
                             ),
                         contentAlignment = Alignment.Center
                     ) {
-                        Icon(
-                            imageVector = Icons.Outlined.Folder,
+                        ZenithIcon(
+                            symbol = ZenithIcons.Folder,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.onPrimaryContainer,
                             modifier = Modifier.size(20.dp)
@@ -214,14 +213,14 @@ fun AutoBackupSettings(
                         )
                     }
                     if (!isLocationValid && directoryUri.isNotEmpty()) {
-                        Icon(
-                            imageVector = Icons.Outlined.ErrorOutline,
+                        ZenithIcon(
+                            symbol = ZenithIcons.ErrorOutline,
                             contentDescription = "Error",
                             tint = MaterialTheme.colorScheme.error,
                             modifier = Modifier.size(20.dp).padding(end = 4.dp)
                         )
                     }
-                    Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f))
+                    ZenithIcon(ZenithIcons.KeyboardArrowRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f))
                 }
             }
 
@@ -245,8 +244,8 @@ fun AutoBackupSettings(
                             ),
                         contentAlignment = Alignment.Center
                     ) {
-                        Icon(
-                            imageVector = Icons.Outlined.History,
+                        ZenithIcon(
+                            symbol = ZenithIcons.History,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.onSecondaryContainer,
                             modifier = Modifier.size(20.dp)
@@ -285,7 +284,7 @@ fun AutoBackupSettings(
             ZenithButton(
                 onClick = onBackupNow,
                 text = "Backup Now",
-                icon = Icons.Outlined.CloudUpload,
+                icon = ZenithIcons.CloudUpload,
                 type = ZenithButtonType.Tonal,
                 size = ZenithButtonSize.Medium,
                 modifier = Modifier.fillMaxWidth(),

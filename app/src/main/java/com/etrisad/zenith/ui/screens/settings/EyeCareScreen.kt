@@ -6,13 +6,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material.icons.outlined.RemoveRedEye
-import androidx.compose.material.icons.outlined.Timer
-import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -29,6 +22,8 @@ import com.etrisad.zenith.ui.components.featureContainerSharedKey
 import com.etrisad.zenith.ui.components.featureSwitchSharedKey
 import com.etrisad.zenith.ui.components.sharedSkipToLookaheadSize
 import kotlinx.coroutines.launch
+import com.etrisad.zenith.ui.icons.ZenithIcon
+import com.etrisad.zenith.ui.icons.ZenithIcons
 
 @Composable
 fun EyeCareScreen(
@@ -102,8 +97,8 @@ fun EyeCareScreen(
                                     .background(MaterialTheme.colorScheme.primaryContainer, CircleShape),
                                 contentAlignment = Alignment.Center
                             ) {
-                                Icon(
-                                    Icons.Outlined.Timer,
+                                ZenithIcon(
+                                    ZenithIcons.Timer,
                                     contentDescription = null,
                                     tint = MaterialTheme.colorScheme.onPrimaryContainer,
                                     modifier = Modifier.size(20.dp)
@@ -162,8 +157,8 @@ fun EyeCareScreen(
                                     .background(MaterialTheme.colorScheme.primaryContainer, CircleShape),
                                 contentAlignment = Alignment.Center
                             ) {
-                                Icon(
-                                    Icons.Outlined.Visibility,
+                                ZenithIcon(
+                                    ZenithIcons.Visibility,
                                     contentDescription = null,
                                     tint = MaterialTheme.colorScheme.onPrimaryContainer,
                                     modifier = Modifier.size(20.dp)
@@ -218,8 +213,8 @@ fun EyeCareScreen(
                         modifier = Modifier.padding(16.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Icon(
-                            Icons.Outlined.Info,
+                        ZenithIcon(
+                            ZenithIcons.Info,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.size(20.dp)
@@ -271,8 +266,8 @@ fun EyeCareToggleCard(
                     ),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(
-                    imageVector = Icons.Outlined.RemoveRedEye,
+                ZenithIcon(
+                    symbol = ZenithIcons.RemoveRedEye,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onPrimaryContainer,
                     modifier = Modifier.size(20.dp)
@@ -323,8 +318,8 @@ fun EyeCareToggleCard(
                             },
                             label = "switch_icon_anim"
                         ) { isChecked ->
-                            Icon(
-                                imageVector = if (isChecked) Icons.Filled.Check else Icons.Filled.Close,
+                            ZenithIcon(
+                                symbol = if (isChecked) ZenithIcons.Check else ZenithIcons.Close,
                                 contentDescription = null,
                                 modifier = Modifier.size(if (isChecked) 18.dp else 16.dp),
                                 tint = iconColor

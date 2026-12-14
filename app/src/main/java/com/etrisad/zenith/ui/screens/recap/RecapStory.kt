@@ -43,11 +43,6 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowForward
-import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -126,6 +121,8 @@ import java.io.File
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.sin
+import com.etrisad.zenith.ui.icons.ZenithIcon
+import com.etrisad.zenith.ui.icons.ZenithIcons
 
 @Immutable
 internal data class RecapStoryAtmosphere(
@@ -858,8 +855,8 @@ private fun StoryTapPrompt(
                     color = colors.text.copy(alpha = 0.95f)
                 )
                 Spacer(Modifier.width(6.dp))
-                Icon(
-                    imageVector = if (s.page == P_END) Icons.Filled.Check else Icons.AutoMirrored.Filled.ArrowForward,
+                ZenithIcon(
+                    symbol = if (s.page == P_END) ZenithIcons.Check else ZenithIcons.ArrowForward,
                     contentDescription = null,
                     modifier = Modifier.size(14.dp),
                     tint = colors.accent

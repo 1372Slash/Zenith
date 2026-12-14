@@ -10,8 +10,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -27,6 +25,9 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.etrisad.zenith.util.hasAllPermissions
 import com.etrisad.zenith.util.hasUsageStatsPermission
 import com.etrisad.zenith.util.isAccessibilityServiceEnabled
+import com.etrisad.zenith.ui.icons.MaterialSymbol
+import com.etrisad.zenith.ui.icons.ZenithIcon
+import com.etrisad.zenith.ui.icons.ZenithIcons
 
 @Composable
 fun PermissionScreen(
@@ -70,8 +71,8 @@ fun PermissionScreen(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
-            Icon(
-                Icons.Outlined.Security,
+            ZenithIcon(
+                ZenithIcons.Security,
                 contentDescription = null,
                 modifier = Modifier.size(64.dp),
                 tint = MaterialTheme.colorScheme.primary
@@ -106,7 +107,7 @@ fun PermissionScreen(
                         addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                     })
                 },
-                icon = Icons.Outlined.BarChart
+                icon = ZenithIcons.BarChart
             )
 
             PermissionItemCard(
@@ -120,7 +121,7 @@ fun PermissionScreen(
                     }
                     context.startActivity(intent)
                 },
-                icon = Icons.Outlined.Layers
+                icon = ZenithIcons.Layers
             )
 
             PermissionItemCard(
@@ -130,7 +131,7 @@ fun PermissionScreen(
                 onClick = {
                     showBankingWarning = true
                 },
-                icon = Icons.Outlined.AccessibilityNew
+                icon = ZenithIcons.AccessibilityNew
             )
             
             Spacer(modifier = Modifier.height(48.dp))
@@ -174,7 +175,7 @@ private fun PermissionItemCard(
     description: String,
     isGranted: Boolean,
     onClick: () -> Unit,
-    icon: androidx.compose.ui.graphics.vector.ImageVector
+    icon: MaterialSymbol
 ) {
     Card(
         modifier = Modifier
@@ -195,7 +196,7 @@ private fun PermissionItemCard(
                 Text(text = description, style = MaterialTheme.typography.bodySmall)
             },
             leadingContent = {
-                Icon(
+                ZenithIcon(
                     icon, 
                     contentDescription = null, 
                     tint = if (isGranted) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
@@ -203,8 +204,8 @@ private fun PermissionItemCard(
             },
             trailingContent = {
                 if (isGranted) {
-                    Icon(
-                        Icons.Outlined.CheckCircle,
+                    ZenithIcon(
+                        ZenithIcons.CheckCircle,
                         contentDescription = "Granted",
                         tint = MaterialTheme.colorScheme.primary
                     )

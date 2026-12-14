@@ -15,10 +15,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -41,6 +37,9 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.*
+import com.etrisad.zenith.ui.icons.MaterialSymbol
+import com.etrisad.zenith.ui.icons.ZenithIcon
+import com.etrisad.zenith.ui.icons.ZenithIcons
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -120,8 +119,8 @@ fun DataRepairmentScreen(
                                     },
                                     label = "switch_icon_anim"
                                 ) { isChecked ->
-                                    Icon(
-                                        imageVector = if (isChecked) Icons.Filled.Check else Icons.Filled.Close,
+                                    ZenithIcon(
+                                        symbol = if (isChecked) ZenithIcons.Check else ZenithIcons.Close,
                                         contentDescription = null,
                                         modifier = Modifier.size(if (isChecked) 18.dp else 16.dp),
                                         tint = iconColor
@@ -139,8 +138,8 @@ fun DataRepairmentScreen(
                     contentAlignment = Alignment.Center
                 ) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Icon(
-                            imageVector = Icons.Outlined.CheckCircle,
+                        ZenithIcon(
+                            symbol = ZenithIcons.CheckCircle,
                             contentDescription = null,
                             modifier = Modifier.size(64.dp),
                             tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)
@@ -304,8 +303,8 @@ fun RepairableGroupCard(
                         ),
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(
-                        imageVector = if (group.isMissing) Icons.Outlined.History else Icons.Outlined.BuildCircle,
+                    ZenithIcon(
+                        symbol = if (group.isMissing) ZenithIcons.History else ZenithIcons.BuildCircle,
                         contentDescription = null,
                         tint = if (group.isMissing) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(20.dp)
@@ -331,8 +330,8 @@ fun RepairableGroupCard(
                     )
                 }
 
-                Icon(
-                    imageVector = Icons.Outlined.ExpandMore,
+                ZenithIcon(
+                    symbol = ZenithIcons.ExpandMore,
                     contentDescription = "Expand",
                     modifier = Modifier.rotate(rotation),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant
@@ -366,8 +365,8 @@ fun RepairableGroupCard(
                                     .background(MaterialTheme.colorScheme.surfaceVariant, CircleShape),
                                 contentAlignment = Alignment.Center
                             ) {
-                                Icon(
-                                    Icons.Outlined.History,
+                                ZenithIcon(
+                                    ZenithIcons.History,
                                     contentDescription = null,
                                     modifier = Modifier.size(20.dp),
                                     tint = MaterialTheme.colorScheme.onSurfaceVariant
@@ -414,7 +413,7 @@ fun RepairableGroupCard(
                             title = "Database",
                             subtitle = "Recalculate apps",
                             duration = formatDuration(group.databaseAppSumMillis),
-                            icon = Icons.Outlined.SdStorage,
+                            icon = ZenithIcons.SdStorage,
                             modifier = Modifier.weight(1f).clickable(enabled = group.hasDatabaseRecord) { 
                                 repairMode = RepairMode.DATABASE_RECALC 
                             },
@@ -426,7 +425,7 @@ fun RepairableGroupCard(
                             title = "System",
                             subtitle = "Sync with OS",
                             duration = formatDuration(group.systemTotalMillis),
-                            icon = Icons.Outlined.Calculate,
+                            icon = ZenithIcons.Calculate,
                             modifier = Modifier.weight(1f).clickable(enabled = group.hasSystemData) { 
                                 repairMode = RepairMode.SYSTEM 
                             },
@@ -524,8 +523,8 @@ fun RepairRecordItem(
                     ),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(
-                    imageVector = if (packageName == "TOTAL") Icons.Outlined.Analytics else Icons.Outlined.Android,
+                ZenithIcon(
+                    symbol = if (packageName == "TOTAL") ZenithIcons.Analytics else ZenithIcons.Android,
                     contentDescription = null,
                     modifier = Modifier.size(16.dp),
                     tint = if (packageName == "TOTAL") MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.secondary
@@ -554,7 +553,7 @@ fun RepairComparisonCard(
     title: String,
     subtitle: String,
     duration: String,
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    icon: MaterialSymbol,
     modifier: Modifier = Modifier,
     selected: Boolean = false,
     enabled: Boolean = true
@@ -582,8 +581,8 @@ fun RepairComparisonCard(
                     shape = CircleShape,
                     color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.2f)
                 ) {
-                    Icon(
-                        imageVector = Icons.Outlined.CheckCircle,
+                    ZenithIcon(
+                        symbol = ZenithIcons.CheckCircle,
                         contentDescription = null,
                         modifier = Modifier.padding(2.dp).size(14.dp),
                         tint = MaterialTheme.colorScheme.onPrimary
@@ -605,8 +604,8 @@ fun RepairComparisonCard(
                         ),
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(
-                        imageVector = icon,
+                    ZenithIcon(
+                        symbol = icon,
                         contentDescription = null,
                         modifier = Modifier.size(20.dp),
                         tint = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.primary
@@ -718,8 +717,8 @@ fun HoldToAcceptButton(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.padding(horizontal = 24.dp)
         ) {
-            Icon(
-                imageVector = if (progress.value >= 1f) Icons.Outlined.Check else Icons.Outlined.TouchApp,
+            ZenithIcon(
+                symbol = if (progress.value >= 1f) ZenithIcons.Check else ZenithIcons.TouchApp,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.size(20.dp)

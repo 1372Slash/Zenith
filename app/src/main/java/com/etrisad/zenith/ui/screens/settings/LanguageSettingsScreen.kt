@@ -9,10 +9,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.CheckCircle
-import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material.icons.outlined.Translate
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -36,6 +32,8 @@ import com.etrisad.zenith.ui.components.ZenithButtonSize
 import com.etrisad.zenith.ui.components.settingsSubScreenContainerSharedKey
 import com.etrisad.zenith.ui.components.sharedSkipToLookaheadSize
 import kotlinx.coroutines.launch
+import com.etrisad.zenith.ui.icons.ZenithIcon
+import com.etrisad.zenith.ui.icons.ZenithIcons
 
 private data class AppLanguageOption(
     val tag: String,
@@ -103,7 +101,7 @@ fun LanguageSettingsScreen(
                 pendingTag = preferences.activeLanguageTag
                 showPicker = true
             },
-            icon = Icons.Outlined.Translate,
+            icon = ZenithIcons.Translate,
             shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
         )
 
@@ -112,7 +110,7 @@ fun LanguageSettingsScreen(
             title = strings.t(StringKey.Language.contributions),
             summary = strings.t(StringKey.Language.contributionsDesc),
             onClick = onOpenTranslations,
-            icon = Icons.Outlined.Info,
+            icon = ZenithIcons.Info,
             shape = RoundedCornerShape(8.dp),
             containerSharedKey = remember {
                 settingsSubScreenContainerSharedKey("translation_languages", AppSharedTransition.ORIGIN_LANGUAGE_SETTINGS)
@@ -317,8 +315,8 @@ private fun AppLanguageOptionCard(
                     .background(iconBackgroundColor, CircleShape),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(
-                    imageVector = Icons.Outlined.Translate,
+                ZenithIcon(
+                    symbol = ZenithIcons.Translate,
                     contentDescription = null,
                     modifier = Modifier.size(20.dp),
                     tint = if (selected) {
@@ -360,8 +358,8 @@ private fun AppLanguageOptionCard(
             Spacer(modifier = Modifier.width(12.dp))
 
             if (selected) {
-                Icon(
-                    imageVector = Icons.Outlined.CheckCircle,
+                ZenithIcon(
+                    symbol = ZenithIcons.CheckCircle,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.size(24.dp)

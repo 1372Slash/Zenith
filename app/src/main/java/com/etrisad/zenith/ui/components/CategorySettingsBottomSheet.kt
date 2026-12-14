@@ -23,14 +23,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Apps
-import androidx.compose.material.icons.outlined.Check
-import androidx.compose.material.icons.outlined.Description
-import androidx.compose.material.icons.outlined.Edit
-import androidx.compose.material.icons.outlined.ExpandLess
-import androidx.compose.material.icons.outlined.ExpandMore
-import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -61,6 +53,8 @@ import com.etrisad.zenith.ui.viewmodel.AppInfo
 import com.etrisad.zenith.ui.viewmodel.FocusUiState
 import com.etrisad.zenith.ui.viewmodel.PickerTab
 import kotlinx.coroutines.launch
+import com.etrisad.zenith.ui.icons.ZenithIcon
+import com.etrisad.zenith.ui.icons.ZenithIcons
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -150,8 +144,8 @@ fun CategorySettingsBottomSheet(
                             .background(Color(colorArgb).copy(alpha = 0.2f)),
                         contentAlignment = Alignment.Center
                     ) {
-                        Icon(
-                            imageVector = appCategoryIcon(previewCategory),
+                        ZenithIcon(
+                            symbol = appCategoryIcon(previewCategory),
                             contentDescription = null,
                             modifier = Modifier.size(36.dp),
                             tint = Color(colorArgb)
@@ -230,8 +224,8 @@ fun CategorySettingsBottomSheet(
                                         .background(MaterialTheme.colorScheme.secondaryContainer, CircleShape),
                                     contentAlignment = Alignment.Center
                                 ) {
-                                    Icon(
-                                        imageVector = Icons.Outlined.Description,
+                                    ZenithIcon(
+                                        symbol = ZenithIcons.Description,
                                         contentDescription = null,
                                         modifier = Modifier.size(20.dp),
                                         tint = MaterialTheme.colorScheme.onSecondaryContainer
@@ -281,8 +275,8 @@ fun CategorySettingsBottomSheet(
                                                 .background(MaterialTheme.colorScheme.secondaryContainer, CircleShape),
                                             contentAlignment = Alignment.Center
                                         ) {
-                                            Icon(
-                                                imageVector = Icons.Outlined.Apps,
+                                            ZenithIcon(
+                                                symbol = ZenithIcons.Apps,
                                                 contentDescription = null,
                                                 tint = MaterialTheme.colorScheme.onSecondaryContainer,
                                                 modifier = Modifier.size(20.dp)
@@ -392,8 +386,8 @@ fun CategorySettingsBottomSheet(
                                                         )
                                                     }
                                                     Spacer(modifier = Modifier.width(8.dp))
-                                                    Icon(
-                                                        imageVector = Icons.Outlined.Edit,
+                                                    ZenithIcon(
+                                                        symbol = ZenithIcons.Edit,
                                                         contentDescription = "Edit",
                                                         tint = MaterialTheme.colorScheme.primary,
                                                         modifier = Modifier.size(20.dp)
@@ -448,15 +442,16 @@ fun CategorySettingsBottomSheet(
                                             modifier = Modifier.size(40.dp)
                                         ) {
                                             Box(contentAlignment = Alignment.Center) {
-                                                Icon(
-                                                    imageVector = icon,
+                                                ZenithIcon(
+                                                    symbol = icon,
                                                     contentDescription = key,
                                                     modifier = Modifier.size(20.dp),
                                                     tint = if (selectedIcon) {
                                                         MaterialTheme.colorScheme.onPrimaryContainer
                                                     } else {
                                                         MaterialTheme.colorScheme.onSurfaceVariant
-                                                    }
+                                                    },
+                                                    filled = selectedIcon
                                                 )
                                             }
                                         }
@@ -508,8 +503,8 @@ fun CategorySettingsBottomSheet(
                                             contentAlignment = Alignment.Center
                                         ) {
                                             if (selectedColor) {
-                                                Icon(
-                                                    imageVector = Icons.Outlined.Check,
+                                                ZenithIcon(
+                                                    symbol = ZenithIcons.Check,
                                                     contentDescription = "Selected color",
                                                     modifier = Modifier.size(18.dp),
                                                     tint = Color.White
@@ -544,8 +539,8 @@ fun CategorySettingsBottomSheet(
                                             .background(Color(colorArgb)),
                                         contentAlignment = Alignment.Center
                                     ) {
-                                        Icon(
-                                            imageVector = Icons.Outlined.Palette,
+                                        ZenithIcon(
+                                            symbol = ZenithIcons.Palette,
                                             contentDescription = null,
                                             modifier = Modifier.size(16.dp),
                                             tint = Color.White
@@ -558,8 +553,8 @@ fun CategorySettingsBottomSheet(
                                         fontWeight = FontWeight.Bold,
                                         modifier = Modifier.weight(1f)
                                     )
-                                    Icon(
-                                        imageVector = if (showCustomColor) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
+                                    ZenithIcon(
+                                        symbol = if (showCustomColor) ZenithIcons.ExpandLess else ZenithIcons.ExpandMore,
                                         contentDescription = null,
                                         tint = MaterialTheme.colorScheme.onSurfaceVariant
                                     )

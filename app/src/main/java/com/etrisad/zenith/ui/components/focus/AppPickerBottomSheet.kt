@@ -7,10 +7,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.Language
-import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -33,6 +29,8 @@ import com.etrisad.zenith.ui.viewmodel.AppInfo
 import com.etrisad.zenith.ui.viewmodel.FocusUiState
 import com.etrisad.zenith.ui.viewmodel.PickerTab
 import kotlinx.coroutines.launch
+import com.etrisad.zenith.ui.icons.ZenithIcon
+import com.etrisad.zenith.ui.icons.ZenithIcons
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -120,7 +118,7 @@ fun AppPickerBottomSheet(
                                 value = uiState.websiteSearchQuery,
                                 onValueChange = { onWebsiteSearchChange?.invoke(it) },
                                 placeholder = "Enter website URL...",
-                                leadingIcon = Icons.Outlined.Language
+                                leadingIcon = ZenithIcons.Language
                             )
                         }
                     }
@@ -375,8 +373,8 @@ private fun WebsitesContent(
                                                 .background(MaterialTheme.colorScheme.surfaceVariant),
                                             contentAlignment = Alignment.Center
                                         ) {
-                                            Icon(
-                                                imageVector = Icons.Outlined.Language,
+                                            ZenithIcon(
+                                                symbol = ZenithIcons.Language,
                                                 contentDescription = null,
                                                 tint = MaterialTheme.colorScheme.primary,
                                                 modifier = Modifier.size(22.dp)
@@ -386,8 +384,8 @@ private fun WebsitesContent(
                                 )
                             },
                             trailingContent = {
-                                Icon(
-                                    imageVector = Icons.Outlined.Language,
+                                ZenithIcon(
+                                    symbol = ZenithIcons.Language,
                                     contentDescription = "Select",
                                     tint = MaterialTheme.colorScheme.primary
                                 )
@@ -471,7 +469,7 @@ private fun WebsitesContent(
                                             .background(MaterialTheme.colorScheme.surfaceVariant),
                                         contentAlignment = Alignment.Center
                                     ) {
-                                        Icon(Icons.Outlined.Language, contentDescription = null)
+                                        ZenithIcon(ZenithIcons.Language, contentDescription = null)
                                     }
                                 }
                             )
@@ -537,14 +535,14 @@ private fun WebsitesContent(
                                                 .background(MaterialTheme.colorScheme.surfaceVariant),
                                             contentAlignment = Alignment.Center
                                         ) {
-                                            Icon(Icons.Outlined.Language, contentDescription = null)
+                                            ZenithIcon(ZenithIcons.Language, contentDescription = null)
                                         }
                                     }
                                 )
                             },
                             trailingContent = {
-                                Icon(
-                                    imageVector = Icons.Outlined.Search,
+                                ZenithIcon(
+                                    symbol = ZenithIcons.Search,
                                     contentDescription = "Open",
                                     tint = MaterialTheme.colorScheme.primary
                                 )
@@ -589,8 +587,8 @@ private fun WebsitesContent(
                         contentAlignment = Alignment.Center
                     ) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Icon(
-                                imageVector = Icons.Outlined.Language,
+                            ZenithIcon(
+                                symbol = ZenithIcons.Language,
                                 contentDescription = null,
                                 modifier = Modifier.size(48.dp),
                                 tint = MaterialTheme.colorScheme.outlineVariant

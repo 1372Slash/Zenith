@@ -41,24 +41,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Alarm
-import androidx.compose.material.icons.outlined.Bedtime
-import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.FreeBreakfast
-import androidx.compose.material.icons.outlined.Insights
-import androidx.compose.material.icons.outlined.Lock
-import androidx.compose.material.icons.outlined.PauseCircle
-import androidx.compose.material.icons.outlined.RemoveRedEye
-import androidx.compose.material.icons.outlined.Settings
-import androidx.compose.material.icons.outlined.Shield
-import androidx.compose.material.icons.outlined.SwapVert
-import androidx.compose.material.icons.outlined.Timer
-import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
@@ -85,7 +70,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.boundsInWindow
@@ -111,26 +95,29 @@ import com.etrisad.zenith.ui.navigation.Screen
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.pow
+import com.etrisad.zenith.ui.icons.MaterialSymbol
+import com.etrisad.zenith.ui.icons.ZenithIcon
+import com.etrisad.zenith.ui.icons.ZenithIcons
 enum class QuickActionType(
     val id: String,
     val label: String,
-    val icon: ImageVector,
+    val icon: MaterialSymbol,
     val route: String? = null
 ) {
-    ALARM("alarm", "Alarm", Icons.Outlined.Alarm),
-    POMODORO("pomodoro", "Pomodoro", Icons.Outlined.Timer),
-    STATS("stats", "Stats", Icons.Outlined.Insights),
-    BEDTIME("bedtime", "Bedtime", Icons.Outlined.Bedtime),
+    ALARM("alarm", "Alarm", ZenithIcons.Alarm),
+    POMODORO("pomodoro", "Pomodoro", ZenithIcons.Timer),
+    STATS("stats", "Stats", ZenithIcons.Insights),
+    BEDTIME("bedtime", "Bedtime", ZenithIcons.Bedtime),
     REELS_SHIELD(
-        "reels_shield", "Reels Shield", Icons.Outlined.SwapVert,
+        "reels_shield", "Reels Shield", ZenithIcons.SwapVert,
         Screen.ReelsShield.createRoute(AppSharedTransition.ORIGIN_HOME_QUICK_ACTION)
     ),
-    FOCUS("focus", "Focus", Icons.Outlined.Shield, Screen.Focus.route),
-    SETTINGS("settings", "Settings", Icons.Outlined.Settings, Screen.Settings.route),
-    EYE_CARE("eye_care", "Eye Care", Icons.Outlined.RemoveRedEye, Screen.EyeCare.createRoute(AppSharedTransition.ORIGIN_HOME_QUICK_ACTION)),
-    GRACE_PERIOD("grace_period", "Grace Period", Icons.Outlined.FreeBreakfast, Screen.GracePeriod.createRoute(AppSharedTransition.ORIGIN_HOME_QUICK_ACTION)),
-    LOCKDOWN("lockdown", "Lockdown", Icons.Outlined.Lock, Screen.Lockdown.createRoute(AppSharedTransition.ORIGIN_HOME_QUICK_ACTION)),
-    PAUSE_POINT("pause_point", "Pause Point", Icons.Outlined.PauseCircle, Screen.PausePoint.createRoute(AppSharedTransition.ORIGIN_HOME_QUICK_ACTION));
+    FOCUS("focus", "Focus", ZenithIcons.Shield, Screen.Focus.route),
+    SETTINGS("settings", "Settings", ZenithIcons.Settings, Screen.Settings.route),
+    EYE_CARE("eye_care", "Eye Care", ZenithIcons.RemoveRedEye, Screen.EyeCare.createRoute(AppSharedTransition.ORIGIN_HOME_QUICK_ACTION)),
+    GRACE_PERIOD("grace_period", "Grace Period", ZenithIcons.FreeBreakfast, Screen.GracePeriod.createRoute(AppSharedTransition.ORIGIN_HOME_QUICK_ACTION)),
+    LOCKDOWN("lockdown", "Lockdown", ZenithIcons.Lock, Screen.Lockdown.createRoute(AppSharedTransition.ORIGIN_HOME_QUICK_ACTION)),
+    PAUSE_POINT("pause_point", "Pause Point", ZenithIcons.PauseCircle, Screen.PausePoint.createRoute(AppSharedTransition.ORIGIN_HOME_QUICK_ACTION));
 
     fun label(strings: AppStrings): String = when (this) {
         ALARM -> strings.t(StringKey.Home.qaAlarm)
@@ -379,8 +366,8 @@ internal fun QuickActionsEditSheet(
                     },
                 contentAlignment = Alignment.Center
             ) {
-                Icon(
-                    imageVector = Icons.Outlined.Close,
+                ZenithIcon(
+                    symbol = ZenithIcons.Close,
                     contentDescription = strings.t(StringKey.Home.closeEditor),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(18.dp)
@@ -567,8 +554,8 @@ internal fun QuickActionDragLayer(
             ) {
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     if (type != null) {
-                        Icon(
-                            imageVector = type.icon,
+                        ZenithIcon(
+                            symbol = type.icon,
                             contentDescription = null,
                             modifier = Modifier.size(24.dp * densityScale),
                             tint = MaterialTheme.colorScheme.primary
@@ -623,13 +610,13 @@ internal fun HomeCustomizeMenuSheet(
             )
             Spacer(modifier = Modifier.height(8.dp))
             HomeCustomizeMenuItem(
-                icon = Icons.Outlined.Tune,
+                icon = ZenithIcons.Tune,
                 title = strings.t(StringKey.Home.dailyTargetTitle),
                 subtitle = strings.t(StringKey.Home.dailyTargetChangeDesc),
                 onClick = { hideThen(onEditTarget) }
             )
             HomeCustomizeMenuItem(
-                icon = Icons.Outlined.SwapVert,
+                icon = ZenithIcons.SwapVert,
                 title = strings.t(StringKey.Home.editQuickActions),
                 subtitle = strings.t(StringKey.Home.editQuickActionsDesc),
                 onClick = { hideThen(onEditQuickActions) }
@@ -640,7 +627,7 @@ internal fun HomeCustomizeMenuSheet(
 
 @Composable
 private fun HomeCustomizeMenuItem(
-    icon: ImageVector,
+    icon: MaterialSymbol,
     title: String,
     subtitle: String,
     onClick: () -> Unit
@@ -659,8 +646,8 @@ private fun HomeCustomizeMenuItem(
                 .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)),
             contentAlignment = Alignment.Center
         ) {
-            Icon(
-                imageVector = icon,
+            ZenithIcon(
+                symbol = icon,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.size(20.dp)
@@ -809,8 +796,8 @@ internal fun QuickActionCardContent(
                             wavelength = 8.dp * densityScale
                         )
                     } else {
-                        Icon(
-                            imageVector = type.icon,
+                        ZenithIcon(
+                            symbol = type.icon,
                             contentDescription = type.label(strings),
                             modifier = Modifier.size(24.dp * densityScale),
                             tint = ringColor
@@ -1073,8 +1060,8 @@ internal fun QuickActionsEditRow(
                                     ),
                                 contentAlignment = Alignment.Center
                             ) {
-                                Icon(
-                                    imageVector = Icons.Outlined.Close,
+                                ZenithIcon(
+                                    symbol = ZenithIcons.Close,
                                     contentDescription = strings.t(StringKey.Home.removeQuickAction),
                                     tint = if (canRemove) MaterialTheme.colorScheme.primary
                                     else MaterialTheme.colorScheme.outline.copy(alpha = 0.45f),

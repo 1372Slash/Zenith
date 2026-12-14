@@ -1,32 +1,21 @@
 package com.etrisad.zenith.ui.components.pausepoint
 
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.DirectionsWalk
-import androidx.compose.material.icons.outlined.AccessTime
-import androidx.compose.material.icons.outlined.Calculate
-import androidx.compose.material.icons.outlined.FitnessCenter
-import androidx.compose.material.icons.outlined.GridView
-import androidx.compose.material.icons.outlined.Keyboard
-import androidx.compose.material.icons.outlined.Nature
-import androidx.compose.material.icons.outlined.Nfc
-import androidx.compose.material.icons.outlined.QrCodeScanner
-import androidx.compose.material.icons.outlined.ToggleOn
-import androidx.compose.material.icons.outlined.TouchApp
-import androidx.compose.ui.graphics.vector.ImageVector
 import kotlin.random.Random
+import com.etrisad.zenith.ui.icons.MaterialSymbol
+import com.etrisad.zenith.ui.icons.ZenithIcons
 
-enum class PausePointTaskType(val displayName: String, val description: String, val icon: ImageVector) {
-    WAITING("Waiting", "Wait for a set duration before continuing", Icons.Outlined.AccessTime),
-    BREATHING("Breathing", "Follow a breathing exercise", Icons.Outlined.Nature),
-    WALK("Walk", "Walk a certain number of steps", Icons.AutoMirrored.Outlined.DirectionsWalk),
-    QR_SCAN("QR Scan", "Scan a QR code", Icons.Outlined.QrCodeScanner),
-    NFC_SCAN("NFC Scan", "Scan a registered NFC tag", Icons.Outlined.Nfc),
-    NUMBER_SLIDE("Number Slide", "Slide the tiles to solve the puzzle", Icons.Outlined.GridView),
-    SWITCH("Switch Puzzle", "Match the switch sequence", Icons.Outlined.ToggleOn),
-    COUNTING("Counting", "Complete a counting exercise", Icons.Outlined.FitnessCenter),
-    TYPING("Typing", "Type a specific text correctly", Icons.Outlined.Keyboard),
-    MATH("Math", "Solve a quick math problem", Icons.Outlined.Calculate),
-    CHOOSE_APP("Choose App", "Open a suggested goal app", Icons.Outlined.TouchApp)
+enum class PausePointTaskType(val displayName: String, val description: String, val icon: MaterialSymbol) {
+    WAITING("Waiting", "Wait for a set duration before continuing", ZenithIcons.AccessTime),
+    BREATHING("Breathing", "Follow a breathing exercise", ZenithIcons.Nature),
+    WALK("Walk", "Walk a certain number of steps", ZenithIcons.DirectionsWalk),
+    QR_SCAN("QR Scan", "Scan a QR code", ZenithIcons.QrCodeScanner),
+    NFC_SCAN("NFC Scan", "Scan a registered NFC tag", ZenithIcons.Nfc),
+    NUMBER_SLIDE("Number Slide", "Slide the tiles to solve the puzzle", ZenithIcons.GridView),
+    SWITCH("Switch Puzzle", "Match the switch sequence", ZenithIcons.ToggleOn),
+    COUNTING("Counting", "Complete a counting exercise", ZenithIcons.FitnessCenter),
+    TYPING("Typing", "Type a specific text correctly", ZenithIcons.Keyboard),
+    MATH("Math", "Solve a quick math problem", ZenithIcons.Calculate),
+    CHOOSE_APP("Choose App", "Open a suggested goal app", ZenithIcons.TouchApp)
 }
 
 sealed class PausePointTask {

@@ -13,9 +13,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.outlined.SwapHoriz
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -51,6 +48,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.math.ceil
 import kotlin.random.Random
+import com.etrisad.zenith.ui.icons.ZenithIcon
+import com.etrisad.zenith.ui.icons.ZenithIcons
 
 private const val CONTENT_A = "pausePoint"
 private const val CONTENT_B = "actualContent"
@@ -647,7 +646,7 @@ private fun SwitchPauseTaskButton(
             isPressed -> "Hold ${holdSeconds}s to switch"
             else -> "I cannot do this now"
         },
-        icon = Icons.Outlined.SwapHoriz,
+        icon = ZenithIcons.SwapHoriz,
         type = ZenithButtonType.Tonal,
         size = size,
         fillMaxWidth = true,
@@ -753,8 +752,8 @@ private fun PausePointContent(
                             .background(MaterialTheme.colorScheme.surfaceContainerHigh),
                         contentAlignment = Alignment.Center
                     ) {
-                        Icon(
-                            imageVector = currentTask.type.icon,
+                        ZenithIcon(
+                            symbol = currentTask.type.icon,
                             contentDescription = currentTask.type.displayName,
                             modifier = Modifier.size(48.dp),
                             tint = MaterialTheme.colorScheme.primary
@@ -910,8 +909,8 @@ private fun PausePointLandscapeContent(
                             .background(MaterialTheme.colorScheme.surfaceContainerHigh),
                         contentAlignment = Alignment.Center
                     ) {
-                        Icon(
-                            imageVector = currentType.icon,
+                        ZenithIcon(
+                            symbol = currentType.icon,
                             contentDescription = currentType.displayName,
                             modifier = Modifier.size(40.dp),
                             tint = MaterialTheme.colorScheme.primary
@@ -1021,8 +1020,8 @@ private fun PausePointTestResultContent(
                     .background(MaterialTheme.colorScheme.surfaceContainerHigh),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(
-                    imageVector = taskType.icon,
+                ZenithIcon(
+                    symbol = taskType.icon,
                     contentDescription = taskType.displayName,
                     modifier = Modifier.size(48.dp),
                     tint = MaterialTheme.colorScheme.primary
@@ -1083,7 +1082,7 @@ private fun PausePointTestResultContent(
                 onClick = onEnable,
                 modifier = Modifier.fillMaxWidth(),
                 text = if (isEnabled) "${taskType.displayName} Enabled" else "Enable ${taskType.displayName}",
-                icon = Icons.Filled.Check,
+                icon = ZenithIcons.Check,
                 size = ZenithButtonSize.ExtraLarge,
                 enabled = !isEnabled
             )

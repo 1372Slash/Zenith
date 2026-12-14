@@ -22,10 +22,6 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.Warning
-import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -45,6 +41,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.etrisad.zenith.ui.icons.ZenithIcon
+import com.etrisad.zenith.ui.icons.ZenithIcons
 @Composable
 fun CrashSafetyOverlay(modifier: Modifier = Modifier) {
     val context = LocalContext.current
@@ -79,8 +77,8 @@ fun CrashSafetyOverlay(modifier: Modifier = Modifier) {
                     modifier = Modifier.padding(start = 16.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Icon(
-                        Icons.Outlined.Warning,
+                    ZenithIcon(
+                        ZenithIcons.Warning,
                         contentDescription = null,
                         modifier = Modifier.size(20.dp)
                     )
@@ -105,8 +103,8 @@ fun CrashSafetyOverlay(modifier: Modifier = Modifier) {
                         Text("Restart", color = MaterialTheme.colorScheme.onErrorContainer)
                     }
                     IconButton(onClick = { safeBannerDismissed = true }) {
-                        Icon(
-                            Icons.Outlined.Close,
+                        ZenithIcon(
+                            ZenithIcons.Close,
                             contentDescription = "Dismiss",
                             modifier = Modifier.size(18.dp)
                         )
@@ -142,8 +140,8 @@ fun CrashSafetyOverlay(modifier: Modifier = Modifier) {
                     modifier = Modifier.padding(start = 14.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Icon(
-                        Icons.Outlined.Warning,
+                    ZenithIcon(
+                        ZenithIcons.Warning,
                         contentDescription = null,
                         modifier = Modifier.size(18.dp)
                     )
@@ -160,8 +158,8 @@ fun CrashSafetyOverlay(modifier: Modifier = Modifier) {
                         },
                         modifier = Modifier.size(28.dp)
                     ) {
-                        Icon(
-                            Icons.Outlined.Close,
+                        ZenithIcon(
+                            ZenithIcons.Close,
                             contentDescription = "Dismiss",
                             modifier = Modifier.size(16.dp)
                         )

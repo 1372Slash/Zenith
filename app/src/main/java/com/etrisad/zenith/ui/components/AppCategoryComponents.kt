@@ -23,108 +23,10 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowForward
-import androidx.compose.material.icons.automirrored.outlined.Article
-import androidx.compose.material.icons.automirrored.outlined.DirectionsBike
-import androidx.compose.material.icons.automirrored.outlined.Label
-import androidx.compose.material.icons.automirrored.outlined.MenuBook
-import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
-import androidx.compose.material.icons.automirrored.outlined.StickyNote2
-import androidx.compose.material.icons.automirrored.outlined.TrendingUp
-import androidx.compose.material.icons.outlined.AccountBalanceWallet
-import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.Apps
-import androidx.compose.material.icons.outlined.BakeryDining
-import androidx.compose.material.icons.outlined.BarChart
-import androidx.compose.material.icons.outlined.BeachAccess
-import androidx.compose.material.icons.outlined.Book
-import androidx.compose.material.icons.outlined.Brush
-import androidx.compose.material.icons.outlined.Build
-import androidx.compose.material.icons.outlined.BusinessCenter
-import androidx.compose.material.icons.outlined.CalendarMonth
-import androidx.compose.material.icons.outlined.Call
-import androidx.compose.material.icons.outlined.CameraAlt
-import androidx.compose.material.icons.outlined.Celebration
-import androidx.compose.material.icons.outlined.ChatBubbleOutline
-import androidx.compose.material.icons.outlined.Check
-import androidx.compose.material.icons.outlined.ChildCare
-import androidx.compose.material.icons.outlined.Cloud
-import androidx.compose.material.icons.outlined.Code
-import androidx.compose.material.icons.outlined.Coffee
-import androidx.compose.material.icons.outlined.CreditCard
-import androidx.compose.material.icons.outlined.Description
-import androidx.compose.material.icons.outlined.DirectionsCar
-import androidx.compose.material.icons.outlined.Draw
-import androidx.compose.material.icons.outlined.Email
-import androidx.compose.material.icons.outlined.Engineering
-import androidx.compose.material.icons.outlined.Fastfood
-import androidx.compose.material.icons.outlined.Favorite
-import androidx.compose.material.icons.outlined.FitnessCenter
-import androidx.compose.material.icons.outlined.Flight
-import androidx.compose.material.icons.outlined.Folder
-import androidx.compose.material.icons.outlined.Forest
-import androidx.compose.material.icons.outlined.Groups
-import androidx.compose.material.icons.outlined.Headphones
-import androidx.compose.material.icons.outlined.HealthAndSafety
-import androidx.compose.material.icons.outlined.Hiking
-import androidx.compose.material.icons.outlined.Home
-import androidx.compose.material.icons.outlined.Hotel
-import androidx.compose.material.icons.outlined.Language
-import androidx.compose.material.icons.outlined.Lightbulb
-import androidx.compose.material.icons.outlined.LocalBar
-import androidx.compose.material.icons.outlined.LocalGroceryStore
-import androidx.compose.material.icons.outlined.LocalLibrary
-import androidx.compose.material.icons.outlined.Luggage
-import androidx.compose.material.icons.outlined.Map
-import androidx.compose.material.icons.outlined.MedicalServices
-import androidx.compose.material.icons.outlined.Medication
-import androidx.compose.material.icons.outlined.Mic
-import androidx.compose.material.icons.outlined.Movie
-import androidx.compose.material.icons.outlined.Museum
-import androidx.compose.material.icons.outlined.MusicNote
-import androidx.compose.material.icons.outlined.Newspaper
-import androidx.compose.material.icons.outlined.Paid
-import androidx.compose.material.icons.outlined.Palette
-import androidx.compose.material.icons.outlined.Park
-import androidx.compose.material.icons.outlined.Pets
-import androidx.compose.material.icons.outlined.PhotoCamera
-import androidx.compose.material.icons.outlined.PhotoLibrary
-import androidx.compose.material.icons.outlined.Place
-import androidx.compose.material.icons.outlined.Pool
-import androidx.compose.material.icons.outlined.Psychology
-import androidx.compose.material.icons.outlined.Radio
-import androidx.compose.material.icons.outlined.Restaurant
-import androidx.compose.material.icons.outlined.Savings
-import androidx.compose.material.icons.outlined.School
-import androidx.compose.material.icons.outlined.Science
-import androidx.compose.material.icons.outlined.Security
-import androidx.compose.material.icons.outlined.SelfImprovement
-import androidx.compose.material.icons.outlined.Shield
-import androidx.compose.material.icons.outlined.ShoppingCart
-import androidx.compose.material.icons.outlined.SmartToy
-import androidx.compose.material.icons.outlined.Spa
-import androidx.compose.material.icons.outlined.SportsBasketball
-import androidx.compose.material.icons.outlined.SportsEsports
-import androidx.compose.material.icons.outlined.SportsMotorsports
-import androidx.compose.material.icons.outlined.SportsSoccer
-import androidx.compose.material.icons.outlined.SportsTennis
-import androidx.compose.material.icons.outlined.Star
-import androidx.compose.material.icons.outlined.TaskAlt
-import androidx.compose.material.icons.outlined.TheaterComedy
-import androidx.compose.material.icons.outlined.Train
-import androidx.compose.material.icons.outlined.Translate
-import androidx.compose.material.icons.outlined.TravelExplore
-import androidx.compose.material.icons.outlined.Tv
-import androidx.compose.material.icons.outlined.Videocam
-import androidx.compose.material.icons.outlined.VolunteerActivism
-import androidx.compose.material.icons.outlined.WaterDrop
-import androidx.compose.material.icons.outlined.Work
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -149,7 +51,6 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -157,6 +58,9 @@ import com.etrisad.zenith.data.model.AppCategory
 import com.etrisad.zenith.data.model.CategoryCatalog
 import com.etrisad.zenith.ui.viewmodel.AppUsageInfo
 import kotlin.math.roundToInt
+import com.etrisad.zenith.ui.icons.MaterialSymbol
+import com.etrisad.zenith.ui.icons.ZenithIcon
+import com.etrisad.zenith.ui.icons.ZenithIcons
 
 @Composable
 fun appCategoryColor(category: AppCategory): Color {
@@ -170,99 +74,99 @@ fun appCategoryColor(category: AppCategory): Color {
     }
 }
 
-val customCategoryIcons: List<Pair<String, ImageVector>> = listOf(
-    "work" to Icons.Outlined.Work,
-    "business" to Icons.Outlined.BusinessCenter,
-    "engineering" to Icons.Outlined.Engineering,
-    "school" to Icons.Outlined.School,
-    "science" to Icons.Outlined.Science,
-    "book" to Icons.Outlined.Book,
-    "reading" to Icons.AutoMirrored.Outlined.MenuBook,
-    "library" to Icons.Outlined.LocalLibrary,
-    "docs" to Icons.Outlined.Description,
-    "article" to Icons.AutoMirrored.Outlined.Article,
-    "news" to Icons.Outlined.Newspaper,
-    "notes" to Icons.AutoMirrored.Outlined.StickyNote2,
-    "tasks" to Icons.Outlined.TaskAlt,
-    "calendar" to Icons.Outlined.CalendarMonth,
-    "code" to Icons.Outlined.Code,
-    "idea" to Icons.Outlined.Lightbulb,
-    "translate" to Icons.Outlined.Translate,
-    "chart" to Icons.Outlined.BarChart,
-    "trending" to Icons.AutoMirrored.Outlined.TrendingUp,
-    "apps" to Icons.Outlined.Apps,
-    "star" to Icons.Outlined.Star,
-    "favorite" to Icons.Outlined.Favorite,
-    "chat" to Icons.Outlined.ChatBubbleOutline,
-    "groups" to Icons.Outlined.Groups,
-    "call" to Icons.Outlined.Call,
-    "email" to Icons.Outlined.Email,
-    "celebration" to Icons.Outlined.Celebration,
-    "volunteer" to Icons.Outlined.VolunteerActivism,
-    "child" to Icons.Outlined.ChildCare,
-    "movie" to Icons.Outlined.Movie,
-    "video" to Icons.Outlined.Videocam,
-    "tv" to Icons.Outlined.Tv,
-    "music" to Icons.Outlined.MusicNote,
-    "headphones" to Icons.Outlined.Headphones,
-    "podcast" to Icons.Outlined.Mic,
-    "radio" to Icons.Outlined.Radio,
-    "games" to Icons.Outlined.SportsEsports,
-    "museum" to Icons.Outlined.Museum,
-    "theater" to Icons.Outlined.TheaterComedy,
-    "camera" to Icons.Outlined.CameraAlt,
-    "photo" to Icons.Outlined.PhotoCamera,
-    "photos" to Icons.Outlined.PhotoLibrary,
-    "fitness" to Icons.Outlined.FitnessCenter,
-    "health" to Icons.Outlined.HealthAndSafety,
-    "medical" to Icons.Outlined.MedicalServices,
-    "medication" to Icons.Outlined.Medication,
-    "mindfulness" to Icons.Outlined.SelfImprovement,
-    "spa" to Icons.Outlined.Spa,
-    "water" to Icons.Outlined.WaterDrop,
-    "sleep" to Icons.Outlined.Hotel,
-    "sports" to Icons.Outlined.SportsSoccer,
-    "basketball" to Icons.Outlined.SportsBasketball,
-    "tennis" to Icons.Outlined.SportsTennis,
-    "bike" to Icons.AutoMirrored.Outlined.DirectionsBike,
-    "motorsport" to Icons.Outlined.SportsMotorsports,
-    "hiking" to Icons.Outlined.Hiking,
-    "pool" to Icons.Outlined.Pool,
-    "coffee" to Icons.Outlined.Coffee,
-    "restaurant" to Icons.Outlined.Restaurant,
-    "fastfood" to Icons.Outlined.Fastfood,
-    "grocery" to Icons.Outlined.LocalGroceryStore,
-    "bar" to Icons.Outlined.LocalBar,
-    "bakery" to Icons.Outlined.BakeryDining,
-    "shopping" to Icons.Outlined.ShoppingCart,
-    "finance" to Icons.Outlined.Paid,
-    "wallet" to Icons.Outlined.AccountBalanceWallet,
-    "savings" to Icons.Outlined.Savings,
-    "card" to Icons.Outlined.CreditCard,
-    "receipt" to Icons.AutoMirrored.Outlined.ReceiptLong,
-    "security" to Icons.Outlined.Security,
-    "shield" to Icons.Outlined.Shield,
-    "folder" to Icons.Outlined.Folder,
-    "cloud" to Icons.Outlined.Cloud,
-    "web" to Icons.Outlined.Language,
-    "home" to Icons.Outlined.Home,
-    "pets" to Icons.Outlined.Pets,
-    "nature" to Icons.Outlined.Park,
-    "forest" to Icons.Outlined.Forest,
-    "beach" to Icons.Outlined.BeachAccess,
-    "map" to Icons.Outlined.Map,
-    "place" to Icons.Outlined.Place,
-    "explore" to Icons.Outlined.TravelExplore,
-    "flight" to Icons.Outlined.Flight,
-    "travel" to Icons.Outlined.Luggage,
-    "car" to Icons.Outlined.DirectionsCar,
-    "train" to Icons.Outlined.Train,
-    "palette" to Icons.Outlined.Palette,
-    "brush" to Icons.Outlined.Brush,
-    "design" to Icons.Outlined.Draw,
-    "build" to Icons.Outlined.Build,
-    "robot" to Icons.Outlined.SmartToy,
-    "psychology" to Icons.Outlined.Psychology
+val customCategoryIcons: List<Pair<String, MaterialSymbol>> = listOf(
+    "work" to ZenithIcons.Work,
+    "business" to ZenithIcons.BusinessCenter,
+    "engineering" to ZenithIcons.Engineering,
+    "school" to ZenithIcons.School,
+    "science" to ZenithIcons.Science,
+    "book" to ZenithIcons.Book,
+    "reading" to ZenithIcons.MenuBook,
+    "library" to ZenithIcons.LocalLibrary,
+    "docs" to ZenithIcons.Description,
+    "article" to ZenithIcons.Article,
+    "news" to ZenithIcons.Newspaper,
+    "notes" to ZenithIcons.StickyNote2,
+    "tasks" to ZenithIcons.TaskAlt,
+    "calendar" to ZenithIcons.CalendarMonth,
+    "code" to ZenithIcons.Code,
+    "idea" to ZenithIcons.Lightbulb,
+    "translate" to ZenithIcons.Translate,
+    "chart" to ZenithIcons.BarChart,
+    "trending" to ZenithIcons.TrendingUp,
+    "apps" to ZenithIcons.Apps,
+    "star" to ZenithIcons.Star,
+    "favorite" to ZenithIcons.Favorite,
+    "chat" to ZenithIcons.ChatBubbleOutline,
+    "groups" to ZenithIcons.Groups,
+    "call" to ZenithIcons.Call,
+    "email" to ZenithIcons.Email,
+    "celebration" to ZenithIcons.Celebration,
+    "volunteer" to ZenithIcons.VolunteerActivism,
+    "child" to ZenithIcons.ChildCare,
+    "movie" to ZenithIcons.Movie,
+    "video" to ZenithIcons.Videocam,
+    "tv" to ZenithIcons.Tv,
+    "music" to ZenithIcons.MusicNote,
+    "headphones" to ZenithIcons.Headphones,
+    "podcast" to ZenithIcons.Mic,
+    "radio" to ZenithIcons.Radio,
+    "games" to ZenithIcons.SportsEsports,
+    "museum" to ZenithIcons.Museum,
+    "theater" to ZenithIcons.TheaterComedy,
+    "camera" to ZenithIcons.CameraAlt,
+    "photo" to ZenithIcons.PhotoCamera,
+    "photos" to ZenithIcons.PhotoLibrary,
+    "fitness" to ZenithIcons.FitnessCenter,
+    "health" to ZenithIcons.HealthAndSafety,
+    "medical" to ZenithIcons.MedicalServices,
+    "medication" to ZenithIcons.Medication,
+    "mindfulness" to ZenithIcons.SelfImprovement,
+    "spa" to ZenithIcons.Spa,
+    "water" to ZenithIcons.WaterDrop,
+    "sleep" to ZenithIcons.Hotel,
+    "sports" to ZenithIcons.SportsSoccer,
+    "basketball" to ZenithIcons.SportsBasketball,
+    "tennis" to ZenithIcons.SportsTennis,
+    "bike" to ZenithIcons.DirectionsBike,
+    "motorsport" to ZenithIcons.SportsMotorsports,
+    "hiking" to ZenithIcons.Hiking,
+    "pool" to ZenithIcons.Pool,
+    "coffee" to ZenithIcons.Coffee,
+    "restaurant" to ZenithIcons.Restaurant,
+    "fastfood" to ZenithIcons.Fastfood,
+    "grocery" to ZenithIcons.LocalGroceryStore,
+    "bar" to ZenithIcons.LocalBar,
+    "bakery" to ZenithIcons.BakeryDining,
+    "shopping" to ZenithIcons.ShoppingCart,
+    "finance" to ZenithIcons.Paid,
+    "wallet" to ZenithIcons.AccountBalanceWallet,
+    "savings" to ZenithIcons.Savings,
+    "card" to ZenithIcons.CreditCard,
+    "receipt" to ZenithIcons.ReceiptLong,
+    "security" to ZenithIcons.Security,
+    "shield" to ZenithIcons.Shield,
+    "folder" to ZenithIcons.Folder,
+    "cloud" to ZenithIcons.Cloud,
+    "web" to ZenithIcons.Language,
+    "home" to ZenithIcons.Home,
+    "pets" to ZenithIcons.Pets,
+    "nature" to ZenithIcons.Park,
+    "forest" to ZenithIcons.Forest,
+    "beach" to ZenithIcons.BeachAccess,
+    "map" to ZenithIcons.Map,
+    "place" to ZenithIcons.Place,
+    "explore" to ZenithIcons.TravelExplore,
+    "flight" to ZenithIcons.Flight,
+    "travel" to ZenithIcons.Luggage,
+    "car" to ZenithIcons.DirectionsCar,
+    "train" to ZenithIcons.Train,
+    "palette" to ZenithIcons.Palette,
+    "brush" to ZenithIcons.Brush,
+    "design" to ZenithIcons.Draw,
+    "build" to ZenithIcons.Build,
+    "robot" to ZenithIcons.SmartToy,
+    "psychology" to ZenithIcons.Psychology
 )
 
 val customCategoryColors: List<Int> = listOf(
@@ -277,18 +181,18 @@ val customCategoryColors: List<Int> = listOf(
     0xFF78909C, 0xFF607D8B, 0xFF455A64, 0xFF9E9E9E, 0xFF616161, 0xFF212121
 ).map { it.toInt() }
 
-fun customCategoryIcon(iconKey: String): ImageVector =
+fun customCategoryIcon(iconKey: String): MaterialSymbol =
     customCategoryIcons.firstOrNull { it.first == iconKey }?.second
-        ?: Icons.AutoMirrored.Outlined.Label
+        ?: ZenithIcons.Label
 
-fun appCategoryIcon(category: AppCategory): ImageVector {
+fun appCategoryIcon(category: AppCategory): MaterialSymbol {
     customCategoryIcons.firstOrNull { it.first == category.iconKey }?.let { return it.second }
     return when (category.id) {
-        AppCategory.PRODUCTIVE.id -> Icons.Outlined.School
-        AppCategory.SOCIAL.id -> Icons.Outlined.Groups
-        AppCategory.LEISURE.id -> Icons.Outlined.SportsEsports
-        AppCategory.UTILITIES.id -> Icons.Outlined.Apps
-        AppCategory.UNCATEGORIZED.id -> Icons.AutoMirrored.Outlined.Label
+        AppCategory.PRODUCTIVE.id -> ZenithIcons.School
+        AppCategory.SOCIAL.id -> ZenithIcons.Groups
+        AppCategory.LEISURE.id -> ZenithIcons.SportsEsports
+        AppCategory.UTILITIES.id -> ZenithIcons.Apps
+        AppCategory.UNCATEGORIZED.id -> ZenithIcons.Label
         else -> customCategoryIcon(category.iconKey)
     }
 }
@@ -319,8 +223,8 @@ fun CategoryChip(category: AppCategory, modifier: Modifier = Modifier) {
             modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Icon(
-                imageVector = appCategoryIcon(category),
+            ZenithIcon(
+                symbol = appCategoryIcon(category),
                 contentDescription = null,
                 modifier = Modifier.size(12.dp)
             )
@@ -388,8 +292,8 @@ fun AppCategoryCard(
                     .background(color.copy(alpha = 0.15f)),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(
-                    imageVector = appCategoryIcon(category),
+                ZenithIcon(
+                    symbol = appCategoryIcon(category),
                     contentDescription = null,
                     modifier = Modifier.size(20.dp),
                     tint = color
@@ -437,8 +341,8 @@ fun AppCategoryCard(
             )
             if (onDetailsClick != null) {
                 IconButton(onClick = onDetailsClick) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Outlined.ArrowForward,
+                    ZenithIcon(
+                        symbol = ZenithIcons.ArrowForward,
                         contentDescription = "Category details",
                         modifier = Modifier.size(18.dp),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant
@@ -540,11 +444,12 @@ fun AppCategoryPickerSheet(
                                 .background(color.copy(alpha = 0.15f)),
                             contentAlignment = Alignment.Center
                         ) {
-                            Icon(
-                                imageVector = appCategoryIcon(category),
+                            ZenithIcon(
+                                symbol = appCategoryIcon(category),
                                 contentDescription = null,
                                 modifier = Modifier.size(20.dp),
-                                tint = color
+                                tint = color,
+                                filled = isSelected
                             )
                         }
                         Spacer(modifier = Modifier.width(16.dp))
@@ -561,8 +466,8 @@ fun AppCategoryPickerSheet(
                             )
                         }
                         if (isSelected) {
-                            Icon(
-                                imageVector = Icons.Outlined.Check,
+                            ZenithIcon(
+                                symbol = ZenithIcons.Check,
                                 contentDescription = "Selected",
                                 tint = MaterialTheme.colorScheme.primary
                             )
@@ -585,8 +490,8 @@ fun AppCategoryPickerSheet(
                             .padding(16.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Icon(
-                            imageVector = Icons.Outlined.Add,
+                        ZenithIcon(
+                            symbol = ZenithIcons.Add,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.onSecondaryContainer
                         )
@@ -728,8 +633,8 @@ fun CategoryBreakdownCard(
                         .background(MaterialTheme.colorScheme.primaryContainer),
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Outlined.Label,
+                    ZenithIcon(
+                        symbol = ZenithIcons.Label,
                         contentDescription = null,
                         modifier = Modifier.size(20.dp),
                         tint = MaterialTheme.colorScheme.onPrimaryContainer
@@ -804,8 +709,8 @@ private fun CategoryStatRow(
                     .background(color.copy(alpha = 0.15f)),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(
-                    imageVector = appCategoryIcon(category),
+                ZenithIcon(
+                    symbol = appCategoryIcon(category),
                     contentDescription = null,
                     modifier = Modifier.size(16.dp),
                     tint = color
@@ -830,8 +735,8 @@ private fun CategoryStatRow(
                 fontWeight = FontWeight.Bold,
                 color = color
             )
-            Icon(
-                imageVector = Icons.AutoMirrored.Outlined.ArrowForward,
+            ZenithIcon(
+                symbol = ZenithIcons.ArrowForward,
                 contentDescription = null,
                 modifier = Modifier
                     .padding(start = 4.dp)
@@ -904,15 +809,16 @@ fun CreateCategoryDialog(
                                 modifier = Modifier.size(36.dp)
                             ) {
                                 Box(contentAlignment = Alignment.Center) {
-                                    Icon(
-                                        imageVector = icon,
+                                    ZenithIcon(
+                                        symbol = icon,
                                         contentDescription = key,
                                         modifier = Modifier.size(18.dp),
                                         tint = if (selectedIcon) {
                                             MaterialTheme.colorScheme.onPrimaryContainer
                                         } else {
                                             MaterialTheme.colorScheme.onSurfaceVariant
-                                        }
+                                        },
+                                        filled = selectedIcon
                                     )
                                 }
                             }
@@ -939,8 +845,8 @@ fun CreateCategoryDialog(
                                 contentAlignment = Alignment.Center
                             ) {
                                 if (selectedColor) {
-                                    Icon(
-                                        imageVector = Icons.Outlined.Check,
+                                    ZenithIcon(
+                                        symbol = ZenithIcons.Check,
                                         contentDescription = "Selected color",
                                         modifier = Modifier.size(16.dp),
                                         tint = Color.White
@@ -973,7 +879,7 @@ fun CreateCategoryDialog(
 fun CategoryHeader(
     title: String,
     description: String,
-    icon: ImageVector,
+    icon: MaterialSymbol,
     color: Color,
     modifier: Modifier = Modifier,
     iconSharedKey: ZenithSharedKey? = null,
@@ -998,8 +904,8 @@ fun CategoryHeader(
                 .background(color.copy(alpha = 0.15f)),
             contentAlignment = Alignment.Center
         ) {
-            Icon(
-                imageVector = icon,
+            ZenithIcon(
+                symbol = icon,
                 contentDescription = null,
                 modifier = Modifier.size(40.dp),
                 tint = color

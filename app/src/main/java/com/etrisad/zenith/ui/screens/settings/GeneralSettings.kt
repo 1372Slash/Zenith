@@ -18,8 +18,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -42,6 +40,8 @@ import com.etrisad.zenith.ui.components.ZenithButtonWeighted
 import com.etrisad.zenith.ui.components.ZenithGroupedButton
 import com.etrisad.zenith.ui.components.focus.TimePickerDialog
 import kotlinx.coroutines.launch
+import com.etrisad.zenith.ui.icons.ZenithIcon
+import com.etrisad.zenith.ui.icons.ZenithIcons
 
 @Composable
 fun GeneralSettings(
@@ -78,12 +78,12 @@ fun GeneralSettings(
             summary = if (permissionsMissing) strings.t(com.etrisad.zenith.i18n.StringKey.General.permissionsMissing)
             else strings.t(com.etrisad.zenith.i18n.StringKey.General.permissionsSummary),
             onClick = onOpenPermissions,
-            icon = Icons.Outlined.Security,
+            icon = ZenithIcons.Security,
             shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp),
             trailing = if (permissionsMissing) {
                 {
-                    Icon(
-                        imageVector = Icons.Outlined.Warning,
+                    ZenithIcon(
+                        symbol = ZenithIcons.Warning,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.error,
                         modifier = Modifier.size(20.dp)
@@ -97,7 +97,7 @@ fun GeneralSettings(
             title = stringResource(R.string.onboarding_open_path),
             summary = stringResource(R.string.onboarding_open_path_summary),
             onClick = onOpenGuidedPath,
-            icon = Icons.Outlined.Explore,
+            icon = ZenithIcons.Explore,
             shape = RoundedCornerShape(8.dp)
         )
 
@@ -109,7 +109,7 @@ fun GeneralSettings(
                 durationLabel(strings, preferences.emergencyRechargeDurationMinutes)
             ),
             onClick = { showEmergencyRechargeSheet = true },
-            icon = Icons.Outlined.Shield,
+            icon = ZenithIcons.Shield,
             shape = RoundedCornerShape(8.dp)
         )
 
@@ -125,7 +125,7 @@ fun GeneralSettings(
                 )
             } else strings.t(com.etrisad.zenith.i18n.StringKey.General.screenTimeNoTarget),
             onClick = { showTargetSheet = true },
-            icon = Icons.Outlined.Edit,
+            icon = ZenithIcons.Edit,
             shape = RoundedCornerShape(8.dp)
         )
 
@@ -141,7 +141,7 @@ fun GeneralSettings(
                 strings.t(com.etrisad.zenith.i18n.StringKey.General.appDelaySummary, label)
             },
             onClick = { showDelayAppSheet = true },
-            icon = Icons.Outlined.History,
+            icon = ZenithIcons.History,
             shape = RoundedCornerShape(8.dp)
         )
 
@@ -159,7 +159,7 @@ fun GeneralSettings(
                 )
             },
             onClick = { showDayStartSheet = true },
-            icon = Icons.Outlined.Schedule,
+            icon = ZenithIcons.Schedule,
             shape = RoundedCornerShape(8.dp)
         )
 
@@ -169,7 +169,7 @@ fun GeneralSettings(
             summary = if (isBlacklist) strings.t(com.etrisad.zenith.i18n.StringKey.General.blockingModeBlacklistSummary)
                       else strings.t(com.etrisad.zenith.i18n.StringKey.General.blockingModeWhitelistSummary),
             onClick = { showBlockingModeSheet = true },
-            icon = Icons.Outlined.SwapVert,
+            icon = ZenithIcons.SwapVert,
             shape = RoundedCornerShape(8.dp)
         )
 
@@ -197,7 +197,7 @@ fun GeneralSettings(
                     preferences.whitelistedPackages.size
                 ),
                 onClick = { onShowWhitelistSheetChange(true) },
-                icon = if (blacklisted) Icons.Outlined.Block else Icons.Outlined.VerifiedUser,
+                icon = if (blacklisted) ZenithIcons.Block else ZenithIcons.VerifiedUser,
                 shape = RoundedCornerShape(8.dp)
             )
         }
@@ -207,7 +207,7 @@ fun GeneralSettings(
             title = strings.t(com.etrisad.zenith.i18n.StringKey.General.privateHiddenApps),
             summary = exclusionSummary,
             onClick = { onShowAppExclusionsSheetChange(true) },
-            icon = Icons.Outlined.Security,
+            icon = ZenithIcons.Security,
             shape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
         )
     }

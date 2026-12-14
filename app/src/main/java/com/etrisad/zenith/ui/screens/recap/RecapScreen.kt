@@ -33,29 +33,7 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import android.widget.Toast
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.TrendingUp
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.PlayArrow
 import java.time.LocalDate
-import androidx.compose.material.icons.outlined.AccessTime
-import androidx.compose.material.icons.outlined.Apps
-import androidx.compose.material.icons.outlined.CalendarMonth
-import androidx.compose.material.icons.outlined.Category
-import androidx.compose.material.icons.outlined.ContentCopy
-import androidx.compose.material.icons.outlined.Image
-import androidx.compose.material.icons.outlined.DonutLarge
-import androidx.compose.material.icons.outlined.EventRepeat
-import androidx.compose.material.icons.outlined.GridView
-import androidx.compose.material.icons.outlined.LocalFireDepartment
-import androidx.compose.material.icons.outlined.PieChart
-import androidx.compose.material.icons.outlined.Schedule
-import androidx.compose.material.icons.outlined.Share
-import androidx.compose.material.icons.outlined.Shield
-import androidx.compose.material.icons.outlined.Star
-import androidx.compose.material.icons.outlined.Today
-import androidx.compose.material.icons.outlined.WorkspacePremium
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRow
@@ -82,7 +60,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.TransformOrigin
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -110,6 +87,9 @@ import com.etrisad.zenith.ui.viewmodel.RecapViewModel
 import kotlinx.coroutines.launch
 import java.time.format.DateTimeFormatter
 import kotlin.math.roundToInt
+import com.etrisad.zenith.ui.icons.MaterialSymbol
+import com.etrisad.zenith.ui.icons.ZenithIcon
+import com.etrisad.zenith.ui.icons.ZenithIcons
 
 private enum class CardStage { Idle, Story, Locked }
 
@@ -352,8 +332,8 @@ fun RecapScreen(
                                         .clickable { openStory() }
                                         .padding(horizontal = 24.dp, vertical = 14.dp)
                                 ) {
-                                    Icon(
-                                        Icons.Filled.PlayArrow,
+                                    ZenithIcon(
+                                        ZenithIcons.PlayArrow,
                                         contentDescription = null,
                                         tint = MaterialTheme.colorScheme.onPrimary
                                     )
@@ -369,12 +349,12 @@ fun RecapScreen(
                                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                                     modifier = Modifier.horizontalScroll(rememberScrollState())
                                 ) {
-                                    RecapAction("Copy summary", Icons.Outlined.ContentCopy) {
+                                    RecapAction("Copy summary", ZenithIcons.ContentCopy) {
                                         copyRecap(context, stats)
                                     }
                                     RecapAction(
                                         label = if (sharingCard) "Rendering..." else "Share",
-                                        icon = Icons.Outlined.Share
+                                        icon = ZenithIcons.Share
                                     ) {
                                         if (!sharingCard) {
                                             showExportRatioSheet = true
@@ -453,8 +433,8 @@ fun RecapScreen(
                             )
                         }
                         if (yearSelected) {
-                            Icon(
-                                imageVector = Icons.Filled.Check,
+                            ZenithIcon(
+                                symbol = ZenithIcons.Check,
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.onPrimaryContainer,
                                 modifier = Modifier.size(20.dp)
@@ -604,7 +584,7 @@ private data class SummaryCard(
     val value: String,
     val detail: String? = null,
     val appPackageName: String? = null,
-    val icon: ImageVector? = null,
+    val icon: MaterialSymbol? = null,
     val category: AppCategory? = null
 )
 
@@ -622,42 +602,42 @@ private fun summaryPages(stats: RecapStats, progress: Int): List<SummaryPage> {
         SummaryPage(
             title = "Time",
             cards = listOf(
-                SummaryCard("Total screen time", formatHoursMinutes(stats.totalMs), icon = Icons.Outlined.Schedule),
-                SummaryCard("Daily average", formatHoursMinutes(stats.averageActiveDayMs), icon = Icons.AutoMirrored.Outlined.TrendingUp),
-                SummaryCard("Days tracked", daysLabel(stats.daysActive), "${stats.range.label} is $progress% over", icon = Icons.Outlined.CalendarMonth),
-                SummaryCard("Busiest day", busiest ?: "—", formatHoursMinutes(stats.busiestDayMs), icon = Icons.Outlined.Today)
+                SummaryCard("Total screen time", formatHoursMinutes(stats.totalMs), icon = ZenithIcons.Schedule),
+                SummaryCard("Daily average", formatHoursMinutes(stats.averageActiveDayMs), icon = ZenithIcons.TrendingUp),
+                SummaryCard("Days tracked", daysLabel(stats.daysActive), "${stats.range.label} is $progress% over", icon = ZenithIcons.CalendarMonth),
+                SummaryCard("Busiest day", busiest ?: "—", formatHoursMinutes(stats.busiestDayMs), icon = ZenithIcons.Today)
             )
         ),
         SummaryPage(
             title = "Apps",
             cards = listOf(
-                SummaryCard("Top app", hero?.appName ?: "—", hero?.let { formatHoursMinutes(it.totalMs) }, appPackageName = hero?.packageName, icon = Icons.Outlined.Star),
-                SummaryCard("Runner-up", runnerUp?.appName ?: "—", runnerUp?.let { formatHoursMinutes(it.totalMs) }, appPackageName = runnerUp?.packageName, icon = Icons.Outlined.WorkspacePremium),
-                SummaryCard("Apps used", appsLabel(stats.appCount), icon = Icons.Outlined.Apps),
-                SummaryCard("Top app share", hero?.let { share(it.share) } ?: "—", hero?.let { "of your ${formatHoursMinutes(stats.totalMs)}" }, icon = Icons.Outlined.PieChart)
+                SummaryCard("Top app", hero?.appName ?: "—", hero?.let { formatHoursMinutes(it.totalMs) }, appPackageName = hero?.packageName, icon = ZenithIcons.Star),
+                SummaryCard("Runner-up", runnerUp?.appName ?: "—", runnerUp?.let { formatHoursMinutes(it.totalMs) }, appPackageName = runnerUp?.packageName, icon = ZenithIcons.WorkspacePremium),
+                SummaryCard("Apps used", appsLabel(stats.appCount), icon = ZenithIcons.Apps),
+                SummaryCard("Top app share", hero?.let { share(it.share) } ?: "—", hero?.let { "of your ${formatHoursMinutes(stats.totalMs)}" }, icon = ZenithIcons.PieChart)
             )
         ),
         SummaryPage(
             title = "Categories",
             cards = listOf(
-                SummaryCard("Top category", heroCategory?.category?.label ?: "—", heroCategory?.let { formatHoursMinutes(it.totalMs) }, category = heroCategory?.category, icon = Icons.Outlined.Category),
-                SummaryCard("Runner-up", runnerUpCategory?.category?.label ?: "—", runnerUpCategory?.let { formatHoursMinutes(it.totalMs) }, category = runnerUpCategory?.category, icon = Icons.Outlined.Category),
-                SummaryCard("Categories used", "${stats.categories.size}", icon = Icons.Outlined.GridView),
-                SummaryCard("Top category share", heroCategory?.let { share(it.fraction) } ?: "—", "of your screen time", icon = Icons.Outlined.DonutLarge)
+                SummaryCard("Top category", heroCategory?.category?.label ?: "—", heroCategory?.let { formatHoursMinutes(it.totalMs) }, category = heroCategory?.category, icon = ZenithIcons.Category),
+                SummaryCard("Runner-up", runnerUpCategory?.category?.label ?: "—", runnerUpCategory?.let { formatHoursMinutes(it.totalMs) }, category = runnerUpCategory?.category, icon = ZenithIcons.Category),
+                SummaryCard("Categories used", "${stats.categories.size}", icon = ZenithIcons.GridView),
+                SummaryCard("Top category share", heroCategory?.let { share(it.fraction) } ?: "—", "of your screen time", icon = ZenithIcons.DonutLarge)
             )
         ),
         SummaryPage(
             title = "Habits",
             cards = listOf(
-                SummaryCard("Favourite day", weekdayName(stats.favouriteWeekday), formatHoursMinutes(stats.favouriteWeekdayMs), icon = Icons.Outlined.EventRepeat),
+                SummaryCard("Favourite day", weekdayName(stats.favouriteWeekday), formatHoursMinutes(stats.favouriteWeekdayMs), icon = ZenithIcons.EventRepeat),
                 SummaryCard(
                     "Peak hour",
                     if (stats.peakHour >= 0) hourLabel(stats.peakHour) else "—",
                     if (stats.peakHour >= 0) formatHoursMinutes(stats.peakHourMs) else "no hourly history",
-                    icon = Icons.Outlined.AccessTime
+                    icon = ZenithIcons.AccessTime
                 ),
-                SummaryCard("Longest streak", "${stats.longestStreak} days", icon = Icons.Outlined.LocalFireDepartment),
-                SummaryCard("Shielded time", formatHoursMinutes(stats.shieldTimeMs), "${formatHoursMinutes(stats.goalTimeMs)} in goal apps", icon = Icons.Outlined.Shield)
+                SummaryCard("Longest streak", "${stats.longestStreak} days", icon = ZenithIcons.LocalFireDepartment),
+                SummaryCard("Shielded time", formatHoursMinutes(stats.shieldTimeMs), "${formatHoursMinutes(stats.goalTimeMs)} in goal apps", icon = ZenithIcons.Shield)
             )
         )
     )
@@ -761,15 +741,15 @@ private fun SummaryCardTile(card: SummaryCard, shape: Shape, modifier: Modifier 
                     modifier = Modifier.size(20.dp)
                 )
             } else if (card.category != null) {
-                Icon(
-                    imageVector = appCategoryIcon(card.category),
+                ZenithIcon(
+                    symbol = appCategoryIcon(card.category),
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.size(18.dp)
                 )
             } else if (card.icon != null) {
-                Icon(
-                    imageVector = card.icon,
+                ZenithIcon(
+                    symbol = card.icon,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.size(18.dp)
@@ -910,8 +890,8 @@ private fun ArchiveRow(
             )
         }
         if (selected) {
-            Icon(
-                imageVector = Icons.Filled.Check,
+            ZenithIcon(
+                symbol = ZenithIcons.Check,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onPrimaryContainer,
                 modifier = Modifier.size(20.dp)
@@ -928,7 +908,7 @@ private fun ArchiveRow(
 }
 
 @Composable
-private fun RecapAction(label: String, icon: ImageVector, onClick: () -> Unit) {
+private fun RecapAction(label: String, icon: MaterialSymbol, onClick: () -> Unit) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
@@ -937,7 +917,7 @@ private fun RecapAction(label: String, icon: ImageVector, onClick: () -> Unit) {
             .clickable(onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 12.dp)
     ) {
-        Icon(
+        ZenithIcon(
             icon,
             contentDescription = null,
             tint = MaterialTheme.colorScheme.onSecondaryContainer,

@@ -9,17 +9,11 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.AppRegistration
-import androidx.compose.material.icons.outlined.Apps
-import androidx.compose.material.icons.outlined.BugReport
-import androidx.compose.material.icons.outlined.FilterCenterFocus
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -29,6 +23,9 @@ import com.etrisad.zenith.service.AppGoalOverlayActivity
 import com.etrisad.zenith.ui.components.focus.AppPickerBottomSheet
 import com.etrisad.zenith.ui.viewmodel.FocusViewModel
 import kotlinx.coroutines.launch
+import com.etrisad.zenith.ui.icons.MaterialSymbol
+import com.etrisad.zenith.ui.icons.ZenithIcon
+import com.etrisad.zenith.ui.icons.ZenithIcons
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -80,7 +77,7 @@ fun AppGoalTestBottomSheet(
             Spacer(modifier = Modifier.height(24.dp))
 
             val options = listOf(
-                Triple("Test with Zenith", "Single app scenario using the current app", Icons.Outlined.FilterCenterFocus) to {
+                Triple("Test with Zenith", "Single app scenario using the current app", ZenithIcons.FilterCenterFocus) to {
                     scope.launch {
                         try {
                             sheetState.hide()
@@ -91,10 +88,10 @@ fun AppGoalTestBottomSheet(
                     }
                     Unit
                 },
-                Triple("Test with selected app", "Pick an app to test the overlay", Icons.Outlined.AppRegistration) to {
+                Triple("Test with selected app", "Pick an app to test the overlay", ZenithIcons.AppRegistration) to {
                     showAppPicker = true
                 },
-                Triple("Test more than 2 Apps", "Multiple apps scenario (Zenith, Settings, and Phone)", Icons.Outlined.Apps) to {
+                Triple("Test more than 2 Apps", "Multiple apps scenario (Zenith, Settings, and Phone)", ZenithIcons.Apps) to {
                     scope.launch {
                         try {
                             sheetState.hide()
@@ -108,7 +105,7 @@ fun AppGoalTestBottomSheet(
                     }
                     Unit
                 },
-                Triple("Test with random app", "Picks a random installed launcher app", Icons.Outlined.BugReport) to {
+                Triple("Test with random app", "Picks a random installed launcher app", ZenithIcons.BugReport) to {
                     scope.launch {
                         val randomPackage = getRandomInstalledApp(context)
                         try {
@@ -165,7 +162,7 @@ fun AppGoalTestBottomSheet(
 private fun TestOptionItem(
     title: String,
     description: String,
-    icon: ImageVector,
+    icon: MaterialSymbol,
     shape: androidx.compose.ui.graphics.Shape,
     containerColor: Color,
     onClick: () -> Unit
@@ -180,8 +177,8 @@ private fun TestOptionItem(
             modifier = Modifier.padding(16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Icon(
-                imageVector = icon,
+            ZenithIcon(
+                symbol = icon,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.size(24.dp)

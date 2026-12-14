@@ -21,10 +21,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.DirectionsWalk
-import androidx.compose.material.icons.automirrored.outlined.OpenInNew
-import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -62,6 +58,8 @@ import kotlin.math.ceil
 import kotlin.math.sqrt
 import kotlin.random.Random
 import kotlinx.coroutines.delay
+import com.etrisad.zenith.ui.icons.ZenithIcon
+import com.etrisad.zenith.ui.icons.ZenithIcons
 
 @Composable
 fun PausePointTaskContent(
@@ -308,8 +306,8 @@ private fun WalkTask(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        Icon(
-            imageVector = Icons.AutoMirrored.Outlined.DirectionsWalk,
+        ZenithIcon(
+            symbol = ZenithIcons.DirectionsWalk,
             contentDescription = null,
             modifier = Modifier.size(64.dp),
             tint = MaterialTheme.colorScheme.primary
@@ -391,8 +389,8 @@ private fun QrScanTask(
                 )
             }
         } else {
-            Icon(
-                imageVector = Icons.Outlined.QrCodeScanner,
+            ZenithIcon(
+                symbol = ZenithIcons.QrCodeScanner,
                 contentDescription = null,
                 modifier = Modifier.size(80.dp),
                 tint = MaterialTheme.colorScheme.primary
@@ -494,8 +492,8 @@ private fun NfcScanTask(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Icon(
-            imageVector = Icons.Outlined.Nfc,
+        ZenithIcon(
+            symbol = ZenithIcons.Nfc,
             contentDescription = null,
             modifier = Modifier.size(80.dp),
             tint = MaterialTheme.colorScheme.primary
@@ -528,7 +526,7 @@ private fun NfcScanTask(
                 ZenithButton(
                     onClick = { openNfcSettings(context) },
                     text = "Turn On NFC",
-                    icon = Icons.Outlined.Nfc,
+                    icon = ZenithIcons.Nfc,
                     type = ZenithButtonType.Filled,
                     size = ZenithButtonSize.Large,
                     modifier = Modifier.fillMaxWidth()
@@ -562,7 +560,7 @@ private fun NfcScanTask(
                         }
                     },
                     text = "Scan NFC Tag",
-                    icon = Icons.Outlined.Nfc,
+                    icon = ZenithIcons.Nfc,
                     type = ZenithButtonType.Filled,
                     size = ZenithButtonSize.Large,
                     modifier = Modifier.fillMaxWidth()
@@ -868,8 +866,8 @@ private fun CountingTask(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         if (task.label.isNotEmpty()) {
-            Icon(
-                imageVector = Icons.Outlined.FitnessCenter,
+            ZenithIcon(
+                symbol = ZenithIcons.FitnessCenter,
                 contentDescription = null,
                 modifier = Modifier.size(48.dp),
                 tint = MaterialTheme.colorScheme.primary
@@ -1304,8 +1302,8 @@ private fun ChooseAppTask(
                     .clip(CircleShape),
                 contentScale = ContentScale.Crop,
                 error = {
-                    Icon(
-                        imageVector = Icons.Outlined.AutoAwesome,
+                    ZenithIcon(
+                        symbol = ZenithIcons.AutoAwesome,
                         contentDescription = null,
                         modifier = Modifier.size(40.dp),
                         tint = MaterialTheme.colorScheme.primary
@@ -1313,8 +1311,8 @@ private fun ChooseAppTask(
                 }
             )
         } else {
-            Icon(
-                imageVector = Icons.Outlined.AutoAwesome,
+            ZenithIcon(
+                symbol = ZenithIcons.AutoAwesome,
                 contentDescription = null,
                 modifier = Modifier.size(64.dp),
                 tint = MaterialTheme.colorScheme.tertiary
@@ -1344,7 +1342,7 @@ private fun ChooseAppTask(
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             ZenithButton(
                 onClick = { currentOnOpenApp?.invoke(task.suggestedPackage) },
-                icon = Icons.AutoMirrored.Outlined.OpenInNew,
+                icon = ZenithIcons.OpenInNew,
                 text = "Open ${task.suggestedAppName}",
                 type = ZenithButtonType.Filled,
                 size = ZenithButtonSize.ExtraLarge,

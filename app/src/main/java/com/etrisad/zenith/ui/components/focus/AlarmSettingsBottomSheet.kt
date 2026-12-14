@@ -14,12 +14,6 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.TrendingUp
-import androidx.compose.material.icons.automirrored.outlined.VolumeOff
-import androidx.compose.material.icons.automirrored.outlined.VolumeUp
-import androidx.compose.material.icons.filled.*
-import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.graphics.painter.BitmapPainter
@@ -58,6 +52,9 @@ import com.etrisad.zenith.ui.theme.LocalAnimationDurationScale
 import com.etrisad.zenith.ui.theme.ZenithMotion
 import com.etrisad.zenith.util.AlarmSuggestionHelper
 import androidx.core.net.toUri
+import com.etrisad.zenith.ui.icons.MaterialSymbol
+import com.etrisad.zenith.ui.icons.ZenithIcon
+import com.etrisad.zenith.ui.icons.ZenithIcons
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -499,8 +496,8 @@ private fun AlarmSettingsSheetContent(
                                 .background(MaterialTheme.colorScheme.primaryContainer),
                             contentAlignment = Alignment.Center
                         ) {
-                            Icon(
-                                imageVector = Icons.Outlined.Alarm,
+                            ZenithIcon(
+                                symbol = ZenithIcons.Alarm,
                                 contentDescription = null,
                                 modifier = Modifier.size(36.dp),
                                 tint = MaterialTheme.colorScheme.onPrimaryContainer
@@ -644,8 +641,8 @@ private fun AlarmSettingsSheetContent(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.Center
                             ) {
-                                Icon(
-                                    imageVector = Icons.Outlined.HourglassTop,
+                                ZenithIcon(
+                                    symbol = ZenithIcons.HourglassTop,
                                     contentDescription = null,
                                     tint = MaterialTheme.colorScheme.onTertiary,
                                     modifier = Modifier.size(16.dp)
@@ -910,8 +907,8 @@ private fun AlarmSettingsSheetContent(
                                         .background(MaterialTheme.colorScheme.primaryContainer, CircleShape),
                                     contentAlignment = Alignment.Center
                                 ) {
-                                    Icon(
-                                        imageVector = Icons.Outlined.Snooze,
+                                    ZenithIcon(
+                                        symbol = ZenithIcons.Snooze,
                                         contentDescription = null,
                                         tint = MaterialTheme.colorScheme.onPrimaryContainer,
                                         modifier = Modifier.size(20.dp)
@@ -954,8 +951,8 @@ private fun AlarmSettingsSheetContent(
                                         .background(MaterialTheme.colorScheme.secondaryContainer, CircleShape),
                                     contentAlignment = Alignment.Center
                                 ) {
-                                    Icon(
-                                        imageVector = Icons.Outlined.FormatListNumbered,
+                                    ZenithIcon(
+                                        symbol = ZenithIcons.FormatListNumbered,
                                         contentDescription = null,
                                         tint = MaterialTheme.colorScheme.onSecondaryContainer,
                                         modifier = Modifier.size(20.dp)
@@ -999,8 +996,8 @@ private fun AlarmSettingsSheetContent(
                                         .background(MaterialTheme.colorScheme.tertiaryContainer, CircleShape),
                                     contentAlignment = Alignment.Center
                                 ) {
-                                    Icon(
-                                        imageVector = Icons.Outlined.Repeat,
+                                    ZenithIcon(
+                                        symbol = ZenithIcons.Repeat,
                                         contentDescription = null,
                                         tint = MaterialTheme.colorScheme.onTertiaryContainer,
                                         modifier = Modifier.size(20.dp)
@@ -1049,8 +1046,8 @@ private fun AlarmSettingsSheetContent(
                                             .background(MaterialTheme.colorScheme.primaryContainer, CircleShape),
                                         contentAlignment = Alignment.Center
                                     ) {
-                                        Icon(
-                                            imageVector = Icons.Outlined.Smartphone,
+                                        ZenithIcon(
+                                            symbol = ZenithIcons.Smartphone,
                                             contentDescription = null,
                                             tint = MaterialTheme.colorScheme.onPrimaryContainer,
                                             modifier = Modifier.size(20.dp)
@@ -1108,8 +1105,8 @@ private fun AlarmSettingsSheetContent(
                                                         .background(MaterialTheme.colorScheme.secondaryContainer, CircleShape),
                                                     contentAlignment = Alignment.Center
                                                 ) {
-                                                    Icon(
-                                                        imageVector = Icons.Outlined.Apps,
+                                                    ZenithIcon(
+                                                        symbol = ZenithIcons.Apps,
                                                         contentDescription = null,
                                                         tint = MaterialTheme.colorScheme.onSecondaryContainer,
                                                         modifier = Modifier.size(20.dp)
@@ -1213,8 +1210,8 @@ private fun AlarmSettingsSheetContent(
                                                                 )
                                                             }
                                                             Spacer(modifier = Modifier.width(8.dp))
-                                                            Icon(
-                                                                Icons.Outlined.Edit,
+                                                            ZenithIcon(
+                                                                ZenithIcons.Edit,
                                                                 contentDescription = "Edit",
                                                                 tint = MaterialTheme.colorScheme.primary,
                                                                 modifier = Modifier.size(20.dp)
@@ -1243,8 +1240,8 @@ private fun AlarmSettingsSheetContent(
                                                     .background(MaterialTheme.colorScheme.tertiaryContainer, CircleShape),
                                                 contentAlignment = Alignment.Center
                                             ) {
-                                                Icon(
-                                                    imageVector = Icons.Outlined.Timer,
+                                                ZenithIcon(
+                                                    symbol = ZenithIcons.Timer,
                                                     contentDescription = null,
                                                     tint = MaterialTheme.colorScheme.onTertiaryContainer,
                                                     modifier = Modifier.size(20.dp)
@@ -1324,8 +1321,8 @@ private fun AlarmSettingsSheetContent(
                                                     modifier = Modifier.padding(12.dp),
                                                     verticalAlignment = Alignment.CenterVertically
                                                 ) {
-                                                    Icon(
-                                                        imageVector = Icons.Outlined.Info,
+                                                    ZenithIcon(
+                                                        symbol = ZenithIcons.Info,
                                                         contentDescription = null,
                                                         tint = MaterialTheme.colorScheme.onErrorContainer,
                                                         modifier = Modifier.size(20.dp)
@@ -1360,8 +1357,8 @@ private fun AlarmSettingsSheetContent(
                                             .background(MaterialTheme.colorScheme.primaryContainer, CircleShape),
                                         contentAlignment = Alignment.Center
                                     ) {
-                                        Icon(
-                                            imageVector = Icons.Outlined.Extension,
+                                        ZenithIcon(
+                                            symbol = ZenithIcons.Extension,
                                             contentDescription = null,
                                             tint = MaterialTheme.colorScheme.onPrimaryContainer,
                                             modifier = Modifier.size(20.dp)
@@ -1483,7 +1480,7 @@ private fun AlarmSettingsSheetContent(
                                         )
                                     },
                                     text = "Test Alarm",
-                                    icon = Icons.Outlined.PlayArrow,
+                                    icon = ZenithIcons.PlayArrow,
                                     type = ZenithButtonType.Outlined,
                                     size = ZenithButtonSize.Medium,
                                     fillMaxWidth = true
@@ -1510,8 +1507,8 @@ private fun AlarmSettingsSheetContent(
                                             .background(MaterialTheme.colorScheme.primaryContainer, CircleShape),
                                         contentAlignment = Alignment.Center
                                     ) {
-                                        Icon(
-                                            imageVector = if (alarmSoundEnabled) Icons.AutoMirrored.Outlined.VolumeUp else Icons.AutoMirrored.Outlined.VolumeOff,
+                                        ZenithIcon(
+                                            symbol = if (alarmSoundEnabled) ZenithIcons.VolumeUp else ZenithIcons.VolumeOff,
                                             contentDescription = null,
                                             tint = MaterialTheme.colorScheme.onPrimaryContainer,
                                             modifier = Modifier.size(20.dp)
@@ -1609,9 +1606,9 @@ private fun AlarmSettingsSheetContent(
                                                 alarmSoundList.forEachIndexed { idx, soundItem ->
                                                     val isThisPlaying = isPlayingPreview && previewingSoundId == soundItem.id
                                                     val sourceIcon = when (soundItem.source) {
-                                                        AlarmSoundItem.SOURCE_SYSTEM -> Icons.Outlined.LibraryMusic
-                                                        AlarmSoundItem.SOURCE_FILE -> Icons.Outlined.AudioFile
-                                                        else -> Icons.Outlined.NotificationsActive
+                                                        AlarmSoundItem.SOURCE_SYSTEM -> ZenithIcons.LibraryMusic
+                                                        AlarmSoundItem.SOURCE_FILE -> ZenithIcons.AudioFile
+                                                        else -> ZenithIcons.NotificationsActive
                                                     }
                                                     val sourceSubtitle = when (soundItem.source) {
                                                         AlarmSoundItem.SOURCE_SYSTEM -> "System ringtone"
@@ -1630,8 +1627,8 @@ private fun AlarmSettingsSheetContent(
                                                                 .padding(horizontal = 14.dp, vertical = 10.dp),
                                                             verticalAlignment = Alignment.CenterVertically
                                                         ) {
-                                                            Icon(
-                                                                imageVector = sourceIcon,
+                                                            ZenithIcon(
+                                                                symbol = sourceIcon,
                                                                 contentDescription = null,
                                                                 tint = MaterialTheme.colorScheme.primary,
                                                                 modifier = Modifier.size(20.dp)
@@ -1655,8 +1652,8 @@ private fun AlarmSettingsSheetContent(
                                                                 onClick = { togglePreview(soundItem) },
                                                                 modifier = Modifier.size(36.dp)
                                                             ) {
-                                                                Icon(
-                                                                    imageVector = if (isThisPlaying) Icons.Outlined.StopCircle else Icons.Outlined.PlayCircle,
+                                                                ZenithIcon(
+                                                                    symbol = if (isThisPlaying) ZenithIcons.StopCircle else ZenithIcons.PlayCircle,
                                                                     contentDescription = if (isThisPlaying) "Stop" else "Preview",
                                                                     tint = if (isThisPlaying) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
                                                                     modifier = Modifier.size(22.dp)
@@ -1678,8 +1675,8 @@ private fun AlarmSettingsSheetContent(
                                                                     },
                                                                     modifier = Modifier.size(36.dp)
                                                                 ) {
-                                                                    Icon(
-                                                                        imageVector = Icons.Outlined.Close,
+                                                                    ZenithIcon(
+                                                                        symbol = ZenithIcons.Close,
                                                                         contentDescription = "Remove sound",
                                                                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                                                         modifier = Modifier.size(18.dp)
@@ -1699,7 +1696,7 @@ private fun AlarmSettingsSheetContent(
                                                         alarmSoundList = alarmSoundList + AlarmSoundItem.defaultSound()
                                                     },
                                                     text = "Default",
-                                                    icon = Icons.Outlined.Add,
+                                                    icon = ZenithIcons.Add,
                                                     type = ZenithButtonType.Tonal,
                                                     size = ZenithButtonSize.Medium,
                                                     isFirst = true,
@@ -1717,7 +1714,7 @@ private fun AlarmSettingsSheetContent(
                                                         ringtonePickerLauncher.launch(intent)
                                                     },
                                                     text = "System",
-                                                    icon = Icons.Outlined.LibraryMusic,
+                                                    icon = ZenithIcons.LibraryMusic,
                                                     type = ZenithButtonType.Tonal,
                                                     size = ZenithButtonSize.Medium,
                                                     isFirst = false,
@@ -1726,7 +1723,7 @@ private fun AlarmSettingsSheetContent(
                                                 ZenithButtonWeighted(
                                                     onClick = { filePickerLauncher.launch(arrayOf("audio/*")) },
                                                     text = "File",
-                                                    icon = Icons.Outlined.AudioFile,
+                                                    icon = ZenithIcons.AudioFile,
                                                     type = ZenithButtonType.Tonal,
                                                     size = ZenithButtonSize.Medium,
                                                     isFirst = false,
@@ -1764,8 +1761,8 @@ private fun AlarmSettingsSheetContent(
                                         .background(MaterialTheme.colorScheme.tertiaryContainer, CircleShape),
                                     contentAlignment = Alignment.Center
                                 ) {
-                                    Icon(
-                                        imageVector = Icons.AutoMirrored.Outlined.TrendingUp,
+                                    ZenithIcon(
+                                        symbol = ZenithIcons.TrendingUp,
                                         contentDescription = null,
                                         tint = MaterialTheme.colorScheme.onTertiaryContainer,
                                         modifier = Modifier.size(20.dp)
@@ -1811,8 +1808,8 @@ private fun AlarmSettingsSheetContent(
                                         .background(MaterialTheme.colorScheme.primaryContainer, CircleShape),
                                     contentAlignment = Alignment.Center
                                 ) {
-                                    Icon(
-                                        imageVector = Icons.AutoMirrored.Outlined.VolumeUp,
+                                    ZenithIcon(
+                                        symbol = ZenithIcons.VolumeUp,
                                         contentDescription = null,
                                         tint = MaterialTheme.colorScheme.onPrimaryContainer,
                                         modifier = Modifier.size(20.dp)
@@ -1838,8 +1835,8 @@ private fun AlarmSettingsSheetContent(
                                     .padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Icon(
-                                    imageVector = Icons.AutoMirrored.Outlined.VolumeOff,
+                                ZenithIcon(
+                                    symbol = ZenithIcons.VolumeOff,
                                     contentDescription = null,
                                     modifier = Modifier.size(16.dp),
                                     tint = MaterialTheme.colorScheme.onSurfaceVariant
@@ -1860,8 +1857,8 @@ private fun AlarmSettingsSheetContent(
                                         activeTrackColor = MaterialTheme.colorScheme.primary
                                     )
                                 )
-                                Icon(
-                                    imageVector = Icons.AutoMirrored.Outlined.VolumeUp,
+                                ZenithIcon(
+                                    symbol = ZenithIcons.VolumeUp,
                                     contentDescription = null,
                                     modifier = Modifier.size(20.dp),
                                     tint = MaterialTheme.colorScheme.onSurfaceVariant
@@ -1892,8 +1889,8 @@ private fun AlarmSettingsSheetContent(
                                             .background(MaterialTheme.colorScheme.primaryContainer, CircleShape),
                                         contentAlignment = Alignment.Center
                                     ) {
-                                        Icon(
-                                            imageVector = Icons.Outlined.RecordVoiceOver,
+                                        ZenithIcon(
+                                            symbol = ZenithIcons.RecordVoiceOver,
                                             contentDescription = null,
                                             tint = MaterialTheme.colorScheme.onPrimaryContainer,
                                             modifier = Modifier.size(20.dp)
@@ -1948,8 +1945,8 @@ private fun AlarmSettingsSheetContent(
                                                         .background(MaterialTheme.colorScheme.primaryContainer, CircleShape),
                                                     contentAlignment = Alignment.Center
                                                 ) {
-                                                    Icon(
-                                                        imageVector = if (ttsEngineStatus == "Ready") Icons.Outlined.CheckCircle else Icons.Outlined.Warning,
+                                                    ZenithIcon(
+                                                        symbol = if (ttsEngineStatus == "Ready") ZenithIcons.CheckCircle else ZenithIcons.Warning,
                                                         contentDescription = null,
                                                         tint = MaterialTheme.colorScheme.onPrimaryContainer,
                                                         modifier = Modifier.size(20.dp)
@@ -1992,8 +1989,8 @@ private fun AlarmSettingsSheetContent(
                                                         modifier = Modifier.fillMaxWidth().padding(12.dp),
                                                         verticalAlignment = Alignment.CenterVertically
                                                     ) {
-                                                        Icon(
-                                                            imageVector = Icons.Outlined.Settings,
+                                                        ZenithIcon(
+                                                            symbol = ZenithIcons.Settings,
                                                             contentDescription = null,
                                                             tint = MaterialTheme.colorScheme.primary,
                                                             modifier = Modifier.size(20.dp)
@@ -2033,8 +2030,8 @@ private fun AlarmSettingsSheetContent(
                                                         .background(MaterialTheme.colorScheme.secondaryContainer, CircleShape),
                                                     contentAlignment = Alignment.Center
                                                 ) {
-                                                    Icon(
-                                                        imageVector = Icons.Outlined.Language,
+                                                    ZenithIcon(
+                                                        symbol = ZenithIcons.Language,
                                                         contentDescription = null,
                                                         tint = MaterialTheme.colorScheme.onSecondaryContainer,
                                                         modifier = Modifier.size(20.dp)
@@ -2105,8 +2102,8 @@ private fun AlarmSettingsSheetContent(
                                                         .background(MaterialTheme.colorScheme.tertiaryContainer, CircleShape),
                                                     contentAlignment = Alignment.Center
                                                 ) {
-                                                    Icon(
-                                                        imageVector = Icons.Outlined.Timer,
+                                                    ZenithIcon(
+                                                        symbol = ZenithIcons.Timer,
                                                         contentDescription = null,
                                                         tint = MaterialTheme.colorScheme.onTertiaryContainer,
                                                         modifier = Modifier.size(20.dp)
@@ -2150,8 +2147,8 @@ private fun AlarmSettingsSheetContent(
                                                         .background(MaterialTheme.colorScheme.secondaryContainer, CircleShape),
                                                     contentAlignment = Alignment.Center
                                                 ) {
-                                                    Icon(
-                                                        imageVector = Icons.Outlined.Repeat,
+                                                    ZenithIcon(
+                                                        symbol = ZenithIcons.Repeat,
                                                         contentDescription = null,
                                                         tint = MaterialTheme.colorScheme.onSecondaryContainer,
                                                         modifier = Modifier.size(20.dp)
@@ -2203,8 +2200,8 @@ private fun AlarmSettingsSheetContent(
                                                         .background(MaterialTheme.colorScheme.secondaryContainer, CircleShape),
                                                     contentAlignment = Alignment.Center
                                                 ) {
-                                                    Icon(
-                                                        imageVector = Icons.Outlined.Speed,
+                                                    ZenithIcon(
+                                                        symbol = ZenithIcons.Speed,
                                                         contentDescription = null,
                                                         tint = MaterialTheme.colorScheme.onSecondaryContainer,
                                                         modifier = Modifier.size(20.dp)
@@ -2250,8 +2247,8 @@ private fun AlarmSettingsSheetContent(
                                                             .background(MaterialTheme.colorScheme.tertiaryContainer, CircleShape),
                                                         contentAlignment = Alignment.Center
                                                     ) {
-                                                        Icon(
-                                                            imageVector = Icons.Outlined.TextFields,
+                                                        ZenithIcon(
+                                                            symbol = ZenithIcons.TextFields,
                                                             contentDescription = null,
                                                             tint = MaterialTheme.colorScheme.onTertiaryContainer,
                                                             modifier = Modifier.size(20.dp)
@@ -2297,7 +2294,7 @@ private fun AlarmSettingsSheetContent(
                                 description = "Vibrate device when alarm rings",
                                 checked = vibrateEnabled,
                                 onCheckedChange = { vibrateEnabled = it },
-                                icon = Icons.Outlined.NotificationsActive,
+                                icon = ZenithIcons.NotificationsActive,
                                 shape = middleShape
                             )
                         }
@@ -2310,7 +2307,7 @@ private fun AlarmSettingsSheetContent(
                                 description = "Keep alarm volume from being lowered by the system",
                                 checked = preventVolumeDrop,
                                 onCheckedChange = { preventVolumeDrop = it },
-                                icon = Icons.AutoMirrored.Outlined.VolumeUp,
+                                icon = ZenithIcons.VolumeUp,
                                 shape = bottomShape
                             )
                         }
@@ -2458,8 +2455,8 @@ private fun AnimatedSwitch(
                     },
                     label = "switch_icon_anim"
                 ) { isChecked ->
-                    Icon(
-                        imageVector = if (isChecked) Icons.Filled.Check else Icons.Filled.Close,
+                    ZenithIcon(
+                        symbol = if (isChecked) ZenithIcons.Check else ZenithIcons.Close,
                         contentDescription = null,
                         modifier = Modifier.size(if (isChecked) 18.dp else 16.dp),
                         tint = iconColor
@@ -2491,15 +2488,15 @@ private fun hasWakeUpUsageAccess(context: android.content.Context): Boolean {
 private fun suggestionIconForReason(
     reason: String,
     isCountdown: Boolean
-): androidx.compose.ui.graphics.vector.ImageVector {
+): MaterialSymbol {
     val lower = reason.lowercase()
     return when {
-        "bedtime" in lower || "sleep" in lower -> Icons.Outlined.Bedtime
-        "frequent" in lower || "from alarms" in lower -> Icons.Outlined.History
-        "snooze" in lower -> Icons.Outlined.Snooze
-        "backup" in lower || "next alarm" in lower -> Icons.Outlined.AlarmAdd
-        isCountdown -> Icons.Outlined.Timer
-        else -> Icons.Outlined.Schedule
+        "bedtime" in lower || "sleep" in lower -> ZenithIcons.Bedtime
+        "frequent" in lower || "from alarms" in lower -> ZenithIcons.History
+        "snooze" in lower -> ZenithIcons.Snooze
+        "backup" in lower || "next alarm" in lower -> ZenithIcons.AlarmAdd
+        isCountdown -> ZenithIcons.Timer
+        else -> ZenithIcons.Schedule
     }
 }
 

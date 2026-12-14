@@ -16,12 +16,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.CleaningServices
-import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material.icons.outlined.History
-import androidx.compose.material.icons.outlined.Schedule
-import androidx.compose.material.icons.outlined.SdStorage
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -40,6 +34,8 @@ import kotlinx.coroutines.delay
 import com.etrisad.zenith.ui.viewmodel.UsageRecord
 import com.etrisad.zenith.data.local.entity.HourlyUsageEntity
 import java.util.Locale
+import com.etrisad.zenith.ui.icons.ZenithIcon
+import com.etrisad.zenith.ui.icons.ZenithIcons
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalMaterial3Api::class)
 @Composable
@@ -139,7 +135,7 @@ fun DatabaseDebugScreen(
                     bottom = innerPadding.calculateBottomPadding() + 24.dp,
                     end = 24.dp
                 ),
-            icon = { Icon(Icons.Outlined.CleaningServices, contentDescription = null) },
+            icon = { ZenithIcon(ZenithIcons.CleaningServices, contentDescription = null) },
             text = { Text("Manage Carryover") },
             containerColor = MaterialTheme.colorScheme.primary,
             contentColor = MaterialTheme.colorScheme.onPrimary
@@ -225,7 +221,7 @@ fun DatabaseDebugScreen(
                         ),
                         shape = RoundedCornerShape(16.dp)
                     ) {
-                        Icon(Icons.Outlined.Delete, contentDescription = null)
+                        ZenithIcon(ZenithIcons.Delete, contentDescription = null)
                         Spacer(modifier = Modifier.width(8.dp))
                         Text("Reset All Hourly Data")
                     }
@@ -288,8 +284,8 @@ fun CarryOverItem(
                     contentDescription = null,
                     modifier = Modifier.size(24.dp),
                     error = {
-                        Icon(
-                            imageVector = Icons.Outlined.Schedule,
+                        ZenithIcon(
+                            symbol = ZenithIcons.Schedule,
                             contentDescription = null,
                             modifier = Modifier.size(20.dp),
                             tint = MaterialTheme.colorScheme.secondary
@@ -333,7 +329,7 @@ fun CarryOverItem(
                     contentColor = MaterialTheme.colorScheme.error
                 )
             ) {
-                Icon(Icons.Outlined.Delete, contentDescription = "Delete", modifier = Modifier.size(16.dp))
+                ZenithIcon(ZenithIcons.Delete, contentDescription = "Delete", modifier = Modifier.size(16.dp))
             }
         }
     }

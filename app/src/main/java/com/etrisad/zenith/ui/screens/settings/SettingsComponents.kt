@@ -10,13 +10,6 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.outlined.DarkMode
-import androidx.compose.material.icons.outlined.FontDownload
-import androidx.compose.material.icons.outlined.SettingsSuggest
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -25,7 +18,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.etrisad.zenith.data.preferences.FontOption
@@ -38,6 +30,9 @@ import com.etrisad.zenith.ui.components.ZenithSharedKey
 import com.etrisad.zenith.ui.components.ZenithToggleButtonGroup
 import com.etrisad.zenith.ui.components.ZenithToggleOption
 import com.etrisad.zenith.ui.components.appSharedBounds
+import com.etrisad.zenith.ui.icons.MaterialSymbol
+import com.etrisad.zenith.ui.icons.ZenithIcon
+import com.etrisad.zenith.ui.icons.ZenithIcons
 
 @Composable
 fun PreferenceCategory(title: String) {
@@ -55,7 +50,7 @@ fun SettingsToggle(
     description: String,
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit,
-    icon: ImageVector,
+    icon: MaterialSymbol,
     shape: Shape = RoundedCornerShape(24.dp),
     enabled: Boolean = true
 ) {
@@ -96,11 +91,12 @@ fun SettingsToggle(
                     ),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(
-                    imageVector = icon,
+                ZenithIcon(
+                    symbol = icon,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                    modifier = Modifier.size(20.dp)
+                    modifier = Modifier.size(20.dp),
+                    filled = checked
                 )
             }
             
@@ -155,8 +151,8 @@ fun SettingsToggle(
                             },
                             label = "switch_icon_anim"
                         ) { isChecked ->
-                            Icon(
-                                imageVector = if (isChecked) Icons.Filled.Check else Icons.Filled.Close,
+                            ZenithIcon(
+                                symbol = if (isChecked) ZenithIcons.Check else ZenithIcons.Close,
                                 contentDescription = null,
                                 modifier = Modifier.size(if (isChecked) 18.dp else 16.dp),
                                 tint = iconColor
@@ -174,7 +170,7 @@ fun SettingsActionItem(
     title: String,
     summary: String,
     onClick: () -> Unit,
-    icon: ImageVector,
+    icon: MaterialSymbol,
     shape: Shape,
     trailing: @Composable (() -> Unit)? = null,
     badge: @Composable (() -> Unit)? = null,
@@ -208,8 +204,8 @@ fun SettingsActionItem(
                     ),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(
-                    imageVector = icon,
+                ZenithIcon(
+                    symbol = icon,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onPrimaryContainer,
                     modifier = Modifier.size(20.dp)
@@ -238,8 +234,8 @@ fun SettingsActionItem(
                 trailing()
                 Spacer(modifier = Modifier.width(8.dp))
             }
-            Icon(
-                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+            ZenithIcon(
+                symbol = ZenithIcons.KeyboardArrowRight,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
             )
@@ -274,8 +270,8 @@ fun ThemeSelector(
                         ),
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(
-                        imageVector = Icons.Outlined.DarkMode,
+                    ZenithIcon(
+                        symbol = ZenithIcons.DarkMode,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.onPrimaryContainer,
                         modifier = Modifier.size(20.dp)
@@ -337,8 +333,8 @@ fun FontSelector(
                         ),
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(
-                        imageVector = Icons.Outlined.FontDownload,
+                    ZenithIcon(
+                        symbol = ZenithIcons.FontDownload,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.onPrimaryContainer,
                         modifier = Modifier.size(20.dp)
@@ -387,7 +383,7 @@ fun FontSelector(
                             clipShape = CircleShape
                         ),
                     text = "Customize GS Flex Variations",
-                    icon = Icons.Outlined.SettingsSuggest,
+                    icon = ZenithIcons.SettingsSuggest,
                     type = ZenithButtonType.Outlined,
                     size = ZenithButtonSize.Large
                 )
@@ -399,7 +395,7 @@ fun FontSelector(
 @Composable
 fun AboutActionCard(
     title: String,
-    icon: ImageVector,
+    icon: MaterialSymbol,
     shape: Shape,
     onClick: () -> Unit
 ) {
@@ -451,8 +447,8 @@ fun AboutActionCard(
                     ),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(
-                    imageVector = icon,
+                ZenithIcon(
+                    symbol = icon,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onPrimaryContainer,
                     modifier = Modifier.size(20.dp)
@@ -468,8 +464,8 @@ fun AboutActionCard(
                 modifier = Modifier.weight(1f)
             )
             
-            Icon(
-                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+            ZenithIcon(
+                symbol = ZenithIcons.KeyboardArrowRight,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
                 modifier = Modifier.size(24.dp)

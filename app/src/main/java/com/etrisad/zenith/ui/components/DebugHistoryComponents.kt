@@ -11,8 +11,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -26,6 +24,8 @@ import com.etrisad.zenith.ui.viewmodel.UsageHistoryGroup
 import com.etrisad.zenith.ui.viewmodel.UsageRecord
 import java.text.SimpleDateFormat
 import java.util.*
+import com.etrisad.zenith.ui.icons.ZenithIcon
+import com.etrisad.zenith.ui.icons.ZenithIcons
 
 @Composable
 fun UsageHistoryList(
@@ -152,12 +152,12 @@ fun UsageHistoryGroupCard(
                         .background(statusContainerColor, CircleShape),
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(
-                        imageVector = when {
-                            group.isMissing -> Icons.Outlined.History
-                            group.isLive -> Icons.Outlined.Bolt
-                            group.hasDatabaseRecord -> Icons.Outlined.CloudDone
-                            else -> Icons.Outlined.Assessment
+                    ZenithIcon(
+                        symbol = when {
+                            group.isMissing -> ZenithIcons.History
+                            group.isLive -> ZenithIcons.Bolt
+                            group.hasDatabaseRecord -> ZenithIcons.CloudDone
+                            else -> ZenithIcons.Assessment
                         },
                         contentDescription = null,
                         modifier = Modifier.size(20.dp),
@@ -224,8 +224,8 @@ fun UsageHistoryGroupCard(
                                         verticalAlignment = Alignment.CenterVertically,
                                         horizontalArrangement = Arrangement.spacedBy(4.dp)
                                     ) {
-                                        Icon(
-                                            Icons.Outlined.Camera,
+                                        ZenithIcon(
+                                            ZenithIcons.Camera,
                                             contentDescription = null,
                                             modifier = Modifier.size(10.dp),
                                             tint = MaterialTheme.colorScheme.primary
@@ -259,8 +259,8 @@ fun UsageHistoryGroupCard(
                                         verticalAlignment = Alignment.CenterVertically,
                                         horizontalArrangement = Arrangement.spacedBy(4.dp)
                                     ) {
-                                        Icon(
-                                            Icons.Outlined.Schedule,
+                                        ZenithIcon(
+                                            ZenithIcons.Schedule,
                                             contentDescription = null,
                                             modifier = Modifier.size(10.dp),
                                             tint = MaterialTheme.colorScheme.secondary
@@ -294,8 +294,8 @@ fun UsageHistoryGroupCard(
                                         verticalAlignment = Alignment.CenterVertically,
                                         horizontalArrangement = Arrangement.spacedBy(4.dp)
                                     ) {
-                                        Icon(
-                                            Icons.Outlined.PieChart,
+                                        ZenithIcon(
+                                            ZenithIcons.PieChart,
                                             contentDescription = null,
                                             modifier = Modifier.size(10.dp),
                                             tint = MaterialTheme.colorScheme.tertiary
@@ -315,8 +315,8 @@ fun UsageHistoryGroupCard(
                 }
 
                 if (!group.isMissing) {
-                    Icon(
-                        imageVector = Icons.Outlined.ExpandMore,
+                    ZenithIcon(
+                        symbol = ZenithIcons.ExpandMore,
                         contentDescription = "Expand",
                         modifier = Modifier.rotate(rotation),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant
@@ -421,11 +421,11 @@ fun UsageRecordListItem(
                     ),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(
-                    imageVector = when (packageName) {
-                        "TOTAL" -> Icons.Outlined.History
-                        "SHIELD_TOTAL", "GOAL_TOTAL", "OTHER_TOTAL" -> Icons.Outlined.PieChart
-                        else -> Icons.Outlined.SdStorage
+                ZenithIcon(
+                    symbol = when (packageName) {
+                        "TOTAL" -> ZenithIcons.History
+                        "SHIELD_TOTAL", "GOAL_TOTAL", "OTHER_TOTAL" -> ZenithIcons.PieChart
+                        else -> ZenithIcons.SdStorage
                     },
                     contentDescription = null,
                     modifier = Modifier.size(16.dp),

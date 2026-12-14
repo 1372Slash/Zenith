@@ -2,9 +2,6 @@ package com.etrisad.zenith.ui.screens.settings
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.Notes
-import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -13,6 +10,7 @@ import androidx.compose.ui.unit.dp
 import com.etrisad.zenith.data.preferences.UserPreferences
 import com.etrisad.zenith.ui.components.focus.CardGroup
 import com.etrisad.zenith.ui.components.focus.PreferenceCategory
+import com.etrisad.zenith.ui.icons.ZenithIcons
 
 @Composable
 fun PrivacySettings(
@@ -40,7 +38,7 @@ fun PrivacySettings(
             title = strings.t(com.etrisad.zenith.i18n.StringKey.General.privateHiddenApps),
             summary = exclusionSummary,
             onClick = { showAppExclusionsSheet = true },
-            icon = Icons.Outlined.Security,
+            icon = ZenithIcons.Security,
             shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
         )
 
@@ -50,7 +48,7 @@ fun PrivacySettings(
             title = strings.t(com.etrisad.zenith.i18n.StringKey.Privacy.recordedWebsites),
             summary = strings.t(com.etrisad.zenith.i18n.StringKey.Privacy.recordedWebsitesDesc),
             onClick = onManageRecordedWebsites,
-            icon = Icons.Outlined.Language,
+            icon = ZenithIcons.Language,
             shape = RoundedCornerShape(8.dp)
         )
 
@@ -60,7 +58,7 @@ fun PrivacySettings(
             title = strings.t(com.etrisad.zenith.i18n.StringKey.Privacy.guarantees),
             summary = strings.t(com.etrisad.zenith.i18n.StringKey.Privacy.guaranteesDesc),
             onClick = { showPrivacyInfoSheet = true },
-            icon = Icons.Outlined.Info,
+            icon = ZenithIcons.Info,
             shape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
         )
 
@@ -72,7 +70,7 @@ fun PrivacySettings(
             description = strings.t(com.etrisad.zenith.i18n.StringKey.Privacy.limitedAccessibilityDesc),
             checked = preferences.accessibilityLimitedMode,
             onCheckedChange = onAccessibilityLimitedModeChange,
-            icon = Icons.Outlined.AccessibilityNew,
+            icon = ZenithIcons.AccessibilityNew,
             shape = RoundedCornerShape(24.dp)
         )
 
@@ -84,7 +82,7 @@ fun PrivacySettings(
             description = strings.t(com.etrisad.zenith.i18n.StringKey.Privacy.notificationInterceptionDesc),
             checked = preferences.notificationInterceptionEnabled,
             onCheckedChange = onNotificationInterceptionEnabledChange,
-            icon = Icons.Outlined.NotificationsActive,
+            icon = ZenithIcons.NotificationsActive,
             shape = if (preferences.notificationInterceptionEnabled)
                 RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
             else RoundedCornerShape(24.dp)
@@ -102,7 +100,7 @@ fun PrivacySettings(
                     preferences.notificationExcludedPackages.size
                 ),
                 onClick = { showNotifExcludedSheet = true },
-                icon = Icons.Outlined.NotificationsOff,
+                icon = ZenithIcons.NotificationsOff,
                 shape = RoundedCornerShape(8.dp)
             )
 
@@ -113,7 +111,7 @@ fun PrivacySettings(
                 description = strings.t(com.etrisad.zenith.i18n.StringKey.Privacy.storeNotificationContentsDesc),
                 checked = preferences.storeInterceptedNotificationContent,
                 onCheckedChange = onStoreInterceptedNotificationContentChange,
-                icon = Icons.AutoMirrored.Outlined.Notes,
+                icon = ZenithIcons.Notes,
                 shape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
             )
         }

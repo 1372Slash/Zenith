@@ -10,10 +10,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowForward
-import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -32,6 +28,8 @@ import com.etrisad.zenith.ui.screens.settings.WhitelistAppInfo
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import com.etrisad.zenith.ui.icons.ZenithIcon
+import com.etrisad.zenith.ui.icons.ZenithIcons
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -140,11 +138,11 @@ fun AllowedBedAppsBottomSheet(
                                 expanded = false,
                                 onExpandedChange = {},
                                 placeholder = { Text(strings.t(StringKey.Bedtime.searchApps)) },
-                                leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
+                                leadingIcon = { ZenithIcon(ZenithIcons.Search, contentDescription = null) },
                                 trailingIcon = {
                                     if (searchQuery.isNotEmpty()) {
                                         IconButton(onClick = { searchQuery = "" }) {
-                                            Icon(Icons.Outlined.Close, contentDescription = strings.t(StringKey.Bedtime.clearSearch))
+                                            ZenithIcon(ZenithIcons.Close, contentDescription = strings.t(StringKey.Bedtime.clearSearch))
                                         }
                                     }
                                 }
@@ -234,7 +232,7 @@ fun AllowedBedAppsBottomSheet(
                     .padding(24.dp),
                 containerColor = MaterialTheme.colorScheme.primary
             ) {
-                Icon(Icons.AutoMirrored.Outlined.ArrowForward, contentDescription = strings.t(StringKey.Bedtime.saveSelection))
+                ZenithIcon(ZenithIcons.ArrowForward, contentDescription = strings.t(StringKey.Bedtime.saveSelection))
             }
         }
     }

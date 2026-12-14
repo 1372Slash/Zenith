@@ -14,10 +14,6 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowLeft
-import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
-import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -25,7 +21,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -44,11 +39,14 @@ import com.etrisad.zenith.ui.navigation.Screen
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.absoluteValue
+import com.etrisad.zenith.ui.icons.MaterialSymbol
+import com.etrisad.zenith.ui.icons.ZenithIcon
+import com.etrisad.zenith.ui.icons.ZenithIcons
 
 data class FeaturedItem(
     val title: String,
     val description: String,
-    val icon: ImageVector,
+    val icon: MaterialSymbol,
     val isTertiary: Boolean = false,
     val onClick: () -> Unit = {}
 )
@@ -67,97 +65,97 @@ fun FeaturedCarousel(
             FeaturedItem(
                 title = "Total Usage Pill",
                 description = "Monitor your day with a tiny floating pill",
-                icon = Icons.Outlined.TrackChanges,
+                icon = ZenithIcons.TrackChanges,
                 onClick = { onNavigate(Screen.SettingsCategory.createRoute("Features")) }
             ),
             FeaturedItem(
                 title = "Audio Focus Intercept",
                 description = "Auto-pause music when apps are blocked",
-                icon = Icons.Outlined.VolumeUp,
+                icon = ZenithIcons.VolumeUp,
                 onClick = { onNavigate(Screen.SettingsCategory.createRoute("Features")) }
             ),
             FeaturedItem(
                 title = "Goal Caller Overlay",
                 description = "Full-screen nudge when goals are met",
-                icon = Icons.Outlined.NotificationsActive,
+                icon = ZenithIcons.NotificationsActive,
                 onClick = { onNavigate(Screen.Focus.route) }
             ),
             FeaturedItem(
                 title = "GS Flex Customizer",
                 description = "Fine-tune font weight and variations",
-                icon = Icons.Outlined.SettingsSuggest,
+                icon = ZenithIcons.SettingsSuggest,
                 onClick = { onNavigate(Screen.GSFlexCustomizer.createRoute()) }
             ),
             FeaturedItem(
                 title = "Early Kick Feature",
                 description = "Build mindfulness by exiting apps early",
-                icon = Icons.Outlined.ExitToApp,
+                icon = ZenithIcons.ExitToApp,
                 onClick = { onNavigate(Screen.SettingsCategory.createRoute("Features")) }
             ),
             FeaturedItem(
                 title = "Session Overlay",
                 description = "Track app usage with a floating pill",
-                icon = Icons.Outlined.VideoLabel,
+                icon = ZenithIcons.VideoLabel,
                 onClick = { onNavigate(Screen.SettingsCategory.createRoute("Features")) }
             ),
             FeaturedItem(
                 title = "Floating Tab Bar",
                 description = "Enable a modern navigation experience",
-                icon = Icons.Outlined.MoreHoriz,
+                icon = ZenithIcons.MoreHoriz,
                 onClick = { onNavigate(Screen.SettingsCategory.createRoute("Appearance")) }
             ),
             FeaturedItem(
                 title = "Smart Data Repair",
                 description = "Fix usage sync issues with system logs",
-                icon = Icons.Outlined.Build,
+                icon = ZenithIcons.Build,
                 onClick = { onNavigate(Screen.SettingsCategory.createRoute("Data Management")) }
             ),
             FeaturedItem(
                 title = "Customize Appearance",
                 description = "Change themes, fonts, and colors",
-                icon = Icons.Outlined.Palette,
+                icon = ZenithIcons.Palette,
                 onClick = { onNavigate(Screen.SettingsCategory.createRoute("Appearance")) }
             ),
             FeaturedItem(
                 title = "Mindful Gateway",
                 description = "Breathe before you scroll impulsively",
-                icon = Icons.Outlined.AutoFixHigh,
+                icon = ZenithIcons.AutoFixHigh,
                 onClick = { onNavigate(Screen.SettingsCategory.createRoute("Features")) }
             ),
             FeaturedItem(
                 title = "Bedtime Guard",
                 description = "Configure your wind-down schedule",
-                icon = Icons.Outlined.Bedtime,
+                icon = ZenithIcons.Bedtime,
                 onClick = { onNavigate(Screen.Bedtime.createRoute()) }
             ),
             FeaturedItem(
                 title = "Pomodoro Timer",
                 description = "Focus in timed sessions with breaks",
-                icon = Icons.Outlined.Timer,
+                icon = ZenithIcons.Timer,
                 onClick = { onNavigate(Screen.Pomodoro.createRoute()) }
             ),
             FeaturedItem(
                 title = "Lockdown Hours",
                 description = "Freeze shield edits on a schedule",
-                icon = Icons.Outlined.Lock,
+                icon = ZenithIcons.Lock,
                 onClick = { onNavigate(Screen.Lockdown.createRoute()) }
             ),
             FeaturedItem(
                 title = "Pause Point Tasks",
                 description = "Earn your unlock with quick tasks",
-                icon = Icons.Outlined.TouchApp,
+                icon = ZenithIcons.TouchApp,
                 onClick = { onNavigate(Screen.PausePoint.createRoute()) }
             ),
             FeaturedItem(
                 title = "Long-Term Heatmap",
                 description = "See months of usage patterns",
-                icon = Icons.Outlined.Insights,
+                icon = ZenithIcons.Insights,
                 onClick = { onNavigate(Screen.UsageStats.createRoute()) }
             ),
             FeaturedItem(
                 title = "Join Community",
                 description = "View development and sneak peaks",
-                icon = Icons.Outlined.Chat,
+                icon = ZenithIcons.Chat,
                 onClick = {
                     val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://whatsapp.com/channel/0029VbAKkhlAojYyegxvV83V"))
                     context.startActivity(intent)
@@ -174,7 +172,7 @@ fun FeaturedCarousel(
                 FeaturedItem(
                     title = "Update Available",
                     description = "Version ${updateAvailable.tagName} is now available",
-                    icon = Icons.Outlined.Update,
+                    icon = ZenithIcons.Update,
                     isTertiary = true,
                     onClick = onUpdateClick
                 )
@@ -185,7 +183,7 @@ fun FeaturedCarousel(
             FeaturedItem(
                 title = "Support Development",
                 description = "Fuel our mission with a tip on Ko-fi",
-                icon = Icons.Outlined.Favorite,
+                icon = ZenithIcons.Favorite,
                 isTertiary = true,
                 onClick = {
                     val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://ko-fi.com/1372slash"))
@@ -197,7 +195,7 @@ fun FeaturedCarousel(
             FeaturedItem(
                 title = "Star on GitHub",
                 description = "Love Zenith? Give us a star on GitHub!",
-                icon = Icons.Outlined.Star,
+                icon = ZenithIcons.Star,
                 isTertiary = true,
                 onClick = {
                     val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/1372Slash/Zenith"))
@@ -499,8 +497,8 @@ fun RowScope.FeaturedStepCard(
                         modifier = Modifier.size(44.dp)
                     ) {
                         Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                imageVector = item.icon,
+                            ZenithIcon(
+                                symbol = item.icon,
                                 contentDescription = null,
                                 modifier = Modifier.size(24.dp),
                                 tint = contentColor
@@ -537,11 +535,11 @@ fun RowScope.FeaturedStepCard(
                     modifier = Modifier.fillMaxSize(),
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(
-                        imageVector = if (isToTheLeft) 
-                            Icons.AutoMirrored.Outlined.KeyboardArrowLeft 
+                    ZenithIcon(
+                        symbol = if (isToTheLeft) 
+                            ZenithIcons.KeyboardArrowLeft 
                         else 
-                            Icons.AutoMirrored.Outlined.KeyboardArrowRight,
+                            ZenithIcons.KeyboardArrowRight,
                         contentDescription = null,
                         modifier = Modifier.size(20.dp),
                         tint = contentColor.copy(alpha = 0.6f)

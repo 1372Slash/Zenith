@@ -22,12 +22,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.CheckCircle
-import androidx.compose.material.icons.outlined.Explore
-import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
@@ -50,6 +45,8 @@ import com.etrisad.zenith.ui.components.ZenithButton
 import com.etrisad.zenith.ui.components.focus.CardGroup
 import com.etrisad.zenith.ui.components.focus.PreferenceCategory
 import kotlinx.coroutines.launch
+import com.etrisad.zenith.ui.icons.ZenithIcon
+import com.etrisad.zenith.ui.icons.ZenithIcons
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -102,8 +99,8 @@ fun GuidedPathHubBottomSheet(
                                 .background(MaterialTheme.colorScheme.surfaceContainerLow),
                             contentAlignment = Alignment.Center
                         ) {
-                            Icon(
-                                imageVector = Icons.Outlined.Explore,
+                            ZenithIcon(
+                                symbol = ZenithIcons.Explore,
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier.size(36.dp)
@@ -189,8 +186,8 @@ fun GuidedPathHubBottomSheet(
                                             .background(iconContainer, CircleShape),
                                         contentAlignment = Alignment.Center
                                     ) {
-                                        Icon(
-                                            imageVector = chapter.tier.icon,
+                                        ZenithIcon(
+                                            symbol = chapter.tier.icon,
                                             contentDescription = null,
                                             tint = iconTint,
                                             modifier = Modifier.size(20.dp)
@@ -218,11 +215,11 @@ fun GuidedPathHubBottomSheet(
                                         )
                                     }
                                     Spacer(modifier = Modifier.width(8.dp))
-                                    Icon(
-                                        imageVector = if (isCompleted) {
-                                            Icons.Outlined.CheckCircle
+                                    ZenithIcon(
+                                        symbol = if (isCompleted) {
+                                            ZenithIcons.CheckCircle
                                         } else {
-                                            Icons.Outlined.PlayArrow
+                                            ZenithIcons.PlayArrow
                                         },
                                         contentDescription = stringResource(
                                             if (isCompleted) R.string.onboarding_hub_status_completed
@@ -233,7 +230,8 @@ fun GuidedPathHubBottomSheet(
                                         } else {
                                             MaterialTheme.colorScheme.onSurfaceVariant
                                         },
-                                        modifier = Modifier.size(24.dp)
+                                        modifier = Modifier.size(24.dp),
+                                        filled = isCompleted
                                     )
                                 }
                             }
@@ -287,4 +285,4 @@ fun GuidedPathHubBottomSheet(
             }
         }
     }
-}
+}

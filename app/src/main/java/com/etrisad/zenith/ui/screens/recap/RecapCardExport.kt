@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ColorScheme
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.Text
@@ -66,6 +65,7 @@ import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlin.math.roundToInt
+import com.etrisad.zenith.ui.icons.ZenithIcon
 
 internal const val ReportWidthDp = 400f
 internal const val ReportWidthPx = 1200
@@ -260,8 +260,8 @@ internal fun RecapClassicCard(
                                     .background(cs.primaryContainer),
                                 contentAlignment = Alignment.Center
                             ) {
-                                Icon(
-                                    imageVector = persona.icon,
+                                ZenithIcon(
+                                    symbol = persona.icon,
                                     contentDescription = null,
                                     tint = cs.onPrimaryContainer,
                                     modifier = Modifier.size(22.dp)
@@ -443,8 +443,8 @@ internal fun RecapStoryCard(
                                     .background(cs.primaryContainer),
                                 contentAlignment = Alignment.Center
                             ) {
-                                Icon(
-                                    imageVector = persona.icon,
+                                ZenithIcon(
+                                    symbol = persona.icon,
                                     contentDescription = null,
                                     tint = cs.onPrimaryContainer,
                                     modifier = Modifier.size(22.dp)
@@ -783,8 +783,8 @@ private fun ReportCategories(
                             .background(recapCategoryColor(share.category)),
                         contentAlignment = Alignment.Center
                     ) {
-                        Icon(
-                            imageVector = appCategoryIcon(share.category),
+                        ZenithIcon(
+                            symbol = appCategoryIcon(share.category),
                             contentDescription = null,
                             tint = Color.White,
                             modifier = Modifier.size(11.dp)

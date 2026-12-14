@@ -1,105 +1,27 @@
 package com.etrisad.zenith.ui.screens.profile
 
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.material.icons.outlined.Adjust
-import androidx.compose.material.icons.outlined.Alarm
-import androidx.compose.material.icons.outlined.AlarmOn
-import androidx.compose.material.icons.outlined.Assignment
-import androidx.compose.material.icons.outlined.AutoStories
-import androidx.compose.material.icons.outlined.Badge
-import androidx.compose.material.icons.outlined.Backup
-import androidx.compose.material.icons.outlined.BatteryChargingFull
-import androidx.compose.material.icons.outlined.Bedtime
-import androidx.compose.material.icons.outlined.BedtimeOff
-import androidx.compose.material.icons.outlined.Bolt
-import androidx.compose.material.icons.outlined.CalendarViewMonth
-import androidx.compose.material.icons.outlined.ColorLens
-import androidx.compose.material.icons.outlined.CloudDone
-import androidx.compose.material.icons.outlined.Contrast
-import androidx.compose.material.icons.outlined.DateRange
-import androidx.compose.material.icons.outlined.TextFields
-import androidx.compose.material.icons.outlined.DataArray
 import kotlin.math.pow
-import androidx.compose.material.icons.outlined.CalendarMonth
-import androidx.compose.material.icons.outlined.Call
-import androidx.compose.material.icons.outlined.Campaign
-import androidx.compose.material.icons.outlined.CleaningServices
-import androidx.compose.material.icons.outlined.Code
-import androidx.compose.material.icons.outlined.Colorize
-import androidx.compose.material.icons.outlined.Cyclone
-import androidx.compose.material.icons.outlined.DarkMode
-import androidx.compose.material.icons.outlined.DashboardCustomize
-import androidx.compose.material.icons.outlined.DirectionsRun
-import androidx.compose.material.icons.outlined.FilterVintage
-import androidx.compose.material.icons.outlined.Dock
-import androidx.compose.material.icons.outlined.EmojiEvents
-import androidx.compose.material.icons.outlined.EventRepeat
-import androidx.compose.material.icons.outlined.ExitToApp
-import androidx.compose.material.icons.outlined.Explore
-import androidx.compose.material.icons.outlined.Flag
-import androidx.compose.material.icons.outlined.Gavel
-import androidx.compose.material.icons.outlined.Healing
-import androidx.compose.material.icons.outlined.History
-import androidx.compose.material.icons.outlined.Hive
-import androidx.compose.material.icons.outlined.Hotel
-import androidx.compose.material.icons.outlined.HourglassEmpty
-import androidx.compose.material.icons.outlined.HourglassFull
-import androidx.compose.material.icons.outlined.Language
-import androidx.compose.material.icons.outlined.Map
-import androidx.compose.material.icons.outlined.Medication
-import androidx.compose.material.icons.outlined.MilitaryTech
-import androidx.compose.material.icons.outlined.NightsStay
-import androidx.compose.material.icons.outlined.NotificationsActive
-import androidx.compose.material.icons.outlined.NotificationsOff
-import androidx.compose.material.icons.outlined.PlayCircle
-import androidx.compose.material.icons.outlined.Replay
-import androidx.compose.material.icons.outlined.WbSunny
-import androidx.compose.material.icons.outlined.Widgets
-import androidx.compose.material.icons.outlined.LightMode
-import androidx.compose.material.icons.outlined.LocalFireDepartment
-import androidx.compose.material.icons.outlined.Lock
-import androidx.compose.material.icons.outlined.Palette
-import androidx.compose.material.icons.outlined.PauseCircle
-import androidx.compose.material.icons.outlined.PictureInPicture
-import androidx.compose.material.icons.outlined.Nfc
-import androidx.compose.material.icons.outlined.Public
-import androidx.compose.material.icons.outlined.QrCode2
-import androidx.compose.material.icons.outlined.Save
-import androidx.compose.material.icons.outlined.Savings
-import androidx.compose.material.icons.outlined.Security
-import androidx.compose.material.icons.outlined.SelfImprovement
-import androidx.compose.material.icons.outlined.Share
-import androidx.compose.material.icons.outlined.Shield
-import androidx.compose.material.icons.outlined.Snooze
-import androidx.compose.material.icons.outlined.Update
-import androidx.compose.material.icons.outlined.StarOutline
-import androidx.compose.material.icons.outlined.Timer
-import androidx.compose.material.icons.outlined.TrackChanges
-import androidx.compose.material.icons.outlined.Token
-import androidx.compose.material.icons.outlined.Tune
-import androidx.compose.material.icons.outlined.Visibility
-import androidx.compose.material.icons.outlined.VisibilityOff
-import androidx.compose.material.icons.outlined.Whatshot
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.vector.ImageVector
+import com.etrisad.zenith.ui.icons.MaterialSymbol
+import com.etrisad.zenith.ui.icons.ZenithIcons
 const val PROFILE_XP_BASE = 500
 const val PROFILE_XP_CURVE = 1.35
-enum class ProfileTier(val value: Int, val icon: ImageVector, val title: String) {
-    I(1, Icons.Outlined.StarOutline, "Spark"),
-    V(5, Icons.Outlined.Hive, "Nest"),
-    X(10, Icons.Outlined.Token, "Mint"),
-    L(50, Icons.Outlined.Cyclone, "Vortex"),
-    C(100, Icons.Outlined.FilterVintage, "Bloom"),
-    D(500, Icons.Outlined.MilitaryTech, "Valor"),
-    M(1000, Icons.Outlined.EmojiEvents, "Legend");
+enum class ProfileTier(val value: Int, val icon: MaterialSymbol, val title: String) {
+    I(1, ZenithIcons.StarOutline, "Spark"),
+    V(5, ZenithIcons.Hive, "Nest"),
+    X(10, ZenithIcons.Token, "Mint"),
+    L(50, ZenithIcons.Cyclone, "Vortex"),
+    C(100, ZenithIcons.FilterVintage, "Bloom"),
+    D(500, ZenithIcons.MilitaryTech, "Valor"),
+    M(1000, ZenithIcons.EmojiEvents, "Legend");
 
     companion object {
         fun highestAtOrBelow(value: Long): ProfileTier? =
@@ -118,7 +40,7 @@ fun toCustomRoman(value: Int): String {
     }
     return parts.joinToString(" ")
 }
-fun tierIconsForLevel(level: Int): List<ImageVector> {
+fun tierIconsForLevel(level: Int): List<MaterialSymbol> {
     if (level <= 0) return emptyList()
     var rest = level
     return buildList {
@@ -382,7 +304,7 @@ data class AchievementDef(
     val id: String,
     val title: String,
     val desc: String,
-    val icon: ImageVector,
+    val icon: MaterialSymbol,
     val category: AchievementCategory,
     val thresholds: List<TierThreshold>,
     val tierNames: List<String> = emptyList(),
@@ -648,7 +570,7 @@ fun buildAchievementDefs(): List<AchievementDef> = listOf(
     AchievementDef(
         id = "onboarding_path", title = "Pathfinder",
         desc = "Complete the Zenith guided path",
-        icon = Icons.Outlined.Explore, category = AchievementCategory.EXPLORER,
+        icon = ZenithIcons.Explore, category = AchievementCategory.EXPLORER,
         thresholds = listOf(
             TierThreshold(ProfileTier.I, 1, "1 chapter"),
             TierThreshold(ProfileTier.V, 2, "2 chapters"),
@@ -666,7 +588,7 @@ fun buildAchievementDefs(): List<AchievementDef> = listOf(
     AchievementDef(
         id = "pomo_first", title = "Focus Starter",
         desc = "Complete a Pomodoro focus session",
-        icon = Icons.Outlined.Timer, category = AchievementCategory.EXPLORER,
+        icon = ZenithIcons.Timer, category = AchievementCategory.EXPLORER,
         thresholds = listOf(
             TierThreshold(ProfileTier.I, 1, "1 session"),
             TierThreshold(ProfileTier.V, 10, "10 sessions"),
@@ -684,7 +606,7 @@ fun buildAchievementDefs(): List<AchievementDef> = listOf(
     AchievementDef(
         id = "focus_hours", title = "Deep Focus",
         desc = "Accumulate Pomodoro focus time",
-        icon = Icons.Outlined.HourglassEmpty, category = AchievementCategory.ACCUMULATION,
+        icon = ZenithIcons.HourglassEmpty, category = AchievementCategory.ACCUMULATION,
         thresholds = listOf(
             TierThreshold(ProfileTier.I, 3_600_000L, "1h"),
             TierThreshold(ProfileTier.V, 36_000_000L, "10h"),
@@ -702,7 +624,7 @@ fun buildAchievementDefs(): List<AchievementDef> = listOf(
     AchievementDef(
         id = "streak_keeper", title = "Streak Keeper",
         desc = "Grow your best screen time streak",
-        icon = Icons.Outlined.LocalFireDepartment, category = AchievementCategory.ACCUMULATION,
+        icon = ZenithIcons.LocalFireDepartment, category = AchievementCategory.ACCUMULATION,
         thresholds = listOf(
             TierThreshold(ProfileTier.I, 5, "5 days"),
             TierThreshold(ProfileTier.V, 15, "15 days"),
@@ -720,7 +642,7 @@ fun buildAchievementDefs(): List<AchievementDef> = listOf(
     AchievementDef(
         id = "time_saver", title = "Time Saver",
         desc = "Save time under shield limits",
-        icon = Icons.Outlined.Shield, category = AchievementCategory.ACCUMULATION,
+        icon = ZenithIcons.Shield, category = AchievementCategory.ACCUMULATION,
         thresholds = listOf(
             TierThreshold(ProfileTier.I, 3_600_000L, "1h saved"),
             TierThreshold(ProfileTier.V, 18_000_000L, "5h saved"),
@@ -738,7 +660,7 @@ fun buildAchievementDefs(): List<AchievementDef> = listOf(
     AchievementDef(
         id = "app_streaker", title = "App Streaker",
         desc = "Best streak on any single app",
-        icon = Icons.Outlined.TrackChanges, category = AchievementCategory.ACCUMULATION,
+        icon = ZenithIcons.TrackChanges, category = AchievementCategory.ACCUMULATION,
         thresholds = listOf(
             TierThreshold(ProfileTier.I, 5, "5 days"),
             TierThreshold(ProfileTier.V, 15, "15 days"),
@@ -755,134 +677,134 @@ fun buildAchievementDefs(): List<AchievementDef> = listOf(
     ),
     AchievementDef(
         id = "lockdown_explorer", title = "Lockdown Explorer",
-        desc = "Try Lockdown mode", icon = Icons.Outlined.Lock,
+        desc = "Try Lockdown mode", icon = ZenithIcons.Lock,
         category = AchievementCategory.EXPLORER,
         thresholds = listOf(TierThreshold(ProfileTier.I, 1, "Enabled once"))
     ),
     AchievementDef(
         id = "bedtime_explorer", title = "Bedtime Explorer",
-        desc = "Try Bedtime mode", icon = Icons.Outlined.Bedtime,
+        desc = "Try Bedtime mode", icon = ZenithIcons.Bedtime,
         category = AchievementCategory.EXPLORER,
         thresholds = listOf(TierThreshold(ProfileTier.I, 1, "Enabled once"))
     ),
     AchievementDef(
         id = "alarm_explorer", title = "Alarm Explorer",
-        desc = "Set an alarm", icon = Icons.Outlined.Alarm,
+        desc = "Set an alarm", icon = ZenithIcons.Alarm,
         category = AchievementCategory.EXPLORER,
         thresholds = listOf(TierThreshold(ProfileTier.I, 1, "1 alarm"))
     ),
     AchievementDef(
         id = "pausepoint_explorer", title = "Pause Point Explorer",
-        desc = "Try Pause Point", icon = Icons.Outlined.PauseCircle,
+        desc = "Try Pause Point", icon = ZenithIcons.PauseCircle,
         category = AchievementCategory.EXPLORER,
         thresholds = listOf(TierThreshold(ProfileTier.I, 1, "Enabled once"))
     ),
     AchievementDef(
         id = "goal_setter", title = "Goal Setter",
-        desc = "Create a goal app", icon = Icons.Outlined.TrackChanges,
+        desc = "Create a goal app", icon = ZenithIcons.TrackChanges,
         category = AchievementCategory.EXPLORER,
         thresholds = listOf(TierThreshold(ProfileTier.I, 1, "1 goal"))
     ),
     AchievementDef(
         id = "shield_setter", title = "Shield Bearer",
-        desc = "Protect an app with Shield", icon = Icons.Outlined.Shield,
+        desc = "Protect an app with Shield", icon = ZenithIcons.Shield,
         category = AchievementCategory.EXPLORER,
         thresholds = listOf(TierThreshold(ProfileTier.I, 1, "1 shield"))
     ),
     AchievementDef(
         id = "eyecare_explorer", title = "Eye Care Explorer",
-        desc = "Try Eye Care reminders", icon = Icons.Outlined.LightMode,
+        desc = "Try Eye Care reminders", icon = ZenithIcons.LightMode,
         category = AchievementCategory.EXPLORER,
         thresholds = listOf(TierThreshold(ProfileTier.I, 1, "Enabled once"))
     ),
     AchievementDef(
         id = "grace_explorer", title = "Grace Explorer",
-        desc = "Try Grace Period", icon = Icons.Outlined.HourglassEmpty,
+        desc = "Try Grace Period", icon = ZenithIcons.HourglassEmpty,
         category = AchievementCategory.EXPLORER,
         thresholds = listOf(TierThreshold(ProfileTier.I, 1, "Enabled once"))
     ),
     AchievementDef(
         id = "hud_pilot", title = "HUD Pilot",
-        desc = "Enable the session usage overlay", icon = Icons.Outlined.PictureInPicture,
+        desc = "Enable the session usage overlay", icon = ZenithIcons.PictureInPicture,
         category = AchievementCategory.EXPLORER,
         thresholds = listOf(TierThreshold(ProfileTier.I, 1, "Enabled once"))
     ),
     AchievementDef(
         id = "patient_player", title = "Patient Player",
-        desc = "Delay an app instead of blocking it", icon = Icons.Outlined.HourglassFull,
+        desc = "Delay an app instead of blocking it", icon = ZenithIcons.HourglassFull,
         category = AchievementCategory.EXPLORER,
         thresholds = listOf(TierThreshold(ProfileTier.I, 1, "1 delayed app"))
     ),
     AchievementDef(
         id = "strict_enforcer", title = "Strict Enforcer",
-        desc = "Turn on strict mode on a shield", icon = Icons.Outlined.Gavel,
+        desc = "Turn on strict mode on a shield", icon = ZenithIcons.Gavel,
         category = AchievementCategory.EXPLORER,
         thresholds = listOf(TierThreshold(ProfileTier.I, 1, "Enabled once"))
     ),
     AchievementDef(
         id = "caller_tuned", title = "Voice of Goals",
-        desc = "Enable the goal caller voice", icon = Icons.Outlined.Call,
+        desc = "Enable the goal caller voice", icon = ZenithIcons.Call,
         category = AchievementCategory.EXPLORER,
         thresholds = listOf(TierThreshold(ProfileTier.I, 1, "Enabled once"))
     ),
     AchievementDef(
         id = "auto_quitter", title = "Auto Quitter",
-        desc = "Let Zenith auto-quit an app", icon = Icons.Outlined.ExitToApp,
+        desc = "Let Zenith auto-quit an app", icon = ZenithIcons.ExitToApp,
         category = AchievementCategory.EXPLORER,
         thresholds = listOf(TierThreshold(ProfileTier.I, 1, "Enabled once"))
     ),
     AchievementDef(
         id = "target_setter", title = "Target Setter",
-        desc = "Set a daily screen time target", icon = Icons.Outlined.Adjust,
+        desc = "Set a daily screen time target", icon = ZenithIcons.Adjust,
         category = AchievementCategory.EXPLORER,
         thresholds = listOf(TierThreshold(ProfileTier.I, 1, "Target set"))
     ),
     AchievementDef(
         id = "web_watcher", title = "Web Watcher",
-        desc = "Enable website auto-tracking", icon = Icons.Outlined.Public,
+        desc = "Enable website auto-tracking", icon = ZenithIcons.Public,
         category = AchievementCategory.EXPLORER,
         thresholds = listOf(TierThreshold(ProfileTier.I, 1, "Enabled once"))
     ),
     AchievementDef(
         id = "dev_mode", title = "Developer Mode",
-        desc = "Unlock developer options", icon = Icons.Outlined.Code,
+        desc = "Unlock developer options", icon = ZenithIcons.Code,
         category = AchievementCategory.EXPLORER,
         thresholds = listOf(TierThreshold(ProfileTier.I, 1, "Enabled once"))
     ),
     AchievementDef(
         id = "perf_tuner", title = "Performance Tuner",
-        desc = "Craft a custom performance profile", icon = Icons.Outlined.Tune,
+        desc = "Craft a custom performance profile", icon = ZenithIcons.Tune,
         category = AchievementCategory.EXPLORER,
         thresholds = listOf(TierThreshold(ProfileTier.I, 1, "Custom profile"))
     ),
     AchievementDef(
         id = "data_doctor", title = "Data Doctor",
-        desc = "Enable smart repair on refresh", icon = Icons.Outlined.Healing,
+        desc = "Enable smart repair on refresh", icon = ZenithIcons.Healing,
         category = AchievementCategory.EXPLORER,
         thresholds = listOf(TierThreshold(ProfileTier.I, 1, "Enabled once"))
     ),
     AchievementDef(
         id = "ghost_mode", title = "Ghost Mode",
-        desc = "Add an app to Private & Hidden Apps", icon = Icons.Outlined.VisibilityOff,
+        desc = "Add an app to Private & Hidden Apps", icon = ZenithIcons.VisibilityOff,
         category = AchievementCategory.EXPLORER,
         thresholds = listOf(TierThreshold(ProfileTier.I, 1, "1 excluded app"))
     ),
     AchievementDef(
         id = "wind_downer", title = "Wind Downer",
-        desc = "Enable bedtime wind-down", icon = Icons.Outlined.NightsStay,
+        desc = "Enable bedtime wind-down", icon = ZenithIcons.NightsStay,
         category = AchievementCategory.EXPLORER,
         thresholds = listOf(TierThreshold(ProfileTier.I, 1, "Enabled once"))
     ),
     AchievementDef(
         id = "town_crier", title = "Town Crier",
-        desc = "Share your profile card", icon = Icons.Outlined.Campaign,
+        desc = "Share your profile card", icon = ZenithIcons.Campaign,
         category = AchievementCategory.EXPLORER,
         thresholds = listOf(TierThreshold(ProfileTier.I, 1, "Shared once"))
     ),
     AchievementDef(
         id = "hot_streak", title = "Hot Streak",
         desc = "Keep the current streak burning",
-        icon = Icons.Outlined.Whatshot, category = AchievementCategory.ACCUMULATION,
+        icon = ZenithIcons.Whatshot, category = AchievementCategory.ACCUMULATION,
         thresholds = listOf(
             TierThreshold(ProfileTier.I, 3, "3 days"),
             TierThreshold(ProfileTier.V, 7, "7 days"),
@@ -900,7 +822,7 @@ fun buildAchievementDefs(): List<AchievementDef> = listOf(
     AchievementDef(
         id = "escape_artist", title = "Escape Artist",
         desc = "Total emergency uses spent",
-        icon = Icons.Outlined.DirectionsRun, category = AchievementCategory.ACCUMULATION,
+        icon = ZenithIcons.DirectionsRun, category = AchievementCategory.ACCUMULATION,
         thresholds = listOf(
             TierThreshold(ProfileTier.I, 1, "1 escape"),
             TierThreshold(ProfileTier.V, 3, "3 escapes"),
@@ -918,7 +840,7 @@ fun buildAchievementDefs(): List<AchievementDef> = listOf(
     AchievementDef(
         id = "scheduler_pro", title = "Scheduler",
         desc = "Active focus schedules",
-        icon = Icons.Outlined.CalendarMonth, category = AchievementCategory.ACCUMULATION,
+        icon = ZenithIcons.CalendarMonth, category = AchievementCategory.ACCUMULATION,
         thresholds = listOf(
             TierThreshold(ProfileTier.I, 1, "1 schedule"),
             TierThreshold(ProfileTier.V, 2, "2 schedules"),
@@ -933,7 +855,7 @@ fun buildAchievementDefs(): List<AchievementDef> = listOf(
     AchievementDef(
         id = "alarm_collector", title = "Alarm Collector",
         desc = "Alarms ringing for you",
-        icon = Icons.Outlined.AlarmOn, category = AchievementCategory.ACCUMULATION,
+        icon = ZenithIcons.AlarmOn, category = AchievementCategory.ACCUMULATION,
         thresholds = listOf(
             TierThreshold(ProfileTier.I, 1, "1 alarm"),
             TierThreshold(ProfileTier.V, 2, "2 alarms"),
@@ -948,7 +870,7 @@ fun buildAchievementDefs(): List<AchievementDef> = listOf(
     AchievementDef(
         id = "goal_getter", title = "Goal Getter",
         desc = "Goals you are growing",
-        icon = Icons.Outlined.Flag, category = AchievementCategory.ACCUMULATION,
+        icon = ZenithIcons.Flag, category = AchievementCategory.ACCUMULATION,
         thresholds = listOf(
             TierThreshold(ProfileTier.I, 1, "1 goal"),
             TierThreshold(ProfileTier.V, 2, "2 goals"),
@@ -963,7 +885,7 @@ fun buildAchievementDefs(): List<AchievementDef> = listOf(
     AchievementDef(
         id = "xp_hoarder", title = "XP Hoarder",
         desc = "Lifetime XP piled up",
-        icon = Icons.Outlined.Savings, category = AchievementCategory.ACCUMULATION,
+        icon = ZenithIcons.Savings, category = AchievementCategory.ACCUMULATION,
         thresholds = listOf(
             TierThreshold(ProfileTier.I, 500, "500 XP"),
             TierThreshold(ProfileTier.V, 1000, "1000 XP"),
@@ -981,7 +903,7 @@ fun buildAchievementDefs(): List<AchievementDef> = listOf(
     AchievementDef(
         id = "taskmaster", title = "Taskmaster",
         desc = "Pause Point task types mastered",
-        icon = Icons.Outlined.Assignment, category = AchievementCategory.ACCUMULATION,
+        icon = ZenithIcons.Assignment, category = AchievementCategory.ACCUMULATION,
         thresholds = listOf(
             TierThreshold(ProfileTier.I, 1, "1 type"),
             TierThreshold(ProfileTier.V, 2, "2 types"),
@@ -994,86 +916,86 @@ fun buildAchievementDefs(): List<AchievementDef> = listOf(
     ),
     AchievementDef(
         id = "palette_painter", title = "Palette Painter",
-        desc = "Paint overlays a custom hue", icon = Icons.Outlined.Colorize,
+        desc = "Paint overlays a custom hue", icon = ZenithIcons.Colorize,
         category = AchievementCategory.EXPLORER,
         thresholds = listOf(TierThreshold(ProfileTier.I, 1, "Custom hue"))
     ),
     AchievementDef(
         id = "floater", title = "Floater",
-        desc = "Float the tab bar", icon = Icons.Outlined.Dock,
+        desc = "Float the tab bar", icon = ZenithIcons.Dock,
         category = AchievementCategory.EXPLORER,
         thresholds = listOf(TierThreshold(ProfileTier.I, 1, "Enabled once"))
     ),
     AchievementDef(
         id = "pill_keeper", title = "Pill Keeper",
-        desc = "Pin the total usage pill", icon = Icons.Outlined.Medication,
+        desc = "Pin the total usage pill", icon = ZenithIcons.Medication,
         category = AchievementCategory.EXPLORER,
         thresholds = listOf(TierThreshold(ProfileTier.I, 1, "Enabled once"))
     ),
     AchievementDef(
         id = "locked_in", title = "Locked In",
-        desc = "Arm the incentive lock", icon = Icons.Outlined.Lock,
+        desc = "Arm the incentive lock", icon = ZenithIcons.Lock,
         category = AchievementCategory.EXPLORER,
         thresholds = listOf(TierThreshold(ProfileTier.I, 1, "Enabled once"))
     ),
     AchievementDef(
         id = "head_start", title = "Head Start",
-        desc = "Enable the early kick", icon = Icons.Outlined.Bolt,
+        desc = "Enable the early kick", icon = ZenithIcons.Bolt,
         category = AchievementCategory.EXPLORER,
         thresholds = listOf(TierThreshold(ProfileTier.I, 1, "Enabled once"))
     ),
     AchievementDef(
         id = "full_charge", title = "Full Charge",
-        desc = "Reset stats on full charge", icon = Icons.Outlined.BatteryChargingFull,
+        desc = "Reset stats on full charge", icon = ZenithIcons.BatteryChargingFull,
         category = AchievementCategory.EXPLORER,
         thresholds = listOf(TierThreshold(ProfileTier.I, 1, "Enabled once"))
     ),
     AchievementDef(
         id = "day_maker", title = "Day Maker",
-        desc = "Define when your day starts", icon = Icons.Outlined.WbSunny,
+        desc = "Define when your day starts", icon = ZenithIcons.WbSunny,
         category = AchievementCategory.EXPLORER,
         thresholds = listOf(TierThreshold(ProfileTier.I, 1, "Custom start"))
     ),
     AchievementDef(
         id = "night_off", title = "Night Off",
-        desc = "Pause tracking in unused hours", icon = Icons.Outlined.BedtimeOff,
+        desc = "Pause tracking in unused hours", icon = ZenithIcons.BedtimeOff,
         category = AchievementCategory.EXPLORER,
         thresholds = listOf(TierThreshold(ProfileTier.I, 1, "Enabled once"))
     ),
     AchievementDef(
         id = "second_chance", title = "Second Chance",
-        desc = "Recover a broken streak", icon = Icons.Outlined.Replay,
+        desc = "Recover a broken streak", icon = ZenithIcons.Replay,
         category = AchievementCategory.EXPLORER,
         thresholds = listOf(TierThreshold(ProfileTier.I, 1, "Recovered once"))
     ),
     AchievementDef(
         id = "cleaner", title = "Cleaner",
-        desc = "Dismiss an uninstalled app", icon = Icons.Outlined.CleaningServices,
+        desc = "Dismiss an uninstalled app", icon = ZenithIcons.CleaningServices,
         category = AchievementCategory.EXPLORER,
         thresholds = listOf(TierThreshold(ProfileTier.I, 1, "Cleaned once"))
     ),
     AchievementDef(
         id = "bedtime_bouncer", title = "Bedtime Bouncer",
-        desc = "Curate the bedtime allowlist", icon = Icons.Outlined.Hotel,
+        desc = "Curate the bedtime allowlist", icon = ZenithIcons.Hotel,
         category = AchievementCategory.EXPLORER,
         thresholds = listOf(TierThreshold(ProfileTier.I, 1, "1 allowed app"))
     ),
     AchievementDef(
         id = "silent_sleeper", title = "Silent Sleeper",
-        desc = "Sleep behind do-not-disturb", icon = Icons.Outlined.NotificationsOff,
+        desc = "Sleep behind do-not-disturb", icon = ZenithIcons.NotificationsOff,
         category = AchievementCategory.EXPLORER,
         thresholds = listOf(TierThreshold(ProfileTier.I, 1, "Enabled once"))
     ),
     AchievementDef(
         id = "shorts_spotter", title = "Shorts Spotter",
-        desc = "Catch Shorts in the act", icon = Icons.Outlined.PlayCircle,
+        desc = "Catch Shorts in the act", icon = ZenithIcons.PlayCircle,
         category = AchievementCategory.EXPLORER,
         thresholds = listOf(TierThreshold(ProfileTier.I, 1, "Spotted once"))
     ),
     AchievementDef(
         id = "widget_wielder", title = "Widget Wielder",
         desc = "Pin Zenith widgets to home",
-        icon = Icons.Outlined.Widgets, category = AchievementCategory.ACCUMULATION,
+        icon = ZenithIcons.Widgets, category = AchievementCategory.ACCUMULATION,
         thresholds = listOf(
             TierThreshold(ProfileTier.I, 1, "1 widget"),
             TierThreshold(ProfileTier.V, 2, "2 widgets"),
@@ -1087,7 +1009,7 @@ fun buildAchievementDefs(): List<AchievementDef> = listOf(
     AchievementDef(
         id = "web_cartographer", title = "Web Cartographer",
         desc = "Distinct domains tracked",
-        icon = Icons.Outlined.Explore, category = AchievementCategory.ACCUMULATION,
+        icon = ZenithIcons.Explore, category = AchievementCategory.ACCUMULATION,
         thresholds = listOf(
             TierThreshold(ProfileTier.I, 3, "3 domains"),
             TierThreshold(ProfileTier.V, 10, "10 domains"),
@@ -1101,7 +1023,7 @@ fun buildAchievementDefs(): List<AchievementDef> = listOf(
     AchievementDef(
         id = "interceptor", title = "Interceptor",
         desc = "Notifications caught by schedules",
-        icon = Icons.Outlined.NotificationsActive, category = AchievementCategory.ACCUMULATION,
+        icon = ZenithIcons.NotificationsActive, category = AchievementCategory.ACCUMULATION,
         thresholds = listOf(
             TierThreshold(ProfileTier.I, 10, "10 caught"),
             TierThreshold(ProfileTier.V, 50, "50 caught"),
@@ -1115,7 +1037,7 @@ fun buildAchievementDefs(): List<AchievementDef> = listOf(
     AchievementDef(
         id = "historian", title = "Historian",
         desc = "Days of history preserved",
-        icon = Icons.Outlined.AutoStories, category = AchievementCategory.ACCUMULATION,
+        icon = ZenithIcons.AutoStories, category = AchievementCategory.ACCUMULATION,
         thresholds = listOf(
             TierThreshold(ProfileTier.I, 7, "7 days"),
             TierThreshold(ProfileTier.V, 30, "30 days"),
@@ -1130,7 +1052,7 @@ fun buildAchievementDefs(): List<AchievementDef> = listOf(
     AchievementDef(
         id = "app_atlas", title = "App Atlas",
         desc = "Distinct apps ever tracked",
-        icon = Icons.Outlined.Map, category = AchievementCategory.ACCUMULATION,
+        icon = ZenithIcons.Map, category = AchievementCategory.ACCUMULATION,
         thresholds = listOf(
             TierThreshold(ProfileTier.I, 10, "10 apps"),
             TierThreshold(ProfileTier.V, 25, "25 apps"),
@@ -1145,7 +1067,7 @@ fun buildAchievementDefs(): List<AchievementDef> = listOf(
     AchievementDef(
         id = "variant_vanguard", title = "Variant Vanguard",
         desc = "Custom Pause Point variants",
-        icon = Icons.Outlined.DashboardCustomize, category = AchievementCategory.ACCUMULATION,
+        icon = ZenithIcons.DashboardCustomize, category = AchievementCategory.ACCUMULATION,
         thresholds = listOf(
             TierThreshold(ProfileTier.I, 1, "1 variant"),
             TierThreshold(ProfileTier.V, 2, "2 variants"),
@@ -1159,7 +1081,7 @@ fun buildAchievementDefs(): List<AchievementDef> = listOf(
     AchievementDef(
         id = "under_budget", title = "Under Budget",
         desc = "Days under the screen target",
-        icon = Icons.Outlined.Savings, category = AchievementCategory.ACCUMULATION,
+        icon = ZenithIcons.Savings, category = AchievementCategory.ACCUMULATION,
         thresholds = listOf(
             TierThreshold(ProfileTier.I, 5, "5 days"),
             TierThreshold(ProfileTier.V, 10, "10 days"),
@@ -1174,7 +1096,7 @@ fun buildAchievementDefs(): List<AchievementDef> = listOf(
     AchievementDef(
         id = "info_hunter", title = "Info Hunter",
         desc = "Tap the info button across screens",
-        icon = Icons.Outlined.Explore, category = AchievementCategory.ACCUMULATION,
+        icon = ZenithIcons.Explore, category = AchievementCategory.ACCUMULATION,
         thresholds = listOf(
             TierThreshold(ProfileTier.I, 3, "3 screens"),
             TierThreshold(ProfileTier.V, 8, "8 screens"),
@@ -1188,7 +1110,7 @@ fun buildAchievementDefs(): List<AchievementDef> = listOf(
     AchievementDef(
         id = "night_owl_lite", title = "Night Owl Lite",
         desc = "Active during midnight hours",
-        icon = Icons.Outlined.Bedtime, category = AchievementCategory.ACCUMULATION,
+        icon = ZenithIcons.Bedtime, category = AchievementCategory.ACCUMULATION,
         thresholds = listOf(
             TierThreshold(ProfileTier.I, 3, "3 nights"),
             TierThreshold(ProfileTier.X, 7, "7 nights"),
@@ -1201,7 +1123,7 @@ fun buildAchievementDefs(): List<AchievementDef> = listOf(
     AchievementDef(
         id = "early_bird", title = "Early Bird",
         desc = "Active in the fresh morning",
-        icon = Icons.Outlined.WbSunny, category = AchievementCategory.ACCUMULATION,
+        icon = ZenithIcons.WbSunny, category = AchievementCategory.ACCUMULATION,
         thresholds = listOf(
             TierThreshold(ProfileTier.I, 3, "3 mornings"),
             TierThreshold(ProfileTier.X, 7, "7 mornings"),
@@ -1214,7 +1136,7 @@ fun buildAchievementDefs(): List<AchievementDef> = listOf(
     AchievementDef(
         id = "weekend_warrior", title = "Weekend Warrior",
         desc = "Weekends tracked with activity",
-        icon = Icons.Outlined.CalendarViewMonth, category = AchievementCategory.ACCUMULATION,
+        icon = ZenithIcons.CalendarViewMonth, category = AchievementCategory.ACCUMULATION,
         thresholds = listOf(
             TierThreshold(ProfileTier.I, 4, "4 weekends"),
             TierThreshold(ProfileTier.X, 8, "8 weekends"),
@@ -1227,7 +1149,7 @@ fun buildAchievementDefs(): List<AchievementDef> = listOf(
     AchievementDef(
         id = "profile_polisher", title = "Profile Polisher",
         desc = "Complete your profile identity",
-        icon = Icons.Outlined.Badge, category = AchievementCategory.ACCUMULATION,
+        icon = ZenithIcons.Badge, category = AchievementCategory.ACCUMULATION,
         thresholds = listOf(
             TierThreshold(ProfileTier.I, 1, "1 field"),
             TierThreshold(ProfileTier.X, 2, "2 fields"),
@@ -1240,7 +1162,7 @@ fun buildAchievementDefs(): List<AchievementDef> = listOf(
     AchievementDef(
         id = "streak_roller", title = "Streak Roller",
         desc = "Keep a week-long streak rolling",
-        icon = Icons.Outlined.EventRepeat, category = AchievementCategory.ACCUMULATION,
+        icon = ZenithIcons.EventRepeat, category = AchievementCategory.ACCUMULATION,
         thresholds = listOf(
             TierThreshold(ProfileTier.I, 7, "7 days"),
             TierThreshold(ProfileTier.X, 14, "14 days"),
@@ -1253,7 +1175,7 @@ fun buildAchievementDefs(): List<AchievementDef> = listOf(
     AchievementDef(
         id = "overachiever", title = "Overachiever",
         desc = "Days you blew past the limit",
-        icon = Icons.Outlined.LocalFireDepartment, category = AchievementCategory.ACCUMULATION,
+        icon = ZenithIcons.LocalFireDepartment, category = AchievementCategory.ACCUMULATION,
         thresholds = listOf(
             TierThreshold(ProfileTier.I, 1, "1 day"),
             TierThreshold(ProfileTier.X, 3, "3 days"),
@@ -1265,61 +1187,61 @@ fun buildAchievementDefs(): List<AchievementDef> = listOf(
     ),
     AchievementDef(
         id = "midnight_owl", title = "Midnight Owl",
-        desc = "Active after midnight (00:00-04:00)", icon = Icons.Outlined.DarkMode,
+        desc = "Active after midnight (00:00-04:00)", icon = ZenithIcons.DarkMode,
         category = AchievementCategory.EXPLORER,
         thresholds = listOf(TierThreshold(ProfileTier.I, 1, "Spotted once"))
     ),
     AchievementDef(
         id = "sunrise_club", title = "Sunrise Club",
-        desc = "Up early (05:00-07:00)", icon = Icons.Outlined.LightMode,
+        desc = "Up early (05:00-07:00)", icon = ZenithIcons.LightMode,
         category = AchievementCategory.EXPLORER,
         thresholds = listOf(TierThreshold(ProfileTier.I, 1, "Spotted once"))
     ),
     AchievementDef(
         id = "web_surf", title = "Web Surfer",
-        desc = "A web session sneaked into tracking", icon = Icons.Outlined.Language,
+        desc = "A web session sneaked into tracking", icon = ZenithIcons.Language,
         category = AchievementCategory.EXPLORER,
         thresholds = listOf(TierThreshold(ProfileTier.I, 1, "Spotted once"))
     ),
     AchievementDef(
         id = "theme_explorer", title = "Theme Explorer",
-        desc = "Try a non-default theme", icon = Icons.Outlined.Palette,
+        desc = "Try a non-default theme", icon = ZenithIcons.Palette,
         category = AchievementCategory.EXPLORER,
         thresholds = listOf(TierThreshold(ProfileTier.I, 1, "Switched once"))
     ),
     AchievementDef(
         id = "font_explorer", title = "Font Explorer",
-        desc = "Try a different font", icon = Icons.Outlined.TextFields,
+        desc = "Try a different font", icon = ZenithIcons.TextFields,
         category = AchievementCategory.EXPLORER,
         thresholds = listOf(TierThreshold(ProfileTier.I, 1, "Switched once"))
     ),
     AchievementDef(
         id = "contrast_seeker", title = "Contrast Seeker",
-        desc = "Brave dynamic color off", icon = Icons.Outlined.Contrast,
+        desc = "Brave dynamic color off", icon = ZenithIcons.Contrast,
         category = AchievementCategory.EXPLORER,
         thresholds = listOf(TierThreshold(ProfileTier.I, 1, "Turned off"))
     ),
     AchievementDef(
         id = "calendar_seeker", title = "Calendar Seeker",
-        desc = "Check the calendar overlay", icon = Icons.Outlined.DateRange,
+        desc = "Check the calendar overlay", icon = ZenithIcons.DateRange,
         category = AchievementCategory.EXPLORER,
         thresholds = listOf(TierThreshold(ProfileTier.I, 1, "Opened once"))
     ),
     AchievementDef(
         id = "overlay_tinter", title = "Overlay Tinter",
-        desc = "Give the overlay a custom color", icon = Icons.Outlined.ColorLens,
+        desc = "Give the overlay a custom color", icon = ZenithIcons.ColorLens,
         category = AchievementCategory.EXPLORER,
         thresholds = listOf(TierThreshold(ProfileTier.I, 1, "Custom once"))
     ),
     AchievementDef(
         id = "schedule_keeper", title = "Schedule Keeper",
-        desc = "Create a focus schedule", icon = Icons.Outlined.EventRepeat,
+        desc = "Create a focus schedule", icon = ZenithIcons.EventRepeat,
         category = AchievementCategory.EXPLORER,
         thresholds = listOf(TierThreshold(ProfileTier.I, 1, "1 schedule"))
     ),
     AchievementDef(
         id = "qr_collector", title = "QR Collector",
-        desc = "Pause Point QR codes saved", icon = Icons.Outlined.QrCode2,
+        desc = "Pause Point QR codes saved", icon = ZenithIcons.QrCode2,
         category = AchievementCategory.ACCUMULATION,
         thresholds = listOf(
             TierThreshold(ProfileTier.I, 1, "1 code"),
@@ -1333,7 +1255,7 @@ fun buildAchievementDefs(): List<AchievementDef> = listOf(
     ),
     AchievementDef(
         id = "nfc_collector", title = "NFC Collector",
-        desc = "Pause Point NFC tags saved", icon = Icons.Outlined.Nfc,
+        desc = "Pause Point NFC tags saved", icon = ZenithIcons.Nfc,
         category = AchievementCategory.ACCUMULATION,
         thresholds = listOf(
             TierThreshold(ProfileTier.I, 1, "1 tag"),
@@ -1347,38 +1269,38 @@ fun buildAchievementDefs(): List<AchievementDef> = listOf(
     ),
     AchievementDef(
         id = "preset_saver", title = "Preset Saver",
-        desc = "Save a Pomodoro preset", icon = Icons.Outlined.Save,
+        desc = "Save a Pomodoro preset", icon = ZenithIcons.Save,
         category = AchievementCategory.EXPLORER,
         thresholds = listOf(TierThreshold(ProfileTier.I, 1, "1 preset"))
     ),
     AchievementDef(
         id = "theme_stylist", title = "Theme Stylist",
-        desc = "Enable expressive colors", icon = Icons.Outlined.Palette,
+        desc = "Enable expressive colors", icon = ZenithIcons.Palette,
         category = AchievementCategory.EXPLORER,
         thresholds = listOf(TierThreshold(ProfileTier.I, 1, "Enabled once"))
     ),
     AchievementDef(
         id = "backup_guardian", title = "Backup Guardian",
-        desc = "Protect data with a backup", icon = Icons.Outlined.Backup,
+        desc = "Protect data with a backup", icon = ZenithIcons.Backup,
         category = AchievementCategory.EXPLORER,
         thresholds = listOf(TierThreshold(ProfileTier.I, 1, "Backed up"))
     ),
     AchievementDef(
         id = "mindful_explorer", title = "Mindful Explorer",
-        desc = "Try Mindful Gateway", icon = Icons.Outlined.SelfImprovement,
+        desc = "Try Mindful Gateway", icon = ZenithIcons.SelfImprovement,
         category = AchievementCategory.EXPLORER,
         thresholds = listOf(TierThreshold(ProfileTier.I, 1, "Enabled once"))
     ),
     AchievementDef(
         id = "glimpse_user", title = "Glimpse User",
-        desc = "Enable Usage Glimpse", icon = Icons.Outlined.Visibility,
+        desc = "Enable Usage Glimpse", icon = ZenithIcons.Visibility,
         category = AchievementCategory.EXPLORER,
         thresholds = listOf(TierThreshold(ProfileTier.I, 1, "Enabled once"))
     ),
     AchievementDef(
         id = "loyal_tracker", title = "Loyal Tracker",
         desc = "Total time tracked by Zenith",
-        icon = Icons.Outlined.History, category = AchievementCategory.ACCUMULATION,
+        icon = ZenithIcons.History, category = AchievementCategory.ACCUMULATION,
         thresholds = listOf(
             TierThreshold(ProfileTier.I, 36_000_000L, "10h"),
             TierThreshold(ProfileTier.V, 180_000_000L, "50h"),
@@ -1396,7 +1318,7 @@ fun buildAchievementDefs(): List<AchievementDef> = listOf(
     AchievementDef(
         id = "night_guardian", title = "Night Guardian",
         desc = "Grow your best bedtime streak",
-        icon = Icons.Outlined.Bedtime, category = AchievementCategory.ACCUMULATION,
+        icon = ZenithIcons.Bedtime, category = AchievementCategory.ACCUMULATION,
         thresholds = listOf(
             TierThreshold(ProfileTier.I, 7, "7 nights"),
             TierThreshold(ProfileTier.V, 14, "14 nights"),
@@ -1414,7 +1336,7 @@ fun buildAchievementDefs(): List<AchievementDef> = listOf(
     AchievementDef(
         id = "fortress_builder", title = "Fortress Builder",
         desc = "Apps protected by shields and goals",
-        icon = Icons.Outlined.Security, category = AchievementCategory.ACCUMULATION,
+        icon = ZenithIcons.Security, category = AchievementCategory.ACCUMULATION,
         thresholds = listOf(
             TierThreshold(ProfileTier.I, 1, "1 app"),
             TierThreshold(ProfileTier.V, 3, "3 apps"),

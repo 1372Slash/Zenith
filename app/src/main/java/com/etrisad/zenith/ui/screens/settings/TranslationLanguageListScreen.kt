@@ -12,20 +12,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
-import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.Code
-import androidx.compose.material.icons.outlined.DataObject
-import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material.icons.outlined.Description
-import androidx.compose.material.icons.outlined.Edit
-import androidx.compose.material.icons.outlined.FileDownload
-import androidx.compose.material.icons.outlined.FileUpload
-import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material.icons.outlined.MoreVert
-import androidx.compose.material.icons.outlined.Share
-import androidx.compose.material.icons.outlined.Translate
 import androidx.compose.material3.*
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.runtime.*
@@ -57,6 +43,8 @@ import com.etrisad.zenith.ui.components.settingsSubScreenContainerSharedKey
 import com.etrisad.zenith.ui.components.sharedSkipToLookaheadSize
 import com.etrisad.zenith.ui.components.translationLocaleContainerSharedKey
 import kotlinx.coroutines.launch
+import com.etrisad.zenith.ui.icons.ZenithIcon
+import com.etrisad.zenith.ui.icons.ZenithIcons
 
 private data class MetadataDraft(
     val locale: String,
@@ -255,8 +243,8 @@ fun TranslationLanguageListScreen(
                     isFirst = false,
                     isLast = false,
                     content = {
-                        Icon(
-                            imageVector = Icons.Outlined.FileUpload,
+                        ZenithIcon(
+                            symbol = ZenithIcons.FileUpload,
                             contentDescription = strings.t(StringKey.Language.importJson),
                             modifier = Modifier.size(18.dp)
                         )
@@ -278,8 +266,8 @@ fun TranslationLanguageListScreen(
                         isFirst = false,
                         isLast = true,
                         content = {
-                            Icon(
-                                imageVector = Icons.Outlined.FileDownload,
+                            ZenithIcon(
+                                symbol = ZenithIcons.FileDownload,
                                 contentDescription = strings.t(StringKey.Language.exportEnglish),
                                 modifier = Modifier.size(18.dp)
                             )
@@ -292,7 +280,7 @@ fun TranslationLanguageListScreen(
                         exportable.forEach { catalog ->
                             ZenithDropdownMenuItem(
                                 text = "${catalog.displayName} · ${catalog.locale}",
-                                icon = Icons.Outlined.Translate,
+                                icon = ZenithIcons.Translate,
                                 onClick = {
                                     exportPickerOpen = false
                                     exportEnglish(catalog.locale)
@@ -412,7 +400,7 @@ fun TranslationLanguageListScreen(
                         }
                         Box {
                             IconButton(onClick = { menuOpen = true }) {
-                                Icon(Icons.Outlined.MoreVert, contentDescription = null)
+                                ZenithIcon(ZenithIcons.MoreVert, contentDescription = null)
                             }
                             ZenithDropdownMenu(
                                 expanded = menuOpen,
@@ -420,7 +408,7 @@ fun TranslationLanguageListScreen(
                             ) {
                                 ZenithDropdownMenuItem(
                                     text = strings.t(StringKey.Language.edit),
-                                    icon = Icons.Outlined.Edit,
+                                    icon = ZenithIcons.Edit,
                                     onClick = {
                                         menuOpen = false
                                         onOpenLanguage(catalog.locale)
@@ -428,7 +416,7 @@ fun TranslationLanguageListScreen(
                                 )
                                 ZenithDropdownMenuItem(
                                     text = strings.t(StringKey.Language.editDetails),
-                                    icon = Icons.Outlined.Info,
+                                    icon = ZenithIcons.Info,
                                     onClick = {
                                         menuOpen = false
                                         metadataDraft = MetadataDraft(
@@ -443,7 +431,7 @@ fun TranslationLanguageListScreen(
                                 )
                                 ZenithDropdownMenuItem(
                                     text = strings.t(StringKey.Language.restore),
-                                    icon = Icons.Outlined.FileUpload,
+                                    icon = ZenithIcons.FileUpload,
                                     onClick = {
                                         menuOpen = false
                                         restoreTranslation(catalog.locale)
@@ -451,7 +439,7 @@ fun TranslationLanguageListScreen(
                                 )
                                 ZenithDropdownMenuItem(
                                     text = strings.t(StringKey.Language.compileTxt),
-                                    icon = Icons.Outlined.Description,
+                                    icon = ZenithIcons.Description,
                                     onClick = {
                                         menuOpen = false
                                         if (!catalog.isComplete) {
@@ -468,7 +456,7 @@ fun TranslationLanguageListScreen(
                                 )
                                 ZenithDropdownMenuItem(
                                     text = strings.t(StringKey.Language.exportJson),
-                                    icon = Icons.Outlined.DataObject,
+                                    icon = ZenithIcons.DataObject,
                                     onClick = {
                                         menuOpen = false
                                         pendingExport = catalog.locale
@@ -477,7 +465,7 @@ fun TranslationLanguageListScreen(
                                 )
                                 ZenithDropdownMenuItem(
                                     text = strings.t(StringKey.Language.exportXml),
-                                    icon = Icons.Outlined.Code,
+                                    icon = ZenithIcons.Code,
                                     onClick = {
                                         menuOpen = false
                                         pendingExport = catalog.locale
@@ -486,7 +474,7 @@ fun TranslationLanguageListScreen(
                                 )
                                 ZenithDropdownMenuItem(
                                     text = strings.t(StringKey.Language.share),
-                                    icon = Icons.Outlined.Share,
+                                    icon = ZenithIcons.Share,
                                     onClick = {
                                         menuOpen = false
                                         translationRepository.exportJson(catalog.locale).onSuccess { text ->
@@ -509,7 +497,7 @@ fun TranslationLanguageListScreen(
                                 )
                                 ZenithDropdownMenuItem(
                                     text = strings.t(StringKey.Language.delete),
-                                    icon = Icons.Outlined.Delete,
+                                    icon = ZenithIcons.Delete,
                                     onClick = {
                                         menuOpen = false
                                         pendingDelete = catalog
@@ -824,8 +812,8 @@ private fun AddLanguageOptionCard(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 } else {
-                    Icon(
-                        imageVector = Icons.Outlined.Add,
+                    ZenithIcon(
+                        symbol = ZenithIcons.Add,
                         contentDescription = null,
                         modifier = Modifier.size(20.dp),
                         tint = MaterialTheme.colorScheme.primary
@@ -859,8 +847,8 @@ private fun AddLanguageOptionCard(
 
             Spacer(modifier = Modifier.width(12.dp))
 
-            Icon(
-                imageVector = Icons.AutoMirrored.Outlined.KeyboardArrowRight,
+            ZenithIcon(
+                symbol = ZenithIcons.KeyboardArrowRight,
                 contentDescription = null,
                 modifier = Modifier.size(20.dp),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant

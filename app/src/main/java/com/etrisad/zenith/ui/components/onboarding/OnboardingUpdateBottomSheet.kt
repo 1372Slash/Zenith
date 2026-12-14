@@ -8,22 +8,20 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.etrisad.zenith.data.preferences.UserPreferencesRepository
 import com.etrisad.zenith.ui.components.ZenithButton
 import kotlinx.coroutines.launch
+import com.etrisad.zenith.ui.icons.MaterialSymbol
+import com.etrisad.zenith.ui.icons.ZenithIcon
+import com.etrisad.zenith.ui.icons.ZenithIcons
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -51,8 +49,8 @@ fun OnboardingUpdateBottomSheet(
                 .verticalScroll(rememberScrollState()),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Icon(
-                Icons.Outlined.Update,
+            ZenithIcon(
+                ZenithIcons.Update,
                 contentDescription = null,
                 modifier = Modifier.size(48.dp),
                 tint = MaterialTheme.colorScheme.primary
@@ -77,7 +75,7 @@ fun OnboardingUpdateBottomSheet(
                 description = "Automatically check for updates when the app starts",
                 checked = checkUpdateEnabled,
                 onCheckedChange = { checkUpdateEnabled = it },
-                icon = Icons.Outlined.SystemUpdate
+                icon = ZenithIcons.SystemUpdate
             )
 
             Spacer(modifier = Modifier.height(32.dp))
@@ -104,7 +102,7 @@ private fun ToggleItemRow(
     description: String,
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit,
-    icon: ImageVector
+    icon: MaterialSymbol
 ) {
     val backgroundColor by animateColorAsState(
         targetValue = if (checked) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f)
@@ -139,7 +137,7 @@ private fun ToggleItemRow(
                     ),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(
+                ZenithIcon(
                     icon,
                     contentDescription = null,
                     modifier = Modifier.size(20.dp),
@@ -204,8 +202,8 @@ private fun ToggleItemRow(
                             },
                             label = "switch_icon_anim"
                         ) { isChecked ->
-                            Icon(
-                                imageVector = if (isChecked) Icons.Filled.Check else Icons.Filled.Close,
+                            ZenithIcon(
+                                symbol = if (isChecked) ZenithIcons.Check else ZenithIcons.Close,
                                 contentDescription = null,
                                 modifier = Modifier.size(if (isChecked) 18.dp else 16.dp),
                                 tint = iconColor

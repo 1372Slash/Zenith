@@ -17,9 +17,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
-import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -48,6 +45,8 @@ import com.etrisad.zenith.ui.screens.bedtime.TimePickerDialog
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import com.etrisad.zenith.ui.icons.ZenithIcon
+import com.etrisad.zenith.ui.icons.ZenithIcons
 
 private enum class AlarmSortType { TIME, NAME, CLOSEST }
 
@@ -232,8 +231,8 @@ fun AlarmScreen(
                         contentAlignment = Alignment.Center
                     ) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Icon(
-                                imageVector = Icons.Outlined.Alarm,
+                            ZenithIcon(
+                                symbol = ZenithIcons.Alarm,
                                 contentDescription = null,
                                 modifier = Modifier.size(64.dp),
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)
@@ -277,13 +276,13 @@ fun AlarmScreen(
                                 size = ZenithButtonSize.Medium,
                                 options = listOf(
                                     ZenithToggleOption(
-                                        icon = if (sortType == AlarmSortType.TIME) Icons.Filled.Schedule else Icons.Outlined.Schedule,
+                                        icon = if (sortType == AlarmSortType.TIME) ZenithIcons.Schedule else ZenithIcons.Schedule,
                                     ),
                                     ZenithToggleOption(
-                                        icon = if (sortType == AlarmSortType.NAME) Icons.Filled.SortByAlpha else Icons.Outlined.SortByAlpha,
+                                        icon = if (sortType == AlarmSortType.NAME) ZenithIcons.SortByAlpha else ZenithIcons.SortByAlpha,
                                     ),
                                     ZenithToggleOption(
-                                        icon = if (sortType == AlarmSortType.CLOSEST) Icons.Filled.NotificationsActive else Icons.Outlined.NotificationsActive,
+                                        icon = if (sortType == AlarmSortType.CLOSEST) ZenithIcons.NotificationsActive else ZenithIcons.NotificationsActive,
                                     )
                                 ),
                                 selectedIndices = setOf(
@@ -450,8 +449,8 @@ fun AlarmScreen(
                     shape = RoundedCornerShape(28.dp),
                     contentColor = MaterialTheme.colorScheme.onPrimaryContainer
                 ) {
-                    Icon(
-                        Icons.Filled.Add,
+                    ZenithIcon(
+                        ZenithIcons.Add,
                         contentDescription = strings.t(StringKey.Alarm.addAlarm),
                         modifier = Modifier.size(36.dp)
                     )
@@ -735,8 +734,8 @@ private fun SelectionTopBar(
                 .scale(scale),
             interactionSource = interactionSource
         ) {
-            Icon(
-                imageVector = Icons.Outlined.Close,
+            ZenithIcon(
+                symbol = ZenithIcons.Close,
                 contentDescription = strings.t(StringKey.Alarm.closeSelection),
                 tint = MaterialTheme.colorScheme.onSurface
             )
@@ -757,8 +756,8 @@ private fun SelectionTopBar(
                 .size(48.dp)
                 .clip(CircleShape)
         ) {
-            Icon(
-                imageVector = if (selectedCount == totalCount) Icons.Outlined.Deselect else Icons.Outlined.SelectAll,
+            ZenithIcon(
+                symbol = if (selectedCount == totalCount) ZenithIcons.Deselect else ZenithIcons.SelectAll,
                 contentDescription = if (selectedCount == totalCount) strings.t(StringKey.Alarm.deselectAll) else strings.t(StringKey.Alarm.selectAll),
                 tint = MaterialTheme.colorScheme.primary
             )
@@ -771,8 +770,8 @@ private fun SelectionTopBar(
                 .size(48.dp)
                 .clip(CircleShape)
         ) {
-            Icon(
-                imageVector = Icons.Outlined.ContentCopy,
+            ZenithIcon(
+                symbol = ZenithIcons.ContentCopy,
                 contentDescription = strings.t(StringKey.Alarm.duplicateSelected),
                 tint = if (selectedCount > 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline
             )
@@ -785,8 +784,8 @@ private fun SelectionTopBar(
                 .size(48.dp)
                 .clip(CircleShape)
         ) {
-            Icon(
-                imageVector = Icons.Outlined.Delete,
+            ZenithIcon(
+                symbol = ZenithIcons.Delete,
                 contentDescription = strings.t(StringKey.Alarm.deleteSelected),
                 tint = if (selectedCount > 0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.outline
             )
@@ -973,8 +972,8 @@ private fun AlarmListItem(
                     modifier = Modifier.padding(horizontal = 12.dp)
                 ) {
                     if (alarm.vibrateEnabled) {
-                        Icon(
-                            imageVector = Icons.Outlined.Vibration,
+                        ZenithIcon(
+                            symbol = ZenithIcons.Vibration,
                             contentDescription = null,
                             modifier = Modifier.size(20.dp),
                             tint = if (isHighlighted) MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.6f)
@@ -982,8 +981,8 @@ private fun AlarmListItem(
                         )
                     }
                     if (alarm.autoRepeatEnabled) {
-                        Icon(
-                            imageVector = Icons.Outlined.Repeat,
+                        ZenithIcon(
+                            symbol = ZenithIcons.Repeat,
                             contentDescription = null,
                             modifier = Modifier.size(20.dp),
                             tint = if (isHighlighted) MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.6f)
@@ -991,8 +990,8 @@ private fun AlarmListItem(
                         )
                     }
                     if (alarm.dismissTaskTypeNames.isNotEmpty() || alarm.mathChallengeEnabled) {
-                        Icon(
-                            imageVector = Icons.Outlined.Extension,
+                        ZenithIcon(
+                            symbol = ZenithIcons.Extension,
                             contentDescription = strings.t(StringKey.Alarm.dismissMission),
                             modifier = Modifier.size(20.dp),
                             tint = if (isHighlighted) MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.6f)
@@ -1059,8 +1058,8 @@ private fun AlarmListItem(
                                 },
                                 label = "switchIcon"
                             ) { isChecked ->
-                                Icon(
-                                    imageVector = if (isChecked) Icons.Filled.Check else Icons.Filled.Close,
+                                ZenithIcon(
+                                    symbol = if (isChecked) ZenithIcons.Check else ZenithIcons.Close,
                                     contentDescription = null,
                                     modifier = Modifier.size(if (isChecked) 18.dp else 16.dp),
                                     tint = iconColor

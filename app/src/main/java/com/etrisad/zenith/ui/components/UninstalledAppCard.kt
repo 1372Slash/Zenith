@@ -2,16 +2,14 @@ package com.etrisad.zenith.ui.components
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material.icons.outlined.Snooze
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.etrisad.zenith.ui.icons.ZenithIcon
+import com.etrisad.zenith.ui.icons.ZenithIcons
 
 @Composable
 fun UninstalledAppCard(
@@ -33,8 +31,8 @@ fun UninstalledAppCard(
             Row(
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Icon(
-                    imageVector = Icons.Outlined.Info,
+                ZenithIcon(
+                    symbol = ZenithIcons.Info,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onTertiaryContainer,
                     modifier = Modifier.size(18.dp)
@@ -55,7 +53,7 @@ fun UninstalledAppCard(
                 ZenithButtonWeighted(
                     onClick = onDismissToday,
                     text = "Remind tomorrow",
-                    icon = Icons.Outlined.Snooze,
+                    icon = ZenithIcons.Snooze,
                     size = ZenithButtonSize.Small,
                     type = ZenithButtonType.Tonal,
                     isFirst = true,
@@ -64,7 +62,7 @@ fun UninstalledAppCard(
                 ZenithButtonWeighted(
                     onClick = onDelete,
                     text = "Remove from Zenith",
-                    icon = Icons.Outlined.Delete,
+                    icon = ZenithIcons.Delete,
                     size = ZenithButtonSize.Small,
                     type = ZenithButtonType.Tonal,
                     containerColor = MaterialTheme.colorScheme.errorContainer,

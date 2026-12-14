@@ -8,8 +8,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -38,6 +36,8 @@ import com.etrisad.zenith.ui.components.settingsSubScreenContainerSharedKey
 import com.etrisad.zenith.ui.onboarding.onboardingAnchor
 import com.etrisad.zenith.ui.theme.ZenithMotion
 import kotlinx.coroutines.delay
+import com.etrisad.zenith.ui.icons.ZenithIcon
+import com.etrisad.zenith.ui.icons.ZenithIcons
 
 @Composable
 fun AppearanceSettings(
@@ -83,7 +83,7 @@ fun AppearanceSettings(
             description = strings.t(com.etrisad.zenith.i18n.StringKey.Appearance.dynamicColorDesc),
             checked = preferences.dynamicColor,
             onCheckedChange = onDynamicColorChange,
-            icon = Icons.Outlined.Palette,
+            icon = ZenithIcons.Palette,
             shape = RoundedCornerShape(8.dp)
         )
 
@@ -93,7 +93,7 @@ fun AppearanceSettings(
             description = strings.t(com.etrisad.zenith.i18n.StringKey.Appearance.expressiveColorsDesc),
             checked = preferences.expressiveColors,
             onCheckedChange = onExpressiveColorsChange,
-            icon = Icons.Outlined.Layers,
+            icon = ZenithIcons.Layers,
             shape = RoundedCornerShape(8.dp)
         )
 
@@ -103,7 +103,7 @@ fun AppearanceSettings(
             description = strings.t(com.etrisad.zenith.i18n.StringKey.Appearance.heroGlowDesc),
             checked = preferences.heroGradientBallsEnabled,
             onCheckedChange = onHeroGradientBallsChange,
-            icon = Icons.Outlined.Radar,
+            icon = ZenithIcons.Radar,
             shape = RoundedCornerShape(8.dp)
         )
 
@@ -123,7 +123,7 @@ fun AppearanceSettings(
             description = strings.t(com.etrisad.zenith.i18n.StringKey.Appearance.glowMotionDesc),
             checked = preferences.heroBallsIdleAnimationEnabled,
             onCheckedChange = onHeroBallsIdleAnimationChange,
-            icon = Icons.Outlined.Animation,
+            icon = ZenithIcons.Animation,
             shape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp),
             enabled = preferences.heroGradientBallsEnabled
         )
@@ -143,7 +143,7 @@ fun AppearanceSettings(
             title = strings.t(com.etrisad.zenith.i18n.StringKey.Appearance.languageCard),
             summary = activeLanguageSummary,
             onClick = onNavigateToLanguageSettings,
-            icon = Icons.Outlined.Translate,
+            icon = ZenithIcons.Translate,
             shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp),
             containerSharedKey = remember {
                 settingsSubScreenContainerSharedKey("language_settings", AppSharedTransition.ORIGIN_SETTINGS_APPEARANCE)
@@ -156,7 +156,7 @@ fun AppearanceSettings(
             description = strings.t(com.etrisad.zenith.i18n.StringKey.Appearance.headerInfoButtonDesc),
             checked = preferences.headerInfoButtonEnabled,
             onCheckedChange = onHeaderInfoButtonEnabledChange,
-            icon = Icons.Outlined.Info,
+            icon = ZenithIcons.Info,
             shape = RoundedCornerShape(8.dp)
         )
 
@@ -166,7 +166,7 @@ fun AppearanceSettings(
             description = "Show durations over 24 hours as ddhh instead of hhmm.",
             checked = preferences.recapDurationUseDaysHours,
             onCheckedChange = onRecapDurationUseDaysHoursChange,
-            icon = Icons.Outlined.Schedule,
+            icon = ZenithIcons.Schedule,
             shape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
         )
 
@@ -178,7 +178,7 @@ fun AppearanceSettings(
             description = strings.t(com.etrisad.zenith.i18n.StringKey.Appearance.floatingTabBarDesc),
             checked = preferences.floatingTabBarEnabled,
             onCheckedChange = onFloatingTabBarEnabledChange,
-            icon = Icons.Outlined.Flaky,
+            icon = ZenithIcons.Flaky,
             shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
         )
 
@@ -188,7 +188,7 @@ fun AppearanceSettings(
             description = strings.t(com.etrisad.zenith.i18n.StringKey.Appearance.sharedTransitionsDesc),
             checked = preferences.sharedTransitionsEnabled,
             onCheckedChange = onSharedTransitionsEnabledChange,
-            icon = Icons.Outlined.Animation,
+            icon = ZenithIcons.Animation,
             shape = RoundedCornerShape(8.dp)
         )
 
@@ -204,7 +204,7 @@ fun AppearanceSettings(
             title = strings.t(com.etrisad.zenith.i18n.StringKey.Appearance.overlayAppearance),
             summary = strings.t(com.etrisad.zenith.i18n.StringKey.Appearance.overlayAppearanceDesc),
             onClick = onNavigateToOverlayAppearance,
-            icon = Icons.Outlined.Style,
+            icon = ZenithIcons.Style,
             shape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp),
             containerSharedKey = remember {
                 settingsSubScreenContainerSharedKey("overlay_appearance", AppSharedTransition.ORIGIN_SETTINGS_APPEARANCE)
@@ -258,8 +258,8 @@ private fun GlowScaleSliderItem(
                         ),
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(
-                        imageVector = Icons.Outlined.AspectRatio,
+                    ZenithIcon(
+                        symbol = ZenithIcons.AspectRatio,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.onPrimaryContainer,
                         modifier = Modifier.size(20.dp)
@@ -292,8 +292,8 @@ private fun GlowScaleSliderItem(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Icon(
-                    imageVector = Icons.Outlined.ZoomOut,
+                ZenithIcon(
+                    symbol = ZenithIcons.ZoomOut,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(20.dp)
@@ -308,8 +308,8 @@ private fun GlowScaleSliderItem(
                         .weight(1f)
                         .padding(horizontal = 12.dp)
                 )
-                Icon(
-                    imageVector = Icons.Outlined.ZoomIn,
+                ZenithIcon(
+                    symbol = ZenithIcons.ZoomIn,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(20.dp)
@@ -408,8 +408,8 @@ private fun AnimationDurationScaleSliderItem(
                         ),
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(
-                        imageVector = Icons.Outlined.Speed,
+                    ZenithIcon(
+                        symbol = ZenithIcons.Speed,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.onPrimaryContainer,
                         modifier = Modifier.size(20.dp)
@@ -515,8 +515,8 @@ private fun AnimationDurationScaleSliderItem(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Icon(
-                    imageVector = Icons.Outlined.Bolt,
+                ZenithIcon(
+                    symbol = ZenithIcons.Bolt,
                     contentDescription = "Faster",
                     tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.size(18.dp)
@@ -539,8 +539,8 @@ private fun AnimationDurationScaleSliderItem(
                         .weight(1f)
                         .padding(horizontal = 10.dp)
                 )
-                Icon(
-                    imageVector = Icons.Outlined.SlowMotionVideo,
+                ZenithIcon(
+                    symbol = ZenithIcons.SlowMotionVideo,
                     contentDescription = "Slower",
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(18.dp)

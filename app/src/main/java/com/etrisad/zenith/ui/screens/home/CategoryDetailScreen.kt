@@ -11,11 +11,6 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Apps
-import androidx.compose.material.icons.outlined.BarChart
-import androidx.compose.material.icons.outlined.Schedule
-import androidx.compose.material.icons.outlined.Star
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -57,6 +52,9 @@ import kotlinx.coroutines.launch
 import java.util.Calendar
 import java.util.Locale
 import kotlin.math.roundToInt
+import com.etrisad.zenith.ui.icons.MaterialSymbol
+import com.etrisad.zenith.ui.icons.ZenithIcon
+import com.etrisad.zenith.ui.icons.ZenithIcons
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -307,14 +305,14 @@ fun CategoryDetailScreen(
                 CategoryMiniStat(
                     title = "Apps used",
                     value = "${categoryApps.size}",
-                    icon = Icons.Outlined.Apps,
+                    icon = ZenithIcons.Apps,
                     color = color,
                     modifier = Modifier.weight(1f)
                 )
                 CategoryMiniStat(
                     title = "Average / app",
                     value = viewModel.formatDuration(if (categoryApps.isNotEmpty()) categoryTotal / categoryApps.size else 0L),
-                    icon = Icons.Outlined.BarChart,
+                    icon = ZenithIcons.BarChart,
                     color = color,
                     modifier = Modifier.weight(1f)
                 )
@@ -332,14 +330,14 @@ fun CategoryDetailScreen(
                 CategoryMiniStat(
                     title = "Peak hour",
                     value = peakHour?.let { String.format(Locale.getDefault(), "%02d:00", it) } ?: "—",
-                    icon = Icons.Outlined.Schedule,
+                    icon = ZenithIcons.Schedule,
                     color = color,
                     modifier = Modifier.weight(1f)
                 )
                 CategoryMiniStat(
                     title = "Top app",
                     value = categoryApps.firstOrNull()?.appName ?: "—",
-                    icon = Icons.Outlined.Star,
+                    icon = ZenithIcons.Star,
                     color = color,
                     modifier = Modifier.weight(1f)
                 )
@@ -437,7 +435,7 @@ fun CategoryDetailScreen(
 private fun CategoryMiniStat(
     title: String,
     value: String,
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    icon: MaterialSymbol,
     color: Color,
     modifier: Modifier = Modifier
 ) {
@@ -456,8 +454,8 @@ private fun CategoryMiniStat(
                     .background(color.copy(alpha = 0.1f)),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(
-                    imageVector = icon,
+                ZenithIcon(
+                    symbol = icon,
                     contentDescription = null,
                     modifier = Modifier.size(22.dp),
                     tint = color
@@ -501,8 +499,8 @@ private fun CategoryHourlyChart(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(
-                    imageVector = Icons.Outlined.Schedule,
+                ZenithIcon(
+                    symbol = ZenithIcons.Schedule,
                     contentDescription = null,
                     tint = color,
                     modifier = Modifier.size(20.dp)
@@ -692,8 +690,8 @@ private fun CategoryAppRow(
                                 .background(MaterialTheme.colorScheme.surfaceVariant),
                             contentAlignment = Alignment.Center
                         ) {
-                            Icon(
-                                imageVector = Icons.Outlined.Apps,
+                            ZenithIcon(
+                                symbol = ZenithIcons.Apps,
                                 contentDescription = null,
                                 modifier = Modifier.size(20.dp)
                             )

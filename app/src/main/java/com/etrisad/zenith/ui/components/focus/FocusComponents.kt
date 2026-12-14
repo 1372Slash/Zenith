@@ -26,19 +26,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TimePicker
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.TrendingUp
-import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.ArrowDropDown
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.outlined.Check
-import androidx.compose.material.icons.outlined.Android
-import androidx.compose.material.icons.outlined.Language
-import androidx.compose.material.icons.outlined.NotificationsActive
-import androidx.compose.material.icons.outlined.Schedule
-import androidx.compose.material.icons.outlined.AccessibilityNew
-import androidx.compose.material.icons.outlined.Security
 import androidx.compose.material3.*
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.runtime.*
@@ -67,6 +54,9 @@ import com.etrisad.zenith.ui.viewmodel.AppInfo
 import com.etrisad.zenith.util.isAccessibilityServiceEnabled
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import com.etrisad.zenith.ui.icons.MaterialSymbol
+import com.etrisad.zenith.ui.icons.ZenithIcon
+import com.etrisad.zenith.ui.icons.ZenithIcons
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -93,8 +83,8 @@ fun MultiAppIconGroup(
     ) {
         when {
             packageNames.isEmpty() -> {
-                Icon(
-                    imageVector = Icons.Outlined.Schedule,
+                ZenithIcon(
+                    symbol = ZenithIcons.Schedule,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.size(size * 0.6f)
@@ -262,7 +252,7 @@ fun SettingsToggle(
     description: String,
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit,
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    icon: MaterialSymbol,
     shape: androidx.compose.ui.graphics.Shape = RoundedCornerShape(24.dp),
     enabled: Boolean = true,
     showDivider: Boolean = false
@@ -289,8 +279,8 @@ fun SettingsToggle(
                     .background(MaterialTheme.colorScheme.primaryContainer, CircleShape),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(
-                    imageVector = icon,
+                ZenithIcon(
+                    symbol = icon,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onPrimaryContainer,
                     modifier = Modifier.size(20.dp)
@@ -358,8 +348,8 @@ fun SettingsToggle(
                             },
                             label = "switch_icon_anim"
                         ) { isChecked ->
-                            Icon(
-                                imageVector = if (isChecked) Icons.Filled.Check else Icons.Filled.Close,
+                            ZenithIcon(
+                                symbol = if (isChecked) ZenithIcons.Check else ZenithIcons.Close,
                                 contentDescription = null,
                                 modifier = Modifier.size(if (isChecked) 18.dp else 16.dp),
                                 tint = iconColor
@@ -391,8 +381,8 @@ fun EmptyFocusMessage(message: String) {
             contentAlignment = Alignment.Center
         ) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Icon(
-                    imageVector = Icons.Outlined.Security,
+                ZenithIcon(
+                    symbol = ZenithIcons.Security,
                     contentDescription = null,
                     modifier = Modifier.size(48.dp),
                     tint = MaterialTheme.colorScheme.outlineVariant
@@ -504,8 +494,8 @@ fun RowScope.GroupedOptionButton(
             modifier = Modifier.padding(horizontal = 8.dp)
         ) {
             if (selected) {
-                Icon(
-                    imageVector = Icons.Outlined.Check,
+                ZenithIcon(
+                    symbol = ZenithIcons.Check,
                     contentDescription = null,
                     modifier = Modifier.size(18.dp),
                     tint = contentColor
@@ -588,8 +578,8 @@ fun <T> ZenithDropdown(
                     label = "Rotation"
                 )
                 
-                Icon(
-                    imageVector = Icons.Filled.KeyboardArrowDown,
+                ZenithIcon(
+                    symbol = ZenithIcons.KeyboardArrowDown,
                     contentDescription = null,
                     modifier = Modifier
                         .size(24.dp)
@@ -641,8 +631,8 @@ fun <T> ZenithDropdown(
                                     enter = fadeIn() + scaleIn(initialScale = 0.5f),
                                     exit = fadeOut() + scaleOut(targetScale = 0.5f)
                                 ) {
-                                    Icon(
-                                        imageVector = Icons.Filled.Check,
+                                    ZenithIcon(
+                                        symbol = ZenithIcons.Check,
                                         contentDescription = null,
                                         modifier = Modifier.size(18.dp),
                                         tint = contentColor
@@ -737,8 +727,8 @@ fun AppPickerItem(
                                 .background(MaterialTheme.colorScheme.surfaceVariant),
                             contentAlignment = Alignment.Center
                         ) {
-                            Icon(
-                                imageVector = if (isWebsite) Icons.Outlined.Language else Icons.Outlined.Android,
+                            ZenithIcon(
+                                symbol = if (isWebsite) ZenithIcons.Language else ZenithIcons.Android,
                                 contentDescription = null
                             )
                         }
@@ -756,8 +746,8 @@ fun AppPickerItem(
                         )
                     )
                 } else if (isTopApp) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Outlined.TrendingUp,
+                    ZenithIcon(
+                        symbol = ZenithIcons.TrendingUp,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(20.dp)
@@ -829,8 +819,8 @@ fun AccessibilityWarningCard(modifier: Modifier = Modifier) {
                     ),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(
-                    imageVector = Icons.Outlined.AccessibilityNew,
+                ZenithIcon(
+                    symbol = ZenithIcons.AccessibilityNew,
                     contentDescription = null,
                     modifier = Modifier.size(20.dp),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant

@@ -22,10 +22,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.GenericShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.LocalFireDepartment
-import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
@@ -106,9 +102,6 @@ import com.etrisad.zenith.ui.viewmodel.HomeViewModel
 import com.etrisad.zenith.ui.viewmodel.ShieldSortType
 import kotlinx.coroutines.launch
 
-import androidx.compose.material.icons.automirrored.outlined.ArrowForward
-import androidx.compose.material.icons.automirrored.outlined.TrendingDown
-import androidx.compose.material.icons.automirrored.outlined.TrendingUp
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import java.text.SimpleDateFormat
@@ -133,6 +126,8 @@ import java.time.LocalDate
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import com.etrisad.zenith.ui.icons.ZenithIcon
+import com.etrisad.zenith.ui.icons.ZenithIcons
 
 @Composable
 fun HomeScreen(
@@ -492,7 +487,7 @@ fun HomeScreenContent(
                         MaterialTheme.colorScheme.onTertiaryContainer
                     }
 
-                    val icon = if (showFreshInstallWarning) Icons.Outlined.Analytics else Icons.Outlined.Info
+                    val icon = if (showFreshInstallWarning) ZenithIcons.Analytics else ZenithIcons.Info
                     
                     val message = if (showFreshInstallWarning) {
                         strings.t(StringKey.Home.dataInaccurateNotice)
@@ -514,8 +509,8 @@ fun HomeScreenContent(
                             modifier = Modifier.padding(16.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Icon(
-                                imageVector = icon,
+                            ZenithIcon(
+                                symbol = icon,
                                 contentDescription = null,
                                 tint = contentColor,
                                 modifier = Modifier.size(20.dp)
@@ -688,11 +683,12 @@ fun HomeScreenContent(
                                         modifier = Modifier.matchParentSize(),
                                         contentAlignment = Alignment.Center
                                     ) {
-                                        Icon(
-                                            imageVector = Icons.Outlined.Lock,
+                                        ZenithIcon(
+                                            symbol = ZenithIcons.Lock,
                                             contentDescription = null,
                                             tint = MaterialTheme.colorScheme.onTertiaryContainer,
-                                            modifier = Modifier.size(24.dp)
+                                            modifier = Modifier.size(24.dp),
+                                            filled = true
                                         )
                                     }
                                 if (uiState.incentiveTier.bonusUses < Int.MAX_VALUE) {
@@ -710,11 +706,12 @@ fun HomeScreenContent(
                                             verticalAlignment = Alignment.CenterVertically,
                                             modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.dp)
                                         ) {
-                                            Icon(
-                                                imageVector = Icons.Outlined.Timer,
+                                            ZenithIcon(
+                                                symbol = ZenithIcons.Timer,
                                                 contentDescription = strings.t(StringKey.Home.bonus),
                                                 modifier = Modifier.size(10.dp),
-                                                tint = if (uiState.bonusUsesLeft > 0) MaterialTheme.colorScheme.onTertiary else MaterialTheme.colorScheme.onSurfaceVariant
+                                                tint = if (uiState.bonusUsesLeft > 0) MaterialTheme.colorScheme.onTertiary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                                filled = uiState.bonusUsesLeft > 0
                                             )
                                             Text(
                                                 text = "${uiState.bonusUsesLeft}/$total",
@@ -902,8 +899,8 @@ private fun RecapBanner(onClick: () -> Unit) {
                     .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.45f), CircleShape),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(
-                    imageVector = Icons.Outlined.CalendarMonth,
+                ZenithIcon(
+                    symbol = ZenithIcons.CalendarMonth,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onPrimaryContainer,
                     modifier = Modifier.size(20.dp)
@@ -923,8 +920,8 @@ private fun RecapBanner(onClick: () -> Unit) {
                     color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.75f)
                 )
             }
-            Icon(
-                imageVector = Icons.AutoMirrored.Outlined.ArrowForward,
+            ZenithIcon(
+                symbol = ZenithIcons.ArrowForward,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onPrimaryContainer,
                 modifier = Modifier.size(20.dp)
@@ -1028,11 +1025,12 @@ fun UsageDashboard(
                             )
                             .padding(horizontal = 12.dp, vertical = 4.dp)
                     ) {
-                        Icon(
-                            imageVector = Icons.Outlined.LocalFireDepartment,
+                        ZenithIcon(
+                            symbol = ZenithIcons.LocalFireDepartment,
                             contentDescription = strings.t(StringKey.Home.streak),
                             tint = if (globalCurrentStreak > 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.primary.copy(alpha = 0.5f),
-                            modifier = Modifier.size(18.dp)
+                            modifier = Modifier.size(18.dp),
+                            filled = globalCurrentStreak > 0
                         )
                         Spacer(modifier = Modifier.width(4.dp))
                         AnimatedContent(
@@ -1539,7 +1537,7 @@ fun ScreenTimeTargetBottomSheet(
                                 blockOnTargetReached = enabled
                                 onBlockOnTargetReachedChange(enabled)
                             },
-                            icon = Icons.Outlined.Block,
+                            icon = ZenithIcons.Block,
                             shape = toggleShape
                         )
                     }
@@ -1638,8 +1636,8 @@ fun UsageTrendsRow(
                 Spacer(modifier = Modifier.height(4.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     if (yesterdayScreenTime > 0) {
-                        Icon(
-                            imageVector = if (percentageChange >= 0) Icons.AutoMirrored.Outlined.TrendingUp else Icons.AutoMirrored.Outlined.TrendingDown,
+                        ZenithIcon(
+                            symbol = if (percentageChange >= 0) ZenithIcons.TrendingUp else ZenithIcons.TrendingDown,
                             contentDescription = null,
                             modifier = Modifier.size(20.dp),
                             tint = if (percentageChange >= 0) MaterialTheme.colorScheme.error else Color(0xFF4CAF50)
@@ -1744,8 +1742,8 @@ fun TopAppsSection(
                     }
                 }
 
-                Icon(
-                    imageVector = if (expanded) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
+                ZenithIcon(
+                    symbol = if (expanded) ZenithIcons.ExpandLess else ZenithIcons.ExpandMore,
                     contentDescription = if (expanded) strings.t(StringKey.Home.collapse) else strings.t(StringKey.Home.expand)
                 )
             }
@@ -1844,8 +1842,8 @@ fun TopAppsSection(
                                                         .background(MaterialTheme.colorScheme.surfaceVariant),
                                                     contentAlignment = Alignment.Center
                                                 ) {
-                                                    Icon(
-                                                        imageVector = Icons.Outlined.Android,
+                                                    ZenithIcon(
+                                                        symbol = ZenithIcons.Android,
                                                         contentDescription = null,
                                                         modifier = Modifier.size(24.dp)
                                                     )
@@ -1901,8 +1899,8 @@ fun TopAppsSection(
                                 color = MaterialTheme.colorScheme.onSurface
                             )
                             Spacer(modifier = Modifier.width(8.dp))
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Outlined.ArrowForward,
+                            ZenithIcon(
+                                symbol = ZenithIcons.ArrowForward,
                                 contentDescription = null,
                                 modifier = Modifier.size(18.dp),
                                 tint = MaterialTheme.colorScheme.onSurface
@@ -2248,8 +2246,8 @@ fun ShieldItem(
                                         .background(MaterialTheme.colorScheme.surfaceVariant),
                                     contentAlignment = Alignment.Center
                                 ) {
-                                    Icon(
-                                        imageVector = Icons.Outlined.Android,
+                                    ZenithIcon(
+                                        symbol = ZenithIcons.Android,
                                         contentDescription = null,
                                         tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = iconAlpha)
                                     )
@@ -2277,11 +2275,12 @@ fun ShieldItem(
                                     verticalAlignment = Alignment.CenterVertically,
                                     modifier = Modifier.padding(horizontal = 4.dp, vertical = 0.dp)
                                 ) {
-                                    Icon(
-                                        imageVector = Icons.Outlined.LocalFireDepartment,
+                                    ZenithIcon(
+                                        symbol = ZenithIcons.LocalFireDepartment,
                                         contentDescription = strings.t(StringKey.Home.streak),
                                         modifier = Modifier.size(10.dp),
-                                        tint = MaterialTheme.colorScheme.onTertiary
+                                        tint = MaterialTheme.colorScheme.onTertiary,
+                                        filled = true
                                     )
                                     Text(
                                         text = "${shield.currentStreak}",
@@ -2310,14 +2309,14 @@ fun ShieldItem(
                                     }
                                     val progress = if (shield.pauseEndTimestamp == 0L) 1f
                                     else (remainingPauseMillis.toFloat() / initialPauseDuration).coerceIn(0f, 1f)
-                                    Triple(progress, Icons.Outlined.Pause, MaterialTheme.colorScheme.secondary)
+                                    Triple(progress, ZenithIcons.Pause, MaterialTheme.colorScheme.secondary)
                                 }
                                 else -> {
                                     val resetPeriodMillis = shield.refreshPeriodMinutes * 60 * 1000L
                                     val progress = if (resetPeriodMillis > 0) {
                                         (remainingResetMillis.toFloat() / resetPeriodMillis).coerceIn(0f, 1f)
                                     } else 1f
-                                    Triple(progress, Icons.Outlined.History, MaterialTheme.colorScheme.error)
+                                    Triple(progress, ZenithIcons.History, MaterialTheme.colorScheme.error)
                                 }
                             }
 
@@ -2340,8 +2339,8 @@ fun ShieldItem(
                                         trackColor = badgeColor.copy(alpha = 0.2f),
                                         strokeCap = StrokeCap.Round
                                     )
-                                    Icon(
-                                        imageVector = badgeIcon,
+                                    ZenithIcon(
+                                        symbol = badgeIcon,
                                         contentDescription = null,
                                         modifier = Modifier.size(8.dp),
                                         tint = badgeColor
@@ -2407,8 +2406,8 @@ fun EmptyShieldsMessage(message: String) {
             contentAlignment = Alignment.Center
         ) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Icon(
-                    imageVector = Icons.Outlined.Security,
+                ZenithIcon(
+                    symbol = ZenithIcons.Security,
                     contentDescription = null,
                     modifier = Modifier.size(48.dp),
                     tint = MaterialTheme.colorScheme.outlineVariant

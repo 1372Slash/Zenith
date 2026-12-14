@@ -33,28 +33,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.outlined.AllInclusive
-import androidx.compose.material.icons.outlined.CenterFocusStrong
-import androidx.compose.material.icons.outlined.ElectricBolt
-import androidx.compose.material.icons.outlined.Explore
-import androidx.compose.material.icons.outlined.Groups
-import androidx.compose.material.icons.outlined.HourglassTop
-import androidx.compose.material.icons.outlined.NightsStay
-import androidx.compose.material.icons.outlined.School
-import androidx.compose.material.icons.outlined.Shield
-import androidx.compose.material.icons.outlined.Spa
-import androidx.compose.material.icons.outlined.SportsEsports
-import androidx.compose.material.icons.outlined.Stars
-import androidx.compose.material.icons.outlined.Tune
-import androidx.compose.material.icons.outlined.WbSunny
-import androidx.compose.material.icons.outlined.Weekend
-import androidx.compose.material.icons.outlined.Widgets
-import androidx.compose.material.icons.outlined.WorkHistory
 import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -94,7 +74,6 @@ import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.painter.ColorPainter
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
@@ -131,6 +110,9 @@ import kotlin.math.cos
 import kotlin.math.hypot
 import kotlin.math.roundToInt
 import kotlin.math.sin
+import com.etrisad.zenith.ui.icons.MaterialSymbol
+import com.etrisad.zenith.ui.icons.ZenithIcon
+import com.etrisad.zenith.ui.icons.ZenithIcons
 
 private val MonoHint: TextStyle
     @Composable get() = MaterialTheme.typography.labelLarge.copy(
@@ -981,8 +963,8 @@ private fun CategoryPage(s: StoryState, data: RecapStoryData, time: RecapTime) {
                             .background(heroColor),
                         contentAlignment = Alignment.Center
                     ) {
-                        Icon(
-                            imageVector = appCategoryIcon(heroCategory),
+                        ZenithIcon(
+                            symbol = appCategoryIcon(heroCategory),
                             contentDescription = null,
                             tint = Color.White,
                             modifier = Modifier.size(22.dp)
@@ -1394,8 +1376,8 @@ private fun AppReveal(s: StoryState, hero: RecapApp, anim: PageAnim, cx: Float, 
             .background(catColor),
         contentAlignment = Alignment.Center
     ) {
-        Icon(
-            imageVector = appCategoryIcon(hero.category),
+        ZenithIcon(
+            symbol = appCategoryIcon(hero.category),
             contentDescription = hero.category.label,
             tint = Color.White,
             modifier = Modifier.size(22.dp)
@@ -2673,8 +2655,8 @@ private fun BusiestPage(s: StoryState, data: RecapStoryData) {
                         .background(colors.accentSecondary),
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(
-                        Icons.Filled.AutoAwesome,
+                    ZenithIcon(
+                        ZenithIcons.AutoAwesome,
                         contentDescription = null,
                         tint = highContrastText,
                         modifier = Modifier.size(22.dp)
@@ -3163,7 +3145,7 @@ internal class FocusPersona(
     val title: String,
     val subtitle: String,
     val description: String,
-    val icon: ImageVector,
+    val icon: MaterialSymbol,
     val shapeIndex: Int,
     val traits: List<String>
 )
@@ -3193,7 +3175,7 @@ internal fun resolveFocusPersona(stats: RecapStats): FocusPersona {
             title = "The Mindful Guardian",
             subtitle = "Intentional & Self-Regulated",
             description = "You actively frame your screen time with shields and daily goals. Algorithms don't run your day—you do.",
-            icon = Icons.Outlined.Shield,
+            icon = ZenithIcons.Shield,
             shapeIndex = 4,
             traits = listOf("Supervised Focus", "Intentional Rhythm")
         )
@@ -3202,7 +3184,7 @@ internal fun resolveFocusPersona(stats: RecapStats): FocusPersona {
             title = "The Deep Diver",
             subtitle = "Hyper-Focused & Immersive",
             description = "When you open your device, you dive straight into your primary craft. Singular focus without spreading yourself thin.",
-            icon = Icons.Outlined.CenterFocusStrong,
+            icon = ZenithIcons.CenterFocusStrong,
             shapeIndex = 8,
             traits = listOf("Deep Immersion", "Singular Flow")
         )
@@ -3211,7 +3193,7 @@ internal fun resolveFocusPersona(stats: RecapStats): FocusPersona {
             title = "The Trifecta Master",
             subtitle = "Curated & Intentional",
             description = "Your digital life revolves around three core essentials that do it all. Clean, deliberate, and free of clutter.",
-            icon = Icons.Outlined.Widgets,
+            icon = ZenithIcons.Widgets,
             shapeIndex = 0,
             traits = listOf("Core Trio", "Curated Essentials")
         )
@@ -3220,7 +3202,7 @@ internal fun resolveFocusPersona(stats: RecapStats): FocusPersona {
             title = "The Digital Nomad",
             subtitle = "Curious & Multi-Disciplinary",
             description = "You move effortlessly across a wide constellation of tools and platforms, curious and versatile in every corner.",
-            icon = Icons.Outlined.Explore,
+            icon = ZenithIcons.Explore,
             shapeIndex = 5,
             traits = listOf("Broad Horizons", "Versatile Agility")
         )
@@ -3229,7 +3211,7 @@ internal fun resolveFocusPersona(stats: RecapStats): FocusPersona {
             title = "The Weekend Warrior",
             subtitle = "Work Hard, Unwind Deep",
             description = "You keep your workdays lean and measured, saving your immersive screen adventures for the unhurried weekend.",
-            icon = Icons.Outlined.Weekend,
+            icon = ZenithIcons.Weekend,
             shapeIndex = 3,
             traits = listOf("Weekend Surge", "Rest & Recharge")
         )
@@ -3238,7 +3220,7 @@ internal fun resolveFocusPersona(stats: RecapStats): FocusPersona {
             title = "The Weekday Anchor",
             subtitle = "Steady Work, Offline Weekends",
             description = "Your device powers your workweek momentum, then gladly takes a backseat when the weekend arrives.",
-            icon = Icons.Outlined.WorkHistory,
+            icon = ZenithIcons.WorkHistory,
             shapeIndex = 7,
             traits = listOf("Weekday Rhythm", "Offline Weekends")
         )
@@ -3247,7 +3229,7 @@ internal fun resolveFocusPersona(stats: RecapStats): FocusPersona {
             title = "The Night Luminary",
             subtitle = "Midnight Thinker",
             description = "While the rest of the world rests, your peak focus and curiosity ignite beneath the quiet midnight glow.",
-            icon = Icons.Outlined.Stars,
+            icon = ZenithIcons.Stars,
             shapeIndex = 9,
             traits = listOf("Night Owl", "Quiet Momentum")
         )
@@ -3256,7 +3238,7 @@ internal fun resolveFocusPersona(stats: RecapStats): FocusPersona {
             title = "The Dawn Sentinel",
             subtitle = "Morning Momentum",
             description = "You greet the day with purpose. Your sharpest focus sparks early in the calm morning light.",
-            icon = Icons.Outlined.WbSunny,
+            icon = ZenithIcons.WbSunny,
             shapeIndex = 6,
             traits = listOf("Early Bird", "Morning Clarity")
         )
@@ -3265,7 +3247,7 @@ internal fun resolveFocusPersona(stats: RecapStats): FocusPersona {
             title = "The Twilight Wanderer",
             subtitle = "Golden Hour Unwind",
             description = "As the day winds down, your screen becomes your sanctuary for relaxation, connection, and evening stories.",
-            icon = Icons.Outlined.NightsStay,
+            icon = ZenithIcons.NightsStay,
             shapeIndex = 3,
             traits = listOf("Golden Hour", "Evening Unwind")
         )
@@ -3274,7 +3256,7 @@ internal fun resolveFocusPersona(stats: RecapStats): FocusPersona {
             title = "The Unshakable",
             subtitle = "Consistent & Steady",
             description = "Day in and day out, your presence never wavered. You built an unstoppable consecutive habit streak.",
-            icon = Icons.Outlined.HourglassTop,
+            icon = ZenithIcons.HourglassTop,
             shapeIndex = 2,
             traits = listOf("${stats.longestStreak}d Streak", "Relentless Cadence")
         )
@@ -3283,7 +3265,7 @@ internal fun resolveFocusPersona(stats: RecapStats): FocusPersona {
             title = "The Burst Sprinter",
             subtitle = "Electric Surge & Marathoner",
             description = "You operate in intense, high-energy sprints. When inspiration strikes, you pour hours into monumental sessions.",
-            icon = Icons.Outlined.ElectricBolt,
+            icon = ZenithIcons.ElectricBolt,
             shapeIndex = 6,
             traits = listOf("Spike Energy", "Marathon Momentum")
         )
@@ -3292,7 +3274,7 @@ internal fun resolveFocusPersona(stats: RecapStats): FocusPersona {
             title = "The Digital Minimalist",
             subtitle = "Light Footprint & Mindful",
             description = "You keep a refreshingly light touch on technology, prioritizing real-world presence over endless scrolling.",
-            icon = Icons.Outlined.Spa,
+            icon = ZenithIcons.Spa,
             shapeIndex = 7,
             traits = listOf("Light Footprint", "Real-World Focus")
         )
@@ -3301,7 +3283,7 @@ internal fun resolveFocusPersona(stats: RecapStats): FocusPersona {
             title = "The Power Catalyst",
             subtitle = "High Bandwidth Powerhouse",
             description = "A true digital heavyweight. Your device is a high-bandwidth command center driving non-stop action.",
-            icon = Icons.Outlined.AllInclusive,
+            icon = ZenithIcons.AllInclusive,
             shapeIndex = 4,
             traits = listOf("High Bandwidth", "Digital Powerhouse")
         )
@@ -3310,7 +3292,7 @@ internal fun resolveFocusPersona(stats: RecapStats): FocusPersona {
             title = "The Steady Metronome",
             subtitle = "Harmonic & Predictable",
             description = "Your screen time ticks with clockwork consistency. Highly disciplined, balanced, and remarkably steady day to day.",
-            icon = Icons.Outlined.Tune,
+            icon = ZenithIcons.Tune,
             shapeIndex = 2,
             traits = listOf("Low Variance", "Harmonic Cadence")
         )
@@ -3319,7 +3301,7 @@ internal fun resolveFocusPersona(stats: RecapStats): FocusPersona {
             title = "The Digital Alchemist",
             subtitle = "Balanced & Adaptive",
             description = "You balance productivity, connection, and relaxation in harmonious synergy throughout your days.",
-            icon = Icons.Filled.AutoAwesome,
+            icon = ZenithIcons.AutoAwesome,
             shapeIndex = 1,
             traits = listOf("Balanced Flow", "Adaptive Explorer")
         )
@@ -3505,8 +3487,8 @@ private fun PersonaPage(s: StoryState, data: RecapStoryData) {
                         contentAlignment = Alignment.Center
                     ) {
                         if (isWinner && selectVal > 0.01f) {
-                            Icon(
-                                imageVector = persona.icon,
+                            ZenithIcon(
+                                symbol = persona.icon,
                                 contentDescription = null,
                                 tint = colors.onContainer,
                                 modifier = Modifier

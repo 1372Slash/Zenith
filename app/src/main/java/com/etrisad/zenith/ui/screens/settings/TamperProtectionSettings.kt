@@ -16,12 +16,8 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.AdminPanelSettings
-import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -43,6 +39,8 @@ import com.etrisad.zenith.ui.components.ZenithButton
 import com.etrisad.zenith.ui.components.ZenithButtonSize
 import com.etrisad.zenith.ui.components.ZenithButtonType
 import kotlinx.coroutines.launch
+import com.etrisad.zenith.ui.icons.ZenithIcon
+import com.etrisad.zenith.ui.icons.ZenithIcons
 
 private enum class TamperPinMode { SETUP, VERIFY }
 
@@ -177,8 +175,8 @@ fun TamperProtectionSettings(
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            Icons.Outlined.Info,
+                        ZenithIcon(
+                            ZenithIcons.Info,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.size(20.dp)
@@ -219,8 +217,8 @@ fun TamperProtectionSettings(
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            Icons.Outlined.Info,
+                        ZenithIcon(
+                            ZenithIcons.Info,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.size(20.dp)
@@ -259,7 +257,7 @@ fun TamperProtectionSettings(
                                 preferencesRepository.setTamperLockToLockdown(enabled)
                             }
                         },
-                        icon = Icons.Outlined.Lock
+                        icon = ZenithIcons.Lock
                     )
                 }
             }
@@ -271,7 +269,7 @@ fun TamperProtectionSettings(
                     ZenithButton(
                         onClick = { requestAdminActivation() },
                         text = "Re-activate Device Administrator",
-                        icon = Icons.Outlined.AdminPanelSettings,
+                        icon = ZenithIcons.AdminPanelSettings,
                         type = ZenithButtonType.Filled,
                         size = ZenithButtonSize.Large,
                         fillMaxWidth = true
@@ -295,7 +293,7 @@ fun TamperProtectionSettings(
                 !protectionActive -> ZenithButton(
                     onClick = { onEnableClick() },
                     text = "Enable Tamper Protection",
-                    icon = Icons.Outlined.AdminPanelSettings,
+                    icon = ZenithIcons.AdminPanelSettings,
                     type = ZenithButtonType.Filled,
                     size = ZenithButtonSize.Large,
                     fillMaxWidth = true
@@ -304,7 +302,7 @@ fun TamperProtectionSettings(
                 else -> ZenithButton(
                     onClick = { onTurnOffClick() },
                     text = "Turn Off Protection",
-                    icon = Icons.Outlined.Lock,
+                    icon = ZenithIcons.Lock,
                     type = ZenithButtonType.Filled,
                     size = ZenithButtonSize.Large,
                     containerColor = MaterialTheme.colorScheme.error,
@@ -429,8 +427,8 @@ private fun TamperStatusCard(active: Boolean, revoked: Boolean) {
                     .background(chipColor, CircleShape),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(
-                    if (active || revoked) Icons.Outlined.AdminPanelSettings else Icons.Outlined.Info,
+                ZenithIcon(
+                    if (active || revoked) ZenithIcons.AdminPanelSettings else ZenithIcons.Info,
                     contentDescription = null,
                     tint = statusColor,
                     modifier = Modifier.size(20.dp)

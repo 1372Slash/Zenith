@@ -12,12 +12,6 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.pager.PagerState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.AutoAwesome
-import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.Camera
-import androidx.compose.material.icons.outlined.TrendingUp
-import androidx.compose.material.icons.outlined.Warning
 import androidx.compose.material3.*
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialShapes
@@ -43,6 +37,8 @@ import java.text.SimpleDateFormat
 import java.util.*
 import kotlin.math.cos
 import kotlin.math.sin
+import com.etrisad.zenith.ui.icons.ZenithIcon
+import com.etrisad.zenith.ui.icons.ZenithIcons
 
 private const val WAVY_PROGRESS_SEGMENTS = 56
 
@@ -235,24 +231,24 @@ fun SnapshotInsightCard(
 
     val (icon, message, accentColor) = when (dominantType) {
         FocusType.SHIELD -> Triple(
-            Icons.Outlined.Warning,
+            ZenithIcons.Warning,
             "Usage of ${dominantApp?.appName} is very intense. It might be time to tighten the limits.",
             MaterialTheme.colorScheme.primary
         )
         FocusType.GOAL -> Triple(
-            Icons.Outlined.TrendingUp,
+            ZenithIcons.TrendingUp,
             "Fantastic! You're consistently staying focused on ${dominantApp?.appName}. Keep going!",
             MaterialTheme.colorScheme.tertiary
         )
         else -> if (dominantApp != null) {
             Triple(
-                Icons.Outlined.AutoAwesome,
+                ZenithIcons.AutoAwesome,
                 "It looks like ${dominantApp.appName} is grabbing your attention. Let's try to limit it for better focus.",
                 MaterialTheme.colorScheme.onSurfaceVariant
             )
         } else {
             Triple(
-                Icons.Outlined.Camera,
+                ZenithIcons.Camera,
                 "Not enough data yet for a snapshot insight. Keep using Zenith!",
                 MaterialTheme.colorScheme.outline
             )
@@ -289,8 +285,8 @@ fun SnapshotInsightCard(
                     .background(animatedAccentColor.copy(alpha = 0.1f)),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(
-                    imageVector = icon,
+                ZenithIcon(
+                    symbol = icon,
                     contentDescription = null,
                     tint = animatedAccentColor,
                     modifier = Modifier.size(20.dp)
@@ -330,8 +326,8 @@ fun SnapshotInsightCard(
                             contentColor = animatedAccentColor
                         )
                     ) {
-                        Icon(
-                            imageVector = Icons.Outlined.Add,
+                        ZenithIcon(
+                            symbol = ZenithIcons.Add,
                             contentDescription = "Shield this app",
                             modifier = Modifier.size(20.dp)
                         )
@@ -418,8 +414,8 @@ fun SnapshotCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        imageVector = Icons.Outlined.Camera,
+                    ZenithIcon(
+                        symbol = ZenithIcons.Camera,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(20.dp)
@@ -626,8 +622,8 @@ fun SnapshotCard(
                                                 .background(streakColor.copy(alpha = 0.2f)),
                                             contentAlignment = Alignment.Center
                                         ) {
-                                            Icon(
-                                                imageVector = Icons.Outlined.Camera,
+                                            ZenithIcon(
+                                                symbol = ZenithIcons.Camera,
                                                 contentDescription = null,
                                                 modifier = Modifier.size(16.dp),
                                                 tint = streakColor

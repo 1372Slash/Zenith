@@ -11,11 +11,6 @@ import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Bolt
-import androidx.compose.material.icons.outlined.CalendarMonth
-import androidx.compose.material.icons.outlined.Lock
-import androidx.compose.material.icons.outlined.Timer
 import androidx.compose.material3.*
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
@@ -59,6 +54,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.util.Calendar
 import java.util.Locale
+import com.etrisad.zenith.ui.icons.ZenithIcon
+import com.etrisad.zenith.ui.icons.ZenithIcons
 
 data class OverlayColorPalette(
     val id: String,
@@ -460,7 +457,7 @@ fun OverlayDragHandleWithIndicators(
                 ZenithButton(
                     onClick = { },
                     text = "${(maxUses - currentUses).coerceAtLeast(0)}/$maxUses",
-                    icon = Icons.Outlined.Timer,
+                    icon = ZenithIcons.Timer,
                     type = ZenithButtonType.Tonal,
                     size = ZenithButtonSize.Small,
                     modifier = Modifier.padding(start = 16.dp).widthIn(max = 110.dp),
@@ -478,10 +475,10 @@ fun OverlayDragHandleWithIndicators(
                     else -> "Unlocked"
                 }
                 val icon = when {
-                    tier == IncentiveTier.LOCKED -> Icons.Outlined.Lock
-                    tier == IncentiveTier.LIMITED -> Icons.Outlined.Lock
-                    tier == IncentiveTier.MODERATE -> Icons.Outlined.Timer
-                    else -> Icons.Outlined.Bolt
+                    tier == IncentiveTier.LOCKED -> ZenithIcons.Lock
+                    tier == IncentiveTier.LIMITED -> ZenithIcons.Lock
+                    tier == IncentiveTier.MODERATE -> ZenithIcons.Timer
+                    else -> ZenithIcons.Bolt
                 }
                 val container = when {
                     tier == IncentiveTier.LOCKED -> MaterialTheme.colorScheme.errorContainer
@@ -523,7 +520,7 @@ fun OverlayDragHandleWithIndicators(
                 ZenithButton(
                     onClick = { },
                     text = "$emergencyCount",
-                    icon = Icons.Outlined.Bolt,
+                    icon = ZenithIcons.Bolt,
                     type = ZenithButtonType.Tonal,
                     size = ZenithButtonSize.Small,
                     modifier = Modifier.padding(end = 16.dp).widthIn(max = 110.dp),
@@ -656,8 +653,8 @@ fun EmergencyButton(onEmergencyUse: () -> Unit, onHoldingChange: (Boolean) -> Un
         fillMaxWidth = true,
         size = ZenithButtonSize.ExtraLarge,
         content = {
-            Icon(
-                imageVector = Icons.Outlined.Bolt,
+            ZenithIcon(
+                symbol = ZenithIcons.Bolt,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.error
             )
@@ -925,8 +922,8 @@ fun CurrentEventPill(
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(
-                    imageVector = Icons.Outlined.CalendarMonth,
+                ZenithIcon(
+                    symbol = ZenithIcons.CalendarMonth,
                     contentDescription = null,
                     modifier = Modifier.size(20.dp),
                     tint = MaterialTheme.colorScheme.onSecondaryContainer

@@ -5,23 +5,21 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.AutoAwesome
-import androidx.compose.material.icons.outlined.TipsAndUpdates
-import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.etrisad.zenith.ui.icons.MaterialSymbol
+import com.etrisad.zenith.ui.icons.ZenithIcon
+import com.etrisad.zenith.ui.icons.ZenithIcons
 
 data class FeatureInfoSection(
     val title: String,
     val bullets: List<String>,
-    val icon: ImageVector? = null
+    val icon: MaterialSymbol? = null
 )
 
 data class FeatureInfo(
@@ -66,8 +64,8 @@ fun FeatureInfoSheet(
                 Spacer(modifier = Modifier.height(20.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     section.icon?.let { icon ->
-                        Icon(
-                            imageVector = icon,
+                        ZenithIcon(
+                            symbol = icon,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.size(18.dp)
@@ -106,9 +104,9 @@ fun FeatureInfoSheet(
 }
 
 object FeatureInfoSections {
-    val WhatItDoes = Icons.Outlined.AutoAwesome
-    val WhatYoullSee = Icons.Outlined.Visibility
-    val Tips = Icons.Outlined.TipsAndUpdates
+    val WhatItDoes = ZenithIcons.AutoAwesome
+    val WhatYoullSee = ZenithIcons.Visibility
+    val Tips = ZenithIcons.TipsAndUpdates
 
     fun whatItDoes(vararg bullets: String) = FeatureInfoSection("What it does", bullets.toList(), WhatItDoes)
     fun whatYoullSee(vararg bullets: String) = FeatureInfoSection("What you'll see", bullets.toList(), WhatYoullSee)

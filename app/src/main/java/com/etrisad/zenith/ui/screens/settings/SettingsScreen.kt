@@ -9,8 +9,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -36,6 +34,7 @@ import com.etrisad.zenith.ui.navigation.Screen
 import com.etrisad.zenith.util.DiagnosticReportUtils
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import com.etrisad.zenith.ui.icons.ZenithIcons
 
 @Composable
 fun SettingsScreen(
@@ -206,7 +205,7 @@ fun SettingsScreen(
                     title = strings.t(com.etrisad.zenith.i18n.StringKey.Hub.features),
                     summary = strings.t(com.etrisad.zenith.i18n.StringKey.Hub.featuresSummary),
                     onClick = { navController.navigate(Screen.SettingsCategory.createRoute("Features")) },
-                    icon = Icons.Outlined.AutoFixHigh,
+                    icon = ZenithIcons.AutoFixHigh,
                     shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp),
                     containerSharedKey = remember { settingsCategoryContainerSharedKey("features") }
                 )
@@ -216,7 +215,7 @@ fun SettingsScreen(
                     title = strings.t(com.etrisad.zenith.i18n.StringKey.Hub.appearance),
                     summary = strings.t(com.etrisad.zenith.i18n.StringKey.Hub.appearanceSummary),
                     onClick = { navController.navigate(Screen.SettingsCategory.createRoute("Appearance")) },
-                    icon = Icons.Outlined.Palette,
+                    icon = ZenithIcons.Palette,
                     shape = RoundedCornerShape(8.dp),
                     containerSharedKey = remember { settingsCategoryContainerSharedKey("appearance") }
                 )
@@ -227,7 +226,7 @@ fun SettingsScreen(
                     title = strings.t(com.etrisad.zenith.i18n.StringKey.Hub.performance),
                     summary = strings.t(com.etrisad.zenith.i18n.StringKey.Hub.performanceSummary),
                     onClick = { navController.navigate(Screen.SettingsCategory.createRoute("Performance")) },
-                    icon = Icons.Outlined.Timer,
+                    icon = ZenithIcons.Timer,
                     shape = RoundedCornerShape(8.dp),
                     containerSharedKey = remember { settingsCategoryContainerSharedKey("performance") },
                     badge = {
@@ -251,7 +250,7 @@ fun SettingsScreen(
                     title = strings.t(com.etrisad.zenith.i18n.StringKey.Hub.privacy),
                     summary = strings.t(com.etrisad.zenith.i18n.StringKey.Hub.privacySummary),
                     onClick = { navController.navigate(Screen.SettingsCategory.createRoute("Privacy")) },
-                    icon = Icons.Outlined.Security,
+                    icon = ZenithIcons.Security,
                     shape = RoundedCornerShape(8.dp),
                     containerSharedKey = remember { settingsCategoryContainerSharedKey("privacy") }
                 )
@@ -261,7 +260,7 @@ fun SettingsScreen(
                     title = strings.t(com.etrisad.zenith.i18n.StringKey.Hub.data),
                     summary = strings.t(com.etrisad.zenith.i18n.StringKey.Hub.dataSummary),
                     onClick = { navController.navigate(Screen.SettingsCategory.createRoute("Data Management")) },
-                    icon = Icons.Outlined.Storage,
+                    icon = ZenithIcons.Storage,
                     shape = RoundedCornerShape(
                         topStart = 8.dp, topEnd = 8.dp,
                         bottomStart = if (preferences.developerModeEnabled) 8.dp else 24.dp,
@@ -276,7 +275,7 @@ fun SettingsScreen(
                         title = strings.t(com.etrisad.zenith.i18n.StringKey.Hub.developer),
                         summary = strings.t(com.etrisad.zenith.i18n.StringKey.Hub.developerSummary),
                         onClick = { navController.navigate(Screen.SettingsCategory.createRoute("developer")) },
-                        icon = Icons.Outlined.Build,
+                        icon = ZenithIcons.Build,
                         shape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp),
                         containerSharedKey = remember { settingsCategoryContainerSharedKey("developer") }
                     )

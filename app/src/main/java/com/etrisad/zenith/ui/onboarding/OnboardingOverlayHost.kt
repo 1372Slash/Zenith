@@ -37,7 +37,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
@@ -81,6 +80,7 @@ import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
+import com.etrisad.zenith.ui.icons.ZenithIcon
 
 private const val SHIELD_CHAPTER_ID = "the_shield"
 
@@ -596,8 +596,8 @@ private fun ChapterCompleteSheet(
         }
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(
-                imageVector = chapter.tier.icon,
+            ZenithIcon(
+                symbol = chapter.tier.icon,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.size(36.dp)
@@ -705,8 +705,8 @@ private fun MasterySheet(controller: OnboardingController, summary: String) {
             horizontalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             ProfileTier.entries.forEach { tier ->
-                Icon(
-                    imageVector = tier.icon,
+                ZenithIcon(
+                    symbol = tier.icon,
                     contentDescription = tier.title,
                     tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.size(28.dp)
@@ -752,8 +752,8 @@ private fun MasteredSheet(controller: OnboardingController) {
             modifier = Modifier.fillMaxWidth(),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Icon(
-                imageVector = ProfileTier.M.icon,
+            ZenithIcon(
+                symbol = ProfileTier.M.icon,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.size(48.dp)

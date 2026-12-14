@@ -13,10 +13,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.GenericShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Block
-import androidx.compose.material.icons.outlined.Check
-import androidx.compose.material.icons.outlined.TouchApp
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -46,6 +42,8 @@ import com.etrisad.zenith.ui.components.ZenithButtonSize
 import com.etrisad.zenith.ui.components.ZenithButtonType
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import com.etrisad.zenith.ui.icons.ZenithIcon
+import com.etrisad.zenith.ui.icons.ZenithIcons
 
 enum class PomodoroAfterType {
     SHIELD,
@@ -316,8 +314,8 @@ private fun ShieldAfterContent(
                     .clip(CircleShape),
                 contentScale = ContentScale.Crop,
                 error = {
-                    Icon(
-                        Icons.Outlined.Block,
+                    ZenithIcon(
+                        ZenithIcons.Block,
                         contentDescription = null,
                         modifier = Modifier.size(36.dp),
                         tint = MaterialTheme.colorScheme.primary
@@ -410,8 +408,8 @@ private fun GoalAfterContent(
                     .clip(CircleShape),
                 contentScale = ContentScale.Crop,
                 error = {
-                    Icon(
-                        Icons.Outlined.Block,
+                    ZenithIcon(
+                        ZenithIcons.Block,
                         contentDescription = null,
                         modifier = Modifier.size(36.dp),
                         tint = MaterialTheme.colorScheme.primary
@@ -452,7 +450,7 @@ private fun GoalAfterContent(
         ZenithButton(
             onClick = onGoalDismiss,
             text = "Got it, let's continue",
-            icon = Icons.Outlined.Check,
+            icon = ZenithIcons.Check,
             fillMaxWidth = true
         )
 
@@ -520,8 +518,8 @@ private fun BlockedAfterContent(appName: String, onCloseApp: () -> Unit) {
                 .background(MaterialTheme.colorScheme.errorContainer),
             contentAlignment = Alignment.Center
         ) {
-            Icon(
-                Icons.Outlined.Block,
+            ZenithIcon(
+                ZenithIcons.Block,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onErrorContainer,
                 modifier = Modifier.size(32.dp)
@@ -723,7 +721,7 @@ private fun PgPhaseTwoHold(durationMillis: Long, onComplete: () -> Unit) {
                 modifier = Modifier.size(100.dp)
             ) {
                 Box(contentAlignment = Alignment.Center) {
-                    Icon(Icons.Outlined.TouchApp, null, tint = if (isHolding) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onPrimaryContainer, modifier = Modifier.size(40.dp))
+                    ZenithIcon(ZenithIcons.TouchApp, null, tint = if (isHolding) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onPrimaryContainer, modifier = Modifier.size(40.dp))
                 }
             }
         }
@@ -754,7 +752,7 @@ private fun PgPhaseSuccess(displayMillis: Long, onDismiss: () -> Unit) {
     }
     Surface(color = MaterialTheme.colorScheme.primary, shape = sunnyShape, modifier = Modifier.size(120.dp)) {
         Box(contentAlignment = Alignment.Center) {
-            Icon(Icons.Outlined.Check, null, tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(64.dp))
+            ZenithIcon(ZenithIcons.Check, null, tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(64.dp))
         }
     }
 }

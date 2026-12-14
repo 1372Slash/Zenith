@@ -10,14 +10,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.outlined.Android
-import androidx.compose.material.icons.outlined.ExpandLess
-import androidx.compose.material.icons.outlined.ExpandMore
-import androidx.compose.material.icons.outlined.Language
-import androidx.compose.material.icons.outlined.TrackChanges
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -45,6 +37,8 @@ import com.etrisad.zenith.ui.components.focus.appIconShape
 import com.etrisad.zenith.ui.viewmodel.AppUsageInfo
 import com.etrisad.zenith.ui.viewmodel.DailyUsage
 import com.etrisad.zenith.ui.viewmodel.StatsRange
+import com.etrisad.zenith.ui.icons.ZenithIcon
+import com.etrisad.zenith.ui.icons.ZenithIcons
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun LongTermSection(
@@ -130,7 +124,7 @@ fun LongTermSection(
 
     Column(modifier = Modifier.padding(16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-            Icon(Icons.Outlined.TrackChanges, null, tint = accentColor, modifier = Modifier.size(20.dp))
+            ZenithIcon(ZenithIcons.TrackChanges, null, tint = accentColor, modifier = Modifier.size(20.dp))
             Spacer(modifier = Modifier.width(8.dp))
             Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
             Text(headerTotal, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold, color = accentColor)
@@ -428,8 +422,8 @@ fun LongTermSection(
                                         .size(32.dp)
                                         .graphicsLayer { alpha = backAlpha },
                                 ) {
-                                    Icon(
-                                        imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
+                                    ZenithIcon(
+                                        symbol = ZenithIcons.KeyboardArrowLeft,
                                         contentDescription = "Scroll to earlier weeks",
                                         modifier = Modifier.size(20.dp)
                                     )
@@ -447,8 +441,8 @@ fun LongTermSection(
                                         .size(32.dp)
                                         .graphicsLayer { alpha = fwdAlpha },
                                 ) {
-                                    Icon(
-                                        imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                                    ZenithIcon(
+                                        symbol = ZenithIcons.KeyboardArrowRight,
                                         contentDescription = "Scroll to later weeks",
                                         modifier = Modifier.size(20.dp)
                                     )
@@ -624,8 +618,8 @@ fun LongTermSection(
                                                                 fontWeight = FontWeight.Bold,
                                                                 color = MaterialTheme.colorScheme.onSecondaryContainer
                                                             )
-                                                            Icon(
-                                                                imageVector = if (dayListExpanded) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
+                                                            ZenithIcon(
+                                                                symbol = if (dayListExpanded) ZenithIcons.ExpandLess else ZenithIcons.ExpandMore,
                                                                 contentDescription = null,
                                                                 modifier = Modifier.size(20.dp).padding(start = 4.dp),
                                                                 tint = MaterialTheme.colorScheme.onSecondaryContainer
@@ -640,8 +634,8 @@ fun LongTermSection(
                                                                 .background(accentColor.copy(alpha = 0.1f)),
                                                             contentAlignment = Alignment.Center
                                                         ) {
-                                                            Icon(
-                                                                imageVector = Icons.Outlined.Android,
+                                                            ZenithIcon(
+                                                                symbol = ZenithIcons.Android,
                                                                 contentDescription = null,
                                                                 modifier = Modifier.size(24.dp),
                                                                 tint = accentColor
@@ -830,8 +824,8 @@ private fun DayAppRow(
                             modifier = Modifier.size(16.dp).clip(CircleShape).background(badgeColor.copy(alpha = 0.1f)),
                             contentAlignment = Alignment.Center
                         ) {
-                            Icon(
-                                imageVector = Icons.Outlined.Language,
+                            ZenithIcon(
+                                symbol = ZenithIcons.Language,
                                 contentDescription = "Website",
                                 tint = badgeColor,
                                 modifier = Modifier.size(10.dp)
@@ -886,7 +880,7 @@ private fun DayAppRow(
                         contentScale = ContentScale.Crop,
                         error = {
                             Box(Modifier.size(40.dp).clip(shape).background(MaterialTheme.colorScheme.surfaceVariant), contentAlignment = Alignment.Center) {
-                                Icon(if (isWebsite) Icons.Outlined.Language else Icons.Outlined.Android, null, modifier = Modifier.size(24.dp))
+                                ZenithIcon(if (isWebsite) ZenithIcons.Language else ZenithIcons.Android, null, modifier = Modifier.size(24.dp))
                             }
                         }
                     )

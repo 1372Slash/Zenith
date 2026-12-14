@@ -1,30 +1,12 @@
 package com.etrisad.zenith.i18n
-
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Alarm
-import androidx.compose.material.icons.outlined.Bedtime
-import androidx.compose.material.icons.outlined.Edit
-import androidx.compose.material.icons.outlined.Extension
-import androidx.compose.material.icons.outlined.FormatListBulleted
-import androidx.compose.material.icons.outlined.Home
-import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material.icons.outlined.Layers
-import androidx.compose.material.icons.outlined.Lock
-import androidx.compose.material.icons.outlined.Notifications
-import androidx.compose.material.icons.outlined.Palette
-import androidx.compose.material.icons.outlined.Public
-import androidx.compose.material.icons.outlined.Settings
-import androidx.compose.material.icons.outlined.Timer
-import androidx.compose.material.icons.outlined.Translate
-import androidx.compose.material.icons.outlined.Tune
-import androidx.compose.material.icons.outlined.Widgets
-import androidx.compose.ui.graphics.vector.ImageVector
+import com.etrisad.zenith.ui.icons.MaterialSymbol
+import com.etrisad.zenith.ui.icons.ZenithIcons
 
 data class TranslationScreenGroup(
     val id: String,
     val labelKey: String,
     val moduleId: String,
-    val icon: ImageVector,
+    val icon: MaterialSymbol,
     val matches: (String) -> Boolean
 )
 
@@ -163,28 +145,28 @@ object TranslationScreens {
         StringKey.Language.draftsSaved
     )
 
-    private val icons: Map<String, ImageVector> = mapOf(
-        "hub" to Icons.Outlined.Settings,
-        "general" to Icons.Outlined.Tune,
-        "appearance" to Icons.Outlined.Palette,
-        "features" to Icons.Outlined.Extension,
-        "privacy" to Icons.Outlined.Lock,
-        "about" to Icons.Outlined.Info,
-        "home" to Icons.Outlined.Home,
-        "focus" to Icons.Outlined.Timer,
-        "alarm" to Icons.Outlined.Alarm,
-        "pomodoro" to Icons.Outlined.Timer,
-        "bedtime" to Icons.Outlined.Bedtime,
-        "overlay" to Icons.Outlined.Layers,
-        "notifications" to Icons.Outlined.Notifications,
-        "widgets" to Icons.Outlined.Widgets,
-        "language_settings" to Icons.Outlined.Translate,
-        "language_languages" to Icons.Outlined.Public,
-        "language_strings" to Icons.Outlined.FormatListBulleted,
-        "language_editor" to Icons.Outlined.Edit
+    private val icons: Map<String, MaterialSymbol> = mapOf(
+        "hub" to ZenithIcons.Settings,
+        "general" to ZenithIcons.Tune,
+        "appearance" to ZenithIcons.Palette,
+        "features" to ZenithIcons.Extension,
+        "privacy" to ZenithIcons.Lock,
+        "about" to ZenithIcons.Info,
+        "home" to ZenithIcons.Home,
+        "focus" to ZenithIcons.Timer,
+        "alarm" to ZenithIcons.Alarm,
+        "pomodoro" to ZenithIcons.Timer,
+        "bedtime" to ZenithIcons.Bedtime,
+        "overlay" to ZenithIcons.Layers,
+        "notifications" to ZenithIcons.Notifications,
+        "widgets" to ZenithIcons.Widgets,
+        "language_settings" to ZenithIcons.Translate,
+        "language_languages" to ZenithIcons.Public,
+        "language_strings" to ZenithIcons.FormatListBulleted,
+        "language_editor" to ZenithIcons.Edit
     )
 
-    fun iconFor(groupId: String): ImageVector = icons[groupId] ?: Icons.Outlined.Settings
+    fun iconFor(groupId: String): MaterialSymbol = icons[groupId] ?: ZenithIcons.Settings
 
     fun languageScreenOf(key: String): String = when (key) {
         in languageSettingsKeys -> "language_settings"

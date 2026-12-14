@@ -20,12 +20,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -59,6 +53,8 @@ import com.etrisad.zenith.ui.components.pausepoint.MathOperator
 import com.etrisad.zenith.ui.components.pausepoint.PausePointTaskType
 import com.etrisad.zenith.ui.components.pausepoint.PausePointVariant
 import kotlinx.coroutines.launch
+import com.etrisad.zenith.ui.icons.ZenithIcon
+import com.etrisad.zenith.ui.icons.ZenithIcons
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -235,7 +231,7 @@ internal fun PausePointTestButton(
         onClick = onClick,
         modifier = modifier.fillMaxWidth(),
         text = "Test",
-        icon = Icons.Filled.PlayArrow,
+        icon = ZenithIcons.PlayArrow,
         type = ZenithButtonType.Tonal,
         size = ZenithButtonSize.Large
     )
@@ -266,8 +262,8 @@ private fun PausePointTypeHeader(taskType: PausePointTaskType, variantCount: Int
                 .background(MaterialTheme.colorScheme.primaryContainer),
             contentAlignment = Alignment.Center
         ) {
-            Icon(
-                imageVector = taskType.icon,
+            ZenithIcon(
+                symbol = taskType.icon,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onPrimaryContainer,
                 modifier = Modifier.size(40.dp)
@@ -396,8 +392,8 @@ private fun PausePointVariantCard(
                     contentColor = MaterialTheme.colorScheme.onErrorContainer
                 )
             ) {
-                Icon(
-                    imageVector = Icons.Filled.Close,
+                ZenithIcon(
+                    symbol = ZenithIcons.Close,
                     contentDescription = "Delete sub task",
                     modifier = Modifier.size(18.dp)
                 )
@@ -419,8 +415,8 @@ private fun EmptyVariantsHintCard(hint: String) {
             modifier = Modifier.padding(16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Icon(
-                Icons.Outlined.Info,
+            ZenithIcon(
+                ZenithIcons.Info,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(20.dp)
@@ -463,8 +459,8 @@ private fun AddVariantEditor(
     ) {
         Column(modifier = Modifier.padding(20.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(
-                    imageVector = taskType.icon,
+                ZenithIcon(
+                    symbol = taskType.icon,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.size(24.dp)
@@ -579,8 +575,8 @@ private fun AddVariantEditor(
                                         },
                                         label = "switch_icon_anim"
                                     ) { isChecked ->
-                                        Icon(
-                                            imageVector = if (isChecked) Icons.Filled.Check else Icons.Filled.Close,
+                                        ZenithIcon(
+                                            symbol = if (isChecked) ZenithIcons.Check else ZenithIcons.Close,
                                             contentDescription = null,
                                             modifier = Modifier.size(if (isChecked) 18.dp else 16.dp),
                                             tint = iconColor
@@ -701,7 +697,7 @@ private fun AddVariantEditor(
                 },
                 modifier = Modifier.fillMaxWidth(),
                 text = "Add Sub Task",
-                icon = Icons.Filled.Add,
+                icon = ZenithIcons.Add,
                 size = ZenithButtonSize.Large,
                 enabled = canAdd
             )
@@ -836,8 +832,8 @@ private fun ChooseAppConfigCard() {
             modifier = Modifier.padding(20.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Icon(
-                Icons.Outlined.Info,
+            ZenithIcon(
+                ZenithIcons.Info,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(20.dp)

@@ -17,9 +17,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -29,7 +26,6 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.lifecycle.Lifecycle
@@ -72,6 +68,9 @@ import com.etrisad.zenith.ui.viewmodel.PickerTab
 import com.etrisad.zenith.ui.viewmodel.AppInfo
 import com.etrisad.zenith.ui.viewmodel.PomodoroViewModel
 import kotlinx.coroutines.launch
+import com.etrisad.zenith.ui.icons.MaterialSymbol
+import com.etrisad.zenith.ui.icons.ZenithIcon
+import com.etrisad.zenith.ui.icons.ZenithIcons
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -293,7 +292,7 @@ fun PomodoroScreen(
                         ZenithButton(
                             onClick = { startWithPreflight() },
                             text = strings.t(StringKey.Pomodoro.startFocus),
-                            icon = Icons.Outlined.PlayArrow,
+                            icon = ZenithIcons.PlayArrow,
                             size = ZenithButtonSize.ExtraLarge,
                             fillMaxWidth = true
                         )
@@ -315,7 +314,7 @@ fun PomodoroScreen(
                                         else viewModel.pauseSession()
                                     },
                                     text = if (paused) strings.t(StringKey.Pomodoro.resumeSession) else strings.t(StringKey.Pomodoro.pauseSession),
-                                    icon = if (paused) Icons.Outlined.PlayArrow else Icons.Outlined.Pause,
+                                    icon = if (paused) ZenithIcons.PlayArrow else ZenithIcons.Pause,
                                     type = if (paused) ZenithButtonType.Filled else ZenithButtonType.Outlined,
                                     containerColor = if (paused) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.tertiaryContainer,
                                     contentColor = if (paused) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onTertiaryContainer,
@@ -329,7 +328,7 @@ fun PomodoroScreen(
                         ZenithButton(
                             onClick = { viewModel.skipToNextSession() },
                             text = if (uiState.currentSessionNumber >= uiState.sessionCount) strings.t(StringKey.Pomodoro.skipToEnd) else strings.t(StringKey.Pomodoro.skipBreak),
-                            icon = Icons.Outlined.SkipNext,
+                            icon = ZenithIcons.SkipNext,
                             type = ZenithButtonType.Text,
                             size = ZenithButtonSize.Large,
                             fillMaxWidth = true
@@ -339,7 +338,7 @@ fun PomodoroScreen(
                     ZenithButton(
                         onClick = { showDisableSheet = true },
                         text = if (uiState.currentSessionNumber >= uiState.sessionCount) strings.t(StringKey.Pomodoro.endPomodoroSession) else strings.t(StringKey.Pomodoro.endSession),
-                        icon = Icons.Outlined.Stop,
+                        icon = ZenithIcons.Stop,
                         type = ZenithButtonType.Text,
                         size = ZenithButtonSize.Large,
                         contentColor = MaterialTheme.colorScheme.error,
@@ -480,7 +479,7 @@ fun PomodoroScreen(
                         }
                     },
                     text = strings.t(StringKey.Pomodoro.savePreset),
-                    icon = Icons.Outlined.Save,
+                    icon = ZenithIcons.Save,
                     fillMaxWidth = true,
                     enabled = presetNameInput.isNotBlank()
                 )
@@ -560,7 +559,7 @@ fun PomodoroScreen(
                                     Text(name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                                     Text(strings.t(StringKey.Pomodoro.appsCount, packages.size), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 }
-                                Icon(Icons.Outlined.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                                ZenithIcon(ZenithIcons.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                         }
                         if (index < presetList.size - 1) {
@@ -632,7 +631,7 @@ fun TimeSettingsCard(
         Spacer(modifier = Modifier.height(4.dp))
         CardGroup(shape = middleShape, containerColor = containerColor) {
             ToggleOptionRow(
-                icon = Icons.Outlined.Repeat,
+                icon = ZenithIcons.Repeat,
                 title = strings.t(StringKey.Pomodoro.sessions),
                 subtitle = strings.t(StringKey.Pomodoro.sessionsSubtitle),
                 options = listOf(2, 3, 4, 6, 8, 10),
@@ -643,7 +642,7 @@ fun TimeSettingsCard(
         Spacer(modifier = Modifier.height(4.dp))
         CardGroup(shape = bottomShape, containerColor = containerColor) {
             ToggleOptionRow(
-                icon = Icons.Outlined.HourglassEmpty,
+                icon = ZenithIcons.HourglassEmpty,
                 title = strings.t(StringKey.Pomodoro.longBreakEvery),
                 subtitle = strings.t(StringKey.Pomodoro.longBreakEverySubtitle),
                 options = listOf(2, 3, 4, 6, 8),
@@ -698,7 +697,7 @@ private fun TimeAdjustmentCard(
 
 @Composable
 fun ToggleOptionRow(
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    icon: MaterialSymbol,
     title: String,
     subtitle: String,
     options: List<Int>,
@@ -714,7 +713,7 @@ fun ToggleOptionRow(
                     .background(MaterialTheme.colorScheme.secondaryContainer),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(
+                ZenithIcon(
                     icon,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onSecondaryContainer,
@@ -785,7 +784,7 @@ fun AppSelectionCard(
                 description = strings.t(StringKey.Pomodoro.relaxedModeDesc),
                 checked = relaxedMode,
                 onCheckedChange = onRelaxedModeChange,
-                icon = Icons.Outlined.Spa,
+                icon = ZenithIcons.Spa,
                 shape = topShape
             )
         }
@@ -796,7 +795,7 @@ fun AppSelectionCard(
                 description = strings.t(StringKey.Pomodoro.blockBehindPuzzleDesc),
                 checked = blockAllowedApps,
                 onCheckedChange = onBlockAllowedAppsChange,
-                icon = Icons.Outlined.Lock,
+                icon = ZenithIcons.Lock,
                 shape = middleShape,
                 enabled = !relaxedMode
             )
@@ -808,7 +807,7 @@ fun AppSelectionCard(
                 description = strings.t(StringKey.Pomodoro.strictPhoneLockDesc),
                 checked = strictLockMode,
                 onCheckedChange = onStrictLockModeChange,
-                icon = Icons.Outlined.Lock,
+                icon = ZenithIcons.Lock,
                 shape = middleShape,
                 enabled = !relaxedMode
             )
@@ -820,7 +819,7 @@ fun AppSelectionCard(
                 description = strings.t(StringKey.Pomodoro.pauseableSessionDesc),
                 checked = pauseable,
                 onCheckedChange = onPauseableChange,
-                icon = Icons.Outlined.PauseCircle,
+                icon = ZenithIcons.PauseCircle,
                 shape = bottomShape
             )
         }
@@ -846,8 +845,8 @@ fun AppSelectionCard(
                             .background(MaterialTheme.colorScheme.secondaryContainer),
                         contentAlignment = Alignment.Center
                     ) {
-                        Icon(
-                            Icons.Outlined.Apps,
+                        ZenithIcon(
+                            ZenithIcons.Apps,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.onSecondaryContainer,
                             modifier = Modifier.size(20.dp)
@@ -933,7 +932,7 @@ fun AppSelectionCard(
                 ZenithButton(
                     onClick = onAppPickerClick,
                     text = if (allowedPackages.isEmpty()) strings.t(StringKey.Pomodoro.selectApps) else strings.t(StringKey.Pomodoro.changeSelection),
-                    icon = Icons.Outlined.Edit,
+                    icon = ZenithIcons.Edit,
                     type = ZenithButtonType.Outlined,
                     size = ZenithButtonSize.Large,
                     fillMaxWidth = true
@@ -954,7 +953,7 @@ fun AppSelectionCard(
                 ZenithButton(
                     onClick = onSavePreset,
                     text = strings.t(StringKey.Pomodoro.saveCurrent),
-                    icon = Icons.Outlined.Save,
+                    icon = ZenithIcons.Save,
                     type = ZenithButtonType.Tonal,
                     size = ZenithButtonSize.Medium,
                     modifier = Modifier.weight(1f)
@@ -963,7 +962,7 @@ fun AppSelectionCard(
                     ZenithButton(
                         onClick = onApplyPreset,
                         text = strings.t(StringKey.Pomodoro.loadPreset),
-                        icon = Icons.Outlined.Download,
+                        icon = ZenithIcons.Download,
                         type = ZenithButtonType.Tonal,
                         size = ZenithButtonSize.Medium,
                         modifier = Modifier.weight(1f)
@@ -1002,9 +1001,9 @@ fun AppSelectionCard(
                                 Text(name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                                 Text(strings.t(StringKey.Pomodoro.appsCount, packages.size), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
-                            Icon(Icons.Outlined.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                            ZenithIcon(ZenithIcons.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                             IconButton(onClick = { onDeletePreset(name) }) {
-                                Icon(Icons.Outlined.Delete, contentDescription = strings.t(StringKey.Pomodoro.delete), modifier = Modifier.size(20.dp), tint = MaterialTheme.colorScheme.error)
+                                ZenithIcon(ZenithIcons.Delete, contentDescription = strings.t(StringKey.Pomodoro.delete), modifier = Modifier.size(20.dp), tint = MaterialTheme.colorScheme.error)
                             }
                         }
                     }
@@ -1106,11 +1105,11 @@ fun PomodoroStatusProgress(
             label = "PomodoroCenterSwap"
         ) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Icon(
-                    imageVector = when {
-                        isBreakActive -> if (isLongBreak) Icons.Outlined.Coffee else Icons.Outlined.FreeBreakfast
-                        isPaused -> Icons.Outlined.Pause
-                        else -> Icons.Outlined.Timer
+                ZenithIcon(
+                    symbol = when {
+                        isBreakActive -> if (isLongBreak) ZenithIcons.Coffee else ZenithIcons.FreeBreakfast
+                        isPaused -> ZenithIcons.Pause
+                        else -> ZenithIcons.Timer
                     },
                     contentDescription = null,
                     tint = accentColor,
@@ -1233,8 +1232,8 @@ fun PomodoroStreakCard(
                             .background(MaterialTheme.colorScheme.tertiaryContainer),
                         contentAlignment = Alignment.Center
                     ) {
-                        Icon(
-                            imageVector = Icons.Outlined.Bolt,
+                        ZenithIcon(
+                            symbol = ZenithIcons.Bolt,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.onTertiaryContainer,
                             modifier = Modifier.size(18.dp)
@@ -1303,8 +1302,8 @@ fun PomodoroXpInfoCard(
     ) {
         Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(
-                    imageVector = Icons.Outlined.WorkspacePremium,
+                ZenithIcon(
+                    symbol = ZenithIcons.WorkspacePremium,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.size(20.dp)
@@ -1326,8 +1325,8 @@ fun PomodoroXpInfoCard(
                         color = MaterialTheme.colorScheme.onSurface
                     )
                 }
-                Icon(
-                    imageVector = if (isXpDetailExpanded) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
+                ZenithIcon(
+                    symbol = if (isXpDetailExpanded) ZenithIcons.ExpandLess else ZenithIcons.ExpandMore,
                     contentDescription = null,
                     modifier = Modifier.size(20.dp)
                 )
@@ -1399,8 +1398,8 @@ private fun PomodoroPermissionBottomSheet(
                     .verticalScroll(rememberScrollState()),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Icon(
-                    imageVector = Icons.Outlined.Security,
+                ZenithIcon(
+                    symbol = ZenithIcons.Security,
                     contentDescription = null,
                     modifier = Modifier.size(48.dp),
                     tint = MaterialTheme.colorScheme.primary
@@ -1435,7 +1434,7 @@ private fun PomodoroPermissionBottomSheet(
                     description = strings.t(StringKey.Pomodoro.overlayPermissionDesc),
                     isGranted = hasOverlay,
                     isOptional = false,
-                    icon = Icons.Outlined.Layers,
+                    icon = ZenithIcons.Layers,
                     shape = singleShape,
                     onClick = {
                         context.startActivity(
@@ -1463,7 +1462,7 @@ private fun PomodoroPermissionBottomSheet(
                     description = strings.t(StringKey.Pomodoro.accessibilityServiceDesc),
                     isGranted = hasAccessibility,
                     isOptional = true,
-                    icon = Icons.Outlined.AccessibilityNew,
+                    icon = ZenithIcons.AccessibilityNew,
                     shape = topShape,
                     onClick = {
                         context.startActivity(
@@ -1478,7 +1477,7 @@ private fun PomodoroPermissionBottomSheet(
                     description = strings.t(StringKey.Pomodoro.notificationAccessDesc),
                     isGranted = hasNotificationListener,
                     isOptional = true,
-                    icon = Icons.Outlined.NotificationsOff,
+                    icon = ZenithIcons.NotificationsOff,
                     shape = bottomShape,
                     onClick = {
                         context.startActivity(
@@ -1542,7 +1541,7 @@ private fun PomodoroPermissionItemRow(
     description: String,
     isGranted: Boolean,
     isOptional: Boolean,
-    icon: ImageVector,
+    icon: MaterialSymbol,
     shape: RoundedCornerShape,
     onClick: () -> Unit
 ) {
@@ -1582,8 +1581,8 @@ private fun PomodoroPermissionItemRow(
                     ),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(
-                    imageVector = icon,
+                ZenithIcon(
+                    symbol = icon,
                     contentDescription = null,
                     modifier = Modifier.size(20.dp),
                     tint = if (isGranted) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
@@ -1630,15 +1629,15 @@ private fun PomodoroPermissionItemRow(
             Spacer(modifier = Modifier.width(12.dp))
 
             if (isGranted) {
-                Icon(
-                    imageVector = Icons.Filled.CheckCircle,
+                ZenithIcon(
+                    symbol = ZenithIcons.CheckCircle,
                     contentDescription = strings.t(StringKey.Pomodoro.granted),
                     tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.size(24.dp)
                 )
             } else {
-                Icon(
-                    imageVector = Icons.Outlined.ChevronRight,
+                ZenithIcon(
+                    symbol = ZenithIcons.ChevronRight,
                     contentDescription = strings.t(StringKey.Pomodoro.openSettings),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(22.dp)

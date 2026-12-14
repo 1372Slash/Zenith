@@ -13,8 +13,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -25,7 +23,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -37,6 +34,9 @@ import androidx.compose.ui.unit.dp
 import com.etrisad.zenith.ui.theme.ZenithTheme
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import com.etrisad.zenith.ui.icons.MaterialSymbol
+import com.etrisad.zenith.ui.icons.ZenithIcon
+import com.etrisad.zenith.ui.icons.ZenithIcons
 
 enum class ZenithButtonType {
     Filled, Tonal, Elevated, Outlined, Text, Hold
@@ -48,7 +48,7 @@ enum class ZenithButtonSize {
 
 data class ZenithToggleOption(
     val text: String? = null,
-    val icon: ImageVector? = null,
+    val icon: MaterialSymbol? = null,
     val weight: Float = 1f,
     val type: ZenithButtonType? = null,
     val selectedType: ZenithButtonType? = null,
@@ -69,7 +69,7 @@ fun ZenithButton(
     type: ZenithButtonType = ZenithButtonType.Filled,
     size: ZenithButtonSize = ZenithButtonSize.ExtraLarge,
     text: String? = null,
-    icon: ImageVector? = null,
+    icon: MaterialSymbol? = null,
     enabled: Boolean = true,
     onDisabledClick: (() -> Unit)? = null,
     isLoading: Boolean = false,
@@ -139,7 +139,7 @@ fun RowScope.ZenithButtonWeighted(
     type: ZenithButtonType = ZenithButtonType.Filled,
     size: ZenithButtonSize = ZenithButtonSize.ExtraLarge,
     text: String? = null,
-    icon: ImageVector? = null,
+    icon: MaterialSymbol? = null,
     enabled: Boolean = true,
     onDisabledClick: (() -> Unit)? = null,
     isLoading: Boolean = false,
@@ -232,7 +232,7 @@ private fun ZenithButtonCore(
     type: ZenithButtonType,
     size: ZenithButtonSize,
     text: String?,
-    icon: ImageVector?,
+    icon: MaterialSymbol?,
     enabled: Boolean,
     onDisabledClick: (() -> Unit)? = null,
     isLoading: Boolean,
@@ -525,10 +525,11 @@ private fun ZenithButtonCore(
                                 exit = fadeOut() + shrinkHorizontally()
                             ) {
                                 icon?.let {
-                                    Icon(
-                                        imageVector = it,
+                                    ZenithIcon(
+                                        symbol = it,
                                         contentDescription = null,
-                                        modifier = Modifier.size(resIconS)
+                                        modifier = Modifier.size(resIconS),
+                                        filled = selected
                                     )
                                 }
                             }
@@ -631,7 +632,7 @@ fun ZenithToggleButtonGroup(
                 text = if (showTextSelected) {
                     if (isSelected || isPressed || isTapped) option.text else null
                 } else option.text,
-                icon = if (isSelected && isMultiSelect && isShowingCheck && option.icon == null) Icons.Default.Check else option.icon,
+                icon = if (isSelected && isMultiSelect && isShowingCheck && option.icon == null) ZenithIcons.Check else option.icon,
                 isLoading = option.isLoading,
                 loadingProgress = option.loadingProgress,
                 backgroundProgress = option.backgroundProgress,
@@ -819,9 +820,9 @@ fun ZenithButtonGallery() {
 
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("With Icons", style = MaterialTheme.typography.titleMedium)
-                ZenithButton(onClick = {}, icon = Icons.Default.Add, text = "Add Item", fillMaxWidth = true)
-                ZenithButton(onClick = {}, icon = Icons.Default.Settings, text = "Settings", type = ZenithButtonType.Outlined, fillMaxWidth = true)
-                ZenithButton(onClick = {}, icon = Icons.Default.Delete, type = ZenithButtonType.Tonal, contentColor = MaterialTheme.colorScheme.error)
+                ZenithButton(onClick = {}, icon = ZenithIcons.Add, text = "Add Item", fillMaxWidth = true)
+                ZenithButton(onClick = {}, icon = ZenithIcons.Settings, text = "Settings", type = ZenithButtonType.Outlined, fillMaxWidth = true)
+                ZenithButton(onClick = {}, icon = ZenithIcons.Delete, type = ZenithButtonType.Tonal, contentColor = MaterialTheme.colorScheme.error)
             }
 
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {

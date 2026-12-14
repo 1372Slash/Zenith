@@ -11,9 +11,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.*
-import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -42,6 +39,8 @@ import com.etrisad.zenith.ui.viewmodel.AppInfo
 import com.etrisad.zenith.ui.viewmodel.FocusUiState
 import com.etrisad.zenith.util.ScreenUsageHelper
 import kotlinx.coroutines.launch
+import com.etrisad.zenith.ui.icons.ZenithIcon
+import com.etrisad.zenith.ui.icons.ZenithIcons
 
 @Composable
 fun DeveloperSettings(
@@ -101,7 +100,7 @@ fun DeveloperSettings(
                 title = "Edit App Streak",
                 summary = "Manually override current streak for any shielded app",
                 onClick = { showAppPickerForStreak = true },
-                icon = Icons.AutoMirrored.Outlined.TrendingUp,
+                icon = ZenithIcons.TrendingUp,
                 shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
             )
 
@@ -110,7 +109,7 @@ fun DeveloperSettings(
                 title = "Edit Global Screen Time",
                 summary = "Override total screen time for today",
                 onClick = { showGlobalUsageDialog = true },
-                icon = Icons.Outlined.Public,
+                icon = ZenithIcons.Public,
                 shape = RoundedCornerShape(8.dp)
             )
 
@@ -119,7 +118,7 @@ fun DeveloperSettings(
                 title = "Edit App Screen Time",
                 summary = "Override today's usage for a specific app",
                 onClick = { showAppPickerForUsage = true },
-                icon = Icons.Outlined.Smartphone,
+                icon = ZenithIcons.Smartphone,
                 shape = RoundedCornerShape(8.dp)
             )
 
@@ -128,7 +127,7 @@ fun DeveloperSettings(
                 title = "Edit Profile Level",
                 summary = "Level ${levelForXp(preferences.userXpTotal)} (${preferences.userXpTotal} XP) - jump to any level; XP achievements stay frozen at pre-debug value",
                 onClick = { showProfileLevelDialog = true },
-                icon = Icons.Outlined.EmojiEvents,
+                icon = ZenithIcons.EmojiEvents,
                 shape = if (preferences.userXpDebugBase >= 0L) RoundedCornerShape(8.dp)
                 else RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
             )
@@ -138,7 +137,7 @@ fun DeveloperSettings(
                     title = "Reset XP Debug Override",
                     summary = "Restore pre-debug XP (${preferences.userXpDebugBase} XP) and drop the override",
                     onClick = onResetXpDebug,
-                    icon = Icons.Outlined.RestartAlt,
+                    icon = ZenithIcons.RestartAlt,
                     shape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
                 )
             }
@@ -151,7 +150,7 @@ fun DeveloperSettings(
                 description = "Show indicator for database records in usage graphs",
                 checked = preferences.showDatabaseIndicator,
                 onCheckedChange = onShowDatabaseIndicatorChange,
-                icon = Icons.Outlined.Storage,
+                icon = ZenithIcons.Storage,
                 shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
             )
 
@@ -161,7 +160,7 @@ fun DeveloperSettings(
                 description = "Enable resetCarryover() when pulling to refresh on dashboard",
                 checked = preferences.smartRepairOnRefresh,
                 onCheckedChange = onSmartRepairOnRefreshChange,
-                icon = Icons.Outlined.AutoFixHigh,
+                icon = ZenithIcons.AutoFixHigh,
                 shape = RoundedCornerShape(8.dp)
             )
 
@@ -170,7 +169,7 @@ fun DeveloperSettings(
                 title = "Database Records",
                 summary = "View and manage all recorded usage data",
                 onClick = onNavigateToDatabaseDebug,
-                icon = Icons.Outlined.SdStorage,
+                icon = ZenithIcons.SdStorage,
                 shape = RoundedCornerShape(8.dp)
             )
 
@@ -179,7 +178,7 @@ fun DeveloperSettings(
                 title = "View System Usage Fetch",
                 summary = "View 1:1 usage history duplication from system only",
                 onClick = onNavigateToSystemUsageDebug,
-                icon = Icons.Outlined.Analytics,
+                icon = ZenithIcons.Analytics,
                 shape = RoundedCornerShape(8.dp)
             )
 
@@ -188,7 +187,7 @@ fun DeveloperSettings(
                 title = "Usage Diagnostics",
                 summary = "Inspect live events, DB, hourly data, and copy/share report",
                 onClick = onNavigateToScreenTimeDebug,
-                icon = Icons.Outlined.Troubleshoot,
+                icon = ZenithIcons.Troubleshoot,
                 shape = RoundedCornerShape(8.dp)
             )
 
@@ -197,7 +196,7 @@ fun DeveloperSettings(
                 title = "Data Repairment",
                 summary = "Fix missing or incorrect usage history",
                 onClick = onNavigateToDataRepairment,
-                icon = Icons.Outlined.Build,
+                icon = ZenithIcons.Build,
                 shape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
             )
 
@@ -208,7 +207,7 @@ fun DeveloperSettings(
                 title = "DB Log Viewer",
                 summary = "View database and goal/shield operation logs in real-time",
                 onClick = onShowDbLogViewer,
-                icon = Icons.Outlined.BugReport,
+                icon = ZenithIcons.BugReport,
                 shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
             )
 
@@ -217,7 +216,7 @@ fun DeveloperSettings(
                 title = "Overlay Log Viewer",
                 summary = "View overlay show/hide lifecycle and detection logs in real-time",
                 onClick = onShowOverlayLogViewer,
-                icon = Icons.Outlined.Visibility,
+                icon = ZenithIcons.Visibility,
                 shape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
             )
 
@@ -228,7 +227,7 @@ fun DeveloperSettings(
                 title = "Trigger Permission Sheet",
                 summary = "Open the initial permission onboarding sheet",
                 onClick = onTriggerOnboardingPermissions,
-                icon = Icons.Outlined.AdminPanelSettings,
+                icon = ZenithIcons.AdminPanelSettings,
                 shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
             )
 
@@ -237,7 +236,7 @@ fun DeveloperSettings(
                 title = "Reset & Trigger Stats Onboarding",
                 summary = "Reset flag and show statistic experience choice",
                 onClick = onTriggerOnboardingStats,
-                icon = Icons.Outlined.BarChart,
+                icon = ZenithIcons.BarChart,
                 shape = RoundedCornerShape(8.dp)
             )
 
@@ -247,7 +246,7 @@ fun DeveloperSettings(
                     title = "Reset & Trigger Update Onboarding",
                     summary = "Reset flag and show update preference choice",
                     onClick = onTriggerOnboardingUpdate,
-                    icon = Icons.Outlined.Update,
+                    icon = ZenithIcons.Update,
                     shape = RoundedCornerShape(8.dp)
                 )
             }
@@ -257,7 +256,7 @@ fun DeveloperSettings(
                 title = "Reset Guided Path",
                 summary = "Clear chapter progress, badges and the guide version",
                 onClick = onResetOnboardingGuide,
-                icon = Icons.Outlined.Explore,
+                icon = ZenithIcons.Explore,
                 shape = RoundedCornerShape(8.dp)
             )
 
@@ -266,7 +265,7 @@ fun DeveloperSettings(
                 title = "Reset Bedtime Streak",
                 summary = "Reset current and best bedtime streaks to 0",
                 onClick = onResetBedtimeStreak,
-                icon = Icons.Outlined.Bedtime,
+                icon = ZenithIcons.Bedtime,
                 shape = RoundedCornerShape(8.dp)
             )
 
@@ -275,7 +274,7 @@ fun DeveloperSettings(
                 title = "Run Streak Recovery",
                 summary = "Manually verify and restore streaks from system history",
                 onClick = onResetStreakRecovery,
-                icon = Icons.Outlined.RestartAlt,
+                icon = ZenithIcons.RestartAlt,
                 shape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
             )
 
@@ -287,7 +286,7 @@ fun DeveloperSettings(
                 description = "Bypass rules and force monthly/yearly recap to be unlocked and playable",
                 checked = preferences.recapDebugForce,
                 onCheckedChange = onSetRecapDebugForce,
-                icon = Icons.Outlined.LockOpen,
+                icon = ZenithIcons.LockOpen,
                 shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
             )
 
@@ -300,7 +299,7 @@ fun DeveloperSettings(
                     onResetRecapLastOpened()
                     Toast.makeText(toastContext, "Recap last opened reset", Toast.LENGTH_SHORT).show()
                 },
-                icon = Icons.Outlined.Restore,
+                icon = ZenithIcons.Restore,
                 shape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
             )
 
@@ -311,7 +310,7 @@ fun DeveloperSettings(
                 title = "Test Goal Overlay",
                 summary = "Immediately trigger the full screen caller overlay",
                 onClick = onTestGoalOverlay,
-                icon = Icons.Outlined.BugReport,
+                icon = ZenithIcons.BugReport,
                 shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
             )
 
@@ -320,7 +319,7 @@ fun DeveloperSettings(
                 title = "Test Goal Caller (10 min)",
                 summary = "Schedule a test goal caller alarm to fire after 10 minutes (tests screen-off behavior)",
                 onClick = onTestGoalCallerDelayed,
-                icon = Icons.Outlined.Alarm,
+                icon = ZenithIcons.Alarm,
                 shape = RoundedCornerShape(8.dp)
             )
 
@@ -329,7 +328,7 @@ fun DeveloperSettings(
                 title = "Test Usage Glimpse",
                 summary = "Show the 5-minute usage glimpse HUD immediately",
                 onClick = onTestUsageGlimpse,
-                icon = Icons.Outlined.Visibility,
+                icon = ZenithIcons.Visibility,
                 shape = RoundedCornerShape(8.dp)
             )
 
@@ -338,7 +337,7 @@ fun DeveloperSettings(
                 title = "Test Achievement Banner",
                 summary = "Queue a fake unlock and open Profile to see the in-app notification",
                 onClick = onTestAchievementBanner,
-                icon = Icons.Outlined.EmojiEvents,
+                icon = ZenithIcons.EmojiEvents,
                 shape = RoundedCornerShape(8.dp)
             )
 
@@ -348,7 +347,7 @@ fun DeveloperSettings(
                     title = "Test Update Sheet",
                     summary = "Immediately trigger the new update bottom sheet",
                     onClick = onTestUpdateSheet,
-                    icon = Icons.Outlined.NewReleases,
+                    icon = ZenithIcons.NewReleases,
                     shape = RoundedCornerShape(8.dp)
                 )
             }
@@ -358,7 +357,7 @@ fun DeveloperSettings(
                 title = "Test Variable Font",
                 summary = "Demo variable axes with Google Sans Flex",
                 onClick = onNavigateToFontTest,
-                icon = Icons.Outlined.FontDownload,
+                icon = ZenithIcons.FontDownload,
                 shape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
             )
 
@@ -367,7 +366,7 @@ fun DeveloperSettings(
                 title = "Test Bottom Sheet Expand",
                 summary = "Interactive test for InterceptBottomSheet expand behavior",
                 onClick = { showBottomSheetTest = true },
-                icon = Icons.Outlined.OpenInFull,
+                icon = ZenithIcons.OpenInFull,
                 shape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
             )
 
@@ -376,7 +375,7 @@ fun DeveloperSettings(
                 title = "Test TTS",
                 summary = "Test Text-to-Speech engine with custom text",
                 onClick = { showTtsTestSheet = true },
-                icon = Icons.AutoMirrored.Outlined.VolumeUp,
+                icon = ZenithIcons.VolumeUp,
                 shape = RoundedCornerShape(8.dp)
             )
 
@@ -387,7 +386,7 @@ fun DeveloperSettings(
                 title = "Test Alarm Overlay",
                 summary = "Immediately trigger the alarm full screen overlay",
                 onClick = { showTestAlarmDialog = true },
-                icon = Icons.Outlined.Alarm,
+                icon = ZenithIcons.Alarm,
                 shape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
             )
 
@@ -412,7 +411,7 @@ fun DeveloperSettings(
                 title = "Test Crash (Main Thread)",
                 summary = "Throw an uncaught exception on the UI thread and open the crash screen",
                 onClick = { throw RuntimeException("Zenith test crash (main thread)") },
-                icon = Icons.Outlined.BugReport,
+                icon = ZenithIcons.BugReport,
                 shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
             )
 
@@ -423,7 +422,7 @@ fun DeveloperSettings(
                 onClick = {
                     Thread { throw RuntimeException("Zenith test crash (background thread)") }.start()
                 },
-                icon = Icons.Outlined.BugReport,
+                icon = ZenithIcons.BugReport,
                 shape = RoundedCornerShape(8.dp)
             )
 
@@ -440,7 +439,7 @@ fun DeveloperSettings(
                         throw RuntimeException("Zenith test crash (delayed background)")
                     }.start()
                 },
-                icon = Icons.Outlined.BugReport,
+                icon = ZenithIcons.BugReport,
                 shape = RoundedCornerShape(8.dp)
             )
 
@@ -449,7 +448,7 @@ fun DeveloperSettings(
                 title = "Test Crash (Composition)",
                 summary = "Throw while this screen recomposes and open the crash screen",
                 onClick = { triggerComposeCrash = true },
-                icon = Icons.Outlined.Warning,
+                icon = ZenithIcons.Warning,
                 shape = RoundedCornerShape(8.dp)
             )
 
@@ -469,7 +468,7 @@ fun DeveloperSettings(
                         )
                     )
                 },
-                icon = Icons.Outlined.ReportProblem,
+                icon = ZenithIcons.ReportProblem,
                 shape = RoundedCornerShape(8.dp)
             )
 
@@ -481,7 +480,7 @@ fun DeveloperSettings(
                     com.etrisad.zenith.crash.SafeMode.setEnabled(crashContext, true)
                     com.etrisad.zenith.crash.SafeMode.restartApp(crashContext)
                 },
-                icon = Icons.Outlined.HealthAndSafety,
+                icon = ZenithIcons.HealthAndSafety,
                 shape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
             )
 
@@ -522,8 +521,8 @@ fun DeveloperSettings(
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         if (key == true) {
-                            Icon(
-                                imageVector = Icons.Outlined.Shield,
+                            ZenithIcon(
+                                symbol = ZenithIcons.Shield,
                                 contentDescription = null,
                                 modifier = Modifier.size(48.dp),
                                 tint = MaterialTheme.colorScheme.primary
@@ -541,8 +540,8 @@ fun DeveloperSettings(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         } else {
-                            Icon(
-                                imageVector = Icons.Outlined.PauseCircle,
+                            ZenithIcon(
+                                symbol = ZenithIcons.PauseCircle,
                                 contentDescription = null,
                                 modifier = Modifier.size(48.dp),
                                 tint = MaterialTheme.colorScheme.tertiary
@@ -857,8 +856,8 @@ private fun TestAlarmBottomSheet(
                     modifier = Modifier.padding(16.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Icon(
-                        imageVector = Icons.Outlined.Calculate,
+                    ZenithIcon(
+                        symbol = ZenithIcons.Calculate,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(24.dp)
@@ -895,8 +894,8 @@ private fun TestAlarmBottomSheet(
                     modifier = Modifier.padding(16.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Outlined.VolumeUp,
+                    ZenithIcon(
+                        symbol = ZenithIcons.VolumeUp,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(24.dp)
@@ -1069,8 +1068,8 @@ private fun TtsTestBottomSheet(
                                 .background(MaterialTheme.colorScheme.primaryContainer, CircleShape),
                             contentAlignment = Alignment.Center
                         ) {
-                            Icon(
-                                imageVector = if (ttsStatus.startsWith("Ready")) Icons.Outlined.CheckCircle else Icons.Outlined.Warning,
+                            ZenithIcon(
+                                symbol = if (ttsStatus.startsWith("Ready")) ZenithIcons.CheckCircle else ZenithIcons.Warning,
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.onPrimaryContainer,
                                 modifier = Modifier.size(20.dp)
@@ -1113,8 +1112,8 @@ private fun TtsTestBottomSheet(
                                 modifier = Modifier.fillMaxWidth().padding(12.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Icon(
-                                    imageVector = Icons.Outlined.Settings,
+                                ZenithIcon(
+                                    symbol = ZenithIcons.Settings,
                                     contentDescription = null,
                                     tint = MaterialTheme.colorScheme.primary,
                                     modifier = Modifier.size(20.dp)
@@ -1163,8 +1162,8 @@ private fun TtsTestBottomSheet(
                     contentPadding = PaddingValues(16.dp),
                     enabled = ttsStatus.startsWith("Ready") && textInput.isNotBlank()
                 ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Outlined.VolumeUp,
+                    ZenithIcon(
+                        symbol = ZenithIcons.VolumeUp,
                         contentDescription = null,
                         modifier = Modifier.size(20.dp)
                     )
@@ -1181,8 +1180,8 @@ private fun TtsTestBottomSheet(
                     contentPadding = PaddingValues(16.dp),
                     enabled = ttsStatus.startsWith("Ready")
                 ) {
-                    Icon(
-                        imageVector = Icons.Outlined.Stop,
+                    ZenithIcon(
+                        symbol = ZenithIcons.Stop,
                         contentDescription = null,
                         modifier = Modifier.size(20.dp)
                     )
@@ -1217,8 +1216,8 @@ private fun TtsTestBottomSheet(
                                 .background(MaterialTheme.colorScheme.secondaryContainer, CircleShape),
                             contentAlignment = Alignment.Center
                         ) {
-                            Icon(
-                                imageVector = Icons.Outlined.Language,
+                            ZenithIcon(
+                                symbol = ZenithIcons.Language,
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.onSecondaryContainer,
                                 modifier = Modifier.size(20.dp)

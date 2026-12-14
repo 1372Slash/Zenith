@@ -12,10 +12,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ExitToApp
-import androidx.compose.material.icons.automirrored.outlined.Label
-import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import kotlinx.coroutines.delay
@@ -51,6 +47,8 @@ import com.etrisad.zenith.ui.components.focus.CardGroup
 import com.etrisad.zenith.ui.components.focus.ZenithDropdown
 import com.etrisad.zenith.ui.navigation.Screen
 import com.google.accompanist.drawablepainter.rememberDrawablePainter
+import com.etrisad.zenith.ui.icons.ZenithIcon
+import com.etrisad.zenith.ui.icons.ZenithIcons
 
 @Composable
 fun FeaturesSettings(
@@ -149,7 +147,7 @@ fun FeaturesSettings(
             description = strings.t(F.totalUsagePillDesc),
             checked = preferences.totalUsagePillEnabled,
             onCheckedChange = onTotalUsagePillEnabledChange,
-            icon = Icons.Outlined.Public,
+            icon = ZenithIcons.Public,
             shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
         )
 
@@ -159,7 +157,7 @@ fun FeaturesSettings(
             description = strings.t(F.sessionOverlayDesc),
             checked = preferences.sessionUsageOverlayEnabled,
             onCheckedChange = onSessionUsageOverlayEnabledChange,
-            icon = Icons.Outlined.Timer,
+            icon = ZenithIcons.Timer,
             shape = RoundedCornerShape(8.dp)
         )
 
@@ -186,7 +184,7 @@ fun FeaturesSettings(
             description = strings.t(F.usageGlimpseDesc),
             checked = preferences.usageGlimpseEnabled,
             onCheckedChange = onUsageGlimpseEnabledChange,
-            icon = Icons.Outlined.Visibility,
+            icon = ZenithIcons.Visibility,
             shape = RoundedCornerShape(8.dp)
         )
 
@@ -203,7 +201,7 @@ fun FeaturesSettings(
                     Toast.makeText(context, strings.t(F.showCurrentEventPermissionToast), Toast.LENGTH_SHORT).show()
                 }
             },
-            icon = Icons.Outlined.CalendarMonth,
+            icon = ZenithIcons.CalendarMonth,
             enabled = calendarPermissionGranted,
             shape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
         )
@@ -223,7 +221,7 @@ fun FeaturesSettings(
             description = strings.t(F.dailyFocusRecapDesc),
             checked = preferences.dailyRecapEnabled,
             onCheckedChange = onDailyRecapEnabledChange,
-            icon = Icons.Outlined.Today,
+            icon = ZenithIcons.Today,
             shape = RoundedCornerShape(8.dp)
         )
 
@@ -233,7 +231,7 @@ fun FeaturesSettings(
             description = strings.t(F.weeklyInsightDesc),
             checked = preferences.weeklyInsightEnabled,
             onCheckedChange = onWeeklyInsightEnabledChange,
-            icon = Icons.Outlined.Assessment,
+            icon = ZenithIcons.Assessment,
             shape = RoundedCornerShape(8.dp)
         )
 
@@ -243,7 +241,7 @@ fun FeaturesSettings(
             description = strings.t(F.trendMilestonesDesc),
             checked = preferences.trendMilestoneEnabled,
             onCheckedChange = onTrendMilestoneEnabledChange,
-            icon = Icons.Outlined.EmojiEvents,
+            icon = ZenithIcons.EmojiEvents,
             shape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
         )
 
@@ -255,7 +253,7 @@ fun FeaturesSettings(
             description = strings.t(F.monthlyRecapDesc),
             checked = preferences.recapNotificationEnabled,
             onCheckedChange = onRecapNotificationEnabledChange,
-            icon = Icons.Outlined.AutoAwesome,
+            icon = ZenithIcons.AutoAwesome,
             shape = RoundedCornerShape(24.dp)
         )
 
@@ -268,7 +266,7 @@ fun FeaturesSettings(
                 description = strings.t(F.mindfulGatewayDesc),
                 checked = preferences.mindfulGatewayEnabled,
                 onCheckedChange = onMindfulGatewayEnabledChange,
-                icon = Icons.Outlined.AutoFixHigh,
+                icon = ZenithIcons.AutoFixHigh,
                 shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
             )
         }
@@ -284,7 +282,7 @@ fun FeaturesSettings(
                     title = strings.t(F.mindfulGatewayDefaults),
                     summary = strings.t(F.mindfulGatewayDefaultsDesc),
                     onClick = { showGatewayDefaultsSheet = true },
-                    icon = Icons.Outlined.Tune,
+                    icon = ZenithIcons.Tune,
                     shape = RoundedCornerShape(8.dp)
                 )
             }
@@ -308,7 +306,7 @@ fun FeaturesSettings(
                     showConfirmSheet = true
                 }
             },
-            icon = Icons.Outlined.Lock,
+            icon = ZenithIcons.Lock,
             enabled = (preferences.incentiveLockEnabled || goalCount > 0) && !isDisablingIncentiveLock,
             shape = RoundedCornerShape(8.dp)
         )
@@ -349,8 +347,8 @@ fun FeaturesSettings(
                         modifier = Modifier.padding(16.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Icon(
-                            Icons.Outlined.Timer,
+                        ZenithIcon(
+                            ZenithIcons.Timer,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.error
                         )
@@ -372,8 +370,8 @@ fun FeaturesSettings(
                             )
                         }
                         IconButton(onClick = onIncentiveLockCancelDisableRequest) {
-                            Icon(
-                                Icons.Outlined.Close,
+                            ZenithIcon(
+                                ZenithIcons.Close,
                                 contentDescription = strings.t(com.etrisad.zenith.i18n.StringKey.Language.cancel),
                                 tint = MaterialTheme.colorScheme.error
                             )
@@ -389,7 +387,7 @@ fun FeaturesSettings(
                 title = strings.t(F.gracePeriod),
                 summary = strings.t(F.gracePeriodDesc),
                 onClick = onNavigateToGracePeriod,
-                icon = Icons.Outlined.FreeBreakfast,
+                icon = ZenithIcons.FreeBreakfast,
                 shape = RoundedCornerShape(8.dp),
                 containerSharedKey = remember { featureContainerSharedKey("grace_period", AppSharedTransition.ORIGIN_SETTINGS_FEATURES) }
             )
@@ -401,7 +399,7 @@ fun FeaturesSettings(
                 title = strings.t(F.eyeCare),
                 summary = strings.t(F.eyeCareDesc, preferences.eyeCareWorkMinutes),
                 onClick = onNavigateToEyeCare,
-                icon = Icons.Outlined.RemoveRedEye,
+                icon = ZenithIcons.RemoveRedEye,
                 shape = RoundedCornerShape(8.dp),
                 containerSharedKey = remember { featureContainerSharedKey("eye_care", AppSharedTransition.ORIGIN_SETTINGS_FEATURES) }
             )
@@ -413,7 +411,7 @@ fun FeaturesSettings(
                 title = strings.t(F.pomodoro),
                 summary = strings.t(F.pomodoroDesc),
                 onClick = onNavigateToPomodoro,
-                icon = Icons.Outlined.Visibility,
+                icon = ZenithIcons.Visibility,
                 shape = RoundedCornerShape(8.dp),
                 containerSharedKey = remember { featureContainerSharedKey("pomodoro", AppSharedTransition.ORIGIN_SETTINGS_FEATURES) }
             )
@@ -426,7 +424,7 @@ fun FeaturesSettings(
                 summary = if (preferences.lockdownEnabled && preferences.isInLockdown()) strings.t(F.lockdownRestricted)
                 else strings.t(F.lockdownDesc),
                 onClick = onNavigateToLockdown,
-                icon = Icons.Outlined.Lock,
+                icon = ZenithIcons.Lock,
                 shape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp),
                 containerSharedKey = remember { featureContainerSharedKey("lockdown", AppSharedTransition.ORIGIN_SETTINGS_FEATURES) }
             )
@@ -444,7 +442,7 @@ fun FeaturesSettings(
                     strings.t(F.reelsShieldOff)
                 },
                 onClick = onNavigateToReelsShield,
-                icon = Icons.Outlined.SwapVert,
+                icon = ZenithIcons.SwapVert,
                 shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 24.dp, bottomEnd = 24.dp),
                 containerSharedKey = remember { featureContainerSharedKey("reels_shield", AppSharedTransition.ORIGIN_SETTINGS_FEATURES) }
             )
@@ -461,7 +459,7 @@ fun FeaturesSettings(
                 strings.t(F.redirectShieldOff)
             },
             onClick = onNavigateToRedirectShield,
-            icon = Icons.Outlined.Security,
+            icon = ZenithIcons.Security,
             shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp),
             containerSharedKey = remember { featureContainerSharedKey("redirect_shield", AppSharedTransition.ORIGIN_SETTINGS_FEATURES) }
         )
@@ -473,7 +471,7 @@ fun FeaturesSettings(
             summary = if (preferences.tamperProtectionEnabled) strings.t(F.tamperProtectionOn)
             else strings.t(F.tamperProtectionOff),
             onClick = onNavigateToTamperProtection,
-            icon = Icons.Outlined.AdminPanelSettings,
+            icon = ZenithIcons.AdminPanelSettings,
             shape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp),
             containerSharedKey = remember { featureContainerSharedKey("tamper_protection", AppSharedTransition.ORIGIN_SETTINGS_FEATURES) }
         )
@@ -490,7 +488,7 @@ fun FeaturesSettings(
                     else strings.t(F.pausePointEnabledTypes, count)
                 } else strings.t(F.pausePointDisabled),
                 onClick = onNavigateToPausePoint,
-                icon = Icons.Outlined.PauseCircle,
+                icon = ZenithIcons.PauseCircle,
                 shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 24.dp, bottomEnd = 24.dp),
                 containerSharedKey = remember { featureContainerSharedKey("pause_point", AppSharedTransition.ORIGIN_SETTINGS_FEATURES) }
             )
@@ -504,7 +502,7 @@ fun FeaturesSettings(
             description = strings.t(F.pauseMediaDesc),
             checked = preferences.interceptAudioFocusEnabled,
             onCheckedChange = onInterceptAudioFocusEnabledChange,
-            icon = Icons.Outlined.MusicNote,
+            icon = ZenithIcons.MusicNote,
             shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
         )
 
@@ -515,7 +513,7 @@ fun FeaturesSettings(
                 description = strings.t(F.earlyKickDesc),
                 checked = preferences.earlyKickEnabled,
                 onCheckedChange = onEarlyKickEnabledChange,
-                icon = Icons.Outlined.ExitToApp,
+                icon = ZenithIcons.ExitToApp,
                 shape = RoundedCornerShape(8.dp)
             )
         }
@@ -526,7 +524,7 @@ fun FeaturesSettings(
             description = strings.t(F.batteryResetDesc),
             checked = preferences.batteryStatsResetEnabled,
             onCheckedChange = onBatteryStatsResetEnabledChange,
-            icon = Icons.Outlined.BatteryChargingFull,
+            icon = ZenithIcons.BatteryChargingFull,
             shape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
         )
 
@@ -539,7 +537,7 @@ fun FeaturesSettings(
                 description = strings.t(F.autoTrackWebsitesDesc),
                 checked = preferences.websiteAutoTrackingEnabled,
                 onCheckedChange = onWebsiteAutoTrackingEnabledChange,
-                icon = Icons.Outlined.Language,
+                icon = ZenithIcons.Language,
                 shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
             )
         }
@@ -551,7 +549,7 @@ fun FeaturesSettings(
             description = strings.t(F.blockAdultWebsitesDesc),
             checked = preferences.websiteBlockerBlockAdult,
             onCheckedChange = onWebsiteBlockerBlockAdultChange,
-            icon = Icons.Outlined.Security,
+            icon = ZenithIcons.Security,
             shape = RoundedCornerShape(8.dp)
         )
 
@@ -561,7 +559,7 @@ fun FeaturesSettings(
             title = strings.t(F.blockedKeywords),
             summary = strings.t(F.blockedKeywordsSummary, preferences.websiteBlockerKeywords.size),
             onClick = { showKeywordsSheet = true },
-            icon = Icons.Outlined.Description,
+            icon = ZenithIcons.Description,
             shape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
         )
 
@@ -576,7 +574,7 @@ fun FeaturesSettings(
                 strings.t(F.appCategoriesCount, preferences.appCategories.size)
             },
             onClick = onNavigateToAppCategories,
-            icon = Icons.AutoMirrored.Outlined.Label,
+            icon = ZenithIcons.Label,
             shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 24.dp, bottomEnd = 24.dp),
             containerSharedKey = remember { featureContainerSharedKey("app_categories", AppSharedTransition.ORIGIN_SETTINGS_FEATURES) }
         )
@@ -610,8 +608,8 @@ fun ForegroundNotificationStatusSelector(
                         ),
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(
-                        imageVector = Icons.Outlined.NotificationsActive,
+                    ZenithIcon(
+                        symbol = ZenithIcons.NotificationsActive,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.onPrimaryContainer,
                         modifier = Modifier.size(20.dp)
@@ -692,7 +690,7 @@ fun HUDAppearanceSettings(
             Spacer(modifier = Modifier.height(16.dp))
             
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Outlined.PhotoSizeSelectSmall, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                ZenithIcon(ZenithIcons.PhotoSizeSelectSmall, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 Slider(
                     value = localSize,
                     onValueChange = { localSize = it },
@@ -700,7 +698,7 @@ fun HUDAppearanceSettings(
                     valueRange = 50f..200f,
                     modifier = Modifier.weight(1f).padding(horizontal = 16.dp)
                 )
-                Icon(Icons.Outlined.PhotoSizeSelectLarge, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                ZenithIcon(ZenithIcons.PhotoSizeSelectLarge, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Text(
                 text = "Size: ${localSize.toInt()}%",
@@ -712,7 +710,7 @@ fun HUDAppearanceSettings(
             Spacer(modifier = Modifier.height(16.dp))
 
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Outlined.Opacity, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                ZenithIcon(ZenithIcons.Opacity, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 Slider(
                     value = localOpacity,
                     onValueChange = { localOpacity = it },
@@ -720,7 +718,7 @@ fun HUDAppearanceSettings(
                     valueRange = 20f..100f,
                     modifier = Modifier.weight(1f).padding(horizontal = 16.dp)
                 )
-                Icon(Icons.Outlined.Contrast, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                ZenithIcon(ZenithIcons.Contrast, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Text(
                 text = "Opacity: ${localOpacity.toInt()}%",
@@ -887,8 +885,8 @@ fun MindfulGatewayDefaultsBottomSheet(
                                 .background(MaterialTheme.colorScheme.primaryContainer),
                             contentAlignment = Alignment.Center
                         ) {
-                            Icon(
-                                imageVector = Icons.Outlined.AutoFixHigh,
+                            ZenithIcon(
+                                symbol = ZenithIcons.AutoFixHigh,
                                 contentDescription = null,
                                 modifier = Modifier.size(36.dp),
                                 tint = MaterialTheme.colorScheme.onPrimaryContainer
@@ -942,8 +940,8 @@ fun MindfulGatewayDefaultsBottomSheet(
                                         .background(MaterialTheme.colorScheme.primaryContainer, CircleShape),
                                     contentAlignment = Alignment.Center
                                 ) {
-                                    Icon(
-                                        imageVector = Icons.Outlined.Timer,
+                                    ZenithIcon(
+                                        symbol = ZenithIcons.Timer,
                                         contentDescription = null,
                                         tint = MaterialTheme.colorScheme.onPrimaryContainer,
                                         modifier = Modifier.size(20.dp)
@@ -1001,8 +999,8 @@ fun MindfulGatewayDefaultsBottomSheet(
                                         .background(MaterialTheme.colorScheme.secondaryContainer, CircleShape),
                                     contentAlignment = Alignment.Center
                                 ) {
-                                    Icon(
-                                        imageVector = Icons.Outlined.Refresh,
+                                    ZenithIcon(
+                                        symbol = ZenithIcons.Refresh,
                                         contentDescription = null,
                                         tint = MaterialTheme.colorScheme.onSecondaryContainer,
                                         modifier = Modifier.size(20.dp)
@@ -1045,8 +1043,8 @@ fun MindfulGatewayDefaultsBottomSheet(
                                         .background(MaterialTheme.colorScheme.tertiaryContainer, CircleShape),
                                     contentAlignment = Alignment.Center
                                 ) {
-                                    Icon(
-                                        imageVector = Icons.Outlined.Bolt,
+                                    ZenithIcon(
+                                        symbol = ZenithIcons.Bolt,
                                         contentDescription = null,
                                         tint = MaterialTheme.colorScheme.onTertiaryContainer,
                                         modifier = Modifier.size(20.dp)
@@ -1099,7 +1097,7 @@ fun MindfulGatewayDefaultsBottomSheet(
                                 description = "Get notified before limit is reached",
                                 checked = remindersEnabled,
                                 onCheckedChange = { remindersEnabled = it },
-                                icon = Icons.Outlined.NotificationsActive,
+                                icon = ZenithIcons.NotificationsActive,
                                 shape = topShape
                             )
                         }
@@ -1112,7 +1110,7 @@ fun MindfulGatewayDefaultsBottomSheet(
                                 description = "No extensions allowed after limit",
                                 checked = strictModeEnabled,
                                 onCheckedChange = { strictModeEnabled = it },
-                                icon = Icons.Outlined.GppGood,
+                                icon = ZenithIcons.GppGood,
                                 shape = middleShape
                             )
                         }
@@ -1125,7 +1123,7 @@ fun MindfulGatewayDefaultsBottomSheet(
                                 description = "Guard each app open with a Pause Point task",
                                 checked = pausePointEnabled,
                                 onCheckedChange = { pausePointEnabled = it },
-                                icon = Icons.Outlined.PauseCircle,
+                                icon = ZenithIcons.PauseCircle,
                                 shape = middleShape
                             )
                         }
@@ -1141,7 +1139,7 @@ fun MindfulGatewayDefaultsBottomSheet(
                                     endOverlayEnabled = value
                                     if (!value) autoQuitEnabled = true
                                 },
-                                icon = Icons.Outlined.Layers,
+                                icon = ZenithIcons.Layers,
                                 shape = middleShape
                             )
                         }
@@ -1157,7 +1155,7 @@ fun MindfulGatewayDefaultsBottomSheet(
                                     autoQuitEnabled = value
                                     if (!value) endOverlayEnabled = true
                                 },
-                                icon = Icons.AutoMirrored.Outlined.ExitToApp,
+                                icon = ZenithIcons.ExitToApp,
                                 shape = bottomShape
                             )
                         }

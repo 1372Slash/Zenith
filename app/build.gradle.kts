@@ -147,8 +147,6 @@ dependencies {
     implementation(libs.androidx.glance.material3)
     implementation(libs.androidx.palette.ktx)
     implementation(libs.androidx.compose.material3.windowSizeClass)
-    implementation(libs.androidx.compose.material.icons.core)
-    implementation(libs.androidx.compose.material.icons.extended)
     implementation(libs.coil.compose)
     implementation(libs.retrofit)
     implementation(libs.converter.moshi)

@@ -24,7 +24,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -50,6 +49,7 @@ import com.etrisad.zenith.ui.components.StaggeredItem
 import com.etrisad.zenith.ui.components.achievementsTierStripSharedKey
 import com.etrisad.zenith.ui.components.appSharedBounds
 import kotlinx.coroutines.delay
+import com.etrisad.zenith.ui.icons.ZenithIcon
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -286,12 +286,13 @@ private fun AchievementFullRow(
                         ),
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(
-                        imageVector = achievement.def.icon,
+                    ZenithIcon(
+                        symbol = achievement.def.icon,
                         contentDescription = null,
                         tint = if (earned) MaterialTheme.colorScheme.primary
                         else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
-                        modifier = Modifier.size(26.dp)
+                        modifier = Modifier.size(26.dp),
+                        filled = earned
                     )
                 }
                 Spacer(modifier = Modifier.width(12.dp))

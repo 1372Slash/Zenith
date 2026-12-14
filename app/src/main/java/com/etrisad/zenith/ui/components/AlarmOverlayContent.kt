@@ -13,10 +13,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.GenericShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowForward
-import androidx.compose.material.icons.filled.*
-import androidx.compose.material.icons.outlined.Snooze
 import com.etrisad.zenith.ui.components.pausepoint.PausePointTask
 import com.etrisad.zenith.ui.components.pausepoint.PausePointTaskContent
 import androidx.compose.material3.*
@@ -38,6 +34,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.graphics.shapes.toPath
+import com.etrisad.zenith.ui.icons.ZenithIcon
+import com.etrisad.zenith.ui.icons.ZenithIcons
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -404,8 +402,8 @@ private fun WakeUpAppBottomSheet(
                 .navigationBarsPadding(),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Icon(
-                imageVector = Icons.Default.CheckCircle,
+            ZenithIcon(
+                symbol = ZenithIcons.CheckCircle,
                 contentDescription = null,
                 modifier = Modifier.size(56.dp),
                 tint = if (isComplete) MaterialTheme.colorScheme.primary
@@ -526,14 +524,14 @@ private fun WakeUpAppBottomSheet(
                             )
                         }
                         if (!isComplete) {
-                            Icon(
-                                Icons.AutoMirrored.Filled.ArrowForward,
+                            ZenithIcon(
+                                ZenithIcons.ArrowForward,
                                 contentDescription = "Open",
                                 tint = MaterialTheme.colorScheme.primary
                             )
                         } else {
-                            Icon(
-                                Icons.Default.Check,
+                            ZenithIcon(
+                                ZenithIcons.Check,
                                 contentDescription = "Done",
                                 tint = MaterialTheme.colorScheme.primary
                             )
@@ -618,8 +616,8 @@ private fun AlarmIconBox(
                 .clip(CircleShape),
             contentAlignment = Alignment.Center
         ) {
-            Icon(
-                imageVector = Icons.Default.Alarm,
+            ZenithIcon(
+                symbol = ZenithIcons.Alarm,
                 contentDescription = null,
                 modifier = Modifier.size(iconSize * 0.6f),
                 tint = MaterialTheme.colorScheme.primary
@@ -658,7 +656,7 @@ private fun AlarmActionGroup(
             contentAlignment = Alignment.Center
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Default.AlarmOff, contentDescription = null, tint = MaterialTheme.colorScheme.error)
+                ZenithIcon(ZenithIcons.AlarmOff, contentDescription = null, tint = MaterialTheme.colorScheme.error)
                 Spacer(modifier = Modifier.width(12.dp))
                 Text(
                     text = "Stop Alarm",
@@ -686,7 +684,7 @@ private fun AlarmActionGroup(
             contentAlignment = Alignment.Center
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Default.Alarm, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimary)
+                ZenithIcon(ZenithIcons.Alarm, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimary)
                 Spacer(modifier = Modifier.width(12.dp))
                 Text(
                     text = "I'm Awake!",
@@ -741,8 +739,8 @@ private fun SnoozeButton(
             contentAlignment = Alignment.Center
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(
-                    imageVector = Icons.Default.Snooze,
+                ZenithIcon(
+                    symbol = ZenithIcons.Snooze,
                     contentDescription = null,
                     modifier = Modifier.size(20.dp),
                     tint = if (canSnooze) MaterialTheme.colorScheme.onSurfaceVariant
@@ -838,8 +836,8 @@ private fun AlarmInfoCard(
                     modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Icon(
-                        imageVector = if (isOverdue) Icons.Default.Warning else Icons.Default.Timer,
+                    ZenithIcon(
+                        symbol = if (isOverdue) ZenithIcons.Warning else ZenithIcons.Timer,
                         contentDescription = null,
                         modifier = Modifier.size(18.dp),
                         tint = if (isOverdue) MaterialTheme.colorScheme.onErrorContainer 
@@ -891,8 +889,8 @@ private fun DismissMissionSheet(
                 .padding(bottom = 32.dp)
                 .navigationBarsPadding()
         ) {
-            Icon(
-                imageVector = task.type.icon,
+            ZenithIcon(
+                symbol = task.type.icon,
                 contentDescription = null,
                 modifier = Modifier.size(56.dp),
                 tint = MaterialTheme.colorScheme.primary

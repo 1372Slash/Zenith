@@ -22,10 +22,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material3.ColorScheme
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.Text
@@ -66,6 +63,8 @@ import com.etrisad.zenith.ui.screens.recap.formatHoursMinutes
 import com.etrisad.zenith.ui.screens.recap.loadTrailingYearHeatmap
 import com.etrisad.zenith.ui.screens.recap.recapShapeOf
 import java.io.File
+import com.etrisad.zenith.ui.icons.ZenithIcon
+import com.etrisad.zenith.ui.icons.ZenithIcons
 
 internal const val ProfileShareWidthDp = 600f
 internal const val ProfileShareWidthPx = 1200
@@ -347,8 +346,8 @@ internal fun ProfileShareCard(
                             modifier = Modifier.fillMaxSize()
                         )
                     } else {
-                        Icon(
-                            imageVector = Icons.Outlined.Person,
+                        ZenithIcon(
+                            symbol = ZenithIcons.Person,
                             contentDescription = null,
                             tint = cs.onTertiaryContainer,
                             modifier = Modifier.size((60f * ui).dp)
@@ -592,8 +591,8 @@ private fun ShareAchievementCard(
                 ),
             contentAlignment = Alignment.Center
         ) {
-            Icon(
-                imageVector = achievement.def.icon,
+            ZenithIcon(
+                symbol = achievement.def.icon,
                 contentDescription = null,
                 tint = if (earned) cs.primary else cs.onSurfaceVariant.copy(alpha = 0.5f),
                 modifier = Modifier.size((26f * ui).dp)
@@ -613,8 +612,8 @@ private fun ShareAchievementCard(
         if (earned) {
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 tierIconsForLevel(achievement.earnedLevel).take(4).forEach { icon ->
-                    Icon(
-                        imageVector = icon,
+                    ZenithIcon(
+                        symbol = icon,
                         contentDescription = null,
                         tint = cs.tertiary,
                         modifier = Modifier.size((16f * ui).dp)

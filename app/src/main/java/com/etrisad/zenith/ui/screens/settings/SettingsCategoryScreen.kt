@@ -9,8 +9,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -52,6 +50,8 @@ import com.etrisad.zenith.util.BackupUtils
 import com.etrisad.zenith.worker.BackupManager
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
+import com.etrisad.zenith.ui.icons.ZenithIcon
+import com.etrisad.zenith.ui.icons.ZenithIcons
 
 private val guideSettingsAnchorIds: List<String> = guideChapters
     .flatMap { it.steps }
@@ -636,7 +636,7 @@ fun SettingsCategoryScreen(
                         bottom = innerPadding.calculateBottomPadding() + 24.dp,
                         end = 24.dp
                     ),
-                icon = { Icon(Icons.Outlined.Check, contentDescription = null) },
+                icon = { ZenithIcon(ZenithIcons.Check, contentDescription = null) },
                 text = { Text("Apply Settings") },
                 containerColor = MaterialTheme.colorScheme.primary,
                 contentColor = MaterialTheme.colorScheme.onPrimary,

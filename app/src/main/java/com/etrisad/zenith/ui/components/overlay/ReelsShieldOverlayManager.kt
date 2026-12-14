@@ -26,11 +26,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Lock
-import androidx.compose.material.icons.outlined.PlayCircle
-import androidx.compose.material.icons.outlined.SwapVert
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -46,7 +41,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -67,6 +61,9 @@ import com.etrisad.zenith.data.preferences.UserPreferences
 import com.etrisad.zenith.ui.theme.GSFlexSettings
 import com.etrisad.zenith.ui.theme.ZenithTheme
 import kotlin.math.roundToInt
+import com.etrisad.zenith.ui.icons.MaterialSymbol
+import com.etrisad.zenith.ui.icons.ZenithIcon
+import com.etrisad.zenith.ui.icons.ZenithIcons
 class ReelsShieldOverlayManager(private val context: Context) {
 
     private val windowManager = context.getSystemService(Context.WINDOW_SERVICE) as WindowManager
@@ -394,7 +391,7 @@ private fun ReelsShieldPill(
             content = content,
             captionColor = caption,
             badgeColor = badge,
-            icon = Icons.Outlined.SwapVert,
+            icon = ZenithIcons.SwapVert,
             iconTint = content,
             value = if (limit > 0) "$pool/$limit" else "$pool",
             caption = "Limit",
@@ -408,7 +405,7 @@ private fun ReelsShieldPill(
             content = content,
             captionColor = if (atLimit) sessionAccent else caption,
             badgeColor = badge,
-            icon = if (atLimit) Icons.Outlined.Lock else Icons.Outlined.PlayCircle,
+            icon = if (atLimit) ZenithIcons.Lock else ZenithIcons.PlayCircle,
             iconTint = sessionAccent,
             value = "$session",
             caption = sessionCaption,
@@ -426,7 +423,7 @@ private fun PillSegment(
     content: Color,
     captionColor: Color,
     badgeColor: Color,
-    icon: ImageVector,
+    icon: MaterialSymbol,
     iconTint: Color,
     value: String,
     caption: String,
@@ -456,8 +453,8 @@ private fun PillSegment(
                     .background(badgeColor),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(
-                    imageVector = icon,
+                ZenithIcon(
+                    symbol = icon,
                     contentDescription = null,
                     tint = iconTint,
                     modifier = Modifier.size(14.dp)

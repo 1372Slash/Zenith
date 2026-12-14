@@ -21,10 +21,6 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.CheckCircleOutline
-import androidx.compose.material.icons.outlined.Lock
-import androidx.compose.material.icons.outlined.WorkspacePremium
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.toShape
 import androidx.compose.material3.Surface
@@ -41,7 +37,6 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -59,7 +54,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.material.icons.outlined.Person
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -94,6 +88,8 @@ import com.etrisad.zenith.data.preferences.UserPreferencesRepository
 import com.etrisad.zenith.ui.components.focus.PreferenceCategory
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import com.etrisad.zenith.ui.icons.ZenithIcon
+import com.etrisad.zenith.ui.icons.ZenithIcons
 @Composable
 private fun rewardGroupShape(index: Int, total: Int, highlighted: Boolean): Shape {
     val (tlT, trT, blT, brT) = when {
@@ -348,8 +344,8 @@ fun LevelScreen(
                                             ),
                                         contentAlignment = Alignment.Center
                                     ) {
-                                        Icon(
-                                            imageVector = Icons.Outlined.WorkspacePremium,
+                                        ZenithIcon(
+                                            symbol = ZenithIcons.WorkspacePremium,
                                             contentDescription = null,
                                             tint = if (equipped) MaterialTheme.colorScheme.onPrimary
                                             else MaterialTheme.colorScheme.primary,
@@ -386,15 +382,15 @@ fun LevelScreen(
                                         contentAlignment = Alignment.Center
                                     ) {
                                         if (equipped) {
-                                            Icon(
-                                                imageVector = Icons.Outlined.CheckCircleOutline,
+                                            ZenithIcon(
+                                                symbol = ZenithIcons.CheckCircleOutline,
                                                 contentDescription = "Equipped",
                                                 tint = MaterialTheme.colorScheme.onPrimary,
                                                 modifier = Modifier.size(16.dp)
                                             )
                                         } else if (!unlocked) {
-                                            Icon(
-                                                imageVector = Icons.Outlined.Lock,
+                                            ZenithIcon(
+                                                symbol = ZenithIcons.Lock,
                                                 contentDescription = "Locked",
                                                 tint = MaterialTheme.colorScheme.outline,
                                                 modifier = Modifier.size(14.dp)
@@ -469,8 +465,8 @@ fun LevelScreen(
                                         contentAlignment = Alignment.Center
                                     ) {
                                         if (!unlocked) {
-                                            Icon(
-                                                imageVector = Icons.Outlined.Lock,
+                                            ZenithIcon(
+                                                symbol = ZenithIcons.Lock,
                                                 contentDescription = "Locked",
                                                 tint = MaterialTheme.colorScheme.outline,
                                                 modifier = Modifier.size(14.dp)
@@ -509,8 +505,8 @@ fun LevelScreen(
                                         contentAlignment = Alignment.Center
                                     ) {
                                         if (equipped) {
-                                            Icon(
-                                                imageVector = Icons.Outlined.CheckCircleOutline,
+                                            ZenithIcon(
+                                                symbol = ZenithIcons.CheckCircleOutline,
                                                 contentDescription = "Equipped",
                                                 tint = MaterialTheme.colorScheme.onPrimary,
                                                 modifier = Modifier.size(16.dp)
@@ -578,8 +574,8 @@ fun LevelScreen(
                                         contentAlignment = Alignment.Center
                                     ) {
                                         if (!unlocked) {
-                                            Icon(
-                                                imageVector = Icons.Outlined.Lock,
+                                            ZenithIcon(
+                                                symbol = ZenithIcons.Lock,
                                                 contentDescription = "Locked",
                                                 tint = MaterialTheme.colorScheme.outline,
                                                 modifier = Modifier.size(14.dp)
@@ -626,8 +622,8 @@ fun LevelScreen(
                                         contentAlignment = Alignment.Center
                                     ) {
                                         if (equipped) {
-                                            Icon(
-                                                imageVector = Icons.Outlined.CheckCircleOutline,
+                                            ZenithIcon(
+                                                symbol = ZenithIcons.CheckCircleOutline,
                                                 contentDescription = "Equipped",
                                                 tint = MaterialTheme.colorScheme.onPrimary,
                                                 modifier = Modifier.size(16.dp)
@@ -695,8 +691,8 @@ fun LevelScreen(
                                         contentAlignment = Alignment.Center
                                     ) {
                                         if (!unlocked) {
-                                            Icon(
-                                                imageVector = Icons.Outlined.Lock,
+                                            ZenithIcon(
+                                                symbol = ZenithIcons.Lock,
                                                 contentDescription = "Locked",
                                                 tint = MaterialTheme.colorScheme.outline,
                                                 modifier = Modifier.size(14.dp)
@@ -743,8 +739,8 @@ fun LevelScreen(
                                         contentAlignment = Alignment.Center
                                     ) {
                                         if (equipped) {
-                                            Icon(
-                                                imageVector = Icons.Outlined.CheckCircleOutline,
+                                            ZenithIcon(
+                                                symbol = ZenithIcons.CheckCircleOutline,
                                                 contentDescription = "Equipped",
                                                 tint = MaterialTheme.colorScheme.onSecondary,
                                                 modifier = Modifier.size(16.dp)
@@ -852,8 +848,8 @@ private fun BorderDetailSheet(
                 ) {
                     var imgError by remember(avatarUri) { mutableStateOf(false) }
                     if (avatarUri.isEmpty() || imgError) {
-                        Icon(
-                            imageVector = Icons.Outlined.Person,
+                        ZenithIcon(
+                            symbol = ZenithIcons.Person,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.onTertiaryContainer,
                             modifier = Modifier.size(40.dp)
@@ -959,7 +955,7 @@ private fun BorderDetailSheet(
                     fillMaxWidth = true,
                     size = ZenithButtonSize.ExtraLarge,
                     type = if (equipped) ZenithButtonType.Outlined else ZenithButtonType.Filled,
-                    icon = if (equipped) Icons.Outlined.CheckCircleOutline else Icons.Outlined.WorkspacePremium,
+                    icon = if (equipped) ZenithIcons.CheckCircleOutline else ZenithIcons.WorkspacePremium,
                     text = if (equipped) "Equipped (Tap to Unequip)"
                     else if (unlocked) "Equip Border"
                     else "Locked (Reach Level ${border.requiredLevel})"

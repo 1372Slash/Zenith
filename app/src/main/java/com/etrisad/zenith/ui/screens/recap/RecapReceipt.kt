@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -37,6 +36,7 @@ import com.etrisad.zenith.ui.components.appCategoryIcon
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import kotlin.math.roundToInt
+import com.etrisad.zenith.ui.icons.ZenithIcon
 
 internal val ReceiptMono: androidx.compose.ui.text.TextStyle
     @Composable get() = MaterialTheme.typography.bodyMedium.copy(
@@ -144,8 +144,8 @@ internal fun ReceiptItem(app: RecapApp?, category: AppCategory?, title: String, 
                     .background(catColor),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(
-                    imageVector = appCategoryIcon(category),
+                ZenithIcon(
+                    symbol = appCategoryIcon(category),
                     contentDescription = null,
                     tint = androidx.compose.ui.graphics.Color.White,
                     modifier = Modifier.size(12.dp)

@@ -7,18 +7,17 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.Remove
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.etrisad.zenith.ui.icons.MaterialSymbol
+import com.etrisad.zenith.ui.icons.ZenithIcon
+import com.etrisad.zenith.ui.icons.ZenithIcons
 
 @Composable
 fun OptionCard(
@@ -26,7 +25,7 @@ fun OptionCard(
     description: String,
     pros: List<String>,
     cons: List<String>,
-    icon: ImageVector,
+    icon: MaterialSymbol,
     isHighlighted: Boolean,
     onClick: () -> Unit,
     shape: RoundedCornerShape
@@ -67,7 +66,7 @@ fun OptionCard(
                         ),
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(
+                    ZenithIcon(
                         icon,
                         contentDescription = null,
                         modifier = Modifier.size(20.dp),
@@ -105,7 +104,7 @@ fun OptionCard(
                     )
                     pros.forEach { pro ->
                         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 2.dp)) {
-                            Icon(Icons.Outlined.Add, null, modifier = Modifier.size(12.dp), tint = MaterialTheme.colorScheme.primary)
+                            ZenithIcon(ZenithIcons.Add, null, modifier = Modifier.size(12.dp), tint = MaterialTheme.colorScheme.primary)
                             Spacer(modifier = Modifier.width(4.dp))
                             Text(pro, style = MaterialTheme.typography.labelSmall, color = itemContentColor.copy(alpha = 0.7f))
                         }
@@ -120,7 +119,7 @@ fun OptionCard(
                     )
                     cons.forEach { con ->
                         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 2.dp)) {
-                            Icon(Icons.Outlined.Remove, null, modifier = Modifier.size(12.dp), tint = MaterialTheme.colorScheme.error)
+                            ZenithIcon(ZenithIcons.Remove, null, modifier = Modifier.size(12.dp), tint = MaterialTheme.colorScheme.error)
                             Spacer(modifier = Modifier.width(4.dp))
                             Text(con, style = MaterialTheme.typography.labelSmall, color = itemContentColor.copy(alpha = 0.7f))
                         }

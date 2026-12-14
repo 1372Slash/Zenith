@@ -18,12 +18,6 @@ import androidx.compose.foundation.shape.GenericShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowForward
-import androidx.compose.material.icons.automirrored.outlined.ExitToApp
-import androidx.compose.material.icons.automirrored.outlined.TrendingUp
-import androidx.compose.material.icons.filled.Whatshot
-import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -42,7 +36,6 @@ import androidx.compose.ui.graphics.asComposePath
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.painter.BitmapPainter
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
@@ -84,6 +77,8 @@ import com.etrisad.zenith.ui.components.focus.*
 import com.etrisad.zenith.data.preferences.UserPreferencesRepository
 import com.etrisad.zenith.i18n.LocalAppStrings
 import com.etrisad.zenith.i18n.StringKey
+import com.etrisad.zenith.ui.icons.ZenithIcon
+import com.etrisad.zenith.ui.icons.ZenithIcons
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalMaterial3Api::class)
 @Composable
@@ -229,8 +224,8 @@ fun FocusScreen(
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            Icons.Outlined.Lock,
+                        ZenithIcon(
+                            ZenithIcons.Lock,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.onErrorContainer,
                             modifier = Modifier.size(20.dp)
@@ -243,8 +238,8 @@ fun FocusScreen(
                             color = MaterialTheme.colorScheme.onErrorContainer,
                             modifier = Modifier.weight(1f)
                         )
-                        Icon(
-                            imageVector = if (isLockDetailExpanded) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
+                        ZenithIcon(
+                            symbol = if (isLockDetailExpanded) ZenithIcons.ExpandLess else ZenithIcons.ExpandMore,
                             contentDescription = null,
                             modifier = Modifier.size(20.dp),
                             tint = MaterialTheme.colorScheme.onErrorContainer
@@ -293,8 +288,8 @@ fun FocusScreen(
                             modifier = Modifier.fillMaxSize(),
                             contentAlignment = Alignment.Center
                         ) {
-                            Icon(
-                                imageVector = Icons.Outlined.Add,
+                            ZenithIcon(
+                                symbol = ZenithIcons.Add,
                                 contentDescription = if (isFabMenuExpanded) strings.t(StringKey.Focus.closeMenu) else strings.t(StringKey.Focus.addShield),
                                 modifier = Modifier
                                     .size(iconSize)
@@ -312,7 +307,7 @@ fun FocusScreen(
                             viewModel.selectAppForFocus(null, FocusType.SHIELD)
                             isAppPickerOpen.value = true
                         },
-                        icon = { Icon(Icons.Outlined.Shield, contentDescription = null) },
+                        icon = { ZenithIcon(ZenithIcons.Shield, contentDescription = null) },
                         text = { Text(strings.t(StringKey.Focus.addShield)) }
                     )
                 }
@@ -324,7 +319,7 @@ fun FocusScreen(
                             viewModel.selectAppForFocus(null, FocusType.GOAL)
                             isAppPickerOpen.value = true
                         },
-                        icon = { Icon(Icons.Outlined.Flag, contentDescription = null) },
+                        icon = { ZenithIcon(ZenithIcons.Flag, contentDescription = null) },
                         text = { Text(strings.t(StringKey.Focus.addGoal)) }
                     )
                 }
@@ -335,7 +330,7 @@ fun FocusScreen(
                             isFabMenuExpanded = false
                             viewModel.openSchedulePicker()
                         },
-                        icon = { Icon(Icons.Outlined.Schedule, contentDescription = null) },
+                        icon = { ZenithIcon(ZenithIcons.Schedule, contentDescription = null) },
                         text = { Text(strings.t(StringKey.Focus.addSchedule)) }
                     )
                 }
@@ -604,13 +599,13 @@ fun FocusScreenContent(
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Box(modifier = Modifier.size(48.dp).background(MaterialTheme.colorScheme.tertiaryContainer, CircleShape), contentAlignment = Alignment.Center) {
                                     Box(modifier = Modifier.matchParentSize(), contentAlignment = Alignment.Center) {
-                                        Icon(imageVector = Icons.Outlined.Lock, contentDescription = null, tint = MaterialTheme.colorScheme.onTertiaryContainer, modifier = Modifier.size(24.dp))
+                                        ZenithIcon(symbol = ZenithIcons.Lock, contentDescription = null, tint = MaterialTheme.colorScheme.onTertiaryContainer, modifier = Modifier.size(24.dp), filled = true)
                                     }
                                     if (uiState.incentiveTier.bonusUses < Int.MAX_VALUE) {
                                         val total = uiState.incentiveTier.bonusUses
                                         Surface(shape = RoundedCornerShape(8.dp), color = if (uiState.bonusUsesLeft > 0) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.surfaceVariant, tonalElevation = 2.dp, shadowElevation = 2.dp, modifier = Modifier.align(Alignment.BottomCenter).offset(y = 3.dp)) {
                                             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.dp)) {
-                                                Icon(imageVector = Icons.Outlined.Timer, contentDescription = strings.t(StringKey.Focus.bonus), modifier = Modifier.size(10.dp), tint = if (uiState.bonusUsesLeft > 0) MaterialTheme.colorScheme.onTertiary else MaterialTheme.colorScheme.onSurfaceVariant)
+                                                ZenithIcon(symbol = ZenithIcons.Timer, contentDescription = strings.t(StringKey.Focus.bonus), modifier = Modifier.size(10.dp), tint = if (uiState.bonusUsesLeft > 0) MaterialTheme.colorScheme.onTertiary else MaterialTheme.colorScheme.onSurfaceVariant, filled = uiState.bonusUsesLeft > 0)
                                                 Text(text = "${uiState.bonusUsesLeft}/$total", style = MaterialTheme.typography.labelSmall, fontSize = 8.sp, fontWeight = FontWeight.Bold, color = if (uiState.bonusUsesLeft > 0) MaterialTheme.colorScheme.onTertiary else MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 2.dp))
                                             }
                                         }

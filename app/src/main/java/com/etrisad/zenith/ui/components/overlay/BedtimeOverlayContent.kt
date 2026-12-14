@@ -8,9 +8,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Bedtime
-import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -34,6 +31,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import java.util.*
+import com.etrisad.zenith.ui.icons.ZenithIcon
+import com.etrisad.zenith.ui.icons.ZenithIcons
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -301,7 +300,7 @@ private fun BedtimeHeader(appName: String, appIcon: androidx.compose.ui.graphics
                     modifier = Modifier.size(if (isSmall) 48.dp else 60.dp).clip(CircleShape),
                     contentScale = ContentScale.Crop,
                     error = {
-                        Icon(Icons.Outlined.Language, null, modifier = Modifier.size(if (isSmall) 36.dp else 48.dp), tint = MaterialTheme.colorScheme.primary)
+                        ZenithIcon(ZenithIcons.Language, null, modifier = Modifier.size(if (isSmall) 36.dp else 48.dp), tint = MaterialTheme.colorScheme.primary)
                     }
                 )
             } else if (appIcon != null) {
@@ -312,8 +311,8 @@ private fun BedtimeHeader(appName: String, appIcon: androidx.compose.ui.graphics
                     contentScale = ContentScale.Crop
                 )
             } else {
-                Icon(
-                    Icons.Outlined.Bedtime,
+                ZenithIcon(
+                    ZenithIcons.Bedtime,
                     contentDescription = null,
                     modifier = Modifier.size(if (isSmall) 36.dp else 48.dp),
                     tint = MaterialTheme.colorScheme.primary

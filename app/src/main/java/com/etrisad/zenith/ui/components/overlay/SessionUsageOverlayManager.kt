@@ -9,8 +9,6 @@ import android.view.Gravity
 import android.view.WindowManager
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.*
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Check
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -50,6 +48,8 @@ import kotlinx.coroutines.flow.collectLatest
 import java.util.Collections
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.roundToInt
+import com.etrisad.zenith.ui.icons.ZenithIcon
+import com.etrisad.zenith.ui.icons.ZenithIcons
 
 class SessionUsageOverlayManager(
     private val context: Context,
@@ -966,8 +966,8 @@ private fun HUDTimerText(
     }
 
     if (isCompletedProvider()) {
-        Icon(
-            imageVector = Icons.Rounded.Check,
+        ZenithIcon(
+            symbol = ZenithIcons.Check,
             contentDescription = null,
             tint = iconColor,
             modifier = Modifier

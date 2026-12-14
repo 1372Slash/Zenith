@@ -14,11 +14,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.graphics.Color
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.ContentCopy
-import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material.icons.outlined.Refresh
-import androidx.compose.material.icons.outlined.Warning
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -32,6 +27,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.etrisad.zenith.data.local.database.DbLogBuffer
 import com.etrisad.zenith.data.local.database.DbLogEntry
+import com.etrisad.zenith.ui.icons.MaterialSymbol
+import com.etrisad.zenith.ui.icons.ZenithIcon
+import com.etrisad.zenith.ui.icons.ZenithIcons
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -118,13 +116,13 @@ fun DbLogBottomSheet(
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 ActionButton(
-                    icon = Icons.Outlined.ContentCopy,
+                    icon = ZenithIcons.ContentCopy,
                     label = "All",
                     onClick = { copyToClipboard(context, DbLogBuffer.copyAll()) },
                     modifier = Modifier.weight(1f)
                 )
                 ActionButton(
-                    icon = Icons.Outlined.Refresh,
+                    icon = ZenithIcons.Refresh,
                     label = "Refresh",
                     onClick = {
                         entries = if (selectedFilter != null) {
@@ -136,7 +134,7 @@ fun DbLogBottomSheet(
                     modifier = Modifier.weight(1f)
                 )
                 ActionButton(
-                    icon = Icons.Outlined.Delete,
+                    icon = ZenithIcons.Delete,
                     label = "Clear",
                     onClick = {
                         DbLogBuffer.clear()
@@ -192,8 +190,8 @@ fun DbLogBottomSheet(
                     contentAlignment = Alignment.Center
                 ) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Icon(
-                            imageVector = Icons.Outlined.Warning,
+                        ZenithIcon(
+                            symbol = ZenithIcons.Warning,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.size(32.dp)
@@ -321,7 +319,7 @@ private fun LogEntryRow(
 
 @Composable
 private fun ActionButton(
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    icon: MaterialSymbol,
     label: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
@@ -332,8 +330,8 @@ private fun ActionButton(
         shape = RoundedCornerShape(10.dp),
         contentPadding = PaddingValues(horizontal = 8.dp)
     ) {
-        Icon(
-            imageVector = icon,
+        ZenithIcon(
+            symbol = icon,
             contentDescription = null,
             modifier = Modifier.size(14.dp)
         )

@@ -35,17 +35,6 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Android
-import androidx.compose.material.icons.outlined.Bolt
-import androidx.compose.material.icons.outlined.Check
-import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material.icons.outlined.Edit
-import androidx.compose.material.icons.outlined.History
-import androidx.compose.material.icons.outlined.Language
-import androidx.compose.material.icons.outlined.LocalFireDepartment
-import androidx.compose.material.icons.outlined.Pause
-import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.LinearWavyProgressIndicator
@@ -54,7 +43,6 @@ import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
@@ -110,6 +98,8 @@ import com.etrisad.zenith.ui.components.appTitleSharedKey
 import com.etrisad.zenith.ui.viewmodel.ShieldSortType
 import com.etrisad.zenith.ui.onboarding.onboardingAnchor
 import kotlinx.coroutines.delay
+import com.etrisad.zenith.ui.icons.ZenithIcon
+import com.etrisad.zenith.ui.icons.ZenithIcons
 
 enum class AppTypeTab { APPS, WEBSITES }
 
@@ -355,8 +345,8 @@ fun ActiveShieldCard(
                                     .background(MaterialTheme.colorScheme.surfaceVariant),
                                 contentAlignment = Alignment.Center
                             ) {
-                                Icon(
-                                    imageVector = if (isWebsite) Icons.Outlined.Language else Icons.Outlined.Android,
+                                ZenithIcon(
+                                    symbol = if (isWebsite) ZenithIcons.Language else ZenithIcons.Android,
                                     contentDescription = null,
                                     tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = iconAlpha)
                                 )
@@ -382,8 +372,8 @@ fun ActiveShieldCard(
                                 verticalAlignment = Alignment.CenterVertically,
                                 modifier = Modifier.padding(horizontal = 4.dp, vertical = 0.dp)
                             ) {
-                                Icon(
-                                    imageVector = Icons.Outlined.LocalFireDepartment,
+                                ZenithIcon(
+                                    symbol = ZenithIcons.LocalFireDepartment,
                                     contentDescription = "Streak",
                                     modifier = Modifier.size(10.dp),
                                     tint = MaterialTheme.colorScheme.onTertiary
@@ -415,14 +405,14 @@ fun ActiveShieldCard(
                                 }
                                 val progress = if (shield.pauseEndTimestamp == 0L) 1f
                                 else (remainingPauseMillis.toFloat() / initialPauseDuration).coerceIn(0f, 1f)
-                                Triple(progress, Icons.Outlined.Pause, MaterialTheme.colorScheme.secondary)
+                                Triple(progress, ZenithIcons.Pause, MaterialTheme.colorScheme.secondary)
                             }
                             else -> {
                                 val resetPeriodMillis = shield.refreshPeriodMinutes * 60 * 1000L
                                 val progress = if (resetPeriodMillis > 0) {
                                     (remainingResetMillis.toFloat() / resetPeriodMillis).coerceIn(0f, 1f)
                                 } else 1f
-                                Triple(progress, Icons.Outlined.History, MaterialTheme.colorScheme.error)
+                                Triple(progress, ZenithIcons.History, MaterialTheme.colorScheme.error)
                             }
                         }
 
@@ -443,8 +433,8 @@ fun ActiveShieldCard(
                                     trackColor = badgeColor.copy(alpha = 0.2f),
                                     strokeCap = androidx.compose.ui.graphics.StrokeCap.Round
                                 )
-                                Icon(
-                                    imageVector = badgeIcon,
+                                ZenithIcon(
+                                    symbol = badgeIcon,
                                     contentDescription = null,
                                     modifier = Modifier.size(8.dp),
                                     tint = badgeColor
@@ -548,7 +538,7 @@ fun ActiveShieldCard(
                         if (!isSelectionMode) {
                             if (onEdit != null) {
                                 IconButton(onClick = onEdit) {
-                                    Icon(Icons.Outlined.Edit, contentDescription = "Edit", tint = if (isSelected) contentColor else MaterialTheme.colorScheme.primary)
+                                    ZenithIcon(ZenithIcons.Edit, contentDescription = "Edit", tint = if (isSelected) contentColor else MaterialTheme.colorScheme.primary)
                                 }
                             }
                         } else {
@@ -712,8 +702,8 @@ fun ActiveScheduleCard(
                             } else secondaryColor
                         )
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(
-                                imageVector = Icons.Outlined.Bolt,
+                            ZenithIcon(
+                                symbol = ZenithIcons.Bolt,
                                 contentDescription = null,
                                 modifier = Modifier.size(12.dp),
                                 tint = secondaryColor
@@ -746,8 +736,8 @@ fun ActiveScheduleCard(
                                 border = if (!isSelected) androidx.compose.foundation.BorderStroke(2.dp, MaterialTheme.colorScheme.outline) else null
                             ) {
                                 if (isSelected) {
-                                    Icon(
-                                        imageVector = Icons.Outlined.Check,
+                                    ZenithIcon(
+                                        symbol = ZenithIcons.Check,
                                         contentDescription = null,
                                         modifier = Modifier.padding(4.dp),
                                         tint = MaterialTheme.colorScheme.primaryContainer
@@ -761,11 +751,11 @@ fun ActiveScheduleCard(
                     if (!isHomeScreen && !isSelectionMode) {
                         Row {
                             IconButton(onClick = onEdit) {
-                                Icon(Icons.Outlined.Edit, contentDescription = "Edit", tint = if (isSelected) contentColor else MaterialTheme.colorScheme.primary)
+                                ZenithIcon(ZenithIcons.Edit, contentDescription = "Edit", tint = if (isSelected) contentColor else MaterialTheme.colorScheme.primary)
                             }
                             if (onDelete != null) {
                                 IconButton(onClick = onDelete) {
-                                    Icon(Icons.Outlined.Delete, contentDescription = "Delete", tint = if (isSelected) contentColor else MaterialTheme.colorScheme.error)
+                                    ZenithIcon(ZenithIcons.Delete, contentDescription = "Delete", tint = if (isSelected) contentColor else MaterialTheme.colorScheme.error)
                                 }
                             }
                         }
@@ -829,8 +819,8 @@ fun SwipeableItemContainer(
                 else -> Alignment.Center
             }
             val icon = when (direction) {
-                SwipeToDismissBoxValue.StartToEnd -> Icons.Outlined.Delete
-                SwipeToDismissBoxValue.EndToStart -> Icons.Outlined.Edit
+                SwipeToDismissBoxValue.StartToEnd -> ZenithIcons.Delete
+                SwipeToDismissBoxValue.EndToStart -> ZenithIcons.Edit
                 else -> null
             }
             val tint = when (direction) {
@@ -845,8 +835,8 @@ fun SwipeableItemContainer(
                 contentAlignment = alignment
             ) {
                 if (icon != null) {
-                    Icon(
-                        imageVector = icon,
+                    ZenithIcon(
+                        symbol = icon,
                         contentDescription = null,
                         tint = tint,
                         modifier = Modifier.size(28.dp).graphicsLayer(scaleX = scale, scaleY = scale)

@@ -32,20 +32,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.AccountCircle
-import androidx.compose.material.icons.outlined.EmojiEvents
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.material.icons.outlined.Checklist
-import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material.icons.outlined.Edit
-import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material.icons.outlined.PauseCircle
-import androidx.compose.material.icons.outlined.Tune
-import androidx.compose.material.icons.filled.Bedtime
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.layout.ContentScale
@@ -170,6 +157,9 @@ import com.etrisad.zenith.R
 import com.etrisad.zenith.data.preferences.UserPreferences
 import androidx.compose.material3.windowsizeclass.WindowSizeClass
 import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
+import com.etrisad.zenith.ui.icons.MaterialSymbol
+import com.etrisad.zenith.ui.icons.ZenithIcon
+import com.etrisad.zenith.ui.icons.ZenithIcons
 
 private fun isDeepRoute(route: String?): Boolean {
     if (route == null) return false
@@ -768,9 +758,10 @@ fun MainScreen(
                         val selected = activeTabRoute == screen.route
                         NavigationRailItem(
                             icon = {
-                                Icon(
-                                    imageVector = if (selected) screen.selectedIcon else screen.unselectedIcon,
-                                    contentDescription = null
+                                ZenithIcon(
+                                    symbol = screen.icon,
+                                    contentDescription = null,
+                                    filled = selected
                                 )
                             },
                             label = { Text(screen.title) },
@@ -870,8 +861,8 @@ fun MainScreen(
                                         .size(48.dp)
                                         .clip(CircleShape)
                                 ) {
-                                    Icon(
-                                        imageVector = Icons.Outlined.Tune,
+                                    ZenithIcon(
+                                        symbol = ZenithIcons.Tune,
                                         contentDescription = "Customize Home",
                                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                         modifier = Modifier.size(24.dp)
@@ -896,8 +887,8 @@ fun MainScreen(
                                         .scale(scale),
                                     interactionSource = interactionSource
                                 ) {
-                                    Icon(
-                                        imageVector = if (isSelected) Icons.Outlined.Close else Icons.Outlined.Checklist,
+                                    ZenithIcon(
+                                        symbol = if (isSelected) ZenithIcons.Close else ZenithIcons.Checklist,
                                         contentDescription = "Select",
                                         tint = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                                         modifier = Modifier.size(24.dp)
@@ -958,8 +949,8 @@ fun MainScreen(
                                                 enabled = focusUiState.selectedShields.isNotEmpty(),
                                                 modifier = Modifier.size(48.dp).clip(CircleShape)
                                             ) {
-                                                Icon(
-                                                    imageVector = Icons.Outlined.PauseCircle,
+                                                ZenithIcon(
+                                                    symbol = ZenithIcons.PauseCircle,
                                                     contentDescription = "Pause Selected",
                                                     tint = if (focusUiState.selectedShields.isNotEmpty()) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline
                                                 )
@@ -969,8 +960,8 @@ fun MainScreen(
                                                 enabled = hasSelection,
                                                 modifier = Modifier.size(48.dp).clip(CircleShape)
                                             ) {
-                                                Icon(
-                                                    imageVector = Icons.Outlined.Delete,
+                                                ZenithIcon(
+                                                    symbol = ZenithIcons.Delete,
                                                     contentDescription = "Delete Selected",
                                                     tint = if (hasSelection) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.outline
                                                 )
@@ -991,8 +982,8 @@ fun MainScreen(
                                             },
                                             modifier = Modifier.padding(end = 12.dp).size(48.dp).clip(CircleShape)
                                         ) {
-                                            Icon(
-                                                imageVector = Icons.Outlined.Edit,
+                                            ZenithIcon(
+                                                symbol = ZenithIcons.Edit,
                                                 contentDescription = if (isCategory) "Edit Category" else "Edit App Settings",
                                                 tint = if (detailLocked) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.primary,
                                                 modifier = Modifier.size(24.dp)
@@ -1042,8 +1033,8 @@ fun MainScreen(
                                                 contentAlignment = Alignment.Center
                                             ) {
                                                 if (!showPhotoAvatar) {
-                                                    Icon(
-                                                        imageVector = Icons.Outlined.AccountCircle,
+                                                    ZenithIcon(
+                                                        symbol = ZenithIcons.AccountCircle,
                                                         contentDescription = "User Profile",
                                                         modifier = Modifier.size(24.dp)
                                                     )
@@ -2143,10 +2134,11 @@ fun MainScreen(
                                                         modifier = Modifier.height(26.dp + extraHeight),
                                                         contentAlignment = Alignment.Center
                                                     ) {
-                                                        Icon(
-                                                            imageVector = if (selected) screen.selectedIcon else screen.unselectedIcon,
+                                                        ZenithIcon(
+                                                            symbol = screen.icon,
                                                             contentDescription = screen.title,
-                                                            modifier = Modifier.size(26.dp)
+                                                            modifier = Modifier.size(26.dp),
+                                                            filled = selected
                                                         )
                                                     }
                                                 },
@@ -2197,9 +2189,10 @@ fun MainScreen(
                                         val selected = activeTabRoute == screen.route
                                         NavigationBarItem(
                                             icon = {
-                                                Icon(
-                                                    imageVector = if (selected) screen.selectedIcon else screen.unselectedIcon,
-                                                    contentDescription = null
+                                                ZenithIcon(
+                                                    symbol = screen.icon,
+                                                    contentDescription = null,
+                                                    filled = selected
                                                 )
                                             },
                                             label = { Text(screen.title) },
@@ -2414,8 +2407,8 @@ private fun NotificationCenterSheet(
                                         .background(MaterialTheme.colorScheme.tertiaryContainer),
                                     contentAlignment = Alignment.Center
                                 ) {
-                                    Icon(
-                                        imageVector = def?.icon ?: Icons.Outlined.EmojiEvents,
+                                    ZenithIcon(
+                                        symbol = def?.icon ?: ZenithIcons.EmojiEvents,
                                         contentDescription = null,
                                         tint = MaterialTheme.colorScheme.onTertiaryContainer,
                                         modifier = Modifier.size(22.dp)
@@ -2440,8 +2433,8 @@ private fun NotificationCenterSheet(
                                     onClick = { onDismissOne(event.key) },
                                     modifier = Modifier.size(32.dp)
                                 ) {
-                                    Icon(
-                                        imageVector = Icons.Outlined.Close,
+                                    ZenithIcon(
+                                        symbol = ZenithIcons.Close,
                                         contentDescription = "Dismiss",
                                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                         modifier = Modifier.size(18.dp)
@@ -2490,8 +2483,8 @@ private fun NotificationCenterSheet(
                                         ),
                                     contentAlignment = Alignment.Center
                                 ) {
-                                    Icon(
-                                        imageVector = def.icon,
+                                    ZenithIcon(
+                                        symbol = def.icon,
                                         contentDescription = null,
                                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                         modifier = Modifier.size(22.dp)
@@ -2675,7 +2668,7 @@ private fun GlobalAchievementBanners(
                     val beforeFraction: Float
                     val afterFraction: Float
                     val progressTitle: String
-                    val tierSymbols: List<androidx.compose.ui.graphics.vector.ImageVector>
+                    val tierSymbols: List<MaterialSymbol>
                     if (def != null && levelAfter > levelBefore) {
                         val req = requiredFor(def, levelAfter).coerceAtLeast(1L)
                         beforeFraction = (banner.before.toFloat() / req).coerceIn(0f, 1f)
@@ -2693,7 +2686,7 @@ private fun GlobalAchievementBanners(
                     }
                     AchievementProgressBanner(
                         title = progressTitle,
-                        icon = bannerState?.def?.icon ?: Icons.Outlined.EmojiEvents,
+                        icon = bannerState?.def?.icon ?: ZenithIcons.EmojiEvents,
                         beforeLabel = formatProgressNumber(banner.defId, banner.before),
                         afterLabel = formatProgressNumber(banner.defId, banner.after),
                         beforeFraction = beforeFraction,
@@ -2752,8 +2745,8 @@ private fun HeaderSwitch(
                     },
                     label = "switch_icon_anim"
                 ) { isChecked ->
-                    Icon(
-                        imageVector = if (isChecked) Icons.Filled.Check else Icons.Filled.Close,
+                    ZenithIcon(
+                        symbol = if (isChecked) ZenithIcons.Check else ZenithIcons.Close,
                         contentDescription = null,
                         modifier = Modifier.size(if (isChecked) 18.dp else 16.dp),
                         tint = iconColor

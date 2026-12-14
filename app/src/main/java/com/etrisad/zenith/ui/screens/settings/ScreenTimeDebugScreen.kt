@@ -15,8 +15,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -24,7 +22,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -45,6 +42,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.Locale
+import com.etrisad.zenith.ui.icons.MaterialSymbol
+import com.etrisad.zenith.ui.icons.ZenithIcon
+import com.etrisad.zenith.ui.icons.ZenithIcons
 
 private val GroupTopShape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
 private val GroupMiddleShape = RoundedCornerShape(8.dp)
@@ -154,7 +154,7 @@ fun ScreenTimeDebugScreen(
                             ZenithButton(
                                 onClick = { copyReportToClipboard(reportText) },
                                 text = "Copy Report",
-                                icon = Icons.Outlined.ContentCopy,
+                                icon = ZenithIcons.ContentCopy,
                                 type = ZenithButtonType.Filled,
                                 size = ZenithButtonSize.Medium,
                                 modifier = Modifier.weight(1f)
@@ -162,7 +162,7 @@ fun ScreenTimeDebugScreen(
                             ZenithButton(
                                 onClick = { shareReport(reportText) },
                                 text = "Share",
-                                icon = Icons.Outlined.Share,
+                                icon = ZenithIcons.Share,
                                 type = ZenithButtonType.Tonal,
                                 size = ZenithButtonSize.Medium
                             )
@@ -203,7 +203,7 @@ fun ScreenTimeDebugScreen(
                                     }
                                 },
                                 text = if (isSyncing) "Syncing..." else "Force Re-Sync",
-                                icon = Icons.Outlined.Sync,
+                                icon = ZenithIcons.Sync,
                                 type = ZenithButtonType.Outlined,
                                 size = ZenithButtonSize.Medium,
                                 enabled = !isSyncing && !isLoading,
@@ -213,7 +213,7 @@ fun ScreenTimeDebugScreen(
                             ZenithButton(
                                 onClick = { loadDiagnostics() },
                                 text = "Refresh",
-                                icon = Icons.Outlined.Refresh,
+                                icon = ZenithIcons.Refresh,
                                 type = ZenithButtonType.Outlined,
                                 size = ZenithButtonSize.Medium,
                                 enabled = !isLoading && !isSyncing,
@@ -230,7 +230,7 @@ fun ScreenTimeDebugScreen(
                         description = "Mask package names as App #1, App #2 in screen & report (private apps are always hidden)",
                         checked = redactAppNames,
                         onCheckedChange = { redactAppNames = it },
-                        icon = Icons.Outlined.PrivacyTip,
+                        icon = ZenithIcons.PrivacyTip,
                         shape = GroupTopShape
                     )
                     Spacer(modifier = Modifier.height(4.dp))
@@ -247,8 +247,8 @@ fun ScreenTimeDebugScreen(
                                 .padding(16.dp),
                             verticalAlignment = Alignment.Top
                         ) {
-                            Icon(
-                                imageVector = Icons.Outlined.Info,
+                            ZenithIcon(
+                                symbol = ZenithIcons.Info,
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier
@@ -290,8 +290,8 @@ fun ScreenTimeDebugScreen(
                             verticalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(
-                                    imageVector = if (hasWarnings) Icons.Outlined.WarningAmber else Icons.Outlined.CheckCircle,
+                                ZenithIcon(
+                                    symbol = if (hasWarnings) ZenithIcons.WarningAmber else ZenithIcons.CheckCircle,
                                     contentDescription = null,
                                     tint = if (hasWarnings) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onPrimaryContainer
                                 )
@@ -323,7 +323,7 @@ fun ScreenTimeDebugScreen(
                     Spacer(modifier = Modifier.height(4.dp))
                     DiagGroupCard(
                         title = "Today Cross-Check (${data.todayDate})",
-                        icon = Icons.Outlined.Today,
+                        icon = ZenithIcons.Today,
                         shape = GroupBottomShape
                     ) {
                         DiagKeyValue("Elapsed Today", ScreenTimeDiagnosticCollector.formatMs(data.elapsedTodayMs))
@@ -348,7 +348,7 @@ fun ScreenTimeDebugScreen(
                     if (hasHourly) {
                         DiagGroupCard(
                             title = "Hourly Breakdown Today (Non-Zero)",
-                            icon = Icons.Outlined.Schedule,
+                            icon = ZenithIcons.Schedule,
                             shape = GroupTopShape
                         ) {
                             Column(
@@ -383,7 +383,7 @@ fun ScreenTimeDebugScreen(
 
                     DiagGroupCard(
                         title = "7-Day History (Events vs DB)",
-                        icon = Icons.Outlined.DateRange,
+                        icon = ZenithIcons.DateRange,
                         shape = if (hasHourly) GroupMiddleShape else GroupTopShape
                     ) {
                         Column(
@@ -417,7 +417,7 @@ fun ScreenTimeDebugScreen(
                     Spacer(modifier = Modifier.height(4.dp))
                     DiagGroupCard(
                         title = "Top Apps Today (Live vs DB)",
-                        icon = Icons.Outlined.Apps,
+                        icon = ZenithIcons.Apps,
                         shape = GroupBottomShape
                     ) {
                         if (data.topAppsToday.isEmpty()) {
@@ -467,7 +467,7 @@ fun ScreenTimeDebugScreen(
 
                     DiagGroupCard(
                         title = "Background, Restrictions & Sync",
-                        icon = Icons.Outlined.SyncLock,
+                        icon = ZenithIcons.SyncLock,
                         shape = GroupTopShape
                     ) {
                         DiagKeyValue("Usage Permission", data.hasUsagePermission.toString())
@@ -488,7 +488,7 @@ fun ScreenTimeDebugScreen(
                     Spacer(modifier = Modifier.height(4.dp))
                     DiagGroupCard(
                         title = "Device, Focus & Event Telemetry",
-                        icon = Icons.Outlined.Memory,
+                        icon = ZenithIcons.Memory,
                         shape = GroupMiddleShape
                     ) {
                         DiagKeyValue("App / Flavor", "${data.appVersion} [${data.buildFlavor}] (${data.performanceLevel})")
@@ -532,8 +532,8 @@ fun ScreenTimeDebugScreen(
                                             .background(MaterialTheme.colorScheme.primaryContainer, CircleShape),
                                         contentAlignment = Alignment.Center
                                     ) {
-                                        Icon(
-                                            imageVector = Icons.Outlined.Code,
+                                        ZenithIcon(
+                                            symbol = ZenithIcons.Code,
                                             contentDescription = null,
                                             tint = MaterialTheme.colorScheme.onPrimaryContainer,
                                             modifier = Modifier.size(18.dp)
@@ -546,8 +546,8 @@ fun ScreenTimeDebugScreen(
                                         fontWeight = FontWeight.Bold
                                     )
                                 }
-                                Icon(
-                                    imageVector = if (showRawReport) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
+                                ZenithIcon(
+                                    symbol = if (showRawReport) ZenithIcons.ExpandLess else ZenithIcons.ExpandMore,
                                     contentDescription = null
                                 )
                             }
@@ -583,7 +583,7 @@ fun ScreenTimeDebugScreen(
 @Composable
 private fun DiagGroupCard(
     title: String,
-    icon: ImageVector,
+    icon: MaterialSymbol,
     shape: Shape,
     containerColor: Color = MaterialTheme.colorScheme.surfaceContainerLow,
     content: @Composable ColumnScope.() -> Unit
@@ -606,8 +606,8 @@ private fun DiagGroupCard(
                         .background(MaterialTheme.colorScheme.primaryContainer, CircleShape),
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(
-                        imageVector = icon,
+                    ZenithIcon(
+                        symbol = icon,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.onPrimaryContainer,
                         modifier = Modifier.size(18.dp)

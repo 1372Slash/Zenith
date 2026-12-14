@@ -61,21 +61,6 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.outlined.CalendarMonth
-import androidx.compose.material.icons.outlined.Android
-import androidx.compose.material.icons.outlined.ChevronRight
-import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material.icons.outlined.Edit
-import androidx.compose.material.icons.outlined.EmojiEvents
-import androidx.compose.material.icons.outlined.Explore
-import androidx.compose.material.icons.outlined.Image
-import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material.icons.outlined.Language
-import androidx.compose.material.icons.outlined.Person
-import androidx.compose.material.icons.outlined.Share
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.ui.draw.scale
@@ -86,7 +71,6 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FloatingActionButton
-import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -173,6 +157,9 @@ import kotlinx.coroutines.withContext
 import androidx.graphics.shapes.toPath
 import java.io.File
 import kotlin.math.sqrt
+import com.etrisad.zenith.ui.icons.MaterialSymbol
+import com.etrisad.zenith.ui.icons.ZenithIcon
+import com.etrisad.zenith.ui.icons.ZenithIcons
 private suspend fun deleteProfileImage(context: Context, prefix: String) =
     withContext(Dispatchers.IO) {
         try {
@@ -476,7 +463,7 @@ fun ProfileScreen(
                                             preferencesRepository.setProfileBannerOnHome(it)
                                         }
                                     },
-                                    icon = Icons.Outlined.Image,
+                                    icon = ZenithIcons.Image,
                                     shape = RoundedCornerShape(20.dp)
                                 )
                             }
@@ -567,8 +554,8 @@ fun ProfileScreen(
                         modifier = Modifier.fillMaxWidth().padding(16.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Icon(
-                            imageVector = androidx.compose.material.icons.Icons.Outlined.Explore,
+                        ZenithIcon(
+                            symbol = ZenithIcons.Explore,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.size(32.dp)
@@ -586,8 +573,8 @@ fun ProfileScreen(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
-                        Icon(
-                            imageVector = Icons.Outlined.ChevronRight,
+                        ZenithIcon(
+                            symbol = ZenithIcons.ChevronRight,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -616,8 +603,8 @@ fun ProfileScreen(
                             onClick = onSeeAllAchievements,
                             modifier = Modifier.size(32.dp)
                         ) {
-                            Icon(
-                                imageVector = Icons.Outlined.ChevronRight,
+                            ZenithIcon(
+                                symbol = ZenithIcons.ChevronRight,
                                 contentDescription = "See all achievements",
                                 tint = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier.size(20.dp)
@@ -691,7 +678,7 @@ fun ProfileScreen(
                         showExportRatioSheet = true
                     },
                     text = if (isSharing) "Rendering card..." else "Share Your Profile",
-                    icon = Icons.Outlined.Share,
+                    icon = ZenithIcons.Share,
                     size = ZenithButtonSize.Large,
                     fillMaxWidth = true,
                     enabled = !isSharing
@@ -714,8 +701,8 @@ fun ProfileScreen(
         containerColor = if (isEditing) MaterialTheme.colorScheme.tertiary
         else MaterialTheme.colorScheme.primary
     ) {
-        Icon(
-            imageVector = if (isEditing) Icons.Outlined.Close else Icons.Outlined.Edit,
+        ZenithIcon(
+            symbol = if (isEditing) ZenithIcons.Close else ZenithIcons.Edit,
             contentDescription = if (isEditing) "Done editing" else "Edit profile"
         )
     }
@@ -974,8 +961,8 @@ fun AchievementUnlockBanner(
                     .background(MaterialTheme.colorScheme.tertiaryContainer),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(
-                    imageVector = state?.def?.icon ?: unlock.fallbackIcon(),
+                ZenithIcon(
+                    symbol = state?.def?.icon ?: unlock.fallbackIcon(),
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onTertiaryContainer,
                     modifier = Modifier.size(26.dp)
@@ -1009,8 +996,8 @@ fun AchievementUnlockBanner(
                 onClick = onDismiss,
                 modifier = Modifier.size(32.dp)
             ) {
-                Icon(
-                    imageVector = Icons.Outlined.Close,
+                ZenithIcon(
+                    symbol = ZenithIcons.Close,
                     contentDescription = "Dismiss",
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(18.dp)
@@ -1020,7 +1007,7 @@ fun AchievementUnlockBanner(
     }
 }
 
-private fun PendingUnlock.fallbackIcon() = Icons.Outlined.EmojiEvents
+private fun PendingUnlock.fallbackIcon() = ZenithIcons.EmojiEvents
 
 @Composable
 private fun RecapEntryRow(
@@ -1056,8 +1043,8 @@ private fun RecapEntryRow(
                     .background(MaterialTheme.colorScheme.primaryContainer, CircleShape),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(
-                    Icons.Outlined.CalendarMonth,
+                ZenithIcon(
+                    ZenithIcons.CalendarMonth,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onPrimaryContainer,
                     modifier = Modifier.size(20.dp)
@@ -1072,8 +1059,8 @@ private fun RecapEntryRow(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
-            Icon(
-                Icons.AutoMirrored.Filled.KeyboardArrowRight,
+            ZenithIcon(
+                ZenithIcons.KeyboardArrowRight,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -1083,8 +1070,8 @@ private fun RecapEntryRow(
 
 @Composable
 private fun DefaultAvatarIcon() {
-    Icon(
-        imageVector = Icons.Outlined.Person,
+    ZenithIcon(
+        symbol = ZenithIcons.Person,
         contentDescription = null,
         tint = MaterialTheme.colorScheme.onTertiaryContainer,
         modifier = Modifier.size(44.dp)
@@ -1260,8 +1247,8 @@ private fun ProfileHero(
                     buttonModifier = Modifier.size(44.dp),
                     containerColor = MaterialTheme.colorScheme.errorContainer
                 ) {
-                    Icon(
-                        imageVector = Icons.Outlined.Delete,
+                    ZenithIcon(
+                        symbol = ZenithIcons.Delete,
                         contentDescription = "Remove banner",
                         tint = MaterialTheme.colorScheme.onErrorContainer,
                         modifier = Modifier.size(20.dp)
@@ -1273,8 +1260,8 @@ private fun ProfileHero(
                     buttonModifier = Modifier.size(44.dp),
                     containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.6f)
                 ) {
-                    Icon(
-                        imageVector = Icons.Outlined.Image,
+                    ZenithIcon(
+                        symbol = ZenithIcons.Image,
                         contentDescription = "Change banner",
                         tint = MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier.size(20.dp)
@@ -1384,8 +1371,8 @@ private fun ProfileHero(
                     buttonModifier = Modifier.size(32.dp),
                     containerColor = MaterialTheme.colorScheme.primary
                 ) {
-                    Icon(
-                        imageVector = Icons.Outlined.Edit,
+                    ZenithIcon(
+                        symbol = ZenithIcons.Edit,
                         contentDescription = "Change photo",
                         tint = MaterialTheme.colorScheme.onPrimary,
                         modifier = Modifier.size(16.dp)
@@ -1398,8 +1385,8 @@ private fun ProfileHero(
                     buttonModifier = Modifier.size(28.dp),
                     containerColor = MaterialTheme.colorScheme.errorContainer
                 ) {
-                    Icon(
-                        imageVector = Icons.Outlined.Delete,
+                    ZenithIcon(
+                        symbol = ZenithIcons.Delete,
                         contentDescription = "Remove photo",
                         tint = MaterialTheme.colorScheme.onErrorContainer,
                         modifier = Modifier.size(14.dp)
@@ -1437,8 +1424,8 @@ private fun ProfileHero(
                         buttonModifier = Modifier.size(36.dp),
                         containerColor = Color.Transparent
                     ) {
-                        Icon(
-                            imageVector = Icons.Outlined.Edit,
+                        ZenithIcon(
+                            symbol = ZenithIcons.Edit,
                             contentDescription = "Edit name",
                             tint = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.size(20.dp)
@@ -1500,8 +1487,8 @@ private fun ProfileHero(
                     buttonModifier = Modifier.size(36.dp),
                     containerColor = Color.Transparent
                 ) {
-                    Icon(
-                        imageVector = Icons.Outlined.Edit,
+                    ZenithIcon(
+                        symbol = ZenithIcons.Edit,
                         contentDescription = "Edit bio",
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(18.dp)
@@ -1729,8 +1716,8 @@ private fun PodiumColumn(
                                 .background(MaterialTheme.colorScheme.surfaceVariant),
                             contentAlignment = Alignment.Center
                         ) {
-                            Icon(
-                                if (isWebsite) Icons.Outlined.Language else Icons.Outlined.Android,
+                            ZenithIcon(
+                                if (isWebsite) ZenithIcons.Language else ZenithIcons.Android,
                                 null, modifier = Modifier.size(24.dp)
                             )
                         }
@@ -1747,8 +1734,8 @@ private fun PodiumColumn(
                         .size(22.dp)
                 ) {
                     Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            imageVector = Icons.Outlined.Close,
+                        ZenithIcon(
+                            symbol = ZenithIcons.Close,
                             contentDescription = "Remove ${app.appName} from lifetime stats",
                             tint = MaterialTheme.colorScheme.onErrorContainer,
                             modifier = Modifier.size(14.dp)
@@ -1970,8 +1957,8 @@ private fun XpCard(
                     )
                 }
                 Spacer(modifier = Modifier.width(8.dp))
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                ZenithIcon(
+                    symbol = ZenithIcons.KeyboardArrowRight,
                     contentDescription = "Open level",
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(22.dp)
@@ -2029,8 +2016,8 @@ private fun AchievementSquareCard(
                     ),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(
-                    imageVector = achievement.def.icon,
+                ZenithIcon(
+                    symbol = achievement.def.icon,
                     contentDescription = null,
                     tint = if (earned) MaterialTheme.colorScheme.primary
                     else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
@@ -2120,8 +2107,8 @@ fun AchievementDetailSheet(
                         .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)),
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(
-                        imageVector = achievement.def.icon,
+                    ZenithIcon(
+                        symbol = achievement.def.icon,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(28.dp)
@@ -2153,7 +2140,7 @@ fun AchievementDetailSheet(
                     },
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Icon(Icons.Outlined.Explore, contentDescription = null, modifier = Modifier.size(18.dp))
+                    ZenithIcon(ZenithIcons.Explore, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(modifier = Modifier.width(8.dp))
                     Text("Open Guided Path Hub")
                 }
@@ -2322,8 +2309,8 @@ fun TierSymbolsRow(
                 ),
                 label = "TierPop"
             )
-            Icon(
-                imageVector = icon,
+            ZenithIcon(
+                symbol = icon,
                 contentDescription = null,
                 tint = tint,
                 modifier = Modifier.size(iconSize).graphicsLayer {
@@ -2368,8 +2355,8 @@ fun TierCountStrip(
                             ),
                         contentAlignment = Alignment.Center
                     ) {
-                        Icon(
-                            imageVector = tier.icon,
+                        ZenithIcon(
+                            symbol = tier.icon,
                             contentDescription = tier.title,
                             tint = if (active) MaterialTheme.colorScheme.onTertiaryContainer
                             else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
@@ -2401,13 +2388,13 @@ fun TierCountStrip(
 @Composable
 fun AchievementProgressBanner(
     title: String,
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    icon: MaterialSymbol,
     beforeLabel: String,
     afterLabel: String,
     beforeFraction: Float,
     afterFraction: Float,
     isFull: Boolean = false,
-    tierSymbols: List<androidx.compose.ui.graphics.vector.ImageVector> = emptyList(),
+    tierSymbols: List<MaterialSymbol> = emptyList(),
     onOpen: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -2465,8 +2452,8 @@ fun AchievementProgressBanner(
                     .background(MaterialTheme.colorScheme.tertiaryContainer),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(
-                    imageVector = icon,
+                ZenithIcon(
+                    symbol = icon,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onTertiaryContainer,
                     modifier = Modifier.size(22.dp)
@@ -2511,8 +2498,8 @@ fun AchievementProgressBanner(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         tierSymbols.forEach { icon ->
-                            Icon(
-                                imageVector = icon,
+                            ZenithIcon(
+                                symbol = icon,
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.tertiary,
                                 modifier = Modifier.size(14.dp)
@@ -2578,8 +2565,8 @@ private fun TierMiniCard(
                     color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
                 )
             } else {
-                Icon(
-                    imageVector = threshold.tier.icon,
+                ZenithIcon(
+                    symbol = threshold.tier.icon,
                     contentDescription = null,
                     tint = if (date != null) MaterialTheme.colorScheme.tertiary
                     else MaterialTheme.colorScheme.onSurfaceVariant,

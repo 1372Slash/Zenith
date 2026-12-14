@@ -11,10 +11,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Call
-import androidx.compose.material.icons.outlined.Lock
-import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -37,6 +33,8 @@ import com.etrisad.zenith.ui.components.ZenithButtonType
 import com.etrisad.zenith.ui.components.focus.PreferenceCategory
 import kotlinx.coroutines.delay
 import java.util.Date
+import com.etrisad.zenith.ui.icons.ZenithIcon
+import com.etrisad.zenith.ui.icons.ZenithIcons
 
 private data class StrictLockAllowedApp(
     val packageName: String,
@@ -136,8 +134,8 @@ fun StrictPhoneLockOverlayContent(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Icon(
-                            imageVector = Icons.Outlined.Lock,
+                        ZenithIcon(
+                            symbol = ZenithIcons.Lock,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.onPrimaryContainer,
                             modifier = Modifier.size(16.dp)
@@ -204,8 +202,8 @@ fun StrictPhoneLockOverlayContent(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
-                            Icon(
-                                imageVector = Icons.Outlined.Schedule,
+                            ZenithIcon(
+                                symbol = ZenithIcons.Schedule,
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.size(15.dp)
@@ -363,7 +361,7 @@ fun StrictPhoneLockOverlayContent(
                         }
                     },
                     text = "Emergency Call",
-                    icon = Icons.Outlined.Call,
+                    icon = ZenithIcons.Call,
                     type = ZenithButtonType.Outlined,
                     size = ZenithButtonSize.Large,
                     fillMaxWidth = true

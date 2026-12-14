@@ -12,13 +12,6 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Block
-import androidx.compose.material.icons.outlined.Bolt
-import androidx.compose.material.icons.outlined.CalendarMonth
-import androidx.compose.material.icons.outlined.Lightbulb
-import androidx.compose.material.icons.outlined.Lock
-import androidx.compose.material.icons.outlined.Timer
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -60,6 +53,8 @@ import kotlinx.coroutines.withContext
 import java.text.SimpleDateFormat
 import java.util.*
 import com.etrisad.zenith.util.DateTimeUtils
+import com.etrisad.zenith.ui.icons.ZenithIcon
+import com.etrisad.zenith.ui.icons.ZenithIcons
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -654,8 +649,8 @@ fun PortraitInterceptLayout(
                         .clip(CircleShape),
                     contentScale = ContentScale.Crop,
                     error = {
-                        Icon(
-                            Icons.Outlined.Block,
+                        ZenithIcon(
+                            ZenithIcons.Block,
                             contentDescription = null,
                             modifier = Modifier.size(48.dp),
                             tint = MaterialTheme.colorScheme.primary
@@ -822,10 +817,10 @@ fun LandscapeInterceptLayout(
                                 else -> "Unlocked"
                             }
                             val icon = when {
-                                tier == IncentiveTier.LOCKED -> Icons.Outlined.Lock
-                                tier == IncentiveTier.LIMITED -> Icons.Outlined.Lock
-                                tier == IncentiveTier.MODERATE -> Icons.Outlined.Timer
-                                else -> Icons.Outlined.Bolt
+                                tier == IncentiveTier.LOCKED -> ZenithIcons.Lock
+                                tier == IncentiveTier.LIMITED -> ZenithIcons.Lock
+                                tier == IncentiveTier.MODERATE -> ZenithIcons.Timer
+                                else -> ZenithIcons.Bolt
                             }
                             ZenithButton(
                                 onClick = { },
@@ -843,7 +838,7 @@ fun LandscapeInterceptLayout(
                             ZenithButton(
                                 onClick = { },
                                 text = "${(maxUses - currentUses).coerceAtLeast(0)}/$maxUses",
-                                icon = Icons.Outlined.Timer,
+                                icon = ZenithIcons.Timer,
                                 type = ZenithButtonType.Tonal,
                                 size = ZenithButtonSize.Small,
                                 isDisableWeight = true,
@@ -857,7 +852,7 @@ fun LandscapeInterceptLayout(
                         ZenithButton(
                             onClick = { },
                             text = "${shield.emergencyUseCount}",
-                            icon = Icons.Outlined.Bolt,
+                            icon = ZenithIcons.Bolt,
                             type = ZenithButtonType.Tonal,
                             size = ZenithButtonSize.Small,
                             isDisableWeight = true,
@@ -1473,7 +1468,7 @@ fun IncentiveBonusUseSection(
         ZenithButton(
             onClick = onConsumeBonusUse,
             text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Overlay.useWithBonus),
-            icon = Icons.Outlined.Bolt,
+            icon = ZenithIcons.Bolt,
             type = ZenithButtonType.Filled,
             size = ZenithButtonSize.Medium,
             modifier = Modifier.fillMaxWidth(0.6f),

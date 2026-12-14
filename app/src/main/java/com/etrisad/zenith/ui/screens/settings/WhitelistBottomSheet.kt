@@ -13,12 +13,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowForward
-import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.ExpandLess
-import androidx.compose.material.icons.outlined.ExpandMore
-import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -37,6 +31,8 @@ import com.etrisad.zenith.ui.components.ZenithContainedLoadingIndicator
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import com.etrisad.zenith.ui.icons.ZenithIcon
+import com.etrisad.zenith.ui.icons.ZenithIcons
 
 data class WhitelistAppInfo(
     val packageName: String,
@@ -174,11 +170,11 @@ fun WhitelistBottomSheet(
                                 expanded = false,
                                 onExpandedChange = {},
                                 placeholder = { Text("Search apps...") },
-                                leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
+                                leadingIcon = { ZenithIcon(ZenithIcons.Search, contentDescription = null) },
                                 trailingIcon = {
                                     if (searchQuery.isNotEmpty()) {
                                         IconButton(onClick = { searchQuery = "" }) {
-                                            Icon(Icons.Outlined.Close, contentDescription = "Clear search")
+                                            ZenithIcon(ZenithIcons.Close, contentDescription = "Clear search")
                                         }
                                     }
                                 }
@@ -314,8 +310,8 @@ fun WhitelistBottomSheet(
                                                 Text("${systemApps.size} apps hidden by default")
                                             },
                                             trailingContent = {
-                                                Icon(
-                                                    imageVector = if (isSystemAppsExpanded) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
+                                                ZenithIcon(
+                                                    symbol = if (isSystemAppsExpanded) ZenithIcons.ExpandLess else ZenithIcons.ExpandMore,
                                                     contentDescription = null
                                                 )
                                             },
@@ -363,7 +359,7 @@ fun WhitelistBottomSheet(
                     .padding(24.dp),
                 containerColor = MaterialTheme.colorScheme.primary
             ) {
-                Icon(Icons.AutoMirrored.Outlined.ArrowForward, contentDescription = "Save selection")
+                ZenithIcon(ZenithIcons.ArrowForward, contentDescription = "Save selection")
             }
         }
     }
