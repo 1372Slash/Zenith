@@ -2,6 +2,7 @@ package com.etrisad.zenith.ui.components
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -12,10 +13,10 @@ import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -32,7 +33,6 @@ fun InterceptServiceWarningBottomSheet(
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val scope = rememberCoroutineScope()
-    val screenHeight = LocalConfiguration.current.screenHeightDp.dp
 
     var understandChecked by remember { mutableStateOf(false) }
     var dontShowAgainChecked by remember { mutableStateOf(false) }
@@ -44,16 +44,16 @@ fun InterceptServiceWarningBottomSheet(
         dragHandle = { BottomSheetDefaults.DragHandle() },
         containerColor = MaterialTheme.colorScheme.surface
     ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(max = screenHeight * 0.9f)
-        ) {
-            Column(modifier = Modifier.fillMaxSize()) {
-                Box(modifier = Modifier.weight(1f)) {
+        BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = maxHeight * 0.92f)
+            ) {
+                Box(modifier = Modifier.weight(1f, fill = false)) {
                     Column(
                         modifier = Modifier
-                            .fillMaxSize()
+                            .fillMaxWidth()
                             .verticalScroll(rememberScrollState())
                             .padding(horizontal = 24.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
@@ -189,13 +189,13 @@ fun InterceptServiceWarningBottomSheet(
                     }
                 }
 
-                        Spacer(modifier = Modifier.height(200.dp))
+                        Spacer(modifier = Modifier.height(20.dp))
                     }
 
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(24.dp)
+                            .height(16.dp)
                             .align(Alignment.TopCenter)
                             .background(
                                 Brush.verticalGradient(
@@ -203,108 +203,121 @@ fun InterceptServiceWarningBottomSheet(
                                 )
                             )
                     )
-                }
-            }
-
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .align(Alignment.BottomCenter)
-                    .background(
-                        Brush.verticalGradient(
-                            listOf(Color.Transparent, MaterialTheme.colorScheme.surface),
-                            startY = 0f,
-                            endY = 40f
-                        )
-                    )
-                    .padding(16.dp)
-                    .navigationBarsPadding()
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Checkbox(
-                        checked = dontShowAgainChecked,
-                        onCheckedChange = { dontShowAgainChecked = it }
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        text = "Don't show this again",
-                        style = MaterialTheme.typography.bodySmall,
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(4.dp))
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Checkbox(
-                        checked = understandChecked,
-                        onCheckedChange = {
-                            understandChecked = it
-                            if (it) showError = false
-                        }
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        text = buildAnnotatedString {
-                            append("I understand what Zenith can read and store.")
-                            append(" ")
-                            withStyle(
-                                SpanStyle(
-                                    color = MaterialTheme.colorScheme.error,
-                                    fontWeight = FontWeight.Bold
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(16.dp)
+                            .align(Alignment.BottomCenter)
+                            .background(
+                                Brush.verticalGradient(
+                                    listOf(Color.Transparent, MaterialTheme.colorScheme.surface)
                                 )
-                            ) { append("*") }
-                        },
-                        style = MaterialTheme.typography.bodySmall,
-                        modifier = Modifier.weight(1f)
+                            )
                     )
                 }
 
-                AnimatedVisibility(visible = showError) {
-                    Text(
-                        text = "Please check this box before opening settings.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.error,
-                        modifier = Modifier.padding(start = 16.dp, bottom = 4.dp)
-                    )
-                }
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(MaterialTheme.colorScheme.surface)
+                        .padding(horizontal = 16.dp, vertical = 12.dp)
+                        .navigationBarsPadding()
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(12.dp))
+                            .clickable { dontShowAgainChecked = !dontShowAgainChecked },
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Checkbox(
+                            checked = dontShowAgainChecked,
+                            onCheckedChange = { dontShowAgainChecked = it }
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = "Don't show this again",
+                            style = MaterialTheme.typography.bodySmall,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
 
-                Spacer(modifier = Modifier.height(8.dp))
+                    Spacer(modifier = Modifier.height(4.dp))
 
-                ZenithGroupedButton(size = ZenithButtonSize.Large) {
-                    ZenithButtonWeighted(
-                        onClick = {
-                            scope.launch {
-                                sheetState.hide()
-                                onDismiss()
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(12.dp))
+                            .clickable {
+                                understandChecked = !understandChecked
+                                if (understandChecked) showError = false
+                            },
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Checkbox(
+                            checked = understandChecked,
+                            onCheckedChange = {
+                                understandChecked = it
+                                if (it) showError = false
                             }
-                        },
-                        text = "Not now",
-                        type = ZenithButtonType.Outlined,
-                        isLast = false,
-                        size = ZenithButtonSize.ExtraLarge
-                    )
-                    ZenithButtonWeighted(
-                        onClick = {
-                            showError = false
-                            if (dontShowAgainChecked) {
-                                onDontShowAgain()
-                            }
-                            onOpenSettings()
-                        },
-                        text = "Open Settings",
-                        type = ZenithButtonType.Filled,
-                        isFirst = false,
-                        size = ZenithButtonSize.ExtraLarge,
-                        enabled = understandChecked,
-                        onDisabledClick = { showError = true }
-                    )
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = buildAnnotatedString {
+                                append("I understand what Zenith can read and store.")
+                                append(" ")
+                                withStyle(
+                                    SpanStyle(
+                                        color = MaterialTheme.colorScheme.error,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                ) { append("*") }
+                            },
+                            style = MaterialTheme.typography.bodySmall,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+
+                    AnimatedVisibility(visible = showError) {
+                        Text(
+                            text = "Please check this box before opening settings.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error,
+                            modifier = Modifier.padding(start = 16.dp, bottom = 4.dp)
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    ZenithGroupedButton(size = ZenithButtonSize.Large) {
+                        ZenithButtonWeighted(
+                            onClick = {
+                                scope.launch {
+                                    sheetState.hide()
+                                    onDismiss()
+                                }
+                            },
+                            text = "Not now",
+                            type = ZenithButtonType.Outlined,
+                            isLast = false,
+                            size = ZenithButtonSize.ExtraLarge
+                        )
+                        ZenithButtonWeighted(
+                            onClick = {
+                                showError = false
+                                if (dontShowAgainChecked) {
+                                    onDontShowAgain()
+                                }
+                                onOpenSettings()
+                            },
+                            text = "Open Settings",
+                            type = ZenithButtonType.Filled,
+                            isFirst = false,
+                            size = ZenithButtonSize.ExtraLarge,
+                            enabled = understandChecked,
+                            onDisabledClick = { showError = true }
+                        )
+                    }
                 }
             }
         }
