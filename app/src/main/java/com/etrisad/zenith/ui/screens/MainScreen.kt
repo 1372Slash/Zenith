@@ -91,7 +91,9 @@ import com.etrisad.zenith.ui.components.appSharedElement
 import com.etrisad.zenith.ui.components.featureSwitchSharedKey
 import com.etrisad.zenith.ui.components.profileAvatarSharedKey
 import com.etrisad.zenith.ui.components.renderInSharedChromeOverlay
+import com.etrisad.zenith.ui.theme.LocalAnimationDurationScale
 import com.etrisad.zenith.ui.theme.LocalReduceMotion
+import com.etrisad.zenith.ui.theme.ZenithMotion
 import com.etrisad.zenith.ui.navigation.Screen
 import com.etrisad.zenith.ui.navigation.navItems
 import com.etrisad.zenith.ui.screens.focus.FocusScreen
@@ -438,6 +440,8 @@ fun MainScreen(
     val preferences = preferencesResult!!
     val reduceMotion = LocalReduceMotion.current
     val sharedTransitionsEnabled = preferences.sharedTransitionsEnabled && !reduceMotion
+    val animationDurationScale = preferences.animationDurationScale
+    AppSharedTransition.setAnimationDurationScale(animationDurationScale)
 
     val visibleNavEntries by navController.visibleEntries.collectAsState()
     val activeRouteTransition = AppSharedTransition.resolveActiveRouteTransition(
@@ -735,7 +739,8 @@ fun MainScreen(
         LocalOnboardingTargets provides guideTargets,
         LocalOnboardingActions provides guideActions,
         LocalOnboardingScroll provides guideScroll,
-        LocalSharedTransitionsEnabled provides sharedTransitionsEnabled
+        LocalSharedTransitionsEnabled provides sharedTransitionsEnabled,
+        LocalAnimationDurationScale provides animationDurationScale
     ) {
     SharedTransitionLayout(modifier = Modifier.fillMaxSize()) {
         CompositionLocalProvider(LocalSharedTransitionScope provides this) {
@@ -1313,9 +1318,8 @@ fun MainScreen(
                         val targetRoute = targetState.destination.route
                         val isTargetDeep = isDeepRoute(targetRoute)
 
-                        val animationSpec = spring<IntOffset>(
-                            dampingRatio = Spring.DampingRatioLowBouncy,
-                            stiffness = Spring.StiffnessLow
+                        val animationSpec = ZenithMotion.slowSpatial<IntOffset>(
+                            durationScale = animationDurationScale
                         )
 
                         if (AppSharedTransition.shouldUseSharedNavTransition(sharedTransitionsEnabled, targetState)) {
@@ -1348,9 +1352,8 @@ fun MainScreen(
                         val isTargetDeep = isDeepRoute(targetRoute)
                         val isInitialDeep = isDeepRoute(initialRoute)
 
-                        val animationSpec = spring<IntOffset>(
-                            dampingRatio = Spring.DampingRatioNoBouncy,
-                            stiffness = Spring.StiffnessLow
+                        val animationSpec = ZenithMotion.slowSpatial<IntOffset>(
+                            durationScale = animationDurationScale
                         )
 
                         if (AppSharedTransition.shouldUseSharedNavTransition(sharedTransitionsEnabled, targetState)) {
@@ -1388,11 +1391,10 @@ fun MainScreen(
                         } else {
                             slideInHorizontally(
                                 initialOffsetX = { -it / 3 },
-                                animationSpec = spring(
-                                    dampingRatio = Spring.DampingRatioLowBouncy,
-                                    stiffness = Spring.StiffnessLow
+                                animationSpec = ZenithMotion.slowSpatial(
+                                    durationScale = animationDurationScale
                                 )
-                            ) + fadeIn()
+                            ) + fadeIn(animationSpec = ZenithMotion.defaultEffects(animationDurationScale))
                         }
                     },
                     popExitTransition = {
@@ -1401,14 +1403,20 @@ fun MainScreen(
                         } else {
                             slideOutHorizontally(
                                 targetOffsetX = { it },
-                                animationSpec = spring(
-                                    dampingRatio = Spring.DampingRatioLowBouncy,
-                                    stiffness = Spring.StiffnessLow
+                                animationSpec = ZenithMotion.slowSpatial(
+                                    durationScale = animationDurationScale
                                 )
-                            ) + fadeOut()
+                            ) + fadeOut(animationSpec = ZenithMotion.defaultEffects(animationDurationScale))
                         }
                     }
                 ) {
+                    val originNavArgs = listOf(
+                        androidx.navigation.navArgument("origin") {
+                            type = androidx.navigation.NavType.StringType
+                            nullable = true
+                            defaultValue = null
+                        }
+                    )
                     composable(Screen.Home.route) {
                         val homeScope = rememberCoroutineScope()
                         CompositionLocalProvider(LocalSharedTransitionAnimationScope provides this) {

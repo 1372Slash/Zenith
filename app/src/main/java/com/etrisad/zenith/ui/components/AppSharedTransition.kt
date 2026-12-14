@@ -28,9 +28,12 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import androidx.navigation.NavBackStackEntry
 import com.etrisad.zenith.ui.navigation.Screen
+import com.etrisad.zenith.ui.theme.LocalAnimationDurationScale
 import com.etrisad.zenith.ui.theme.LocalReduceMotion
+import com.etrisad.zenith.ui.theme.ZenithMotion
 
 data class AppClickTarget(
     val packageName: String,
@@ -183,45 +186,59 @@ object AppSharedTransition {
     const val Z_TITLE = 2.0f
     const val Z_HERO_CHROME = 2.5f
 
-    val BoundsSpring = spring<Rect>(
-        dampingRatio = 0.88f,
-        stiffness = 380f
-    )
+    private val animationDurationScaleState = mutableFloatStateOf(ZenithMotion.DEFAULT_DURATION_SCALE)
 
-    val ContentFade = tween<Float>(
-        durationMillis = DURATION_MILLIS,
-        easing = FastOutSlowInEasing
-    )
+    val animationDurationScale: Float
+        get() = animationDurationScaleState.floatValue
+
+    fun setAnimationDurationScale(scale: Float) {
+        val clamped = ZenithMotion.clampScale(scale)
+        if (animationDurationScaleState.floatValue != clamped) {
+            animationDurationScaleState.floatValue = clamped
+        }
+    }
+
+    val staggerIntervalMs: Long
+        get() = ZenithMotion.scaledDurationMillis(STAGGER_INTERVAL_MS, animationDurationScale)
+
+    val BoundsSpring
+        get() = ZenithMotion.defaultSpatial<Rect>(
+            durationScale = animationDurationScale
+        )
+
+    val ContentFade
+        get() = ZenithMotion.defaultEffects<Float>(
+            durationScale = animationDurationScale
+        )
 
     internal val boundsTransform = BoundsTransform { _, _ -> BoundsSpring }
 
-    internal val containerEnter: EnterTransition = fadeIn(
-        animationSpec = tween(
-            durationMillis = 240,
-            delayMillis = 60,
-            easing = FastOutSlowInEasing
+    internal val containerEnter: EnterTransition
+        get() = fadeIn(
+            animationSpec = ZenithMotion.defaultEffects(
+                durationScale = animationDurationScale
+            )
         )
-    )
-    internal val containerExit: ExitTransition = fadeOut(
-        animationSpec = tween(
-            durationMillis = 140,
-            easing = FastOutSlowInEasing
+    internal val containerExit: ExitTransition
+        get() = fadeOut(
+            animationSpec = ZenithMotion.fastEffects(
+                durationScale = animationDurationScale
+            )
         )
-    )
 
-    internal val routeEnterFade: EnterTransition = fadeIn(
-        animationSpec = tween(
-            durationMillis = DURATION_MILLIS,
-            easing = FastOutSlowInEasing
+    internal val routeEnterFade: EnterTransition
+        get() = fadeIn(
+            animationSpec = ZenithMotion.slowEffects(
+                durationScale = animationDurationScale
+            )
         )
-    )
 
-    internal val routeExitFade: ExitTransition = fadeOut(
-        animationSpec = tween(
-            durationMillis = 220,
-            easing = FastOutSlowInEasing
+    internal val routeExitFade: ExitTransition
+        get() = fadeOut(
+            animationSpec = ZenithMotion.defaultEffects(
+                durationScale = animationDurationScale
+            )
         )
-    )
 
     private val activeRouteTransitionState = mutableStateOf<ActiveRouteTransition>(ActiveRouteTransition.None)
 
@@ -549,20 +566,19 @@ fun StaggeredItem(
     content: @Composable ColumnScope.() -> Unit
 ) {
     val reduceMotion = LocalReduceMotion.current
+    val durationScale = LocalAnimationDurationScale.current
     val isRevealed = reduceMotion || staggerStage > index
     val alpha by animateFloatAsState(
         targetValue = if (isRevealed) 1f else 0f,
-        animationSpec = spring(
-            dampingRatio = Spring.DampingRatioNoBouncy,
-            stiffness = 380f
+        animationSpec = ZenithMotion.defaultEffects(
+            durationScale = durationScale
         ),
         label = "StaggerAlpha_$index"
     )
     val translateY by animateDpAsState(
         targetValue = if (isRevealed) 0.dp else 18.dp,
-        animationSpec = spring(
-            dampingRatio = Spring.DampingRatioNoBouncy,
-            stiffness = 380f
+        animationSpec = ZenithMotion.defaultSpatial(
+            durationScale = durationScale
         ),
         label = "StaggerTranslate_$index"
     )

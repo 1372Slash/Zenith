@@ -1,5 +1,6 @@
 package com.etrisad.zenith.ui.screens.settings
 
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -11,20 +12,32 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.etrisad.zenith.data.preferences.FontOption
 import com.etrisad.zenith.data.preferences.ThemeConfig
 import com.etrisad.zenith.data.preferences.UserPreferences
+import com.etrisad.zenith.ui.components.AppSharedTransition
+import com.etrisad.zenith.ui.components.ZenithButtonSize
+import com.etrisad.zenith.ui.components.ZenithToggleButtonGroup
+import com.etrisad.zenith.ui.components.ZenithToggleOption
+import com.etrisad.zenith.ui.components.settingsSubScreenContainerSharedKey
 import com.etrisad.zenith.ui.onboarding.onboardingAnchor
+import com.etrisad.zenith.ui.theme.ZenithMotion
+import kotlinx.coroutines.delay
 
 @Composable
 fun AppearanceSettings(
@@ -39,6 +52,7 @@ fun AppearanceSettings(
     onFloatingTabBarEnabledChange: (Boolean) -> Unit,
     onHeaderInfoButtonEnabledChange: (Boolean) -> Unit,
     onSharedTransitionsEnabledChange: (Boolean) -> Unit,
+    onAnimationDurationScaleChange: (Float) -> Unit = {},
     onRecapDurationUseDaysHoursChange: (Boolean) -> Unit = {},
     onNavigateToGSFlexCustomizer: () -> Unit,
     onNavigateToOverlayAppearance: () -> Unit,
@@ -288,6 +302,256 @@ private fun GlowScaleSliderItem(
                     modifier = Modifier.size(20.dp)
                 )
             }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun AnimationDurationScaleSliderItem(
+    scale: Float,
+    onScaleChange: (Float) -> Unit,
+    shape: Shape = RoundedCornerShape(8.dp)
+) {
+    var sliderValue by remember(scale) { mutableFloatStateOf(scale) }
+    var previewStep by remember { mutableIntStateOf(0) }
+
+    // Continuously loop the spring preview so the user always sees the live motion feel
+    LaunchedEffect(sliderValue) {
+        while (true) {
+            val beatDelay = (950L * sliderValue).toLong().coerceIn(520L, 1900L)
+            delay(beatDelay)
+            previewStep = (previewStep + 1) % 4
+        }
+    }
+
+    val isRightSide = previewStep % 2 == 1
+    val previewProgress by animateFloatAsState(
+        targetValue = if (isRightSide) 1f else 0f,
+        animationSpec = ZenithMotion.defaultSpatial(durationScale = sliderValue),
+        label = "animSpeedPreviewPosition"
+    )
+    val previewRotation by animateFloatAsState(
+        targetValue = previewStep * 90f,
+        animationSpec = ZenithMotion.defaultSpatial(durationScale = sliderValue),
+        label = "animSpeedPreviewRotation"
+    )
+    val previewScale by animateFloatAsState(
+        targetValue = if (isRightSide) 1.08f else 0.92f,
+        animationSpec = ZenithMotion.fastSpatial(durationScale = sliderValue),
+        label = "animSpeedPreviewScale"
+    )
+    val previewShapeColor by animateColorAsState(
+        targetValue = when (previewStep) {
+            0 -> MaterialTheme.colorScheme.primary
+            1 -> MaterialTheme.colorScheme.tertiary
+            2 -> MaterialTheme.colorScheme.secondary
+            else -> MaterialTheme.colorScheme.primary
+        },
+        animationSpec = ZenithMotion.defaultEffects(durationScale = sliderValue),
+        label = "animSpeedPreviewColor"
+    )
+
+    val activeShape = when (previewStep % 4) {
+        0 -> MaterialShapes.Cookie9Sided.toShape()
+        1 -> MaterialShapes.Sunny.toShape()
+        2 -> MaterialShapes.Clover4Leaf.toShape()
+        else -> MaterialShapes.SoftBurst.toShape()
+    }
+
+    val speedLabel = when {
+        sliderValue <= 0.6f -> "Fast"
+        sliderValue <= 0.85f -> "Snappy"
+        sliderValue <= 1.15f -> "Default"
+        sliderValue <= 1.55f -> "Relaxed"
+        else -> "Slow"
+    }
+
+    val presets = remember { listOf(0.5f, 0.75f, 1.0f, 1.5f, 2.0f) }
+    val selectedPresetIndex = presets.indexOfFirst { kotlin.math.abs(it - sliderValue) < 0.05f }
+
+    Card(
+        shape = shape,
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+        ),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(40.dp)
+                        .background(
+                            MaterialTheme.colorScheme.primaryContainer,
+                            CircleShape
+                        ),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.Speed,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+                Spacer(modifier = Modifier.width(16.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "Animation Duration",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Text(
+                        text = "M3 Expressive spring speed for transitions & motion",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                Spacer(modifier = Modifier.width(8.dp))
+                Surface(
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.primaryContainer
+                ) {
+                    Text(
+                        text = String.format(java.util.Locale.US, "%.2gx · %s", sliderValue, speedLabel),
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(14.dp))
+
+            // Continuous MaterialShapes spring motion preview stage
+            Surface(
+                shape = RoundedCornerShape(20.dp),
+                color = MaterialTheme.colorScheme.surface,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(64.dp)
+            ) {
+                BoxWithConstraints(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(horizontal = 14.dp),
+                    contentAlignment = Alignment.CenterStart
+                ) {
+                    val objectSize = 38.dp
+                    val travel = (maxWidth - objectSize).coerceAtLeast(0.dp)
+
+                    // Subtle track line & anchor dots
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = objectSize / 2)
+                            .height(3.dp)
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
+                    )
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = objectSize / 2 - 4.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(8.dp)
+                                .clip(CircleShape)
+                                .background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f))
+                        )
+                        Box(
+                            modifier = Modifier
+                                .size(8.dp)
+                                .clip(CircleShape)
+                                .background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f))
+                        )
+                    }
+
+                    // Moving MaterialShapes object
+                    Box(
+                        modifier = Modifier
+                            .offset(x = travel * previewProgress)
+                            .size(objectSize)
+                            .graphicsLayer {
+                                rotationZ = previewRotation
+                                scaleX = previewScale
+                                scaleY = previewScale
+                            }
+                            .clip(activeShape)
+                            .background(previewShapeColor)
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.Bolt,
+                    contentDescription = "Faster",
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(18.dp)
+                )
+                Slider(
+                    value = sliderValue,
+                    onValueChange = { raw ->
+                        val snapped = (kotlin.math.round(raw * 4f) / 4f).coerceIn(
+                            ZenithMotion.MIN_DURATION_SCALE,
+                            ZenithMotion.MAX_DURATION_SCALE
+                        )
+                        sliderValue = snapped
+                    },
+                    onValueChangeFinished = {
+                        onScaleChange(sliderValue)
+                    },
+                    valueRange = ZenithMotion.MIN_DURATION_SCALE..ZenithMotion.MAX_DURATION_SCALE,
+                    steps = 5,
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(horizontal = 10.dp)
+                )
+                Icon(
+                    imageVector = Icons.Outlined.SlowMotionVideo,
+                    contentDescription = "Slower",
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(18.dp)
+                )
+            }
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            ZenithToggleButtonGroup(
+                options = presets.map { value ->
+                    ZenithToggleOption(
+                        text = String.format(java.util.Locale.US, "%.2gx", value)
+                    )
+                },
+                selectedIndices = if (selectedPresetIndex >= 0) setOf(selectedPresetIndex) else emptySet(),
+                onToggle = { index ->
+                    val chosen = presets[index]
+                    sliderValue = chosen
+                    onScaleChange(chosen)
+                },
+                size = ZenithButtonSize.Small,
+                isInsideContainer = true,
+                isShowingCheck = false
+            )
         }
     }
 }
