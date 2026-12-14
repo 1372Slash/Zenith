@@ -1,5 +1,9 @@
 package com.etrisad.zenith.ui.screens.settings
 
+import com.etrisad.zenith.ui.components.AppSharedTransition
+import com.etrisad.zenith.ui.components.appSharedBounds
+import com.etrisad.zenith.ui.components.settingsSubScreenContainerSharedKey
+
 import android.widget.Toast
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
@@ -130,12 +134,28 @@ fun AboutSettings(
         )
 
         Spacer(modifier = Modifier.height(4.dp))
-        AboutActionCard(
-            title = strings.t(com.etrisad.zenith.i18n.StringKey.About.helpTranslate),
-            icon = Icons.Outlined.Translate,
-            shape = RoundedCornerShape(8.dp),
-            onClick = onHelpTranslate
-        )
+        val helpTranslateSharedKey = remember {
+            settingsSubScreenContainerSharedKey(
+                "language_settings",
+                AppSharedTransition.ORIGIN_SETTINGS_ABOUT
+            )
+        }
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .appSharedBounds(
+                    key = helpTranslateSharedKey,
+                    zIndexInOverlay = AppSharedTransition.Z_CONTAINER,
+                    clipShape = RoundedCornerShape(8.dp)
+                )
+        ) {
+            AboutActionCard(
+                title = strings.t(com.etrisad.zenith.i18n.StringKey.About.helpTranslate),
+                icon = Icons.Outlined.Translate,
+                shape = RoundedCornerShape(8.dp),
+                onClick = onHelpTranslate
+            )
+        }
 
         Spacer(modifier = Modifier.height(4.dp))
         AboutActionCard(

@@ -39,7 +39,9 @@ import com.etrisad.zenith.data.preferences.ForegroundNotificationStatusMode
 import com.etrisad.zenith.data.preferences.MindfulGatewayDefaults
 import com.etrisad.zenith.data.preferences.UserPreferences
 import com.etrisad.zenith.util.hasCalendarPermission
+import com.etrisad.zenith.ui.components.AppSharedTransition
 import com.etrisad.zenith.ui.components.ZenithButtonSize
+import com.etrisad.zenith.ui.components.featureContainerSharedKey
 import com.etrisad.zenith.ui.components.ZenithButtonWeighted
 import com.etrisad.zenith.ui.components.ZenithButtonType
 import com.etrisad.zenith.ui.components.ZenithGroupedButton
@@ -388,7 +390,8 @@ fun FeaturesSettings(
                 summary = strings.t(F.gracePeriodDesc),
                 onClick = onNavigateToGracePeriod,
                 icon = Icons.Outlined.FreeBreakfast,
-                shape = RoundedCornerShape(8.dp)
+                shape = RoundedCornerShape(8.dp),
+                containerSharedKey = remember { featureContainerSharedKey("grace_period", AppSharedTransition.ORIGIN_SETTINGS_FEATURES) }
             )
         }
 
@@ -399,7 +402,8 @@ fun FeaturesSettings(
                 summary = strings.t(F.eyeCareDesc, preferences.eyeCareWorkMinutes),
                 onClick = onNavigateToEyeCare,
                 icon = Icons.Outlined.RemoveRedEye,
-                shape = RoundedCornerShape(8.dp)
+                shape = RoundedCornerShape(8.dp),
+                containerSharedKey = remember { featureContainerSharedKey("eye_care", AppSharedTransition.ORIGIN_SETTINGS_FEATURES) }
             )
         }
 
@@ -410,7 +414,8 @@ fun FeaturesSettings(
                 summary = strings.t(F.pomodoroDesc),
                 onClick = onNavigateToPomodoro,
                 icon = Icons.Outlined.Visibility,
-                shape = RoundedCornerShape(8.dp)
+                shape = RoundedCornerShape(8.dp),
+                containerSharedKey = remember { featureContainerSharedKey("pomodoro", AppSharedTransition.ORIGIN_SETTINGS_FEATURES) }
             )
         }
 
@@ -422,7 +427,8 @@ fun FeaturesSettings(
                 else strings.t(F.lockdownDesc),
                 onClick = onNavigateToLockdown,
                 icon = Icons.Outlined.Lock,
-                shape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
+                shape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp),
+                containerSharedKey = remember { featureContainerSharedKey("lockdown", AppSharedTransition.ORIGIN_SETTINGS_FEATURES) }
             )
         }
 
@@ -439,7 +445,8 @@ fun FeaturesSettings(
                 },
                 onClick = onNavigateToReelsShield,
                 icon = Icons.Outlined.SwapVert,
-                shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
+                shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 24.dp, bottomEnd = 24.dp),
+                containerSharedKey = remember { featureContainerSharedKey("reels_shield", AppSharedTransition.ORIGIN_SETTINGS_FEATURES) }
             )
         }
 
@@ -455,7 +462,8 @@ fun FeaturesSettings(
             },
             onClick = onNavigateToRedirectShield,
             icon = Icons.Outlined.Security,
-            shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
+            shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp),
+            containerSharedKey = remember { featureContainerSharedKey("redirect_shield", AppSharedTransition.ORIGIN_SETTINGS_FEATURES) }
         )
 
         Spacer(modifier = Modifier.height(4.dp))
@@ -466,7 +474,8 @@ fun FeaturesSettings(
             else strings.t(F.tamperProtectionOff),
             onClick = onNavigateToTamperProtection,
             icon = Icons.Outlined.AdminPanelSettings,
-            shape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
+            shape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp),
+            containerSharedKey = remember { featureContainerSharedKey("tamper_protection", AppSharedTransition.ORIGIN_SETTINGS_FEATURES) }
         )
 
         Spacer(modifier = Modifier.height(16.dp))
@@ -482,7 +491,8 @@ fun FeaturesSettings(
                 } else strings.t(F.pausePointDisabled),
                 onClick = onNavigateToPausePoint,
                 icon = Icons.Outlined.PauseCircle,
-                shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
+                shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 24.dp, bottomEnd = 24.dp),
+                containerSharedKey = remember { featureContainerSharedKey("pause_point", AppSharedTransition.ORIGIN_SETTINGS_FEATURES) }
             )
         }
 
@@ -567,7 +577,8 @@ fun FeaturesSettings(
             },
             onClick = onNavigateToAppCategories,
             icon = Icons.AutoMirrored.Outlined.Label,
-            shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
+            shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 24.dp, bottomEnd = 24.dp),
+            containerSharedKey = remember { featureContainerSharedKey("app_categories", AppSharedTransition.ORIGIN_SETTINGS_FEATURES) }
         )
     }
 }

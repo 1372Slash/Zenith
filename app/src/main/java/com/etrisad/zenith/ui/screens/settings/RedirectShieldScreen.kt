@@ -1,6 +1,9 @@
 package com.etrisad.zenith.ui.screens.settings
 
+import com.etrisad.zenith.ui.components.SharedScreenContainer
 import com.etrisad.zenith.ui.components.appSharedElement
+import com.etrisad.zenith.ui.components.featureContainerSharedKey
+import com.etrisad.zenith.ui.components.sharedSkipToLookaheadSize
 
 import android.content.Intent
 import android.provider.Settings
@@ -77,6 +80,7 @@ import kotlinx.coroutines.launch
 fun RedirectShieldScreen(
     preferencesRepository: UserPreferencesRepository,
     innerPadding: PaddingValues,
+    sharedOrigin: String? = null,
 ) {
     val preferences by preferencesRepository.userPreferencesFlow.collectAsState(
         initial = UserPreferences()
@@ -99,7 +103,11 @@ fun RedirectShieldScreen(
     val triggerCount = preferences.redirectShieldTriggerApps.size
     val isConfigured = shieldedCount > 0 && triggerCount > 0
 
-    Box(modifier = Modifier.fillMaxSize()) {
+    val sharedKey = remember(sharedOrigin) {
+        featureContainerSharedKey("redirect_shield", sharedOrigin)
+    }
+
+    SharedScreenContainer(key = sharedKey) {
         AnimatedVisibility(
             visible = !preferences.redirectShieldEnabled,
             enter = fadeIn(spring(stiffness = Spring.StiffnessLow)) +

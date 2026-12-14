@@ -42,6 +42,9 @@ import androidx.compose.ui.platform.LocalContext
 import com.etrisad.zenith.data.preferences.ThemeConfig
 import com.etrisad.zenith.data.preferences.UserPreferences
 import com.etrisad.zenith.data.preferences.UserPreferencesRepository
+import com.etrisad.zenith.ui.components.SharedScreenContainer
+import com.etrisad.zenith.ui.components.settingsSubScreenContainerSharedKey
+import com.etrisad.zenith.ui.components.sharedSkipToLookaheadSize
 import com.etrisad.zenith.ui.components.overlay.OverlayColorPalette
 import com.etrisad.zenith.ui.components.overlay.PREDEFINED_PALETTES
 import com.etrisad.zenith.ui.components.overlay.ShieldOverlay
@@ -52,7 +55,8 @@ import com.google.android.material.color.utilities.Hct
 fun OverlayAppearanceScreen(
     repository: UserPreferencesRepository,
     onBack: () -> Unit,
-    innerPadding: PaddingValues
+    innerPadding: PaddingValues,
+    sharedOrigin: String? = null
 ) {
     val preferences by repository.userPreferencesFlow.collectAsState(initial = UserPreferences())
     val isDark = when (preferences.themeConfig) {
@@ -79,9 +83,15 @@ fun OverlayAppearanceScreen(
         label = "sheetColor"
     )
 
+    val sharedKey = remember(sharedOrigin) {
+        settingsSubScreenContainerSharedKey("overlay_appearance", sharedOrigin)
+    }
+
+    SharedScreenContainer(key = sharedKey) {
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .sharedSkipToLookaheadSize()
             .padding(horizontal = 16.dp)
             .padding(top = innerPadding.calculateTopPadding() + 16.dp)
             .verticalScroll(rememberScrollState()),
@@ -175,6 +185,7 @@ fun OverlayAppearanceScreen(
         )
 
         Spacer(modifier = Modifier.height(24.dp))
+    }
     }
 }
 

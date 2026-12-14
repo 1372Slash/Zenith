@@ -24,9 +24,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.etrisad.zenith.data.preferences.GSFlexPreset
 import com.etrisad.zenith.data.preferences.UserPreferencesRepository
+import com.etrisad.zenith.ui.components.SharedScreenContainer
 import com.etrisad.zenith.ui.components.ZenithToggleButtonGroup
 import com.etrisad.zenith.ui.components.ZenithToggleOption
 import com.etrisad.zenith.ui.components.ZenithButtonSize
+import com.etrisad.zenith.ui.components.settingsSubScreenContainerSharedKey
+import com.etrisad.zenith.ui.components.sharedSkipToLookaheadSize
 import com.etrisad.zenith.ui.theme.FontAxes
 import com.etrisad.zenith.ui.theme.VariableFontFactory
 import kotlinx.coroutines.launch
@@ -36,7 +39,8 @@ import kotlinx.coroutines.launch
 fun GSFlexCustomizerScreen(
     repository: UserPreferencesRepository,
     onBack: () -> Unit,
-    innerPadding: PaddingValues
+    innerPadding: PaddingValues,
+    sharedOrigin: String? = null
 ) {
     val preferences by repository.userPreferencesFlow.collectAsState(initial = com.etrisad.zenith.data.preferences.UserPreferences())
     val scope = rememberCoroutineScope()
@@ -49,10 +53,15 @@ fun GSFlexCustomizerScreen(
 
     val previewTypography = VariableFontFactory.createTypography(tempSettings)
 
-    Box(modifier = Modifier.fillMaxSize()) {
+    val sharedKey = remember(sharedOrigin) {
+        settingsSubScreenContainerSharedKey("gs_flex_customizer", sharedOrigin)
+    }
+
+    SharedScreenContainer(key = sharedKey) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
+                .sharedSkipToLookaheadSize()
                 .padding(top = innerPadding.calculateTopPadding())
                 .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(24.dp)

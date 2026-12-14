@@ -42,6 +42,7 @@ import com.etrisad.zenith.i18n.TranslationScreenGroup
 import com.etrisad.zenith.i18n.TranslationScreens
 import com.etrisad.zenith.i18n.TranslationValidator
 import com.etrisad.zenith.ui.components.GroupPosition
+import com.etrisad.zenith.ui.components.SharedScreenContainer
 import com.etrisad.zenith.ui.components.ZenithButtonSize
 import com.etrisad.zenith.ui.components.ZenithButtonType
 import com.etrisad.zenith.ui.components.ZenithButtonWeighted
@@ -49,6 +50,8 @@ import com.etrisad.zenith.ui.components.ZenithGroupedButton
 import com.etrisad.zenith.ui.components.ZenithScrollableToggleGroup
 import com.etrisad.zenith.ui.components.ZenithSearchBar
 import com.etrisad.zenith.ui.components.ZenithToggleOption
+import com.etrisad.zenith.ui.components.sharedSkipToLookaheadSize
+import com.etrisad.zenith.ui.components.translationLocaleContainerSharedKey
 import com.etrisad.zenith.ui.screens.home.GroupedCard
 
 private enum class StatusFilter { ALL, MISSING, TRANSLATED, INVALID }
@@ -124,8 +127,16 @@ fun TranslationStringListScreen(
         }
     }
 
+    val localeSharedKey = remember(locale) {
+        translationLocaleContainerSharedKey(locale)
+    }
+
+    SharedScreenContainer(key = localeSharedKey) { isExiting ->
     LazyColumn(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier
+            .fillMaxSize()
+            .sharedSkipToLookaheadSize(),
+        userScrollEnabled = !isExiting,
         contentPadding = PaddingValues(
             start = 16.dp,
             end = 16.dp,
@@ -420,6 +431,7 @@ fun TranslationStringListScreen(
                 )
             }
         }
+    }
     }
 
     if (showZenMode) {

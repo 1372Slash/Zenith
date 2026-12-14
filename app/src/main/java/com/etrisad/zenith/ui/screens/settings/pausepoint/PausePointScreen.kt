@@ -38,9 +38,12 @@ import com.etrisad.zenith.ui.components.AppSharedTransition
 import com.etrisad.zenith.ui.components.ZenithButton
 import com.etrisad.zenith.ui.components.ZenithButtonSize
 import com.etrisad.zenith.ui.components.ZenithButtonType
+import com.etrisad.zenith.ui.components.SharedScreenContainer
 import com.etrisad.zenith.ui.components.appSharedBounds
 import com.etrisad.zenith.ui.components.appSharedElement
+import com.etrisad.zenith.ui.components.featureContainerSharedKey
 import com.etrisad.zenith.ui.components.featureSwitchSharedKey
+import com.etrisad.zenith.ui.components.sharedSkipToLookaheadSize
 import com.etrisad.zenith.ui.components.pausePointContainerSharedKey
 import com.etrisad.zenith.ui.components.pausePointDescSharedKey
 import com.etrisad.zenith.ui.components.pausePointIconSharedKey
@@ -57,7 +60,8 @@ fun PausePointScreen(
     preferencesRepository: UserPreferencesRepository,
     onTaskTypeClick: (PausePointTaskType) -> Unit = {},
     onBack: () -> Unit = {},
-    backInterceptor: MutableState<() -> Boolean> = remember { mutableStateOf({ false }) }
+    backInterceptor: MutableState<() -> Boolean> = remember { mutableStateOf({ false }) },
+    sharedOrigin: String? = null
 ) {
     val coroutineScope = rememberCoroutineScope()
     val isSingleType = preferences.pausePointTaskTypes.size == 1
@@ -169,9 +173,15 @@ fun PausePointScreen(
         }
     }
 
+    val sharedKey = remember(sharedOrigin) {
+        featureContainerSharedKey("pause_point", sharedOrigin)
+    }
+
+    SharedScreenContainer(key = sharedKey) {
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .sharedSkipToLookaheadSize()
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 16.dp)
             .padding(
@@ -256,6 +266,7 @@ fun PausePointScreen(
                 }
             }
         }
+    }
     }
 }
 

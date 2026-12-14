@@ -8,33 +8,33 @@ object FeatureInfoRegistry {
         route == Screen.Home.route -> home
         route == Screen.Focus.route -> focus
         route == Screen.Settings.route -> settings
-        route == Screen.UsageStats.route -> usageStats
-        route == Screen.Bedtime.route -> bedtime
-        route == Screen.Alarm.route -> alarm
-        route == Screen.GracePeriod.route -> gracePeriod
-        route == Screen.EyeCare.route -> eyeCare
-        route == Screen.ReelsShield.route -> reelsShield
-        route == Screen.RedirectShield.route -> redirectShield
-        route == Screen.AppCategories.route -> appCategories
+        route?.startsWith("usage_stats") == true -> usageStats
+        route?.startsWith("bedtime") == true -> bedtime
+        route?.startsWith("alarm") == true -> alarm
+        route?.startsWith("grace_period") == true -> gracePeriod
+        route?.startsWith("eye_care") == true -> eyeCare
+        route?.startsWith("reels_shield") == true -> reelsShield
+        route?.startsWith("redirect_shield") == true -> redirectShield
+        route?.startsWith("app_categories") == true -> appCategories
         route?.startsWith("app_detail") == true -> appDetail
-        route == Screen.Lockdown.route -> lockdown
-        route == Screen.TamperProtection.route -> tamperProtection
-        route == Screen.Pomodoro.route -> pomodoro
-        route == Screen.PausePoint.route -> pausePoint
+        route?.startsWith("lockdown") == true -> lockdown
+        route?.startsWith("tamper_protection") == true -> tamperProtection
+        route?.startsWith("pomodoro") == true -> pomodoro
+        route?.startsWith("pause_point?") == true || route == "pause_point" -> pausePoint
         route?.startsWith("profile") == true -> profile
         route?.startsWith("achievements") == true -> achievements
         route == Screen.Level.route -> level
         route?.startsWith("recap") == true -> recap
         route?.startsWith("pause_point_type") == true -> pausePointType
-        route == Screen.OverlayAppearance.route -> overlayAppearance
-        route == Screen.GSFlexCustomizer.route -> gsFlexCustomizer
+        route?.startsWith("overlay_appearance") == true -> overlayAppearance
+        route?.startsWith("gs_flex_customizer") == true -> gsFlexCustomizer
         route == Screen.DatabaseDebug.route -> databaseDebug
         route == Screen.DataRepairment.route -> dataRepairment
         route == Screen.SystemUsageDebug.route -> systemUsageDebug
         route == Screen.ScreenTimeDebug.route -> screenTimeDebug
         route == Screen.FontTest.route -> fontTest
-        route == Screen.LanguageSettings.route -> languageSettings
-        route == Screen.TranslationLanguages.route -> translationLanguages
+        route?.startsWith("language_settings") == true -> languageSettings
+        route?.startsWith("translation_languages") == true -> translationLanguages
         route?.startsWith("translation_strings") == true -> translationStrings
         route?.startsWith("settings_category") == true -> when (category?.lowercase()) {
             "features" -> featuresCategory

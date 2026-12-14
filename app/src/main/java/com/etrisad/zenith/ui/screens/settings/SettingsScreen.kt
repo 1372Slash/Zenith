@@ -300,7 +300,13 @@ fun SettingsScreen(
                         diagnosticExporting = false
                         showDiagnosticSheet = true
                     },
-                    onHelpTranslate = { navController.navigate(Screen.LanguageSettings.route) }
+                    onHelpTranslate = {
+                        navController.navigate(
+                            Screen.LanguageSettings.createRoute(
+                                com.etrisad.zenith.ui.components.AppSharedTransition.ORIGIN_SETTINGS_ABOUT
+                            )
+                        )
+                    }
                 )
             }
         }

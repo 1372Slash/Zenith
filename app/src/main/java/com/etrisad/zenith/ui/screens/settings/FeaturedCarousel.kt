@@ -86,7 +86,7 @@ fun FeaturedCarousel(
                 title = "GS Flex Customizer",
                 description = "Fine-tune font weight and variations",
                 icon = Icons.Outlined.SettingsSuggest,
-                onClick = { onNavigate(Screen.GSFlexCustomizer.route) }
+                onClick = { onNavigate(Screen.GSFlexCustomizer.createRoute()) }
             ),
             FeaturedItem(
                 title = "Early Kick Feature",
@@ -128,31 +128,31 @@ fun FeaturedCarousel(
                 title = "Bedtime Guard",
                 description = "Configure your wind-down schedule",
                 icon = Icons.Outlined.Bedtime,
-                onClick = { onNavigate(Screen.Bedtime.route) }
+                onClick = { onNavigate(Screen.Bedtime.createRoute()) }
             ),
             FeaturedItem(
                 title = "Pomodoro Timer",
                 description = "Focus in timed sessions with breaks",
                 icon = Icons.Outlined.Timer,
-                onClick = { onNavigate(Screen.Pomodoro.route) }
+                onClick = { onNavigate(Screen.Pomodoro.createRoute()) }
             ),
             FeaturedItem(
                 title = "Lockdown Hours",
                 description = "Freeze shield edits on a schedule",
                 icon = Icons.Outlined.Lock,
-                onClick = { onNavigate(Screen.Lockdown.route) }
+                onClick = { onNavigate(Screen.Lockdown.createRoute()) }
             ),
             FeaturedItem(
                 title = "Pause Point Tasks",
                 description = "Earn your unlock with quick tasks",
                 icon = Icons.Outlined.TouchApp,
-                onClick = { onNavigate(Screen.PausePoint.route) }
+                onClick = { onNavigate(Screen.PausePoint.createRoute()) }
             ),
             FeaturedItem(
                 title = "Long-Term Heatmap",
                 description = "See months of usage patterns",
                 icon = Icons.Outlined.Insights,
-                onClick = { onNavigate(Screen.UsageStats.route) }
+                onClick = { onNavigate(Screen.UsageStats.createRoute()) }
             ),
             FeaturedItem(
                 title = "Join Community",

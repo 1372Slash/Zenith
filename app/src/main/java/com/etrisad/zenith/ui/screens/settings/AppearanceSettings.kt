@@ -144,7 +144,10 @@ fun AppearanceSettings(
             summary = activeLanguageSummary,
             onClick = onNavigateToLanguageSettings,
             icon = Icons.Outlined.Translate,
-            shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
+            shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp),
+            containerSharedKey = remember {
+                settingsSubScreenContainerSharedKey("language_settings", AppSharedTransition.ORIGIN_SETTINGS_APPEARANCE)
+            }
         )
 
         Spacer(modifier = Modifier.height(4.dp))
@@ -190,12 +193,22 @@ fun AppearanceSettings(
         )
 
         Spacer(modifier = Modifier.height(4.dp))
+        AnimationDurationScaleSliderItem(
+            scale = preferences.animationDurationScale,
+            onScaleChange = onAnimationDurationScaleChange,
+            shape = RoundedCornerShape(8.dp)
+        )
+
+        Spacer(modifier = Modifier.height(4.dp))
         SettingsActionItem(
             title = strings.t(com.etrisad.zenith.i18n.StringKey.Appearance.overlayAppearance),
             summary = strings.t(com.etrisad.zenith.i18n.StringKey.Appearance.overlayAppearanceDesc),
             onClick = onNavigateToOverlayAppearance,
             icon = Icons.Outlined.Style,
-            shape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
+            shape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp),
+            containerSharedKey = remember {
+                settingsSubScreenContainerSharedKey("overlay_appearance", AppSharedTransition.ORIGIN_SETTINGS_APPEARANCE)
+            }
         )
 
     }

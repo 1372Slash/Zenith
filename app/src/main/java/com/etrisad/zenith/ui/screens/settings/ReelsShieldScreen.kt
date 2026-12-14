@@ -1,6 +1,9 @@
 package com.etrisad.zenith.ui.screens.settings
 
+import com.etrisad.zenith.ui.components.SharedScreenContainer
 import com.etrisad.zenith.ui.components.appSharedElement
+import com.etrisad.zenith.ui.components.featureContainerSharedKey
+import com.etrisad.zenith.ui.components.sharedSkipToLookaheadSize
 
 import android.content.Intent
 import android.provider.Settings
@@ -94,7 +97,8 @@ import java.util.Locale
 @Composable
 fun ReelsShieldScreen(
     preferencesRepository: UserPreferencesRepository,
-    innerPadding: PaddingValues
+    innerPadding: PaddingValues,
+    sharedOrigin: String? = null
 ) {
     val preferences by preferencesRepository.userPreferencesFlow.collectAsState(
         initial = UserPreferences()
@@ -184,10 +188,17 @@ fun ReelsShieldScreen(
         )
     }
 
+    val sharedKey = remember(sharedOrigin) {
+        featureContainerSharedKey("reels_shield", sharedOrigin)
+    }
+
+    SharedScreenContainer(key = sharedKey) { isExiting ->
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
+            .sharedSkipToLookaheadSize()
             .padding(horizontal = 16.dp),
+        userScrollEnabled = !isExiting,
         horizontalAlignment = Alignment.CenterHorizontally,
         contentPadding = PaddingValues(
             top = innerPadding.calculateTopPadding() + 16.dp,
@@ -417,6 +428,7 @@ fun ReelsShieldScreen(
                 }
             }
         }
+    }
     }
 }
 @Composable

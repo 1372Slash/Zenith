@@ -1,6 +1,9 @@
 package com.etrisad.zenith.ui.screens.bedtime
 
+import com.etrisad.zenith.ui.components.SharedScreenContainer
 import com.etrisad.zenith.ui.components.appSharedElement
+import com.etrisad.zenith.ui.components.featureContainerSharedKey
+import com.etrisad.zenith.ui.components.sharedSkipToLookaheadSize
 
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
@@ -75,7 +78,8 @@ import java.util.Locale
 @Composable
 fun BedtimeScreen(
     viewModel: BedtimeViewModel,
-    innerPadding: PaddingValues
+    innerPadding: PaddingValues,
+    sharedOrigin: String? = null
 ) {
     val preferences by viewModel.userPreferences.collectAsState()
     val uiState by viewModel.uiState.collectAsState()
@@ -145,10 +149,17 @@ fun BedtimeScreen(
         label = "containerColor"
     )
 
+    val sharedKey = remember(sharedOrigin) {
+        featureContainerSharedKey("bedtime", sharedOrigin)
+    }
+
+    SharedScreenContainer(key = sharedKey) { isExiting ->
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
+            .sharedSkipToLookaheadSize()
             .padding(horizontal = 16.dp),
+        userScrollEnabled = !isExiting,
         horizontalAlignment = Alignment.CenterHorizontally,
         contentPadding = PaddingValues(
             top = innerPadding.calculateTopPadding() + 16.dp,
@@ -642,6 +653,7 @@ fun BedtimeScreen(
                 }
             }
         }
+    }
     }
 
     if (showAppPicker) {

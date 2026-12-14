@@ -74,6 +74,7 @@ import com.etrisad.zenith.ui.components.AppSharedKey
 import com.etrisad.zenith.ui.components.AppSharedTransition
 import com.etrisad.zenith.ui.components.WeekStepperIndicator
 import com.etrisad.zenith.ui.components.CategoryDonutChart
+import com.etrisad.zenith.ui.components.SharedScreenContainer
 import com.etrisad.zenith.ui.components.appContainerSharedKey
 import com.etrisad.zenith.ui.components.appIconSharedKey
 import com.etrisad.zenith.ui.components.appSharedBounds
@@ -81,6 +82,8 @@ import com.etrisad.zenith.ui.components.appTitleSharedKey
 import com.etrisad.zenith.ui.components.categoryContainerSharedKey
 import com.etrisad.zenith.ui.components.categoryIconSharedKey
 import com.etrisad.zenith.ui.components.categoryTitleSharedKey
+import com.etrisad.zenith.ui.components.sharedSkipToLookaheadSize
+import com.etrisad.zenith.ui.components.usageStatsContainerSharedKey
 import com.etrisad.zenith.ui.components.appCategoryColor
 import com.etrisad.zenith.ui.components.appCategoryIcon
 import com.etrisad.zenith.ui.components.SnapshotSection
@@ -120,6 +123,7 @@ fun UsageStatsScreen(
     userPreferencesRepository: com.etrisad.zenith.data.preferences.UserPreferencesRepository,
     innerPadding: PaddingValues,
     showDatabaseIndicator: Boolean,
+    sharedOrigin: String? = null,
     onAppClick: (AppClickTarget) -> Unit,
     onCategoryClick: (AppCategory, String?) -> Unit
 ) {
@@ -302,6 +306,11 @@ fun UsageStatsScreen(
         label = "HourlyAccentContainerColor"
     )
 
+    val usageStatsSharedKey = remember(sharedOrigin) {
+        usageStatsContainerSharedKey(sharedOrigin)
+    }
+
+    SharedScreenContainer(key = usageStatsSharedKey) { isExiting ->
     PullToRefreshBox(
         isRefreshing = uiState.isLoading,
         onRefresh = {
@@ -373,7 +382,9 @@ fun UsageStatsScreen(
             state = guideListState,
             modifier = Modifier
                 .fillMaxSize()
+                .sharedSkipToLookaheadSize()
                 .padding(horizontal = 16.dp),
+            userScrollEnabled = !isExiting,
             contentPadding = PaddingValues(
                 top = innerPadding.calculateTopPadding() + 16.dp,
                 bottom = innerPadding.calculateBottomPadding() + 24.dp
@@ -1304,6 +1315,7 @@ fun UsageStatsScreen(
 
     SnapshotShieldSheets(focusViewModel = focusViewModel)
 }
+    }
 }
 
 @Composable

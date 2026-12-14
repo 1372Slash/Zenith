@@ -41,7 +41,9 @@ import com.etrisad.zenith.i18n.StringKey
 import com.etrisad.zenith.i18n.TranslationScreens
 import com.etrisad.zenith.i18n.TranslationCatalog
 import com.etrisad.zenith.i18n.TranslationRepository
+import com.etrisad.zenith.ui.components.AppSharedTransition
 import com.etrisad.zenith.ui.components.GroupPosition
+import com.etrisad.zenith.ui.components.SharedScreenContainer
 import com.etrisad.zenith.ui.components.ZenithButton
 import com.etrisad.zenith.ui.components.ZenithButtonSize
 import com.etrisad.zenith.ui.components.ZenithButtonType
@@ -50,6 +52,10 @@ import com.etrisad.zenith.ui.components.ZenithDropdownMenu
 import com.etrisad.zenith.ui.components.ZenithDropdownMenuItem
 import com.etrisad.zenith.ui.components.ZenithGroupedButton
 import com.etrisad.zenith.ui.components.ZenithInputField
+import com.etrisad.zenith.ui.components.appSharedBounds
+import com.etrisad.zenith.ui.components.settingsSubScreenContainerSharedKey
+import com.etrisad.zenith.ui.components.sharedSkipToLookaheadSize
+import com.etrisad.zenith.ui.components.translationLocaleContainerSharedKey
 import kotlinx.coroutines.launch
 
 private data class MetadataDraft(
@@ -66,6 +72,7 @@ private data class MetadataDraft(
 fun TranslationLanguageListScreen(
     translationRepository: TranslationRepository,
     innerPadding: PaddingValues,
+    sharedOrigin: String? = null,
     onOpenLanguage: (String) -> Unit
 ) {
     val strings = LocalAppStrings.current
@@ -194,8 +201,16 @@ fun TranslationLanguageListScreen(
     val sorted = catalogs.values.sortedBy { it.displayName.lowercase() }
     val exportable = sorted.filter { !it.isComplete }
 
+    val sharedKey = remember(sharedOrigin) {
+        settingsSubScreenContainerSharedKey("translation_languages", sharedOrigin)
+    }
+
+    SharedScreenContainer(key = sharedKey) { isExiting ->
     LazyColumn(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier
+            .fillMaxSize()
+            .sharedSkipToLookaheadSize(),
+        userScrollEnabled = !isExiting,
         contentPadding = PaddingValues(
             start = 16.dp,
             end = 16.dp,
@@ -331,10 +346,18 @@ fun TranslationLanguageListScreen(
                 )
                 GroupPosition.Single -> RoundedCornerShape(24.dp)
             }
+            val localeSharedKey = remember(catalog.locale) {
+                translationLocaleContainerSharedKey(catalog.locale)
+            }
             Surface(
                 modifier = Modifier
                     .fillMaxWidth()
                     .animateItem()
+                    .appSharedBounds(
+                        key = localeSharedKey,
+                        zIndexInOverlay = AppSharedTransition.Z_CONTAINER,
+                        clipShape = shape
+                    )
                     .clickable {
                         if (catalog.hasMetadata) {
                             onOpenLanguage(catalog.locale)
@@ -529,6 +552,7 @@ fun TranslationLanguageListScreen(
                 }
             }
         }
+    }
     }
 
     if (showAddSheet) {

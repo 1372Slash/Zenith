@@ -1,5 +1,9 @@
 package com.etrisad.zenith.ui.screens.settings
 
+import com.etrisad.zenith.ui.components.SharedScreenContainer
+import com.etrisad.zenith.ui.components.featureContainerSharedKey
+import com.etrisad.zenith.ui.components.sharedSkipToLookaheadSize
+
 import android.app.admin.DevicePolicyManager
 import android.content.Intent
 import android.net.Uri
@@ -46,7 +50,8 @@ private enum class TamperAction { ENABLE, DISABLE, CHANGE_PIN }
 fun TamperProtectionSettings(
     preferences: UserPreferences,
     innerPadding: PaddingValues,
-    preferencesRepository: UserPreferencesRepository
+    preferencesRepository: UserPreferencesRepository,
+    sharedOrigin: String? = null
 ) {
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
@@ -138,10 +143,15 @@ fun TamperProtectionSettings(
         }
     }
 
-    Box(modifier = Modifier.fillMaxSize()) {
+    val sharedKey = remember(sharedOrigin) {
+        featureContainerSharedKey("tamper_protection", sharedOrigin)
+    }
+
+    SharedScreenContainer(key = sharedKey) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
+                .sharedSkipToLookaheadSize()
                 .padding(horizontal = 16.dp)
                 .padding(
                     top = innerPadding.calculateTopPadding() + 16.dp,

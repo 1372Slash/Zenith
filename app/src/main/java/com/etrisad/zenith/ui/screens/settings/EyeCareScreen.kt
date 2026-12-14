@@ -23,15 +23,19 @@ import androidx.compose.ui.unit.dp
 import com.etrisad.zenith.data.preferences.UserPreferences
 import com.etrisad.zenith.data.preferences.UserPreferencesRepository
 import com.etrisad.zenith.ui.components.AppSharedTransition
+import com.etrisad.zenith.ui.components.SharedScreenContainer
 import com.etrisad.zenith.ui.components.appSharedElement
+import com.etrisad.zenith.ui.components.featureContainerSharedKey
 import com.etrisad.zenith.ui.components.featureSwitchSharedKey
+import com.etrisad.zenith.ui.components.sharedSkipToLookaheadSize
 import kotlinx.coroutines.launch
 
 @Composable
 fun EyeCareScreen(
     preferences: UserPreferences,
     preferencesRepository: UserPreferencesRepository,
-    innerPadding: PaddingValues
+    innerPadding: PaddingValues,
+    sharedOrigin: String? = null
 ) {
     val coroutineScope = rememberCoroutineScope()
 
@@ -42,10 +46,15 @@ fun EyeCareScreen(
         mutableFloatStateOf(preferences.eyeCareRestSeconds.toFloat())
     }
 
-    Box(modifier = Modifier.fillMaxSize()) {
+    val sharedKey = remember(sharedOrigin) {
+        featureContainerSharedKey("eye_care", sharedOrigin)
+    }
+
+    SharedScreenContainer(key = sharedKey) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
+                .sharedSkipToLookaheadSize()
                 .padding(horizontal = 16.dp)
                 .padding(
                     top = innerPadding.calculateTopPadding() + 16.dp,

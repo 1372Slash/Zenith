@@ -123,14 +123,14 @@ enum class QuickActionType(
     BEDTIME("bedtime", "Bedtime", Icons.Outlined.Bedtime),
     REELS_SHIELD(
         "reels_shield", "Reels Shield", Icons.Outlined.SwapVert,
-        Screen.ReelsShield.route
+        Screen.ReelsShield.createRoute(AppSharedTransition.ORIGIN_HOME_QUICK_ACTION)
     ),
     FOCUS("focus", "Focus", Icons.Outlined.Shield, Screen.Focus.route),
     SETTINGS("settings", "Settings", Icons.Outlined.Settings, Screen.Settings.route),
-    EYE_CARE("eye_care", "Eye Care", Icons.Outlined.RemoveRedEye, Screen.EyeCare.route),
-    GRACE_PERIOD("grace_period", "Grace Period", Icons.Outlined.FreeBreakfast, Screen.GracePeriod.route),
-    LOCKDOWN("lockdown", "Lockdown", Icons.Outlined.Lock, Screen.Lockdown.route),
-    PAUSE_POINT("pause_point", "Pause Point", Icons.Outlined.PauseCircle, Screen.PausePoint.route);
+    EYE_CARE("eye_care", "Eye Care", Icons.Outlined.RemoveRedEye, Screen.EyeCare.createRoute(AppSharedTransition.ORIGIN_HOME_QUICK_ACTION)),
+    GRACE_PERIOD("grace_period", "Grace Period", Icons.Outlined.FreeBreakfast, Screen.GracePeriod.createRoute(AppSharedTransition.ORIGIN_HOME_QUICK_ACTION)),
+    LOCKDOWN("lockdown", "Lockdown", Icons.Outlined.Lock, Screen.Lockdown.createRoute(AppSharedTransition.ORIGIN_HOME_QUICK_ACTION)),
+    PAUSE_POINT("pause_point", "Pause Point", Icons.Outlined.PauseCircle, Screen.PausePoint.createRoute(AppSharedTransition.ORIGIN_HOME_QUICK_ACTION));
 
     fun label(strings: AppStrings): String = when (this) {
         ALARM -> strings.t(StringKey.Home.qaAlarm)
@@ -691,6 +691,7 @@ internal fun QuickActionCardContent(
     bedtimeStatus: BedtimeStatus?,
     pomodoroStatus: PomodoroStatus?,
     densityScale: Float,
+    pillModifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null
 ) {
     val strings = LocalAppStrings.current
@@ -757,62 +758,64 @@ internal fun QuickActionCardContent(
     }
 
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Surface(
-            modifier = Modifier
-                .width(82.dp * densityScale)
-                .height(60.dp * densityScale)
-                .graphicsLayer {
-                    scaleX = scale.value
-                    scaleY = scale.value
-                }
-                .clip(CircleShape)
-                .then(
-                    if (onClick != null) {
-                        Modifier.clickable(
-                            interactionSource = interactionSource,
-                            indication = ripple(color = MaterialTheme.colorScheme.primary)
-                        ) {
-                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                            if (!launching) {
-                                launching = true
-                                coroutineScope.launch {
-                                    // Hold the compressed state for a beat before
-                                    // the destination slides in.
-                                    delay(80)
-                                    try {
-                                        onClick()
-                                    } finally {
-                                        launching = false
+        Box(modifier = pillModifier) {
+            Surface(
+                modifier = Modifier
+                    .width(82.dp * densityScale)
+                    .height(60.dp * densityScale)
+                    .graphicsLayer {
+                        scaleX = scale.value
+                        scaleY = scale.value
+                    }
+                    .clip(CircleShape)
+                    .then(
+                        if (onClick != null) {
+                            Modifier.clickable(
+                                interactionSource = interactionSource,
+                                indication = ripple(color = MaterialTheme.colorScheme.primary)
+                            ) {
+                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                if (!launching) {
+                                    launching = true
+                                    coroutineScope.launch {
+                                        // Hold the compressed state for a beat before
+                                        // the destination slides in.
+                                        delay(80)
+                                        try {
+                                            onClick()
+                                        } finally {
+                                            launching = false
+                                        }
                                     }
                                 }
                             }
+                        } else {
+                            Modifier
                         }
+                    ),
+                shape = CircleShape,
+                color = MaterialTheme.colorScheme.surfaceContainerLow,
+                tonalElevation = 1.dp
+            ) {
+                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    if (progress != null) {
+                        CircularWavyProgressIndicator(
+                            progress = { progress },
+                            modifier = Modifier.size(32.dp * densityScale),
+                            color = ringColor,
+                            trackColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.1f),
+                            stroke = Stroke(width = with(LocalDensity.current) { 3.dp.toPx() } * densityScale),
+                            trackStroke = Stroke(width = with(LocalDensity.current) { 3.dp.toPx() } * densityScale),
+                            wavelength = 8.dp * densityScale
+                        )
                     } else {
-                        Modifier
+                        Icon(
+                            imageVector = type.icon,
+                            contentDescription = type.label(strings),
+                            modifier = Modifier.size(24.dp * densityScale),
+                            tint = ringColor
+                        )
                     }
-                ),
-            shape = CircleShape,
-            color = MaterialTheme.colorScheme.surfaceContainerLow,
-            tonalElevation = 1.dp
-        ) {
-            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                if (progress != null) {
-                    CircularWavyProgressIndicator(
-                        progress = { progress },
-                        modifier = Modifier.size(32.dp * densityScale),
-                        color = ringColor,
-                        trackColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.1f),
-                        stroke = Stroke(width = with(LocalDensity.current) { 3.dp.toPx() } * densityScale),
-                        trackStroke = Stroke(width = with(LocalDensity.current) { 3.dp.toPx() } * densityScale),
-                        wavelength = 8.dp * densityScale
-                    )
-                } else {
-                    Icon(
-                        imageVector = type.icon,
-                        contentDescription = type.label(strings),
-                        modifier = Modifier.size(24.dp * densityScale),
-                        tint = ringColor
-                    )
                 }
             }
         }
@@ -1012,7 +1015,7 @@ internal fun QuickActionsEditRow(
                                             zIndexInOverlay = AppSharedTransition.Z_ICON,
                                             alwaysActive = true,
                                             animatedVisibilityScopeOverride = animatedVisibilityScope,
-                                            clipShape = CircleShape
+                                            clipShape = RoundedCornerShape(30.dp)
                                         )
                                     } else {
                                         Modifier

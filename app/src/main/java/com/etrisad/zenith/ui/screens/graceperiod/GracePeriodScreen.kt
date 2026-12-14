@@ -1,6 +1,9 @@
 package com.etrisad.zenith.ui.screens.graceperiod
 
+import com.etrisad.zenith.ui.components.SharedScreenContainer
 import com.etrisad.zenith.ui.components.appSharedElement
+import com.etrisad.zenith.ui.components.featureContainerSharedKey
+import com.etrisad.zenith.ui.components.sharedSkipToLookaheadSize
 
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
@@ -42,7 +45,8 @@ import java.time.LocalTime
 @Composable
 fun GracePeriodScreen(
     viewModel: GracePeriodViewModel,
-    innerPadding: PaddingValues
+    innerPadding: PaddingValues,
+    sharedOrigin: String? = null
 ) {
     val preferences by viewModel.userPreferences.collectAsState()
     val editError by viewModel.editError.collectAsState()
@@ -76,10 +80,15 @@ fun GracePeriodScreen(
         label = "containerColor"
     )
 
-    Box(modifier = Modifier.fillMaxSize()) {
+    val sharedKey = remember(sharedOrigin) {
+        featureContainerSharedKey("grace_period", sharedOrigin)
+    }
+
+    SharedScreenContainer(key = sharedKey) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
+                .sharedSkipToLookaheadSize()
                 .padding(horizontal = 16.dp)
                 .padding(
                     top = innerPadding.calculateTopPadding() + 16.dp,

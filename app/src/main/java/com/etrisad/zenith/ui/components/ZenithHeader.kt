@@ -70,28 +70,27 @@ fun ZenithHeader(
     var showBetaTranslationSheet by remember { mutableStateOf(false) }
     val isHome = currentRoute == Screen.Home.route
     val isDeepScreen =
-        currentRoute == Screen.UsageStats.route || 
-        currentRoute == Screen.Bedtime.route ||
-        currentRoute == Screen.GracePeriod.route ||
-        currentRoute == Screen.EyeCare.route ||
-        currentRoute == Screen.ReelsShield.route ||
-        currentRoute == Screen.RedirectShield.route ||
-        currentRoute == Screen.AppCategories.route ||
-        currentRoute == Screen.Lockdown.route ||
-        currentRoute == Screen.TamperProtection.route ||
+        currentRoute?.startsWith("usage_stats") == true ||
+        currentRoute?.startsWith("bedtime") == true ||
+        currentRoute?.startsWith("grace_period") == true ||
+        currentRoute?.startsWith("eye_care") == true ||
+        currentRoute?.startsWith("reels_shield") == true ||
+        currentRoute?.startsWith("redirect_shield") == true ||
+        currentRoute?.startsWith("app_categories") == true ||
+        currentRoute?.startsWith("lockdown") == true ||
+        currentRoute?.startsWith("tamper_protection") == true ||
         currentRoute == Screen.DatabaseDebug.route ||
         currentRoute == Screen.DataRepairment.route ||
         currentRoute == Screen.FontTest.route ||
-        currentRoute == Screen.GSFlexCustomizer.route ||
+        currentRoute?.startsWith("gs_flex_customizer") == true ||
         currentRoute == Screen.SystemUsageDebug.route ||
         currentRoute == Screen.ScreenTimeDebug.route ||
-        currentRoute == Screen.OverlayAppearance.route ||
-        currentRoute == Screen.Alarm.route ||
-        currentRoute == Screen.Pomodoro.route ||
-        currentRoute == Screen.PausePoint.route ||
-        currentRoute?.startsWith("pause_point_type") == true ||
+        currentRoute?.startsWith("overlay_appearance") == true ||
+        currentRoute?.startsWith("alarm") == true ||
+        currentRoute?.startsWith("pomodoro") == true ||
+        currentRoute?.startsWith("pause_point") == true ||
         currentRoute?.startsWith("settings_category") == true ||
-        currentRoute == Screen.LanguageSettings.route ||
+        currentRoute?.startsWith("language_settings") == true ||
         currentRoute?.startsWith("translation_") == true ||
         currentRoute?.startsWith("app_detail") == true ||
         currentRoute?.startsWith("category_detail") == true ||
@@ -175,25 +174,25 @@ fun ZenithHeader(
                 isHome -> "home_header"
                 currentRoute == Screen.Focus.route -> "Focus"
                 currentRoute == Screen.Settings.route -> "Settings"
-                currentRoute == Screen.UsageStats.route -> "Usage Stats"
-                currentRoute == Screen.Bedtime.route -> "Bedtime"
-                currentRoute == Screen.GracePeriod.route -> "Grace Period"
-                currentRoute == Screen.EyeCare.route -> "Eye Care"
-                currentRoute == Screen.ReelsShield.route -> "Reels Shield"
-                currentRoute == Screen.RedirectShield.route -> "Redirect Shield"
-                currentRoute == Screen.AppCategories.route -> "App Categories"
-                currentRoute == Screen.Lockdown.route -> "Lockdown"
-                currentRoute == Screen.TamperProtection.route -> "Tamper Protection"
+                currentRoute?.startsWith("usage_stats") == true -> "Usage Stats"
+                currentRoute?.startsWith("bedtime") == true -> "Bedtime"
+                currentRoute?.startsWith("grace_period") == true -> "Grace Period"
+                currentRoute?.startsWith("eye_care") == true -> "Eye Care"
+                currentRoute?.startsWith("reels_shield") == true -> "Reels Shield"
+                currentRoute?.startsWith("redirect_shield") == true -> "Redirect Shield"
+                currentRoute?.startsWith("app_categories") == true -> "App Categories"
+                currentRoute?.startsWith("lockdown") == true -> "Lockdown"
+                currentRoute?.startsWith("tamper_protection") == true -> "Tamper Protection"
                 currentRoute == Screen.DatabaseDebug.route -> "Database"
                 currentRoute == Screen.DataRepairment.route -> "Data Repairment"
                 currentRoute == Screen.FontTest.route -> "M3 Expressive Editor"
-                currentRoute == Screen.GSFlexCustomizer.route -> "GS Flex Designer"
+                currentRoute?.startsWith("gs_flex_customizer") == true -> "GS Flex Designer"
                 currentRoute == Screen.SystemUsageDebug.route -> "System Usage Fetch"
                 currentRoute == Screen.ScreenTimeDebug.route -> "Usage Diagnostics"
-                currentRoute == Screen.OverlayAppearance.route -> "Overlay Appearance"
-                currentRoute == Screen.Alarm.route -> "Alarm"
-                currentRoute == Screen.Pomodoro.route -> "Pomodoro"
-                currentRoute == Screen.PausePoint.route -> "Pause Point"
+                currentRoute?.startsWith("overlay_appearance") == true -> "Overlay Appearance"
+                currentRoute?.startsWith("alarm") == true -> "Alarm"
+                currentRoute?.startsWith("pomodoro") == true -> "Pomodoro"
+                currentRoute?.startsWith("pause_point?") == true || currentRoute == "pause_point" -> "Pause Point"
                 currentRoute?.startsWith("profile") == true -> "Profile"
                 currentRoute?.startsWith("achievements") == true -> "Achievements"
                 currentRoute == Screen.Level.route -> "Level"
@@ -211,8 +210,8 @@ fun ZenithHeader(
                         else -> raw.replaceFirstChar { if (it.isLowerCase()) it.uppercase() else it.toString() }
                     }.ifEmpty { "Settings" }
                 }
-                currentRoute == Screen.LanguageSettings.route -> "Language"
-                currentRoute == Screen.TranslationLanguages.route -> "Translations"
+                currentRoute?.startsWith("language_settings") == true -> "Language"
+                currentRoute?.startsWith("translation_languages") == true -> "Translations"
                 currentRoute?.startsWith("translation_strings") == true -> "Strings"
                 currentRoute?.startsWith("app_detail") == true -> "App Detail"
                 currentRoute?.startsWith("category_detail") == true -> "Category Detail"
@@ -280,10 +279,10 @@ fun ZenithHeader(
                             maxLines = 1
                         )
                         val isBetaLanguageRoute =
-                            currentRoute == Screen.LanguageSettings.route ||
+                            currentRoute?.startsWith("language_settings") == true ||
                                 currentRoute?.startsWith("translation_") == true
-                        if (currentRoute == Screen.ReelsShield.route || isBetaLanguageRoute) {
-                            if (currentRoute == Screen.ReelsShield.route) {
+                        if (currentRoute?.startsWith("reels_shield") == true || isBetaLanguageRoute) {
+                            if (currentRoute?.startsWith("reels_shield") == true) {
                                 val coroutineScope = rememberCoroutineScope()
                                 val tooltipState = rememberTooltipState(isPersistent = true)
                                 ZenithTooltipBox(

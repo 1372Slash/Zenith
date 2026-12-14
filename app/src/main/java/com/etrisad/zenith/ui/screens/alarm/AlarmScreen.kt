@@ -1,5 +1,9 @@
 package com.etrisad.zenith.ui.screens.alarm
 
+import com.etrisad.zenith.ui.components.SharedScreenContainer
+import com.etrisad.zenith.ui.components.featureContainerSharedKey
+import com.etrisad.zenith.ui.components.sharedSkipToLookaheadSize
+
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -54,7 +58,8 @@ private enum class AlarmSortType { TIME, NAME, CLOSEST }
 fun AlarmScreen(
     preferencesRepository: UserPreferencesRepository,
     innerPadding: PaddingValues,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    sharedOrigin: String? = null
 ) {
     val scope = rememberCoroutineScope()
     val context = androidx.compose.ui.platform.LocalContext.current
@@ -200,11 +205,17 @@ fun AlarmScreen(
         label = "selectionTopPadding"
     )
 
-    Box(modifier = Modifier.fillMaxSize()) {
+    val sharedKey = remember(sharedOrigin) {
+        featureContainerSharedKey("alarm", sharedOrigin)
+    }
+
+    SharedScreenContainer(key = sharedKey) { isExiting ->
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
+                .sharedSkipToLookaheadSize()
                 .padding(horizontal = 16.dp),
+            userScrollEnabled = !isExiting,
             horizontalAlignment = Alignment.CenterHorizontally,
             contentPadding = PaddingValues(
                 top = innerPadding.calculateTopPadding() + animatedTopPadding,

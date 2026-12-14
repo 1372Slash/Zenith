@@ -295,7 +295,7 @@ fun SettingsCategoryScreen(
                         onSessionUsageOverlaySizeChange = { size -> coroutineScope.launch { preferencesRepository.setSessionUsageOverlaySize(size) } },
                         onSessionUsageOverlayOpacityChange = { opacity -> coroutineScope.launch { preferencesRepository.setSessionUsageOverlayOpacity(opacity) } },
                         onUsageGlimpseEnabledChange = { enabled -> coroutineScope.launch { preferencesRepository.setUsageGlimpseEnabled(enabled) } },
-                        onNavigateToEyeCare = { navController.navigate(Screen.EyeCare.route) },
+                        onNavigateToEyeCare = { navController.navigate(Screen.EyeCare.createRoute(AppSharedTransition.ORIGIN_SETTINGS_FEATURES)) },
                         onMindfulGatewayEnabledChange = { enabled -> coroutineScope.launch { preferencesRepository.setMindfulGatewayEnabled(enabled) } },
                         onMindfulGatewayDefaultsSave = { maxUses, refreshMinutes, maxEmergencyUses, remindersEnabled, strictModeEnabled, pausePointEnabled, endOverlayEnabled, autoQuitEnabled ->
                             coroutineScope.launch {
@@ -322,17 +322,17 @@ fun SettingsCategoryScreen(
                         onIncentiveLockEnabledChange = { enabled -> coroutineScope.launch { preferencesRepository.setIncentiveLockEnabled(enabled) } },
                         onIncentiveLockDisableRequest = { coroutineScope.launch { preferencesRepository.setIncentiveLockDisableRequestTimestamp(System.currentTimeMillis()) } },
                         onIncentiveLockCancelDisableRequest = { coroutineScope.launch { preferencesRepository.setIncentiveLockDisableRequestTimestamp(0L) } },
-                        onNavigateToGracePeriod = { navController.navigate(Screen.GracePeriod.route) },
+                        onNavigateToGracePeriod = { navController.navigate(Screen.GracePeriod.createRoute(AppSharedTransition.ORIGIN_SETTINGS_FEATURES)) },
                         onWebsiteAutoTrackingEnabledChange = { enabled -> coroutineScope.launch { preferencesRepository.setWebsiteAutoTrackingEnabled(enabled) } },
                         onWebsiteBlockerBlockAdultChange = { enabled -> coroutineScope.launch { preferencesRepository.setWebsiteBlockerBlockAdult(enabled) } },
                         onWebsiteBlockerKeywordsChange = { keywords -> coroutineScope.launch { preferencesRepository.setWebsiteBlockerKeywords(keywords) } },
-                        onNavigateToLockdown = { navController.navigate(Screen.Lockdown.route) },
-                        onNavigateToTamperProtection = { navController.navigate(Screen.TamperProtection.route) },
-                        onNavigateToPomodoro = { navController.navigate(Screen.Pomodoro.route) },
-                        onNavigateToPausePoint = { navController.navigate(Screen.PausePoint.route) },
-                        onNavigateToReelsShield = { navController.navigate(Screen.ReelsShield.route) },
-                        onNavigateToRedirectShield = { navController.navigate(Screen.RedirectShield.route) },
-                        onNavigateToAppCategories = { navController.navigate(Screen.AppCategories.route) },
+                        onNavigateToLockdown = { navController.navigate(Screen.Lockdown.createRoute(AppSharedTransition.ORIGIN_SETTINGS_FEATURES)) },
+                        onNavigateToTamperProtection = { navController.navigate(Screen.TamperProtection.createRoute(AppSharedTransition.ORIGIN_SETTINGS_FEATURES)) },
+                        onNavigateToPomodoro = { navController.navigate(Screen.Pomodoro.createRoute(AppSharedTransition.ORIGIN_SETTINGS_FEATURES)) },
+                        onNavigateToPausePoint = { navController.navigate(Screen.PausePoint.createRoute(AppSharedTransition.ORIGIN_SETTINGS_FEATURES)) },
+                        onNavigateToReelsShield = { navController.navigate(Screen.ReelsShield.createRoute(AppSharedTransition.ORIGIN_SETTINGS_FEATURES)) },
+                        onNavigateToRedirectShield = { navController.navigate(Screen.RedirectShield.createRoute(AppSharedTransition.ORIGIN_SETTINGS_FEATURES)) },
+                        onNavigateToAppCategories = { navController.navigate(Screen.AppCategories.createRoute(AppSharedTransition.ORIGIN_SETTINGS_FEATURES)) },
                         onEditCategories = { showCategorySettingsSheet = true },
                         goalCount = goalCount
                     )
@@ -345,14 +345,15 @@ fun SettingsCategoryScreen(
                         onFloatingTabBarEnabledChange = { enabled -> coroutineScope.launch { preferencesRepository.setFloatingTabBarEnabled(enabled) } },
                         onHeaderInfoButtonEnabledChange = { enabled -> coroutineScope.launch { preferencesRepository.setHeaderInfoButtonEnabled(enabled) } },
                         onSharedTransitionsEnabledChange = { enabled -> coroutineScope.launch { preferencesRepository.setSharedTransitionsEnabled(enabled) } },
+                        onAnimationDurationScaleChange = { scale -> coroutineScope.launch { preferencesRepository.setAnimationDurationScale(scale) } },
                         onRecapDurationUseDaysHoursChange = { enabled -> coroutineScope.launch { preferencesRepository.setRecapDurationUseDaysHours(enabled) } },
                         onHeroGradientBallsChange = { enabled -> coroutineScope.launch { preferencesRepository.setHeroGradientBallsEnabled(enabled) } },
                         onHeroBallsIdleAnimationChange = { enabled -> coroutineScope.launch { preferencesRepository.setHeroBallsIdleAnimationEnabled(enabled) } },
                         onHeroAmbientGlowScaleChange = { scale -> coroutineScope.launch { preferencesRepository.setHeroAmbientGlowScale(scale) } },
-                        onNavigateToGSFlexCustomizer = { navController.navigate(Screen.GSFlexCustomizer.route) },
-                        onNavigateToOverlayAppearance = { navController.navigate(Screen.OverlayAppearance.route) },
+                        onNavigateToGSFlexCustomizer = { navController.navigate(Screen.GSFlexCustomizer.createRoute(AppSharedTransition.ORIGIN_SETTINGS_APPEARANCE)) },
+                        onNavigateToOverlayAppearance = { navController.navigate(Screen.OverlayAppearance.createRoute(AppSharedTransition.ORIGIN_SETTINGS_APPEARANCE)) },
                         activeLanguageTag = preferences.activeLanguageTag,
-                        onNavigateToLanguageSettings = { navController.navigate(Screen.LanguageSettings.route) }
+                        onNavigateToLanguageSettings = { navController.navigate(Screen.LanguageSettings.createRoute(AppSharedTransition.ORIGIN_SETTINGS_APPEARANCE)) }
                     )
                     "data management" -> DataManagementSettings(
                         preferences = preferences,

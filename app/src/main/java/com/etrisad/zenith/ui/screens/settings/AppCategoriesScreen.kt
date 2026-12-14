@@ -68,7 +68,10 @@ import com.etrisad.zenith.ui.components.CategoryChip
 import com.etrisad.zenith.ui.components.CategoryHeader
 import com.etrisad.zenith.ui.components.CategorySettingsBottomSheet
 import com.etrisad.zenith.ui.components.CategorySetupWizardSheet
+import com.etrisad.zenith.ui.components.SharedScreenContainer
 import com.etrisad.zenith.ui.components.ZenithButton
+import com.etrisad.zenith.ui.components.featureContainerSharedKey
+import com.etrisad.zenith.ui.components.sharedSkipToLookaheadSize
 import com.etrisad.zenith.ui.components.ZenithButtonSize
 import com.etrisad.zenith.ui.components.ZenithButtonType
 import com.etrisad.zenith.ui.components.customCategoryColors
@@ -93,7 +96,8 @@ private data class CategorisedApp(
 @Composable
 fun AppCategoriesScreen(
     preferencesRepository: UserPreferencesRepository,
-    innerPadding: PaddingValues
+    innerPadding: PaddingValues,
+    sharedOrigin: String? = null
 ) {
     val context = LocalContext.current
     val application = context.applicationContext as ZenithApplication
@@ -228,9 +232,16 @@ fun AppCategoriesScreen(
         advanceWizard()
     }
 
-    Box(modifier = Modifier.fillMaxSize()) {
+    val sharedKey = remember(sharedOrigin) {
+        featureContainerSharedKey("app_categories", sharedOrigin)
+    }
+
+    SharedScreenContainer(key = sharedKey) { isExiting ->
         LazyColumn(
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier
+                .fillMaxSize()
+                .sharedSkipToLookaheadSize(),
+            userScrollEnabled = !isExiting,
             contentPadding = PaddingValues(
                 start = 16.dp,
                 end = 16.dp,

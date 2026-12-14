@@ -182,7 +182,7 @@ val guideChapters: List<GuideChapter> = listOf(
                 chapterId = "the_clock",
                 titleRes = R.string.onboarding_step_bedtime_title,
                 bodyRes = R.string.onboarding_step_bedtime_body,
-                route = Screen.Bedtime.route,
+                route = Screen.Bedtime.createRoute(),
                 targetId = "bedtime.hero"
             ),
             GuideStep(
@@ -214,7 +214,7 @@ val guideChapters: List<GuideChapter> = listOf(
                 chapterId = "the_clock",
                 titleRes = R.string.onboarding_step_alarm_title,
                 bodyRes = R.string.onboarding_step_alarm_body,
-                route = Screen.Alarm.route,
+                route = Screen.Alarm.createRoute(),
                 targetId = "alarm.master_switch"
             )
         ),
@@ -235,7 +235,7 @@ val guideChapters: List<GuideChapter> = listOf(
                 chapterId = "the_mirror",
                 titleRes = R.string.onboarding_step_donut_title,
                 bodyRes = R.string.onboarding_step_donut_body,
-                route = Screen.UsageStats.route,
+                route = Screen.UsageStats.createRoute(),
                 targetId = "usage_stats.donut"
             ),
             GuideStep(
@@ -243,7 +243,7 @@ val guideChapters: List<GuideChapter> = listOf(
                 chapterId = "the_mirror",
                 titleRes = R.string.onboarding_step_heatmap_title,
                 bodyRes = R.string.onboarding_step_heatmap_body,
-                route = Screen.UsageStats.route,
+                route = Screen.UsageStats.createRoute(),
                 targetId = "usage_stats.heatmap"
             ),
             GuideStep(

@@ -146,6 +146,7 @@ fun HomeScreen(
     onDismissUninstalled: (String) -> Unit,
     onAlarmClick: () -> Unit = {},
     onPomodoroClick: () -> Unit = {},
+    onStatsClick: () -> Unit = onSeeFullList,
     customizeState: HomeCustomizeState = remember { HomeCustomizeState() },
     onNavigateRoute: (String) -> Unit = {}
 ) {
@@ -200,7 +201,7 @@ fun HomeScreen(
         onBedtimeClick = onBedtimeClick,
         onAlarmClick = onAlarmClick,
         onPomodoroClick = onPomodoroClick,
-        onStatsClick = onSeeFullList,
+        onStatsClick = onStatsClick,
         onDaySelected = onDaySelected,
         onRefresh = { viewModel.onRefresh() },
         olderWeekLoader = viewModel::getGlobalWeekHistory,
@@ -1866,9 +1867,19 @@ fun TopAppsSection(
                     Spacer(modifier = Modifier.height(4.dp))
 
                     val seeFullListShape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
+                    val seeFullListSharedKey = remember {
+                        com.etrisad.zenith.ui.components.usageStatsContainerSharedKey(
+                            AppSharedTransition.ORIGIN_HOME_TOP_APPS_LIST
+                        )
+                    }
                     Card(
                         modifier = Modifier
                             .fillMaxWidth()
+                            .appSharedBounds(
+                                key = seeFullListSharedKey,
+                                zIndexInOverlay = AppSharedTransition.Z_CONTAINER,
+                                clipShape = seeFullListShape
+                            )
                             .clip(seeFullListShape)
                             .clickable { onSeeFullList() },
                         shape = seeFullListShape,
@@ -2034,27 +2045,47 @@ fun QuickActionsSection(
                 val tileKey = remember(type.id) {
                     com.etrisad.zenith.ui.components.quickActionTileSharedKey(type.id)
                 }
-                Box(
-                    modifier = if (animatedVisibilityScope != null) {
-                        Modifier.appSharedBounds(
-                            key = tileKey,
-                            zIndexInOverlay = AppSharedTransition.Z_ICON,
-                            alwaysActive = true,
-                            animatedVisibilityScopeOverride = animatedVisibilityScope,
-                            clipShape = CircleShape
+                val navSharedKey = remember(type.id) {
+                    if (type == QuickActionType.STATS) {
+                        com.etrisad.zenith.ui.components.usageStatsContainerSharedKey(
+                            AppSharedTransition.ORIGIN_HOME_QUICK_ACTION
+                        )
+                    } else if (type != QuickActionType.FOCUS && type != QuickActionType.SETTINGS) {
+                        com.etrisad.zenith.ui.components.featureContainerSharedKey(
+                            type.id,
+                            AppSharedTransition.ORIGIN_HOME_QUICK_ACTION
                         )
                     } else {
-                        Modifier
+                        null
                     }
-                ) {
-                    QuickActionCardContent(
-                        type = type,
-                        bedtimeStatus = bedtimeStatus,
-                        pomodoroStatus = pomodoroStatus,
-                        densityScale = densityScale,
-                        onClick = { onActionClick(type) }
-                    )
                 }
+                val pillModifier = Modifier
+                    .appSharedBounds(
+                        key = navSharedKey,
+                        zIndexInOverlay = AppSharedTransition.Z_CONTAINER,
+                        clipShape = RoundedCornerShape(30.dp)
+                    )
+                    .then(
+                        if (animatedVisibilityScope != null && !AppSharedTransition.isSharedRouteActive) {
+                            Modifier.appSharedBounds(
+                                key = tileKey,
+                                zIndexInOverlay = AppSharedTransition.Z_ICON,
+                                alwaysActive = true,
+                                animatedVisibilityScopeOverride = animatedVisibilityScope,
+                                clipShape = RoundedCornerShape(30.dp)
+                            )
+                        } else {
+                            Modifier
+                        }
+                    )
+                QuickActionCardContent(
+                    type = type,
+                    bedtimeStatus = bedtimeStatus,
+                    pomodoroStatus = pomodoroStatus,
+                    densityScale = densityScale,
+                    pillModifier = pillModifier,
+                    onClick = { onActionClick(type) }
+                )
             }
         }
     }

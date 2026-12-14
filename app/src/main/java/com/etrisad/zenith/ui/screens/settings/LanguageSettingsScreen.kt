@@ -28,9 +28,13 @@ import com.etrisad.zenith.i18n.BaseStrings
 import com.etrisad.zenith.i18n.LocalAppStrings
 import com.etrisad.zenith.i18n.StringKey
 import com.etrisad.zenith.i18n.TranslationRepository
+import com.etrisad.zenith.ui.components.AppSharedTransition
 import com.etrisad.zenith.ui.components.GroupPosition
+import com.etrisad.zenith.ui.components.SharedScreenContainer
 import com.etrisad.zenith.ui.components.ZenithButton
 import com.etrisad.zenith.ui.components.ZenithButtonSize
+import com.etrisad.zenith.ui.components.settingsSubScreenContainerSharedKey
+import com.etrisad.zenith.ui.components.sharedSkipToLookaheadSize
 import kotlinx.coroutines.launch
 
 private data class AppLanguageOption(
@@ -46,6 +50,7 @@ fun LanguageSettingsScreen(
     preferencesRepository: UserPreferencesRepository,
     translationRepository: TranslationRepository,
     innerPadding: PaddingValues,
+    sharedOrigin: String? = null,
     onOpenTranslations: () -> Unit
 ) {
     val strings = LocalAppStrings.current
@@ -66,9 +71,15 @@ fun LanguageSettingsScreen(
         else -> TranslationRepository.displayNameFor(activeTag)
     }
 
+    val sharedKey = remember(sharedOrigin) {
+        settingsSubScreenContainerSharedKey("language_settings", sharedOrigin)
+    }
+
+    SharedScreenContainer(key = sharedKey) {
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .sharedSkipToLookaheadSize()
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 16.dp)
             .padding(
@@ -102,7 +113,10 @@ fun LanguageSettingsScreen(
             summary = strings.t(StringKey.Language.contributionsDesc),
             onClick = onOpenTranslations,
             icon = Icons.Outlined.Info,
-            shape = RoundedCornerShape(8.dp)
+            shape = RoundedCornerShape(8.dp),
+            containerSharedKey = remember {
+                settingsSubScreenContainerSharedKey("translation_languages", AppSharedTransition.ORIGIN_LANGUAGE_SETTINGS)
+            }
         )
 
         Spacer(modifier = Modifier.height(4.dp))
@@ -132,6 +146,7 @@ fun LanguageSettingsScreen(
                 )
             }
         }
+    }
     }
 
     if (showPicker) {

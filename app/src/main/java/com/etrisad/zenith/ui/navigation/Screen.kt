@@ -36,21 +36,53 @@ sealed class Screen(
     object Focus : Screen("focus", "Focus", Icons.Filled.Shield, Icons.Outlined.Shield)
     object Settings : Screen("settings", "Settings", Icons.Filled.Settings, Icons.Outlined.Settings)
     object UsageStats :
-        Screen("usage_stats", "Usage Stats", Icons.AutoMirrored.Filled.List, Icons.AutoMirrored.Outlined.List)
+        Screen("usage_stats?origin={origin}", "Usage Stats", Icons.AutoMirrored.Filled.List, Icons.AutoMirrored.Outlined.List) {
+        fun createRoute(sharedOrigin: String? = null): String =
+            if (sharedOrigin.isNullOrBlank()) "usage_stats"
+            else "usage_stats?origin=${android.net.Uri.encode(sharedOrigin)}"
+    }
 
-    object Bedtime : Screen("bedtime", "Bedtime", Icons.Filled.Bedtime, Icons.Outlined.Bedtime)
+    object Bedtime : Screen("bedtime?origin={origin}", "Bedtime", Icons.Filled.Bedtime, Icons.Outlined.Bedtime) {
+        fun createRoute(sharedOrigin: String? = null): String =
+            if (sharedOrigin.isNullOrBlank()) "bedtime"
+            else "bedtime?origin=${android.net.Uri.encode(sharedOrigin)}"
+    }
 
-    object Alarm : Screen("alarm", "Alarm", Icons.Filled.Alarm, Icons.Outlined.Alarm)
+    object Alarm : Screen("alarm?origin={origin}", "Alarm", Icons.Filled.Alarm, Icons.Outlined.Alarm) {
+        fun createRoute(sharedOrigin: String? = null): String =
+            if (sharedOrigin.isNullOrBlank()) "alarm"
+            else "alarm?origin=${android.net.Uri.encode(sharedOrigin)}"
+    }
 
-    object GracePeriod : Screen("grace_period", "Grace Period", Icons.Filled.FreeBreakfast, Icons.Outlined.FreeBreakfast)
+    object GracePeriod : Screen("grace_period?origin={origin}", "Grace Period", Icons.Filled.FreeBreakfast, Icons.Outlined.FreeBreakfast) {
+        fun createRoute(sharedOrigin: String? = null): String =
+            if (sharedOrigin.isNullOrBlank()) "grace_period"
+            else "grace_period?origin=${android.net.Uri.encode(sharedOrigin)}"
+    }
 
-    object EyeCare : Screen("eye_care", "Eye Care", Icons.Filled.Settings, Icons.Outlined.RemoveRedEye)
+    object EyeCare : Screen("eye_care?origin={origin}", "Eye Care", Icons.Filled.Settings, Icons.Outlined.RemoveRedEye) {
+        fun createRoute(sharedOrigin: String? = null): String =
+            if (sharedOrigin.isNullOrBlank()) "eye_care"
+            else "eye_care?origin=${android.net.Uri.encode(sharedOrigin)}"
+    }
 
-    object ReelsShield : Screen("reels_shield", "Reels Shield", Icons.Filled.Shield, Icons.Outlined.Shield)
+    object ReelsShield : Screen("reels_shield?origin={origin}", "Reels Shield", Icons.Filled.Shield, Icons.Outlined.Shield) {
+        fun createRoute(sharedOrigin: String? = null): String =
+            if (sharedOrigin.isNullOrBlank()) "reels_shield"
+            else "reels_shield?origin=${android.net.Uri.encode(sharedOrigin)}"
+    }
 
-    object RedirectShield : Screen("redirect_shield", "Redirect Shield", Icons.Filled.Shield, Icons.Outlined.Shield)
+    object RedirectShield : Screen("redirect_shield?origin={origin}", "Redirect Shield", Icons.Filled.Shield, Icons.Outlined.Shield) {
+        fun createRoute(sharedOrigin: String? = null): String =
+            if (sharedOrigin.isNullOrBlank()) "redirect_shield"
+            else "redirect_shield?origin=${android.net.Uri.encode(sharedOrigin)}"
+    }
 
-    object AppCategories : Screen("app_categories", "App Categories", Icons.Filled.Settings, Icons.Outlined.Settings)
+    object AppCategories : Screen("app_categories?origin={origin}", "App Categories", Icons.Filled.Settings, Icons.Outlined.Settings) {
+        fun createRoute(sharedOrigin: String? = null): String =
+            if (sharedOrigin.isNullOrBlank()) "app_categories"
+            else "app_categories?origin=${android.net.Uri.encode(sharedOrigin)}"
+    }
 
     object CategoryDetail : Screen("category_detail/{category}?origin={origin}", "Category", Icons.Filled.Settings, Icons.Outlined.Settings) {
         fun createRoute(category: String, sharedOrigin: String? = null): String {
@@ -101,39 +133,71 @@ sealed class Screen(
 
     object FontTest : Screen("font_test", "Font Test", Icons.Filled.Settings, Icons.Outlined.Settings)
 
-    object GSFlexCustomizer : Screen("gs_flex_customizer", "GS Flex Customizer", Icons.Filled.Settings, Icons.Outlined.Settings)
+    object GSFlexCustomizer : Screen("gs_flex_customizer?origin={origin}", "GS Flex Customizer", Icons.Filled.Settings, Icons.Outlined.Settings) {
+        fun createRoute(sharedOrigin: String? = null): String =
+            if (sharedOrigin.isNullOrBlank()) "gs_flex_customizer"
+            else "gs_flex_customizer?origin=${android.net.Uri.encode(sharedOrigin)}"
+    }
 
     object SystemUsageDebug : Screen("system_usage_debug", "System Usage Fetch", Icons.Filled.Settings, Icons.Outlined.Settings)
 
     object ScreenTimeDebug : Screen("screen_time_debug", "Usage Diagnostics", Icons.Filled.Settings, Icons.Outlined.Settings)
 
-    object OverlayAppearance : Screen("overlay_appearance", "Overlay Appearance", Icons.Filled.Settings, Icons.Outlined.Settings)
+    object OverlayAppearance : Screen("overlay_appearance?origin={origin}", "Overlay Appearance", Icons.Filled.Settings, Icons.Outlined.Settings) {
+        fun createRoute(sharedOrigin: String? = null): String =
+            if (sharedOrigin.isNullOrBlank()) "overlay_appearance"
+            else "overlay_appearance?origin=${android.net.Uri.encode(sharedOrigin)}"
+    }
 
     object SettingsCategory : Screen("settings_category/{category}", "Settings", Icons.Filled.Settings, Icons.Outlined.Settings) {
         fun createRoute(category: String) = "settings_category/$category"
     }
 
     object LanguageSettings :
-        Screen("language_settings", "Language", Icons.Filled.Translate, Icons.Outlined.Translate)
+        Screen("language_settings?origin={origin}", "Language", Icons.Filled.Translate, Icons.Outlined.Translate) {
+        fun createRoute(sharedOrigin: String? = null): String =
+            if (sharedOrigin.isNullOrBlank()) "language_settings"
+            else "language_settings?origin=${android.net.Uri.encode(sharedOrigin)}"
+    }
 
     object TranslationLanguages :
-        Screen("translation_languages", "Translations", Icons.Filled.Translate, Icons.Outlined.Translate)
+        Screen("translation_languages?origin={origin}", "Translations", Icons.Filled.Translate, Icons.Outlined.Translate) {
+        fun createRoute(sharedOrigin: String? = null): String =
+            if (sharedOrigin.isNullOrBlank()) "translation_languages"
+            else "translation_languages?origin=${android.net.Uri.encode(sharedOrigin)}"
+    }
 
     object TranslationStrings :
         Screen("translation_strings/{locale}", "Strings", Icons.Filled.Translate, Icons.Outlined.Translate) {
         fun createRoute(locale: String) = "translation_strings/${android.net.Uri.encode(locale)}"
     }
 
-    object Lockdown : Screen("lockdown", "Lockdown", Icons.Filled.Settings, Icons.Outlined.Settings)
+    object Lockdown : Screen("lockdown?origin={origin}", "Lockdown", Icons.Filled.Settings, Icons.Outlined.Settings) {
+        fun createRoute(sharedOrigin: String? = null): String =
+            if (sharedOrigin.isNullOrBlank()) "lockdown"
+            else "lockdown?origin=${android.net.Uri.encode(sharedOrigin)}"
+    }
 
     object TamperProtection :
-        Screen("tamper_protection", "Tamper Protection", Icons.Filled.Settings, Icons.Outlined.Settings)
+        Screen("tamper_protection?origin={origin}", "Tamper Protection", Icons.Filled.Settings, Icons.Outlined.Settings) {
+        fun createRoute(sharedOrigin: String? = null): String =
+            if (sharedOrigin.isNullOrBlank()) "tamper_protection"
+            else "tamper_protection?origin=${android.net.Uri.encode(sharedOrigin)}"
+    }
 
     object Pomodoro :
-        Screen("pomodoro", "Pomodoro", Icons.Filled.Settings, Icons.Outlined.Settings)
+        Screen("pomodoro?origin={origin}", "Pomodoro", Icons.Filled.Settings, Icons.Outlined.Settings) {
+        fun createRoute(sharedOrigin: String? = null): String =
+            if (sharedOrigin.isNullOrBlank()) "pomodoro"
+            else "pomodoro?origin=${android.net.Uri.encode(sharedOrigin)}"
+    }
 
     object PausePoint :
-        Screen("pause_point", "Pause Point", Icons.Filled.Settings, Icons.Outlined.Settings)
+        Screen("pause_point?origin={origin}", "Pause Point", Icons.Filled.Settings, Icons.Outlined.Settings) {
+        fun createRoute(sharedOrigin: String? = null): String =
+            if (sharedOrigin.isNullOrBlank()) "pause_point"
+            else "pause_point?origin=${android.net.Uri.encode(sharedOrigin)}"
+    }
 
     object PausePointTypeSettings :
         Screen("pause_point_type/{type}", "Pause Point", Icons.Filled.Settings, Icons.Outlined.Settings) {

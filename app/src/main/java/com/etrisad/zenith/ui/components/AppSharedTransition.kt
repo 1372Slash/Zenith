@@ -4,6 +4,7 @@ package com.etrisad.zenith.ui.components
 
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.BoundsTransform
+import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.ExperimentalSharedTransitionApi
@@ -16,11 +17,17 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
@@ -97,6 +104,28 @@ sealed interface ZenithSharedKey {
     data class QuickActionTile(
         val actionId: String
     ) : ZenithSharedKey
+
+    data class FeatureEntry(
+        val featureId: String,
+        val origin: String,
+        val slot: Slot
+    ) : ZenithSharedKey
+
+    data class UsageStatsEntry(
+        val origin: String,
+        val slot: Slot
+    ) : ZenithSharedKey
+
+    data class SettingsSubScreen(
+        val screenId: String,
+        val origin: String,
+        val slot: Slot
+    ) : ZenithSharedKey
+
+    data class TranslationLocale(
+        val locale: String,
+        val slot: Slot
+    ) : ZenithSharedKey
 }
 
 typealias AppSharedKey = ZenithSharedKey
@@ -155,6 +184,30 @@ sealed interface ActiveRouteTransition {
         override fun matches(key: ZenithSharedKey): Boolean =
             key is ZenithSharedKey.SettingsCategory && key.categoryId == categoryId
     }
+
+    data class FeatureScreen(val featureId: String, val origin: String) : ActiveRouteTransition {
+        override val usesContainerOverlay: Boolean get() = true
+        override fun matches(key: ZenithSharedKey): Boolean =
+            key is ZenithSharedKey.FeatureEntry && key.featureId == featureId && key.origin == origin
+    }
+
+    data class UsageStats(val origin: String) : ActiveRouteTransition {
+        override val usesContainerOverlay: Boolean get() = true
+        override fun matches(key: ZenithSharedKey): Boolean =
+            key is ZenithSharedKey.UsageStatsEntry && key.origin == origin
+    }
+
+    data class SettingsSubScreen(val screenId: String, val origin: String) : ActiveRouteTransition {
+        override val usesContainerOverlay: Boolean get() = true
+        override fun matches(key: ZenithSharedKey): Boolean =
+            key is ZenithSharedKey.SettingsSubScreen && key.screenId == screenId && key.origin == origin
+    }
+
+    data class TranslationLocale(val locale: String) : ActiveRouteTransition {
+        override val usesContainerOverlay: Boolean get() = true
+        override fun matches(key: ZenithSharedKey): Boolean =
+            key is ZenithSharedKey.TranslationLocale && key.locale == locale
+    }
 }
 
 object AppSharedTransition {
@@ -176,6 +229,13 @@ object AppSharedTransition {
     const val ORIGIN_USAGE_STATS_DASHBOARD = "usage_stats_dashboard"
     const val ORIGIN_USAGE_STATS_INSIGHT = "usage_stats_insight"
     const val ORIGIN_APP_DETAIL_CATEGORY = "app_detail_category"
+
+    const val ORIGIN_HOME_QUICK_ACTION = "home_quick_action"
+    const val ORIGIN_SETTINGS_FEATURES = "settings_features"
+    const val ORIGIN_HOME_TOP_APPS_LIST = "home_top_apps_list"
+    const val ORIGIN_SETTINGS_APPEARANCE = "settings_appearance"
+    const val ORIGIN_SETTINGS_ABOUT = "settings_about"
+    const val ORIGIN_LANGUAGE_SETTINGS = "language_settings"
 
     const val DURATION_MILLIS = 380
     const val STAGGER_INTERVAL_MS = 65L
@@ -305,6 +365,42 @@ object AppSharedTransition {
                 if (cat.isNotBlank()) ActiveRouteTransition.SettingsCategory(categoryId = cat)
                 else ActiveRouteTransition.None
             }
+            route.startsWith("usage_stats") -> {
+                val origin = args?.getString("origin").orEmpty()
+                if (origin.isNotBlank()) ActiveRouteTransition.UsageStats(origin = origin)
+                else ActiveRouteTransition.None
+            }
+            route.startsWith("bedtime") ||
+                route.startsWith("alarm") ||
+                route.startsWith("pomodoro") ||
+                route.startsWith("eye_care") ||
+                route.startsWith("grace_period") ||
+                route.startsWith("lockdown") ||
+                route.startsWith("reels_shield") ||
+                route.startsWith("redirect_shield") ||
+                route.startsWith("pause_point?") ||
+                route == "pause_point" ||
+                route.startsWith("app_categories") ||
+                route.startsWith("tamper_protection") -> {
+                val origin = args?.getString("origin").orEmpty()
+                val featureId = route.substringBefore("?")
+                if (origin.isNotBlank()) ActiveRouteTransition.FeatureScreen(featureId = featureId, origin = origin)
+                else ActiveRouteTransition.None
+            }
+            route.startsWith("language_settings") ||
+                route.startsWith("translation_languages") ||
+                route.startsWith("overlay_appearance") ||
+                route.startsWith("gs_flex_customizer") -> {
+                val origin = args?.getString("origin").orEmpty()
+                val screenId = route.substringBefore("?")
+                if (origin.isNotBlank()) ActiveRouteTransition.SettingsSubScreen(screenId = screenId, origin = origin)
+                else ActiveRouteTransition.None
+            }
+            route.startsWith("translation_strings") -> {
+                val locale = android.net.Uri.decode(args?.getString("locale").orEmpty())
+                if (locale.isNotBlank()) ActiveRouteTransition.TranslationLocale(locale = locale)
+                else ActiveRouteTransition.None
+            }
             else -> ActiveRouteTransition.None
         }
     }
@@ -337,7 +433,25 @@ object AppSharedTransition {
             route.startsWith("recap") ||
             route.startsWith("category_detail") ||
             route.startsWith("pause_point_type") ||
-            route.startsWith("settings_category")
+            route.startsWith("settings_category") ||
+            route.startsWith("usage_stats") ||
+            route.startsWith("bedtime") ||
+            route.startsWith("alarm") ||
+            route.startsWith("pomodoro") ||
+            route.startsWith("eye_care") ||
+            route.startsWith("grace_period") ||
+            route.startsWith("lockdown") ||
+            route.startsWith("reels_shield") ||
+            route.startsWith("redirect_shield") ||
+            route.startsWith("pause_point?") ||
+            route == "pause_point" ||
+            route.startsWith("app_categories") ||
+            route.startsWith("tamper_protection") ||
+            route.startsWith("language_settings") ||
+            route.startsWith("translation_languages") ||
+            route.startsWith("translation_strings") ||
+            route.startsWith("overlay_appearance") ||
+            route.startsWith("gs_flex_customizer")
     }
 
     fun hasSharedSource(entry: NavBackStackEntry): Boolean =
@@ -432,6 +546,26 @@ fun featureSwitchSharedKey(featureKey: String): ZenithSharedKey =
 
 fun quickActionTileSharedKey(actionId: String): ZenithSharedKey =
     ZenithSharedKey.QuickActionTile(actionId = actionId)
+
+fun featureContainerSharedKey(featureId: String, origin: String?): ZenithSharedKey? =
+    origin?.takeIf { it.isNotBlank() }?.let {
+        ZenithSharedKey.FeatureEntry(featureId = featureId, origin = it, slot = ZenithSharedKey.Slot.Container)
+    }
+
+fun usageStatsContainerSharedKey(origin: String?): ZenithSharedKey? =
+    origin?.takeIf { it.isNotBlank() }?.let {
+        ZenithSharedKey.UsageStatsEntry(origin = it, slot = ZenithSharedKey.Slot.Container)
+    }
+
+fun settingsSubScreenContainerSharedKey(screenId: String, origin: String?): ZenithSharedKey? =
+    origin?.takeIf { it.isNotBlank() }?.let {
+        ZenithSharedKey.SettingsSubScreen(screenId = screenId, origin = it, slot = ZenithSharedKey.Slot.Container)
+    }
+
+fun translationLocaleContainerSharedKey(locale: String): ZenithSharedKey? =
+    locale.takeIf { it.isNotBlank() }?.let {
+        ZenithSharedKey.TranslationLocale(locale = it, slot = ZenithSharedKey.Slot.Container)
+    }
 
 @Composable
 fun Modifier.appSharedElement(
@@ -548,6 +682,32 @@ fun Modifier.renderInSharedChromeOverlay(
         base.renderInSharedTransitionScopeOverlay(
             zIndexInOverlay = zIndexInOverlay
         )
+    }
+}
+
+@Composable
+fun SharedScreenContainer(
+    key: ZenithSharedKey?,
+    modifier: Modifier = Modifier,
+    content: @Composable BoxScope.(isExiting: Boolean) -> Unit
+) {
+    val animScope = LocalSharedTransitionAnimationScope.current
+    val isExiting = animScope?.transition?.targetState == EnterExitState.PostExit
+
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .zIndex(if (isExiting) -1f else 1f)
+            .appSharedBounds(
+                key = key,
+                zIndexInOverlay = AppSharedTransition.Z_CONTAINER,
+                animatePlaceholderSize = false,
+                enter = AppSharedTransition.containerEnter,
+                exit = AppSharedTransition.containerExit
+            )
+            .background(MaterialTheme.colorScheme.background)
+    ) {
+        content(isExiting)
     }
 }
 

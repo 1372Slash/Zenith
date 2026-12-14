@@ -371,9 +371,21 @@ fun FontSelector(
 
             if (selectedFont == FontOption.GOOGLE_SANS_FLEX) {
                 Spacer(modifier = Modifier.height(12.dp))
+                val gsFlexSharedKey = remember {
+                    com.etrisad.zenith.ui.components.settingsSubScreenContainerSharedKey(
+                        "gs_flex_customizer",
+                        AppSharedTransition.ORIGIN_SETTINGS_APPEARANCE
+                    )
+                }
                 ZenithButton(
                     onClick = onCustomizeGSFlex,
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .appSharedBounds(
+                            key = gsFlexSharedKey,
+                            zIndexInOverlay = AppSharedTransition.Z_CONTAINER,
+                            clipShape = CircleShape
+                        ),
                     text = "Customize GS Flex Variations",
                     icon = Icons.Outlined.SettingsSuggest,
                     type = ZenithButtonType.Outlined,

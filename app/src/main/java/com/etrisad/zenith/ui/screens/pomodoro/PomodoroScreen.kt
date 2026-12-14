@@ -62,6 +62,9 @@ import com.etrisad.zenith.util.isAccessibilityServiceEnabled
 import com.etrisad.zenith.util.isNotificationListenerEnabled
 import com.etrisad.zenith.ui.components.ZenithToggleOption
 import com.etrisad.zenith.ui.components.focus.MultiAppPickerBottomSheet
+import com.etrisad.zenith.ui.components.SharedScreenContainer
+import com.etrisad.zenith.ui.components.featureContainerSharedKey
+import com.etrisad.zenith.ui.components.sharedSkipToLookaheadSize
 import com.etrisad.zenith.ui.components.focus.SettingsToggle
 import com.etrisad.zenith.ui.components.focus.ZenithDropdown
 import com.etrisad.zenith.ui.viewmodel.FocusUiState
@@ -75,7 +78,8 @@ import kotlinx.coroutines.launch
 fun PomodoroScreen(
     viewModel: PomodoroViewModel,
     innerPadding: PaddingValues,
-    preferencesRepository: UserPreferencesRepository
+    preferencesRepository: UserPreferencesRepository,
+    sharedOrigin: String? = null
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val preferences by viewModel.userPreferences.collectAsState()
@@ -111,13 +115,16 @@ fun PomodoroScreen(
         label = "containerColor"
     )
 
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.surface)
-    ) {
+    val sharedKey = remember(sharedOrigin) {
+        featureContainerSharedKey("pomodoro", sharedOrigin)
+    }
+
+    SharedScreenContainer(key = sharedKey) { isExiting ->
         LazyColumn(
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier
+                .fillMaxSize()
+                .sharedSkipToLookaheadSize(),
+            userScrollEnabled = !isExiting,
             contentPadding = PaddingValues(
                 start = 16.dp,
                 end = 16.dp,

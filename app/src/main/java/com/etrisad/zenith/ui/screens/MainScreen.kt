@@ -172,32 +172,31 @@ import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
 
 private fun isDeepRoute(route: String?): Boolean {
     if (route == null) return false
-    return route == Screen.UsageStats.route ||
-        route == Screen.Bedtime.route ||
-        route == Screen.Alarm.route ||
-        route == Screen.GracePeriod.route ||
-        route == Screen.EyeCare.route ||
-        route == Screen.ReelsShield.route ||
-        route == Screen.RedirectShield.route ||
-        route == Screen.AppCategories.route ||
-        route == Screen.Lockdown.route ||
-        route == Screen.TamperProtection.route ||
-        route == Screen.Pomodoro.route ||
+    return route.startsWith("usage_stats") ||
+        route.startsWith("bedtime") ||
+        route.startsWith("alarm") ||
+        route.startsWith("grace_period") ||
+        route.startsWith("eye_care") ||
+        route.startsWith("reels_shield") ||
+        route.startsWith("redirect_shield") ||
+        route.startsWith("app_categories") ||
+        route.startsWith("lockdown") ||
+        route.startsWith("tamper_protection") ||
+        route.startsWith("pomodoro") ||
         route.startsWith("recap") ||
         route.startsWith("profile") ||
         route.startsWith("achievements") ||
         route == Screen.Level.route ||
-        route == Screen.PausePoint.route ||
-        route.startsWith("pause_point_type") ||
+        route.startsWith("pause_point") ||
         route == Screen.DatabaseDebug.route ||
         route == Screen.DataRepairment.route ||
         route == Screen.FontTest.route ||
-        route == Screen.GSFlexCustomizer.route ||
+        route.startsWith("gs_flex_customizer") ||
         route == Screen.SystemUsageDebug.route ||
         route == Screen.ScreenTimeDebug.route ||
-        route == Screen.OverlayAppearance.route ||
+        route.startsWith("overlay_appearance") ||
         route.startsWith("settings_category") ||
-        route == Screen.LanguageSettings.route ||
+        route.startsWith("language_settings") ||
         route.startsWith("translation_") ||
         route.startsWith("app_detail") ||
         route.startsWith("category_detail")
@@ -479,14 +478,14 @@ fun MainScreen(
     var showBatchDeleteSheet by remember { mutableStateOf(false) }
     var showBatchPauseSheet by remember { mutableStateOf(false) }
     val headerSwitchKey: String? = when {
-        currentRoute == Screen.Bedtime.route && preferences.bedtimeEnabled -> "bedtime"
-        currentRoute == Screen.GracePeriod.route && preferences.gracePeriodEnabled -> "grace"
-        currentRoute == Screen.EyeCare.route && preferences.eyeCareEnabled -> "eye"
-        currentRoute == Screen.Lockdown.route && preferences.lockdownEnabled -> "lockdown"
-        currentRoute == Screen.ReelsShield.route && preferences.reelsShieldEnabled -> "reels"
-        currentRoute == Screen.RedirectShield.route && preferences.redirectShieldEnabled -> "redirect"
-        currentRoute == Screen.PausePoint.route && preferences.pausePointEnabled -> "pause"
-        currentRoute == Screen.Alarm.route -> "alarm"
+        currentRoute?.startsWith("bedtime") == true && preferences.bedtimeEnabled -> "bedtime"
+        currentRoute?.startsWith("grace_period") == true && preferences.gracePeriodEnabled -> "grace"
+        currentRoute?.startsWith("eye_care") == true && preferences.eyeCareEnabled -> "eye"
+        currentRoute?.startsWith("lockdown") == true && preferences.lockdownEnabled -> "lockdown"
+        currentRoute?.startsWith("reels_shield") == true && preferences.reelsShieldEnabled -> "reels"
+        currentRoute?.startsWith("redirect_shield") == true && preferences.redirectShieldEnabled -> "redirect"
+        (currentRoute?.startsWith("pause_point?") == true || currentRoute == "pause_point") && preferences.pausePointEnabled -> "pause"
+        currentRoute?.startsWith("alarm") == true -> "alarm"
         else -> null
     }
 
@@ -817,7 +816,7 @@ fun MainScreen(
                         val intercepted = when {
                             currentRoute?.startsWith("settings_category") == true ->
                                 performanceBackInterceptor.value()
-                            currentRoute == Screen.PausePoint.route ->
+                            currentRoute?.startsWith("pause_point?") == true || currentRoute == "pause_point" ->
                                 pausePointBackInterceptor.value()
                             else -> false
                         }
@@ -1424,7 +1423,11 @@ fun MainScreen(
                             homeViewModel,
                             userPreferencesRepository,
                             innerPadding,
-                            onSeeFullList = { navController.navigate(Screen.UsageStats.route) },
+                            onSeeFullList = {
+                                navController.navigate(
+                                    Screen.UsageStats.createRoute(AppSharedTransition.ORIGIN_HOME_TOP_APPS_LIST)
+                                )
+                            },
                             onAppClick = { target ->
                                 navController.navigate(
                                     Screen.AppDetail.createRoute(
@@ -1435,9 +1438,26 @@ fun MainScreen(
                                     )
                                 )
                             },
-                            onBedtimeClick = { navController.navigate(Screen.Bedtime.route) },
-                            onAlarmClick = { navController.navigate(Screen.Alarm.route) },
-                            onPomodoroClick = { navController.navigate(Screen.Pomodoro.route) },
+                            onBedtimeClick = {
+                                navController.navigate(
+                                    Screen.Bedtime.createRoute(AppSharedTransition.ORIGIN_HOME_QUICK_ACTION)
+                                )
+                            },
+                            onAlarmClick = {
+                                navController.navigate(
+                                    Screen.Alarm.createRoute(AppSharedTransition.ORIGIN_HOME_QUICK_ACTION)
+                                )
+                            },
+                            onPomodoroClick = {
+                                navController.navigate(
+                                    Screen.Pomodoro.createRoute(AppSharedTransition.ORIGIN_HOME_QUICK_ACTION)
+                                )
+                            },
+                            onStatsClick = {
+                                navController.navigate(
+                                    Screen.UsageStats.createRoute(AppSharedTransition.ORIGIN_HOME_QUICK_ACTION)
+                                )
+                            },
                             customizeState = homeCustomizeState,
                             onNavigateRoute = { route -> navController.navigate(route) },
                             onDeleteShield = { shield -> homeViewModel.deleteShield(shield) },
@@ -1495,25 +1515,43 @@ fun MainScreen(
                             )
                         }
                     }
-                    composable(Screen.LanguageSettings.route) {
-                        com.etrisad.zenith.ui.screens.settings.LanguageSettingsScreen(
-                            preferences = preferences,
-                            preferencesRepository = userPreferencesRepository,
-                            translationRepository = (context.applicationContext as com.etrisad.zenith.ZenithApplication).translationRepository,
-                            innerPadding = innerPadding,
-                            onOpenTranslations = { navController.navigate(Screen.TranslationLanguages.route) }
-                        )
+                    composable(
+                        route = Screen.LanguageSettings.route,
+                        arguments = originNavArgs
+                    ) { backStackEntry ->
+                        val sharedOrigin = backStackEntry.arguments?.getString("origin")
+                        CompositionLocalProvider(LocalSharedTransitionAnimationScope provides this) {
+                            com.etrisad.zenith.ui.screens.settings.LanguageSettingsScreen(
+                                preferences = preferences,
+                                preferencesRepository = userPreferencesRepository,
+                                translationRepository = (context.applicationContext as com.etrisad.zenith.ZenithApplication).translationRepository,
+                                innerPadding = innerPadding,
+                                sharedOrigin = sharedOrigin,
+                                onOpenTranslations = {
+                                    navController.navigate(
+                                        Screen.TranslationLanguages.createRoute(AppSharedTransition.ORIGIN_LANGUAGE_SETTINGS)
+                                    )
+                                }
+                            )
+                        }
                     }
-                    composable(Screen.TranslationLanguages.route) {
+                    composable(
+                        route = Screen.TranslationLanguages.route,
+                        arguments = originNavArgs
+                    ) { backStackEntry ->
+                        val sharedOrigin = backStackEntry.arguments?.getString("origin")
                         val translationRepository =
                             (context.applicationContext as com.etrisad.zenith.ZenithApplication).translationRepository
-                        com.etrisad.zenith.ui.screens.settings.TranslationLanguageListScreen(
-                            translationRepository = translationRepository,
-                            innerPadding = innerPadding,
-                            onOpenLanguage = { locale ->
-                                navController.navigate(Screen.TranslationStrings.createRoute(locale))
-                            }
-                        )
+                        CompositionLocalProvider(LocalSharedTransitionAnimationScope provides this) {
+                            com.etrisad.zenith.ui.screens.settings.TranslationLanguageListScreen(
+                                translationRepository = translationRepository,
+                                innerPadding = innerPadding,
+                                sharedOrigin = sharedOrigin,
+                                onOpenLanguage = { locale ->
+                                    navController.navigate(Screen.TranslationStrings.createRoute(locale))
+                                }
+                            )
+                        }
                     }
                     composable(
                         route = Screen.TranslationStrings.route,
@@ -1528,86 +1566,138 @@ fun MainScreen(
                         )
                         val translationRepository =
                             (context.applicationContext as com.etrisad.zenith.ZenithApplication).translationRepository
-                        com.etrisad.zenith.ui.screens.settings.TranslationStringListScreen(
-                            locale = locale,
-                            translationRepository = translationRepository,
-                            innerPadding = innerPadding
-                        )
-                    }
-                    composable(Screen.AppCategories.route) {
-                        com.etrisad.zenith.ui.screens.settings.AppCategoriesScreen(
-                            preferencesRepository = userPreferencesRepository,
-                            innerPadding = innerPadding
-                        )
-                    }
-                    composable(Screen.Bedtime.route) {
                         CompositionLocalProvider(LocalSharedTransitionAnimationScope provides this) {
-                            BedtimeScreen(bedtimeViewModel, innerPadding)
+                            com.etrisad.zenith.ui.screens.settings.TranslationStringListScreen(
+                                locale = locale,
+                                translationRepository = translationRepository,
+                                innerPadding = innerPadding
+                            )
                         }
                     }
-                    composable(Screen.Alarm.route) {
+                    composable(
+                        route = Screen.AppCategories.route,
+                        arguments = originNavArgs
+                    ) { backStackEntry ->
+                        val sharedOrigin = backStackEntry.arguments?.getString("origin")
+                        CompositionLocalProvider(LocalSharedTransitionAnimationScope provides this) {
+                            com.etrisad.zenith.ui.screens.settings.AppCategoriesScreen(
+                                preferencesRepository = userPreferencesRepository,
+                                innerPadding = innerPadding,
+                                sharedOrigin = sharedOrigin
+                            )
+                        }
+                    }
+                    composable(
+                        route = Screen.Bedtime.route,
+                        arguments = originNavArgs
+                    ) { backStackEntry ->
+                        val sharedOrigin = backStackEntry.arguments?.getString("origin")
+                        CompositionLocalProvider(LocalSharedTransitionAnimationScope provides this) {
+                            BedtimeScreen(bedtimeViewModel, innerPadding, sharedOrigin = sharedOrigin)
+                        }
+                    }
+                    composable(
+                        route = Screen.Alarm.route,
+                        arguments = originNavArgs
+                    ) { backStackEntry ->
+                        val sharedOrigin = backStackEntry.arguments?.getString("origin")
                         CompositionLocalProvider(LocalSharedTransitionAnimationScope provides this) {
                             AlarmScreen(
                                 preferencesRepository = userPreferencesRepository,
                                 innerPadding = innerPadding,
-                                onBack = { navController.popBackStack() }
+                                onBack = { navController.popBackStack() },
+                                sharedOrigin = sharedOrigin
                             )
                         }
                     }
-                    composable(Screen.GracePeriod.route) {
+                    composable(
+                        route = Screen.GracePeriod.route,
+                        arguments = originNavArgs
+                    ) { backStackEntry ->
+                        val sharedOrigin = backStackEntry.arguments?.getString("origin")
                         CompositionLocalProvider(LocalSharedTransitionAnimationScope provides this) {
-                            GracePeriodScreen(gracePeriodViewModel, innerPadding)
+                            GracePeriodScreen(gracePeriodViewModel, innerPadding, sharedOrigin = sharedOrigin)
                         }
                     }
-                    composable(Screen.EyeCare.route) {
+                    composable(
+                        route = Screen.EyeCare.route,
+                        arguments = originNavArgs
+                    ) { backStackEntry ->
+                        val sharedOrigin = backStackEntry.arguments?.getString("origin")
                         CompositionLocalProvider(LocalSharedTransitionAnimationScope provides this) {
                             EyeCareScreen(
                                 preferences = preferences,
                                 preferencesRepository = userPreferencesRepository,
-                                innerPadding = innerPadding
+                                innerPadding = innerPadding,
+                                sharedOrigin = sharedOrigin
                             )
                         }
                     }
-                    composable(Screen.ReelsShield.route) {
+                    composable(
+                        route = Screen.ReelsShield.route,
+                        arguments = originNavArgs
+                    ) { backStackEntry ->
+                        val sharedOrigin = backStackEntry.arguments?.getString("origin")
                         CompositionLocalProvider(LocalSharedTransitionAnimationScope provides this) {
                             com.etrisad.zenith.ui.screens.settings.ReelsShieldScreen(
                                 preferencesRepository = userPreferencesRepository,
-                                innerPadding = innerPadding
+                                innerPadding = innerPadding,
+                                sharedOrigin = sharedOrigin
                             )
                         }
                     }
-                    composable(Screen.RedirectShield.route) {
+                    composable(
+                        route = Screen.RedirectShield.route,
+                        arguments = originNavArgs
+                    ) { backStackEntry ->
+                        val sharedOrigin = backStackEntry.arguments?.getString("origin")
                         CompositionLocalProvider(LocalSharedTransitionAnimationScope provides this) {
                             com.etrisad.zenith.ui.screens.settings.RedirectShieldScreen(
                                 preferencesRepository = userPreferencesRepository,
                                 innerPadding = innerPadding,
+                                sharedOrigin = sharedOrigin
                             )
                         }
                     }
-                    composable(Screen.Lockdown.route) {
+                    composable(
+                        route = Screen.Lockdown.route,
+                        arguments = originNavArgs
+                    ) { backStackEntry ->
+                        val sharedOrigin = backStackEntry.arguments?.getString("origin")
                         CompositionLocalProvider(LocalSharedTransitionAnimationScope provides this) {
                             LockdownSettings(
                                 preferences = preferences,
                                 innerPadding = innerPadding,
-                                preferencesRepository = userPreferencesRepository
+                                preferencesRepository = userPreferencesRepository,
+                                sharedOrigin = sharedOrigin
                             )
                         }
                     }
-                    composable(Screen.TamperProtection.route) {
+                    composable(
+                        route = Screen.TamperProtection.route,
+                        arguments = originNavArgs
+                    ) { backStackEntry ->
+                        val sharedOrigin = backStackEntry.arguments?.getString("origin")
                         CompositionLocalProvider(LocalSharedTransitionAnimationScope provides this) {
                             TamperProtectionSettings(
                                 preferences = preferences,
                                 innerPadding = innerPadding,
-                                preferencesRepository = userPreferencesRepository
+                                preferencesRepository = userPreferencesRepository,
+                                sharedOrigin = sharedOrigin
                             )
                         }
                     }
-                    composable(Screen.Pomodoro.route) {
+                    composable(
+                        route = Screen.Pomodoro.route,
+                        arguments = originNavArgs
+                    ) { backStackEntry ->
+                        val sharedOrigin = backStackEntry.arguments?.getString("origin")
                         CompositionLocalProvider(LocalSharedTransitionAnimationScope provides this) {
                             PomodoroScreen(
                                 viewModel = PomodoroViewModel,
                                 innerPadding = innerPadding,
-                                preferencesRepository = userPreferencesRepository
+                                preferencesRepository = userPreferencesRepository,
+                                sharedOrigin = sharedOrigin
                             )
                         }
                     }
@@ -1697,7 +1787,11 @@ fun MainScreen(
                             )
                         }
                     }
-                    composable(Screen.PausePoint.route) {
+                    composable(
+                        route = Screen.PausePoint.route,
+                        arguments = originNavArgs
+                    ) { backStackEntry ->
+                        val sharedOrigin = backStackEntry.arguments?.getString("origin")
                         CompositionLocalProvider(LocalSharedTransitionAnimationScope provides this) {
                             PausePointScreen(
                                 preferences = preferences,
@@ -1707,7 +1801,8 @@ fun MainScreen(
                                     navController.navigate(Screen.PausePointTypeSettings.createRoute(taskType.name))
                                 },
                                 onBack = { navController.popBackStack() },
-                                backInterceptor = pausePointBackInterceptor
+                                backInterceptor = pausePointBackInterceptor,
+                                sharedOrigin = sharedOrigin
                             )
                         }
                     }
@@ -1759,7 +1854,11 @@ fun MainScreen(
                             )
                         }
                     }
-                    composable(Screen.UsageStats.route) {
+                    composable(
+                        route = Screen.UsageStats.route,
+                        arguments = originNavArgs
+                    ) { backStackEntry ->
+                        val sharedOrigin = backStackEntry.arguments?.getString("origin")
                         CompositionLocalProvider(LocalSharedTransitionAnimationScope provides this) {
                         UsageStatsScreen(
                             viewModel = homeViewModel,
@@ -1767,6 +1866,7 @@ fun MainScreen(
                             userPreferencesRepository = userPreferencesRepository,
                             innerPadding = innerPadding,
                             showDatabaseIndicator = preferences.showDatabaseIndicator,
+                            sharedOrigin = sharedOrigin,
                             onAppClick = { target ->
                                 navController.navigate(
                                     Screen.AppDetail.createRoute(
@@ -1807,19 +1907,33 @@ fun MainScreen(
                             innerPadding = innerPadding
                         )
                     }
-                    composable(Screen.GSFlexCustomizer.route) {
-                        com.etrisad.zenith.ui.screens.settings.GSFlexCustomizerScreen(
-                            repository = userPreferencesRepository,
-                            onBack = { navController.popBackStack() },
-                            innerPadding = innerPadding
-                        )
+                    composable(
+                        route = Screen.GSFlexCustomizer.route,
+                        arguments = originNavArgs
+                    ) { backStackEntry ->
+                        val sharedOrigin = backStackEntry.arguments?.getString("origin")
+                        CompositionLocalProvider(LocalSharedTransitionAnimationScope provides this) {
+                            com.etrisad.zenith.ui.screens.settings.GSFlexCustomizerScreen(
+                                repository = userPreferencesRepository,
+                                onBack = { navController.popBackStack() },
+                                innerPadding = innerPadding,
+                                sharedOrigin = sharedOrigin
+                            )
+                        }
                     }
-                    composable(Screen.OverlayAppearance.route) {
-                        com.etrisad.zenith.ui.screens.settings.OverlayAppearanceScreen(
-                            repository = userPreferencesRepository,
-                            onBack = { navController.popBackStack() },
-                            innerPadding = innerPadding
-                        )
+                    composable(
+                        route = Screen.OverlayAppearance.route,
+                        arguments = originNavArgs
+                    ) { backStackEntry ->
+                        val sharedOrigin = backStackEntry.arguments?.getString("origin")
+                        CompositionLocalProvider(LocalSharedTransitionAnimationScope provides this) {
+                            com.etrisad.zenith.ui.screens.settings.OverlayAppearanceScreen(
+                                repository = userPreferencesRepository,
+                                onBack = { navController.popBackStack() },
+                                innerPadding = innerPadding,
+                                sharedOrigin = sharedOrigin
+                            )
+                        }
                     }
                     composable(Screen.SystemUsageDebug.route) {
                         com.etrisad.zenith.ui.screens.settings.SystemUsageDebugScreen(
