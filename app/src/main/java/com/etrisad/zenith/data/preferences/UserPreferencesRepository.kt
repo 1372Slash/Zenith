@@ -920,7 +920,10 @@ achievementBannersSeen = settings[PreferencesKeys.ACHIEVEMENT_BANNERS_SEEN] ?: "
         val alarmMasterEnabled: Boolean = false,
         val alarmAutoRepeatEnabled: Boolean = true,
         val pausePointQrCodeCount: Int = 0,
-        val pausePointNfcTagCount: Int = 0
+        val pausePointNfcTagCount: Int = 0,
+        val bedtimeEnabled: Boolean = false,
+        val bedtimeStartTime: String = "22:00",
+        val bedtimeEndTime: String = "07:00"
     )
 
     val alarmPrefsFlow: Flow<AlarmPrefs> = userPreferencesFlow.map {
@@ -931,7 +934,10 @@ achievementBannersSeen = settings[PreferencesKeys.ACHIEVEMENT_BANNERS_SEEN] ?: "
             pausePointQrCodeCount = it.pausePointQrCodes.count { code -> code.trim().isNotEmpty() },
             pausePointNfcTagCount = it.pausePointNfcTagIds.count { id ->
                 com.etrisad.zenith.ui.components.pausepoint.PausePointEngine.normalizeNfcId(id).isNotEmpty()
-            }
+            },
+            bedtimeEnabled = it.bedtimeEnabled,
+            bedtimeStartTime = it.bedtimeStartTime,
+            bedtimeEndTime = it.bedtimeEndTime
         )
     }.distinctUntilChanged()
 

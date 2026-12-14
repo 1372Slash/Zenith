@@ -189,7 +189,21 @@ class AlarmPlaybackService : Service() {
                     return@launch
                 }
 
+                val effectiveSounds = currentAlarm?.effectiveSoundList.orEmpty()
+                val pickResult = com.etrisad.zenith.data.model.AlarmSoundRotator.pickNext(
+                    soundList = effectiveSounds,
+                    playedSoundIds = currentAlarm?.playedSoundIds.orEmpty()
+                )
+                if (pickResult != null && testOverride == null && currentAlarm != null && effectiveSounds.size > 1) {
+                    try {
+                        app.userPreferencesRepository.updateAlarm(
+                            currentAlarm.copy(playedSoundIds = pickResult.updatedPlayedIds)
+                        )
+                    } catch (_: Exception) { }
+                }
                 val soundUri = when {
+                    pickResult != null -> pickResult.picked.uri?.toUri()
+                        ?: android.media.RingtoneManager.getDefaultUri(android.media.RingtoneManager.TYPE_ALARM)
                     currentAlarm?.soundUri != null -> currentAlarm.soundUri!!.toUri()
                     prefs.alarmSoundUri != null -> prefs.alarmSoundUri!!.toUri()
                     else -> android.media.RingtoneManager.getDefaultUri(android.media.RingtoneManager.TYPE_ALARM)

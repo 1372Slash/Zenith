@@ -410,7 +410,13 @@ class AlarmBroadcastReceiver : BroadcastReceiver() {
             }
         }
 
-        fun scheduleAlarm(context: Context, alarmTime: String, days: Set<Int> = emptySet(), alarmId: Long = 0L) {
+        fun scheduleAlarm(
+            context: Context,
+            alarmTime: String,
+            days: Set<Int> = emptySet(),
+            alarmId: Long = 0L,
+            second: Int = 0
+        ) {
             val (hour, minute) = parseHourMinute(alarmTime) ?: return
             val requestCode = if (alarmId > 0L) requestCodeForId(REQUEST_CODE_ALARM_BASE, alarmTime, alarmId)
             else REQUEST_CODE_ALARM_BASE + hour * 100 + minute
@@ -426,7 +432,7 @@ class AlarmBroadcastReceiver : BroadcastReceiver() {
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
 
-            val triggerAtMillis = calculateTriggerMillis(alarmTime, days)
+            val triggerAtMillis = calculateTriggerMillis(alarmTime, days, second)
 
             setExactAlarm(context, triggerAtMillis, pendingIntent)
         }
@@ -799,23 +805,28 @@ class AlarmBroadcastReceiver : BroadcastReceiver() {
             cancelAlarm(context)
             for (alarm in enabledAlarms) {
                 cancelAlarm(context, alarm.timeString, alarm.id)
-                scheduleAlarm(context, alarm.timeString, alarm.days, alarm.id)
+                scheduleAlarm(context, alarm.timeString, alarm.days, alarm.id, alarm.second)
             }
         }
 
-        private fun calculateTriggerMillis(alarmTime: String, days: Set<Int> = emptySet()): Long {
+        private fun calculateTriggerMillis(
+            alarmTime: String,
+            days: Set<Int> = emptySet(),
+            second: Int = 0
+        ): Long {
             val parsed = try {
                 LocalTime.parse(alarmTime, DateTimeFormatter.ofPattern("HH:mm"))
             } catch (_: Exception) {
                 return System.currentTimeMillis() + 24 * 60 * 60 * 1000L
             }
-            val time = parsed
+            val safeSecond = second.coerceIn(0, 59)
+            val time = parsed.withSecond(safeSecond)
             val now = LocalTime.now()
 
             val calendar = Calendar.getInstance().apply {
                 set(Calendar.HOUR_OF_DAY, time.hour)
                 set(Calendar.MINUTE, time.minute)
-                set(Calendar.SECOND, 0)
+                set(Calendar.SECOND, safeSecond)
                 set(Calendar.MILLISECOND, 0)
             }
 
