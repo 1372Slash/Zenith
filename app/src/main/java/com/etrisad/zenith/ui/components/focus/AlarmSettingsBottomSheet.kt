@@ -40,6 +40,8 @@ import com.etrisad.zenith.ui.components.ZenithButtonSize
 import com.etrisad.zenith.ui.components.ZenithButtonType
 import com.etrisad.zenith.ui.components.ZenithButtonWeighted
 import com.etrisad.zenith.ui.components.ZenithGroupedButton
+import com.etrisad.zenith.ui.components.ZenithGroupedCardColumn
+import com.etrisad.zenith.ui.components.ZenithGroupedCardItem
 import com.etrisad.zenith.ui.components.ZenithScrollableToggleGroup
 import com.etrisad.zenith.ui.components.ZenithToggleButtonGroup
 import com.etrisad.zenith.ui.components.ZenithToggleOption
@@ -1555,27 +1557,12 @@ private fun AlarmSettingsSheetContent(
                                                 .fillMaxWidth()
                                                 .padding(16.dp)
                                         ) {
-                                            Row(
-                                                modifier = Modifier.fillMaxWidth(),
-                                                horizontalArrangement = Arrangement.SpaceBetween,
-                                                verticalAlignment = Alignment.CenterVertically
-                                            ) {
-                                                Text(
-                                                    text = "Sound Playlist",
-                                                    style = MaterialTheme.typography.titleSmall,
-                                                    fontWeight = FontWeight.Bold,
-                                                    color = MaterialTheme.colorScheme.primary
-                                                )
-                                                Text(
-                                                    text = if (alarmSoundList.size > 1) {
-                                                        "${alarmSoundList.size} sounds • No-repeat rotation"
-                                                    } else {
-                                                        "${alarmSoundList.size} sound"
-                                                    },
-                                                    style = MaterialTheme.typography.labelSmall,
-                                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                                )
-                                            }
+                                            Text(
+                                                text = "Sound Playlist",
+                                                style = MaterialTheme.typography.titleSmall,
+                                                fontWeight = FontWeight.Bold,
+                                                color = MaterialTheme.colorScheme.primary
+                                            )
                                             Spacer(modifier = Modifier.height(10.dp))
 
                                             fun togglePreview(item: AlarmSoundItem) {
@@ -1618,7 +1605,7 @@ private fun AlarmSettingsSheetContent(
                                                 }
                                             }
 
-                                            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                            ZenithGroupedCardColumn {
                                                 alarmSoundList.forEachIndexed { idx, soundItem ->
                                                     val isThisPlaying = isPlayingPreview && previewingSoundId == soundItem.id
                                                     val sourceIcon = when (soundItem.source) {
@@ -1631,19 +1618,16 @@ private fun AlarmSettingsSheetContent(
                                                         AlarmSoundItem.SOURCE_FILE -> "Audio file"
                                                         else -> "Default alarm"
                                                     }
-                                                    Surface(
-                                                        shape = RoundedCornerShape(14.dp),
-                                                        color = if (isThisPlaying) {
-                                                            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f)
-                                                        } else {
-                                                            MaterialTheme.colorScheme.surface
-                                                        },
-                                                        modifier = Modifier.fillMaxWidth()
+                                                    ZenithGroupedCardItem(
+                                                        index = idx,
+                                                        count = alarmSoundList.size,
+                                                        active = isThisPlaying,
+                                                        onClick = { togglePreview(soundItem) }
                                                     ) {
                                                         Row(
                                                             modifier = Modifier
                                                                 .fillMaxWidth()
-                                                                .padding(horizontal = 12.dp, vertical = 8.dp),
+                                                                .padding(horizontal = 14.dp, vertical = 10.dp),
                                                             verticalAlignment = Alignment.CenterVertically
                                                         ) {
                                                             Icon(
@@ -1652,7 +1636,7 @@ private fun AlarmSettingsSheetContent(
                                                                 tint = MaterialTheme.colorScheme.primary,
                                                                 modifier = Modifier.size(20.dp)
                                                             )
-                                                            Spacer(modifier = Modifier.width(10.dp))
+                                                            Spacer(modifier = Modifier.width(12.dp))
                                                             Column(modifier = Modifier.weight(1f)) {
                                                                 Text(
                                                                     text = soundItem.name,
@@ -1662,7 +1646,7 @@ private fun AlarmSettingsSheetContent(
                                                                     overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
                                                                 )
                                                                 Text(
-                                                                    text = "#${idx + 1} • $sourceSubtitle",
+                                                                    text = sourceSubtitle,
                                                                     style = MaterialTheme.typography.labelSmall,
                                                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                                                 )
@@ -1709,31 +1693,19 @@ private fun AlarmSettingsSheetContent(
 
                                             Spacer(modifier = Modifier.height(12.dp))
 
-                                            Text(
-                                                text = "Add sound to list",
-                                                style = MaterialTheme.typography.labelSmall,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                                            )
-                                            Spacer(modifier = Modifier.height(6.dp))
-
-                                            Row(
-                                                modifier = Modifier.fillMaxWidth(),
-                                                horizontalArrangement = Arrangement.spacedBy(4.dp),
-                                                verticalAlignment = Alignment.CenterVertically
-                                            ) {
-                                                val hasDefault = alarmSoundList.any { it.source == AlarmSoundItem.SOURCE_DEFAULT }
-                                                GroupedOptionButton(
-                                                    label = "+ Default",
-                                                    selected = hasDefault,
+                                            ZenithGroupedButton(size = ZenithButtonSize.Medium) {
+                                                ZenithButtonWeighted(
                                                     onClick = {
                                                         alarmSoundList = alarmSoundList + AlarmSoundItem.defaultSound()
                                                     },
+                                                    text = "Default",
+                                                    icon = Icons.Outlined.Add,
+                                                    type = ZenithButtonType.Tonal,
+                                                    size = ZenithButtonSize.Medium,
                                                     isFirst = true,
                                                     isLast = false
                                                 )
-                                                GroupedOptionButton(
-                                                    label = "+ System",
-                                                    selected = false,
+                                                ZenithButtonWeighted(
                                                     onClick = {
                                                         val intent = android.content.Intent(android.media.RingtoneManager.ACTION_RINGTONE_PICKER).apply {
                                                             putExtra(android.media.RingtoneManager.EXTRA_RINGTONE_TYPE, android.media.RingtoneManager.TYPE_ALARM)
@@ -1744,13 +1716,19 @@ private fun AlarmSettingsSheetContent(
                                                         }
                                                         ringtonePickerLauncher.launch(intent)
                                                     },
+                                                    text = "System",
+                                                    icon = Icons.Outlined.LibraryMusic,
+                                                    type = ZenithButtonType.Tonal,
+                                                    size = ZenithButtonSize.Medium,
                                                     isFirst = false,
                                                     isLast = false
                                                 )
-                                                GroupedOptionButton(
-                                                    label = "+ File",
-                                                    selected = false,
+                                                ZenithButtonWeighted(
                                                     onClick = { filePickerLauncher.launch(arrayOf("audio/*")) },
+                                                    text = "File",
+                                                    icon = Icons.Outlined.AudioFile,
+                                                    type = ZenithButtonType.Tonal,
+                                                    size = ZenithButtonSize.Medium,
                                                     isFirst = false,
                                                     isLast = true
                                                 )
