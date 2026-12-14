@@ -191,9 +191,14 @@ private fun ActiveStepOverlay(controller: OnboardingController) {
                 return@LaunchedEffect
             }
 
+            val topInset = with(densityPx) { GuideTokens.AnchorTopInset.toPx() }
+            val bottomInset = with(densityPx) { GuideTokens.AnchorBottomInset.toPx() }
+            val safeTopPx = insets.top + topInset
+            val safeBottomPx = insets.bottom + bottomInset
+
             val ready = registry.bounds(anchorId)
             if (step.action == GuideAction.None && step.scrollKey == null && ready != null &&
-                ready.isComfortablyVisibleIn(containerSize)
+                ready.isComfortablyVisibleIn(containerSize, safeTopPx, safeBottomPx)
             ) {
                 targetBounds = ready
                 snapshotFlow { registry.bounds(anchorId) }
@@ -208,19 +213,19 @@ private fun ActiveStepOverlay(controller: OnboardingController) {
                 scrollHub.scrollTo(step.scrollKey ?: anchorId, timeoutMs = if (known) 150 else 400)
             }
             var placed = registry.await(anchorId, timeoutMs = 1_500)
-            if (step.scrollKey == null && placed != null && placed.isComfortablyVisibleIn(containerSize)) {
+            if (step.scrollKey == null && placed != null &&
+                placed.isComfortablyVisibleIn(containerSize, safeTopPx, safeBottomPx)
+            ) {
                 scrollJob.cancel()
             } else {
                 scrollJob.join()
                 placed = registry.bounds(anchorId) ?: placed
             }
 
-            val topInset = with(densityPx) { GuideTokens.AnchorTopInset.toPx() }
-            val bottomInset = with(densityPx) { GuideTokens.AnchorBottomInset.toPx() }
             var attempts = 0
             while (attempts < 2) {
                 val current = placed ?: break
-                if (current.isComfortablyVisibleIn(containerSize)) break
+                if (current.isComfortablyVisibleIn(containerSize, safeTopPx, safeBottomPx)) break
                 attempts++
                 runCatching {
                     registry.requester(anchorId)?.bringIntoView(
@@ -238,9 +243,12 @@ private fun ActiveStepOverlay(controller: OnboardingController) {
                 .collect { targetBounds = it }
         }
 
+        val tooltipReservePx = with(densityPx) { GuideTokens.TooltipReserveHeight.toPx() } + gapPx + marginPx
         val geometry = targetBounds?.toSpotlightGeometry(
             density = densityPx,
-            container = viewport
+            container = viewport,
+            insets = insets,
+            minTooltipReservePx = tooltipReservePx
         )
 
         LaunchedEffect(geometry) {
@@ -333,7 +341,11 @@ private fun ActiveStepOverlay(controller: OnboardingController) {
             val fitsBelow = containerSize.height - insets.bottom - holeBottom - gapPx - marginPx
             val fitsAbove = holeTop - insets.top - gapPx - marginPx
             val room = maxOf(fitsBelow, fitsAbove, 0f)
-            min(room, containerSize.height * 0.6f).toDp().coerceAtLeast(180.dp)
+            val viewportUsable = (containerSize.height - insets.top - insets.bottom - marginPx * 2f)
+                .coerceAtLeast(GuideTokens.TooltipMinHeight.toPx())
+            val preferredMin = min(GuideTokens.TooltipMinHeight.toPx(), viewportUsable)
+            val preferredMax = min(containerSize.height * 0.65f, viewportUsable)
+            room.coerceIn(preferredMin, preferredMax.coerceAtLeast(preferredMin)).toDp()
         }
         val maxTooltipWidth = if (maxWidth > 600.dp) GuideTokens.TooltipMaxWidthExpanded else GuideTokens.TooltipMaxWidth
 
@@ -809,16 +821,23 @@ private fun CelebrationSheet(
     }
 }
 
-private fun Rect.isComfortablyVisibleIn(container: IntSize): Boolean {
+private fun Rect.isComfortablyVisibleIn(
+    container: IntSize,
+    topSafePx: Float = 0f,
+    bottomSafePx: Float = 0f
+): Boolean {
     if (width <= 0f || height <= 0f) return false
     if (container.width <= 0 || container.height <= 0) return false
+    val safeTop = topSafePx.coerceIn(0f, container.height.toFloat())
+    val safeBottom = (container.height.toFloat() - bottomSafePx).coerceIn(safeTop, container.height.toFloat())
     val visibleWidth =
         (min(right, container.width.toFloat()) - max(left, 0f)).coerceAtLeast(0f)
     val visibleHeight =
-        (min(bottom, container.height.toFloat()) - max(top, 0f)).coerceAtLeast(0f)
+        (min(bottom, safeBottom) - max(top, safeTop)).coerceAtLeast(0f)
     if (visibleWidth <= 0f || visibleHeight <= 0f) return false
-    val requiredHeight = min(height * 0.6f, container.height * 0.5f)
-    return visibleWidth >= width * 0.6f && visibleHeight >= requiredHeight
+    val usableHeight = (safeBottom - safeTop).coerceAtLeast(1f)
+    val requiredHeight = min(height * 0.75f, usableHeight * 0.5f)
+    return top >= safeTop - 4f && visibleWidth >= width * 0.6f && visibleHeight >= requiredHeight
 }
 
 private fun shareMastery(context: android.content.Context, summary: String) {

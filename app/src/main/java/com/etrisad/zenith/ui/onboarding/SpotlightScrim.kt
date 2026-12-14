@@ -44,32 +44,49 @@ fun Rect.toSpotlightGeometry(
     padding: Dp = GuideTokens.HolePadding,
     minDiameter: Dp = GuideTokens.MinHoleDiameter,
     maxHeightFraction: Float = GuideTokens.HoleMaxHeightFraction,
-    maxWidthFraction: Float = GuideTokens.HoleMaxWidthFraction
+    maxWidthFraction: Float = GuideTokens.HoleMaxWidthFraction,
+    insets: GuideInsets = GuideInsets(),
+    minTooltipReservePx: Float = 0f
 ): SpotlightGeometry {
     val pad = with(density) { padding.toPx() }
     val minSize = with(density) { minDiameter.toPx() }
     val margin = with(density) { GuideTokens.HoleViewportMargin.toPx() }
 
+    val safeLeft = insets.left + margin
+    val safeTop = insets.top + margin
+    val safeRight = if (container != null) (container.width - insets.right - margin).coerceAtLeast(safeLeft) else Float.MAX_VALUE
+    val safeBottom = if (container != null) (container.height - insets.bottom - margin).coerceAtLeast(safeTop) else Float.MAX_VALUE
+
     var widthPx = (width + pad * 2f).coerceAtLeast(minSize)
     var heightPx = (height + pad * 2f).coerceAtLeast(minSize)
 
     if (container != null && container.width > 0f && container.height > 0f) {
-        val maxWidth = (container.width * maxWidthFraction).coerceAtLeast(minSize)
-        val maxHeight = (container.height * maxHeightFraction).coerceAtLeast(minSize)
+        val usableWidth = (safeRight - safeLeft).coerceAtLeast(minSize)
+        val usableHeight = (safeBottom - safeTop).coerceAtLeast(minSize)
+        val maxWidth = min(container.width * maxWidthFraction, usableWidth).coerceAtLeast(minSize)
+        val tooltipLimitedHeight = if (minTooltipReservePx > 0f) {
+            (usableHeight - minTooltipReservePx).coerceAtLeast(minSize)
+        } else {
+            usableHeight
+        }
+        val maxHeight = min(
+            min(container.height * maxHeightFraction, usableHeight),
+            tooltipLimitedHeight
+        ).coerceAtLeast(minSize)
         widthPx = widthPx.coerceAtMost(maxWidth)
         heightPx = heightPx.coerceAtMost(maxHeight)
     }
 
     val centerX = if (container != null && container.width > 0f) {
-        val visibleLeft = left.coerceIn(0f, container.width)
-        val visibleRight = right.coerceIn(0f, container.width)
+        val visibleLeft = left.coerceIn(safeLeft, safeRight)
+        val visibleRight = right.coerceIn(safeLeft, safeRight)
         if (visibleRight > visibleLeft) (visibleLeft + visibleRight) / 2f else center.x
     } else {
         center.x
     }
     val centerY = if (container != null && container.height > 0f) {
-        val visibleTop = top.coerceIn(0f, container.height)
-        val visibleBottom = bottom.coerceIn(0f, container.height)
+        val visibleTop = top.coerceIn(safeTop, safeBottom)
+        val visibleBottom = bottom.coerceIn(safeTop, safeBottom)
         if (visibleBottom > visibleTop) (visibleTop + visibleBottom) / 2f else center.y
     } else {
         center.y
@@ -78,23 +95,23 @@ fun Rect.toSpotlightGeometry(
     var top = centerY - heightPx / 2f
 
     if (container != null && container.height > 0f) {
-        val visibleTop = this.top.coerceIn(0f, container.height)
-        val visibleBottom = bottom.coerceIn(0f, container.height)
+        val visibleTop = this.top.coerceIn(safeTop, safeBottom)
+        val visibleBottom = bottom.coerceIn(safeTop, safeBottom)
         if (visibleBottom - visibleTop > heightPx) {
             top = (visibleTop + pad).coerceAtMost(
-                (container.height - heightPx - margin).coerceAtLeast(margin)
+                (safeBottom - heightPx).coerceAtLeast(safeTop)
             )
         }
     }
 
     if (container != null && container.width > 0f && container.height > 0f) {
         left = left.coerceIn(
-            minimumValue = margin,
-            maximumValue = (container.width - widthPx - margin).coerceAtLeast(margin)
+            minimumValue = safeLeft,
+            maximumValue = (safeRight - widthPx).coerceAtLeast(safeLeft)
         )
         top = top.coerceIn(
-            minimumValue = margin,
-            maximumValue = (container.height - heightPx - margin).coerceAtLeast(margin)
+            minimumValue = safeTop,
+            maximumValue = (safeBottom - heightPx).coerceAtLeast(safeTop)
         )
     }
 

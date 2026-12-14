@@ -129,7 +129,7 @@ internal object GuideTokens {
 
     val MinHoleDiameter = 64.dp
 
-    const val HoleMaxHeightFraction = 0.58f
+    const val HoleMaxHeightFraction = 0.48f
     const val HoleMaxWidthFraction = 0.96f
 
     const val PillMaxShortSideDp = 120f
@@ -143,6 +143,8 @@ internal object GuideTokens {
     val TooltipMinWidth = 280.dp
     val TooltipMaxWidth = 340.dp
     val TooltipMaxWidthExpanded = 360.dp
+    val TooltipMinHeight = 240.dp
+    val TooltipReserveHeight = 260.dp
     val TooltipGap = 16.dp
     val ScreenMargin = 16.dp
 }
