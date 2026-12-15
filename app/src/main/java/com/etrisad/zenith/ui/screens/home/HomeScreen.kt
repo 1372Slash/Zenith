@@ -2060,7 +2060,9 @@ fun QuickActionsSection(
                     .appSharedBounds(
                         key = navSharedKey,
                         zIndexInOverlay = AppSharedTransition.Z_CONTAINER,
-                        clipShape = RoundedCornerShape(30.dp)
+                        clipShape = RoundedCornerShape(30.dp),
+                        enter = AppSharedTransition.quickActionReturnEnter,
+                        boundsTransform = AppSharedTransition.quickActionBoundsTransform
                     )
                     .then(
                         if (animatedVisibilityScope != null && !AppSharedTransition.isSharedRouteActive) {
