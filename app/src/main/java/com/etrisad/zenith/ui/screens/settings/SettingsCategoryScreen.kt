@@ -82,6 +82,8 @@ fun SettingsCategoryScreen(
 
     var showGoalTestSheet by remember { mutableStateOf(false) }
     var showUpdateSheet by remember { mutableStateOf(false) }
+    var showWhatsNewSheet by remember { mutableStateOf(false) }
+    var whatsNewRelease by remember { mutableStateOf<GitHubRelease?>(null) }
     var showRestoreSheet by remember { mutableStateOf(false) }
     var showDbLogSheet by remember { mutableStateOf(false) }
     var showOverlayLogSheet by remember { mutableStateOf(false) }
@@ -494,6 +496,18 @@ fun SettingsCategoryScreen(
                                 }
                             }
                         },
+                        onTestWhatsNewSheet = {
+                            coroutineScope.launch {
+                                val release = updateManager.fetchReleaseForVersion(com.etrisad.zenith.BuildConfig.VERSION_NAME)
+                                    ?: updateManager.fetchLatestRelease()
+                                if (release != null) {
+                                    whatsNewRelease = release
+                                    showWhatsNewSheet = true
+                                } else {
+                                    Toast.makeText(context, "Failed to fetch release notes", Toast.LENGTH_SHORT).show()
+                                }
+                            }
+                        },
                         onNavigateToFontTest = { navController.navigate(Screen.FontTest.route) },
                         onNavigateToSystemUsageDebug = { navController.navigate(Screen.SystemUsageDebug.route) },
                         onNavigateToScreenTimeDebug = { navController.navigate(Screen.ScreenTimeDebug.route) },
@@ -647,6 +661,22 @@ fun SettingsCategoryScreen(
             com.etrisad.zenith.ui.components.AppGoalTestBottomSheet(
                 focusViewModel = focusViewModel,
                 onDismiss = { showGoalTestSheet = false }
+            )
+        }
+
+        if (showWhatsNewSheet && whatsNewRelease != null) {
+            val isDarkWhatsNew = when (preferences.themeConfig) {
+                com.etrisad.zenith.data.preferences.ThemeConfig.FOLLOW_SYSTEM -> androidx.compose.foundation.isSystemInDarkTheme()
+                com.etrisad.zenith.data.preferences.ThemeConfig.LIGHT -> false
+                com.etrisad.zenith.data.preferences.ThemeConfig.DARK -> true
+            }
+            com.etrisad.zenith.ui.components.UpdateBottomSheet(
+                release = whatsNewRelease!!,
+                useExpressiveColors = preferences.expressiveColors,
+                isDark = isDarkWhatsNew,
+                isWhatsNew = true,
+                onDismiss = { showWhatsNewSheet = false },
+                onUpdate = {}
             )
         }
 

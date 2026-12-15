@@ -74,6 +74,16 @@ class GitHubUpdateManager(private val context: Context) {
         }
     }
 
+    suspend fun fetchReleaseForVersion(versionName: String): GitHubRelease? {
+        val target = versionName.trim().removePrefix("v").removePrefix("V")
+        val releases = fetchAllReleases()
+        releases?.firstOrNull { release ->
+            compareVersions(release.tagName, target) == 0
+        }?.let { return it }
+        val latest = fetchLatestRelease()
+        return if (latest != null && compareVersions(latest.tagName, target) == 0) latest else null
+    }
+
     suspend fun checkForUpdates(): UpdateResult {
         return try {
             val response = service.getLatestRelease()

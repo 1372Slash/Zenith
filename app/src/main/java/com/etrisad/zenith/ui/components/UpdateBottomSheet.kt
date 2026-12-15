@@ -46,7 +46,8 @@ fun UpdateBottomSheet(
     useExpressiveColors: Boolean,
     isDark: Boolean = isSystemInDarkTheme(),
     onDismiss: () -> Unit,
-    onUpdate: () -> Unit
+    onUpdate: () -> Unit,
+    isWhatsNew: Boolean = false
 ) {
     val configuration = LocalConfiguration.current
     val screenHeight = configuration.screenHeightDp.dp
@@ -133,7 +134,8 @@ fun UpdateBottomSheet(
                 containerColor = containerColor,
                 screenHeight = screenHeight,
                 onDismiss = { hideAndDismiss() },
-                onUpdate = { hideAndUpdate() }
+                onUpdate = { hideAndUpdate() },
+                isWhatsNew = isWhatsNew
             )
         }
     }
@@ -413,7 +415,8 @@ fun UpdateBottomSheetContent(
     containerColor: Color,
     screenHeight: androidx.compose.ui.unit.Dp,
     onDismiss: () -> Unit,
-    onUpdate: () -> Unit
+    onUpdate: () -> Unit,
+    isWhatsNew: Boolean = false
 ) {
     var startAnim by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { startAnim = true }
@@ -448,13 +451,25 @@ fun UpdateBottomSheetContent(
                 ) {
                     UpdateHeaderSection(
                         release = release,
-                        iconScale = iconScale
+                        iconScale = iconScale,
+                        title = if (isWhatsNew) "What's New" else "New Version Available"
                     )
 
-                    MarkdownBody(
-                        content = cleanMarkdownBody(release.body),
-                        containerColor = containerColor
-                    )
+                    val cleanedBody = cleanMarkdownBody(release.body)
+                    if (cleanedBody.isBlank()) {
+                        Text(
+                            text = "Thanks for updating to the latest version of Zenith.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    } else {
+                        MarkdownBody(
+                            content = cleanedBody,
+                            containerColor = containerColor
+                        )
+                    }
                     
                     Spacer(modifier = Modifier.height(64.dp))
                 }
@@ -487,29 +502,45 @@ fun UpdateBottomSheetContent(
                 .padding(24.dp)
                 .navigationBarsPadding()
         ) {
-            ZenithGroupedButton(
-                size = ZenithButtonSize.ExtraLarge
-            ) {
-                ZenithButtonWeighted(
-                    onClick = { onDismiss() },
-                    weight = 1f,
-                    text = "Later",
-                    type = ZenithButtonType.Tonal,
-                    size = ZenithButtonSize.ExtraLarge,
-                    isFirst = true,
-                    isLast = false
-                )
+            if (isWhatsNew) {
+                ZenithGroupedButton(
+                    size = ZenithButtonSize.ExtraLarge
+                ) {
+                    ZenithButtonWeighted(
+                        onClick = { onDismiss() },
+                        weight = 1f,
+                        text = "Close",
+                        type = ZenithButtonType.Filled,
+                        size = ZenithButtonSize.ExtraLarge,
+                        isFirst = true,
+                        isLast = true
+                    )
+                }
+            } else {
+                ZenithGroupedButton(
+                    size = ZenithButtonSize.ExtraLarge
+                ) {
+                    ZenithButtonWeighted(
+                        onClick = { onDismiss() },
+                        weight = 1f,
+                        text = "Later",
+                        type = ZenithButtonType.Tonal,
+                        size = ZenithButtonSize.ExtraLarge,
+                        isFirst = true,
+                        isLast = false
+                    )
 
-                ZenithButtonWeighted(
-                    onClick = { onUpdate() },
-                    weight = 1.5f,
-                    text = "Update",
-                    icon = ZenithIcons.Download,
-                    type = ZenithButtonType.Filled,
-                    size = ZenithButtonSize.ExtraLarge,
-                    isFirst = false,
-                    isLast = true
-                )
+                    ZenithButtonWeighted(
+                        onClick = { onUpdate() },
+                        weight = 1.5f,
+                        text = "Update",
+                        icon = ZenithIcons.Download,
+                        type = ZenithButtonType.Filled,
+                        size = ZenithButtonSize.ExtraLarge,
+                        isFirst = false,
+                        isLast = true
+                    )
+                }
             }
         }
     }
@@ -519,7 +550,8 @@ fun UpdateBottomSheetContent(
 @Composable
 private fun UpdateHeaderSection(
     release: GitHubRelease,
-    iconScale: Float
+    iconScale: Float,
+    title: String = "New Version Available"
 ) {
     Column(
         modifier = Modifier.fillMaxWidth(),
@@ -548,7 +580,7 @@ private fun UpdateHeaderSection(
         Spacer(modifier = Modifier.height(24.dp))
 
         Text(
-            text = "New Version Available",
+            text = title,
             style = MaterialTheme.typography.headlineSmall,
             fontWeight = FontWeight.ExtraBold,
             textAlign = TextAlign.Center

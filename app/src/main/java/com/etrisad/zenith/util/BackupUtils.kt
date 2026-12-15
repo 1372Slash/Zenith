@@ -16,6 +16,8 @@ import java.util.zip.ZipOutputStream
 object BackupUtils {
     private const val DATABASE_NAME = "zenith_database"
     private const val PREFS_FILE_NAME = "settings.preferences_pb"
+    private const val RUNTIME_PREFS_FILE_NAME = "runtime_state.preferences_pb"
+    private const val PROFILE_DIR_NAME = "profile"
 
     data class BackupMetadata(
         val hasDatabase: Boolean,
@@ -48,6 +50,8 @@ object BackupUtils {
             val dbWal = File("${dbFile.path}-wal")
             val dbShm = File("${dbFile.path}-shm")
             val prefsFile = File(context.filesDir, "datastore/$PREFS_FILE_NAME")
+            val runtimePrefsFile = File(context.filesDir, "datastore/$RUNTIME_PREFS_FILE_NAME")
+            val profileDir = File(context.filesDir, PROFILE_DIR_NAME)
             try {
                 ZenithDatabase.getDatabase(context).openHelper.writableDatabase
                     .execSQL("PRAGMA wal_checkpoint(TRUNCATE)")
@@ -70,6 +74,14 @@ object BackupUtils {
                     }
                     if (prefsFile.exists()) {
                         addToZip(zipOut, prefsFile, PREFS_FILE_NAME)
+                    }
+                    if (runtimePrefsFile.exists()) {
+                        addToZip(zipOut, runtimePrefsFile, RUNTIME_PREFS_FILE_NAME)
+                    }
+                    if (profileDir.exists() && profileDir.isDirectory) {
+                        profileDir.listFiles()?.filter { it.isFile }?.forEach { file ->
+                            addToZip(zipOut, file, "$PROFILE_DIR_NAME/${file.name}")
+                        }
                     }
                 }
             }
@@ -106,12 +118,16 @@ object BackupUtils {
             val stagedWal = File(stagingDir, "$DATABASE_NAME-wal")
             val stagedShm = File(stagingDir, "$DATABASE_NAME-shm")
             val stagedPrefs = File(stagingDir, PREFS_FILE_NAME)
+            val stagedRuntimePrefs = File(stagingDir, RUNTIME_PREFS_FILE_NAME)
+            val stagedProfileDir = File(stagingDir, PROFILE_DIR_NAME)
 
             var totalExtracted = 0L
             var hasStagedDb = false
             var hasStagedWal = false
             var hasStagedShm = false
             var hasStagedPrefs = false
+            var hasStagedRuntimePrefs = false
+            var hasStagedProfile = false
 
             context.contentResolver.openInputStream(sourceUri)?.use { inputStream ->
                 ZipInputStream(inputStream).use { zipIn ->
@@ -135,6 +151,23 @@ object BackupUtils {
                                 FileOutputStream(stagedPrefs).use { totalExtracted += copyBounded(zipIn, it, remaining) }
                                 hasStagedPrefs = true
                             }
+                            RUNTIME_PREFS_FILE_NAME -> {
+                                FileOutputStream(stagedRuntimePrefs).use { totalExtracted += copyBounded(zipIn, it, remaining) }
+                                hasStagedRuntimePrefs = true
+                            }
+                            else -> {
+                                if (entry.name.startsWith("$PROFILE_DIR_NAME/")) {
+                                    val fileName = entry.name.removePrefix("$PROFILE_DIR_NAME/")
+                                        .substringAfterLast('/')
+                                    if (fileName.isNotBlank() && fileName != "." && fileName != "..") {
+                                        stagedProfileDir.mkdirs()
+                                        FileOutputStream(File(stagedProfileDir, fileName)).use {
+                                            totalExtracted += copyBounded(zipIn, it, remaining)
+                                        }
+                                        hasStagedProfile = true
+                                    }
+                                }
+                            }
                         }
                         zipIn.closeEntry()
                         entry = zipIn.nextEntry
@@ -142,7 +175,7 @@ object BackupUtils {
                 }
             } ?: return@withContext Result.failure(java.io.IOException("Unable to open backup stream"))
 
-            if (!hasStagedDb && !hasStagedPrefs) {
+            if (!hasStagedDb && !hasStagedPrefs && !hasStagedRuntimePrefs) {
                 return@withContext Result.failure(IllegalArgumentException("Backup archive contains neither database nor preferences"))
             }
 
@@ -188,6 +221,21 @@ object BackupUtils {
                 val prefsFile = File(context.filesDir, "datastore/$PREFS_FILE_NAME")
                 prefsFile.parentFile?.mkdirs()
                 stagedPrefs.copyTo(prefsFile, overwrite = true)
+            }
+
+            if (hasStagedRuntimePrefs) {
+                val runtimePrefsFile = File(context.filesDir, "datastore/$RUNTIME_PREFS_FILE_NAME")
+                runtimePrefsFile.parentFile?.mkdirs()
+                stagedRuntimePrefs.copyTo(runtimePrefsFile, overwrite = true)
+            }
+
+            if (hasStagedProfile) {
+                val profileDir = File(context.filesDir, PROFILE_DIR_NAME)
+                profileDir.mkdirs()
+                profileDir.listFiles()?.forEach { it.delete() }
+                stagedProfileDir.listFiles()?.forEach { file ->
+                    file.copyTo(File(profileDir, file.name), overwrite = true)
+                }
             }
 
             Result.success(Unit)

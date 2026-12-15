@@ -53,6 +53,7 @@ fun DeveloperSettings(
     onNavigateToDataRepairment: () -> Unit,
     onTestGoalOverlay: () -> Unit,
     onTestUpdateSheet: () -> Unit,
+    onTestWhatsNewSheet: () -> Unit = {},
     onNavigateToFontTest: () -> Unit,
     onNavigateToSystemUsageDebug: () -> Unit,
     onNavigateToScreenTimeDebug: () -> Unit = {},
@@ -348,6 +349,15 @@ fun DeveloperSettings(
                     summary = "Immediately trigger the new update bottom sheet",
                     onClick = onTestUpdateSheet,
                     icon = ZenithIcons.NewReleases,
+                    shape = RoundedCornerShape(8.dp)
+                )
+
+                Spacer(modifier = Modifier.height(4.dp))
+                SettingsActionItem(
+                    title = "Test What's New Sheet",
+                    summary = "Preview the close-only What's New sheet shown after an app update",
+                    onClick = onTestWhatsNewSheet,
+                    icon = ZenithIcons.AutoAwesome,
                     shape = RoundedCornerShape(8.dp)
                 )
             }
