@@ -9,10 +9,13 @@ import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
+import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.keyframes
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -41,6 +44,7 @@ import com.etrisad.zenith.ui.navigation.Screen
 import com.etrisad.zenith.ui.theme.LocalAnimationDurationScale
 import com.etrisad.zenith.ui.theme.LocalReduceMotion
 import com.etrisad.zenith.ui.theme.ZenithMotion
+import kotlin.math.hypot
 
 data class AppClickTarget(
     val packageName: String,
@@ -272,6 +276,54 @@ object AppSharedTransition {
         )
 
     internal val boundsTransform = BoundsTransform { _, _ -> BoundsSpring }
+
+    private const val QUICK_ACTION_RETURN_DURATION_MS = 420
+    private const val QUICK_ACTION_RETURN_FADE_DURATION_MS = 160
+    private const val QUICK_ACTION_RETURN_FADE_DELAY_MS = 240
+
+    internal val quickActionBoundsTransform = BoundsTransform { initial, target ->
+        val shrinking = target.width * target.height < initial.width * initial.height
+        if (shrinking) {
+            arcBoundsSpec(
+                initial = initial,
+                target = target,
+                durationMillis = ZenithMotion.scaledDurationMillis(
+                    QUICK_ACTION_RETURN_DURATION_MS,
+                    animationDurationScale
+                )
+            )
+        } else {
+            BoundsSpring
+        }
+    }
+
+    internal val quickActionReturnEnter: EnterTransition
+        get() = fadeIn(
+            animationSpec = tween(
+                durationMillis = ZenithMotion.scaledDurationMillis(
+                    QUICK_ACTION_RETURN_FADE_DURATION_MS,
+                    animationDurationScale
+                ),
+                delayMillis = ZenithMotion.scaledDurationMillis(
+                    QUICK_ACTION_RETURN_FADE_DELAY_MS,
+                    animationDurationScale
+                )
+            )
+        )
+
+    internal val quickActionReturnExit: ExitTransition
+        get() = fadeOut(
+            animationSpec = tween(
+                durationMillis = ZenithMotion.scaledDurationMillis(
+                    QUICK_ACTION_RETURN_FADE_DURATION_MS,
+                    animationDurationScale
+                ),
+                delayMillis = ZenithMotion.scaledDurationMillis(
+                    QUICK_ACTION_RETURN_FADE_DELAY_MS,
+                    animationDurationScale
+                )
+            )
+        )
 
     internal val containerEnter: EnterTransition
         get() = fadeIn(
@@ -617,7 +669,8 @@ fun Modifier.appSharedBounds(
     exit: ExitTransition = AppSharedTransition.containerExit,
     alwaysActive: Boolean = false,
     animatedVisibilityScopeOverride: AnimatedVisibilityScope? = null,
-    clipShape: Shape? = null
+    clipShape: Shape? = null,
+    boundsTransform: BoundsTransform = AppSharedTransition.boundsTransform
 ): Modifier {
     if (!LocalSharedTransitionsEnabled.current || LocalReduceMotion.current || key == null) return this
     if (!alwaysActive && !AppSharedTransition.matchesActiveRouteTransition(key)) return this
@@ -640,7 +693,7 @@ fun Modifier.appSharedBounds(
                 animatedVisibilityScope = animatedScope,
                 enter = enter,
                 exit = exit,
-                boundsTransform = AppSharedTransition.boundsTransform,
+                boundsTransform = boundsTransform,
                 resizeMode = resizeMode,
                 placeholderSize = placeholderSize(animatePlaceholderSize),
                 zIndexInOverlay = zIndexInOverlay,
@@ -652,7 +705,7 @@ fun Modifier.appSharedBounds(
                 animatedVisibilityScope = animatedScope,
                 enter = enter,
                 exit = exit,
-                boundsTransform = AppSharedTransition.boundsTransform,
+                boundsTransform = boundsTransform,
                 resizeMode = resizeMode,
                 placeholderSize = placeholderSize(animatePlaceholderSize),
                 zIndexInOverlay = zIndexInOverlay
@@ -693,6 +746,11 @@ fun SharedScreenContainer(
 ) {
     val animScope = LocalSharedTransitionAnimationScope.current
     val isExiting = animScope?.transition?.targetState == EnterExitState.PostExit
+    val quickActionOrigin = when (key) {
+        is ZenithSharedKey.FeatureEntry -> key.origin == AppSharedTransition.ORIGIN_HOME_QUICK_ACTION
+        is ZenithSharedKey.UsageStatsEntry -> key.origin == AppSharedTransition.ORIGIN_HOME_QUICK_ACTION
+        else -> false
+    }
 
     Box(
         modifier = modifier
@@ -703,11 +761,49 @@ fun SharedScreenContainer(
                 zIndexInOverlay = AppSharedTransition.Z_CONTAINER,
                 animatePlaceholderSize = false,
                 enter = AppSharedTransition.containerEnter,
-                exit = AppSharedTransition.containerExit
+                exit = if (quickActionOrigin) {
+                    AppSharedTransition.quickActionReturnExit
+                } else {
+                    AppSharedTransition.containerExit
+                },
+                boundsTransform = if (quickActionOrigin) {
+                    AppSharedTransition.quickActionBoundsTransform
+                } else {
+                    AppSharedTransition.boundsTransform
+                }
             )
             .background(MaterialTheme.colorScheme.background)
     ) {
         content(isExiting)
+    }
+}
+
+private fun arcBoundsSpec(
+    initial: Rect,
+    target: Rect,
+    durationMillis: Int
+): FiniteAnimationSpec<Rect> {
+    val distance = hypot(
+        target.center.x - initial.center.x,
+        target.center.y - initial.center.y
+    )
+    val arcHeight = (distance * 0.24f).coerceAtMost(
+        maxOf(initial.height, target.height) * 0.30f
+    )
+    val easing = CubicBezierEasing(0.22f, 0.61f, 0.36f, 1f)
+    val samples = (durationMillis / 8).coerceIn(2, 32)
+    return keyframes {
+        this.durationMillis = durationMillis
+        for (index in 0..samples) {
+            val t = index / samples.toFloat()
+            val progress = easing.transform(t)
+            val yOffset = -arcHeight * 4f * progress * (1f - progress)
+            val left = initial.left + (target.left - initial.left) * progress
+            val top = initial.top + (target.top - initial.top) * progress + yOffset
+            val right = initial.right + (target.right - initial.right) * progress
+            val bottom = initial.bottom + (target.bottom - initial.bottom) * progress + yOffset
+            Rect(left, top, right, bottom) at (t * durationMillis).toInt()
+        }
     }
 }
 
