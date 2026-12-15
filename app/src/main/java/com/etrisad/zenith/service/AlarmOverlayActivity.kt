@@ -26,9 +26,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.lifecycleScope
 import com.etrisad.zenith.ZenithApplication
+import com.etrisad.zenith.data.model.NeuroWakeConfig
+import com.etrisad.zenith.data.model.NeuroWakeHistoryEntry
+import com.etrisad.zenith.data.model.NeuroWakeSessionResult
 import com.etrisad.zenith.data.preferences.ThemeConfig
 import com.etrisad.zenith.data.preferences.UserPreferences
 import com.etrisad.zenith.receiver.AlarmBroadcastReceiver
+import com.etrisad.zenith.service.neuro.WakeSensorMonitor
+import com.etrisad.zenith.service.neuro.WakeSensorUiState
 import com.etrisad.zenith.util.AlarmChainHelper
 import com.etrisad.zenith.ui.components.AlarmOverlayContent
 import com.etrisad.zenith.ui.components.pausepoint.AlarmDismissTasks
@@ -45,11 +50,17 @@ class AlarmOverlayActivity : ComponentActivity() {
 
     private var playbackService: AlarmPlaybackService? = null
     private var bound = false
+    private var pendingPickupSignal = false
 
     private val connection = object : ServiceConnection {
         override fun onServiceConnected(name: ComponentName?, service: IBinder?) {
-            playbackService = (service as AlarmPlaybackService.LocalBinder).getService()
+            val svc = (service as AlarmPlaybackService.LocalBinder).getService()
+            playbackService = svc
             bound = true
+            if (pendingPickupSignal) {
+                pendingPickupSignal = false
+                svc.onUserPickedUpPhone()
+            }
         }
         override fun onServiceDisconnected(name: ComponentName?) {
             playbackService = null
@@ -86,6 +97,11 @@ class AlarmOverlayActivity : ComponentActivity() {
     private var wakeUpComplete by mutableStateOf(false)
     private var wakeUpNeedsPermission by mutableStateOf(false)
     private var wakeUpJob: kotlinx.coroutines.Job? = null
+    private var wakeSensorMonitor: WakeSensorMonitor? = null
+    private var lastNeuroRelapseScheduled = false
+    private var alarmFiredAtMs: Long = 0L
+    private var lastNeuroResult: NeuroWakeSessionResult? = null
+    private var wakeHistoryRecorded = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -101,6 +117,9 @@ class AlarmOverlayActivity : ComponentActivity() {
 
         isShowing = true
         isAlarmActive = true
+        alarmFiredAtMs = System.currentTimeMillis()
+        lastNeuroResult = null
+        wakeHistoryRecorded = false
 
         alarmTime = intent?.getStringExtra(EXTRA_ALARM_TIME) ?: "07:00"
         alarmId = intent?.getLongExtra(AlarmBroadcastReceiver.EXTRA_ALARM_ID, 0L) ?: 0L
@@ -201,6 +220,46 @@ class AlarmOverlayActivity : ComponentActivity() {
                     }
                 }
 
+                val neuroWakeConfig = remember(currentAlarm) {
+                    currentAlarm?.neuroWakeConfig ?: NeuroWakeConfig()
+                }
+
+                // Create WakeSensorMonitor during composition so wakeSensorState collects live sensor updates immediately
+                val activeSensorMonitor = remember(neuroWakeConfig.enabled, restartKey) {
+                    if (neuroWakeConfig.enabled) {
+                        WakeSensorMonitor(
+                            context = this@AlarmOverlayActivity,
+                            onPhonePickedUp = {
+                                val svc = playbackService
+                                if (svc != null) svc.onUserPickedUpPhone()
+                                else pendingPickupSignal = true
+                            },
+                            onFlatRelapseDetected = {
+                                if (neuroWakeConfig.posturalUprightLockEnabled) {
+                                    playbackService?.onNeuroInertiaOrPostureRelapse()
+                                }
+                            }
+                        )
+                    } else null
+                }
+
+                androidx.compose.runtime.DisposableEffect(activeSensorMonitor) {
+                    wakeSensorMonitor = activeSensorMonitor
+                    activeSensorMonitor?.start()
+                    onDispose {
+                        activeSensorMonitor?.stop()
+                        if (wakeSensorMonitor === activeSensorMonitor) wakeSensorMonitor = null
+                    }
+                }
+
+                val wakeSensorState by if (activeSensorMonitor != null) {
+                    activeSensorMonitor.state.collectAsState()
+                } else {
+                    remember { mutableStateOf(WakeSensorUiState()) }
+                }
+
+                val sentinelPhase by AlarmPlaybackService.sentinelPhase.collectAsState()
+
                 ZenithTheme(
                     darkTheme = darkTheme,
                     dynamicColor = userPreferences.dynamicColor,
@@ -238,6 +297,40 @@ class AlarmOverlayActivity : ComponentActivity() {
                         wakeUpNeedsPermission = wakeUpNeedsPermission,
                         onOpenUsageSettings = {
                             openUsageAccessSettings()
+                        },
+                        neuroWakeConfig = neuroWakeConfig,
+                        wakeSensorState = wakeSensorState,
+                        sentinelPhase = sentinelPhase,
+                        onNeuroGateOpened = {
+                            val svc = playbackService
+                            if (svc != null) svc.onUserPickedUpPhone()
+                            else pendingPickupSignal = true
+                        },
+                        onRequestScreenBrightness = { brightness ->
+                            applyScreenBrightness(brightness)
+                        },
+                        onNeuroInertiaSpike = {
+                            playbackService?.onNeuroInertiaOrPostureRelapse()
+                        },
+                        onNeuroRecovered = {
+                            playbackService?.onNeuroRecovered()
+                        },
+                        onDuckAudioForMic = { ducked ->
+                            playbackService?.setExternalDucking(ducked)
+                        },
+                        onNeuroBreathHaptic = { isInhale ->
+                            playbackService?.triggerBreathHaptic(isInhale)
+                        },
+                        onNeuroWakeCompleted = { result ->
+                            lastNeuroRelapseScheduled = neuroWakeConfig.relapseGuardEnabled
+                            lastNeuroResult = result
+                            recordWakeHistoryEntry(
+                                alarmName = currentAlarm?.name ?: "Alarm",
+                                alarmTime = alarmTime,
+                                usedSentinel = true,
+                                profileName = neuroWakeConfig.profile.name,
+                                neuroResult = result
+                            )
                         }
                     )
                 }
@@ -275,6 +368,12 @@ class AlarmOverlayActivity : ComponentActivity() {
         wakeUpAccumulatedSeconds = ((slot?.offsetMs ?: 0L) / 1000).toInt()
         wakeUpComplete = slot?.complete ?: false
         wakeUpTrackingActive = false
+        pendingPickupSignal = false
+        lastNeuroRelapseScheduled = false
+        alarmFiredAtMs = System.currentTimeMillis()
+        lastNeuroResult = null
+        wakeHistoryRecorded = false
+        applyScreenBrightness(-1f)
         restartKey++
 
         isAlarmActive = true
@@ -284,8 +383,57 @@ class AlarmOverlayActivity : ComponentActivity() {
         else AlarmPlaybackService.start(this, alarmTime, alarmId)
     }
 
+    private fun recordWakeHistoryEntry(
+        alarmName: String,
+        alarmTime: String,
+        usedSentinel: Boolean,
+        profileName: String,
+        neuroResult: NeuroWakeSessionResult?
+    ) {
+        if (wakeHistoryRecorded) return
+        wakeHistoryRecorded = true
+        val dismissedAt = System.currentTimeMillis()
+        val firedAt = if (alarmFiredAtMs > 0L) alarmFiredAtMs else dismissedAt
+        val capturedSnooze = snoozeCount
+        val repo = (application as ZenithApplication).userPreferencesRepository
+        lifecycleScope.launch(Dispatchers.IO) {
+            try {
+                repo.recordNeuroWakeSession(
+                    NeuroWakeHistoryEntry(
+                        timestampMs = dismissedAt,
+                        alarmTime = alarmTime,
+                        readinessScore = neuroResult?.readinessScore ?: 0,
+                        medianReactionMs = neuroResult?.medianReactionMs ?: 0,
+                        lapseCount = neuroResult?.lapseCount ?: 0,
+                        noGoErrors = neuroResult?.noGoErrors ?: 0,
+                        roomLightBonusApplied = neuroResult?.roomLightBonusApplied ?: false,
+                        vocalVerified = neuroResult?.vocalVerified ?: false,
+                        breathVerifiedByMic = neuroResult?.breathVerifiedByMic ?: false,
+                        profileName = profileName,
+                        alarmName = alarmName,
+                        alarmFiredAtMs = firedAt,
+                        dismissedAtMs = dismissedAt,
+                        snoozeCount = capturedSnooze,
+                        usedSentinel = usedSentinel
+                    )
+                )
+            } catch (_: Exception) { }
+        }
+    }
+
     private fun dismissWithAutoRepeat() {
         if (testAlarmJson != null) {
+            val testParsed = runCatching {
+                (application as ZenithApplication).userPreferencesRepository
+                    .parseAlarms(testAlarmJson!!).firstOrNull()
+            }.getOrNull()
+            recordWakeHistoryEntry(
+                alarmName = testParsed?.name ?: "Alarm",
+                alarmTime = alarmTime,
+                usedSentinel = testParsed?.neuroWakeConfig?.enabled == true,
+                profileName = testParsed?.neuroWakeConfig?.profile?.name ?: "STANDARD",
+                neuroResult = lastNeuroResult
+            )
             stopAlarmAndFinish()
             return
         }
@@ -298,9 +446,19 @@ class AlarmOverlayActivity : ComponentActivity() {
 
             val alarms = userPreferencesRepository.parseAlarms(prefs.alarmsJson)
             val currentAlarm = AlarmChainHelper.findAlarm(alarms, wantId, wantTime)
+            recordWakeHistoryEntry(
+                alarmName = currentAlarm?.name ?: "Alarm",
+                alarmTime = wantTime,
+                usedSentinel = currentAlarm?.neuroWakeConfig?.enabled == true,
+                profileName = currentAlarm?.neuroWakeConfig?.profile?.name ?: "STANDARD",
+                neuroResult = lastNeuroResult
+            )
             val resolvedId = currentAlarm?.id ?: wantId
 
             val autoRepeat = currentAlarm?.autoRepeatEnabled ?: prefs.alarmAutoRepeatEnabled
+            val neuro = currentAlarm?.neuroWakeConfig
+            val useRelapseGuard = neuro != null && neuro.enabled && neuro.relapseGuardEnabled
+            val primerMin = if (neuro != null && neuro.enabled) neuro.preWakePrimerMinutes else 0
             val isOnce = currentAlarm?.days?.isEmpty() ?: true
             val isRecurring = !isOnce
 
@@ -309,11 +467,22 @@ class AlarmOverlayActivity : ComponentActivity() {
             AlarmBroadcastReceiver.cancelReTrigger(this@AlarmOverlayActivity, wantTime, resolvedId)
             if (isRecurring && currentAlarm != null) {
                 AlarmBroadcastReceiver.scheduleAlarm(
-                    this@AlarmOverlayActivity, currentAlarm.timeString, currentAlarm.days, currentAlarm.id
+                    this@AlarmOverlayActivity,
+                    currentAlarm.timeString,
+                    currentAlarm.days,
+                    currentAlarm.id,
+                    currentAlarm.second,
+                    primerMin
                 )
             }
 
-            if (autoRepeat) {
+            if (useRelapseGuard) {
+                AlarmBroadcastReceiver.cancelUsageCheck(this@AlarmOverlayActivity, wantTime, resolvedId)
+                AlarmBroadcastReceiver.cancelSmartWakeReminder(this@AlarmOverlayActivity)
+                AlarmBroadcastReceiver.scheduleRelapseGuardCheck(
+                    this@AlarmOverlayActivity, wantTime, isOnce, resolvedId, delayMinutes = 8
+                )
+            } else if (autoRepeat) {
                 AlarmBroadcastReceiver.scheduleUsageCheck(
                     this@AlarmOverlayActivity, wantTime, isOnce, 0, resolvedId, dismissAt
                 )
@@ -349,6 +518,13 @@ class AlarmOverlayActivity : ComponentActivity() {
                 userPreferencesRepository.userPreferencesFlow.first().alarmsJson
             )
             val currentAlarm = AlarmChainHelper.findAlarm(alarms, wantId, wantTime)
+            recordWakeHistoryEntry(
+                alarmName = currentAlarm?.name ?: "Alarm",
+                alarmTime = wantTime,
+                usedSentinel = currentAlarm?.neuroWakeConfig?.enabled == true,
+                profileName = currentAlarm?.neuroWakeConfig?.profile?.name ?: "STANDARD",
+                neuroResult = lastNeuroResult
+            )
             val resolvedId = currentAlarm?.id ?: wantId
             val isOnce = currentAlarm?.days?.isEmpty() ?: true
 
@@ -356,8 +532,14 @@ class AlarmOverlayActivity : ComponentActivity() {
             AlarmBroadcastReceiver.cancelSmartChain(this@AlarmOverlayActivity, wantTime, resolvedId)
 
             if (!isOnce && currentAlarm != null) {
+                val primerMin = if (currentAlarm.neuroWakeConfig.enabled) currentAlarm.neuroWakeConfig.preWakePrimerMinutes else 0
                 AlarmBroadcastReceiver.scheduleAlarm(
-                    this@AlarmOverlayActivity, currentAlarm.timeString, currentAlarm.days, currentAlarm.id
+                    this@AlarmOverlayActivity,
+                    currentAlarm.timeString,
+                    currentAlarm.days,
+                    currentAlarm.id,
+                    currentAlarm.second,
+                    primerMin
                 )
             } else if (isOnce && currentAlarm != null) {
                 try {
@@ -421,8 +603,23 @@ class AlarmOverlayActivity : ComponentActivity() {
         }
     }
 
+    private fun applyScreenBrightness(brightness: Float) {
+        try {
+            val lp = window.attributes
+            lp.screenBrightness = if (brightness < 0f) {
+                WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
+            } else {
+                brightness.coerceIn(0.05f, 1.0f)
+            }
+            window.attributes = lp
+        } catch (_: Exception) { }
+    }
+
     private fun stopAlarmAndFinish() {
         isAlarmActive = false
+        applyScreenBrightness(-1f)
+        wakeSensorMonitor?.stop()
+        wakeSensorMonitor = null
         window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         autoDismissJob?.cancel()
         autoDismissJob = null
@@ -450,6 +647,9 @@ class AlarmOverlayActivity : ComponentActivity() {
 
     override fun onDestroy() {
         isAlarmActive = false
+        applyScreenBrightness(-1f)
+        wakeSensorMonitor?.stop()
+        wakeSensorMonitor = null
         isShowing = false
         showingAlarmKey = null
         clearAllWakeUpState()

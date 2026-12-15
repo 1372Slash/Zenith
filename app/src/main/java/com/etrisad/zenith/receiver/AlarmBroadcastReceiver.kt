@@ -64,7 +64,117 @@ class AlarmBroadcastReceiver : BroadcastReceiver() {
                     }
                 }
             }
+            ACTION_PRE_WAKE_PRIMER -> {
+                val alarmTime = intent.getStringExtra(AlarmOverlayActivity.EXTRA_ALARM_TIME) ?: "07:00"
+                val alarmId = intent.getLongExtra(EXTRA_ALARM_ID, 0L)
+                if (!AlarmOverlayActivity.isShowing) {
+                    try {
+                        com.etrisad.zenith.service.AlarmPlaybackService.startPreWakePrimer(context, alarmTime, alarmId)
+                    } catch (_: Exception) { }
+                }
+            }
+            ACTION_RELAPSE_GUARD_CHECK -> {
+                val pending = goAsync()
+                CoroutineScope(Dispatchers.Default).launch {
+                    try {
+                        handleRelapseGuardCheck(context, intent)
+                    } catch (_: Exception) {
+                    } finally {
+                        try { pending.finish() } catch (_: Exception) { }
+                    }
+                }
+            }
+            ACTION_RELAPSE_CONFIRM_AWAKE -> {
+                val alarmTime = intent.getStringExtra(AlarmOverlayActivity.EXTRA_ALARM_TIME) ?: "07:00"
+                val alarmId = intent.getLongExtra(EXTRA_ALARM_ID, 0L)
+                val isOnce = intent.getBooleanExtra(EXTRA_IS_ONCE, false)
+                cancelRelapseGuard(context, alarmTime, alarmId)
+                sendRelapseVerifiedNotification(context, alarmTime)
+                if (isOnce) {
+                    val pending = goAsync()
+                    CoroutineScope(Dispatchers.IO).launch {
+                        try { disableAlarm(context, alarmTime, alarmId) } catch (_: Exception) { }
+                        finally { try { pending.finish() } catch (_: Exception) { } }
+                    }
+                }
+            }
+            ACTION_RELAPSE_GUARD_TIMEOUT -> {
+                val alarmTime = intent.getStringExtra(AlarmOverlayActivity.EXTRA_ALARM_TIME) ?: "07:00"
+                val alarmId = intent.getLongExtra(EXTRA_ALARM_ID, 0L)
+                cancelRelapseGuardNotification(context)
+                if (!AlarmOverlayActivity.isShowing) {
+                    showAlarm(context, alarmTime, intent)
+                }
+            }
         }
+    }
+
+    private suspend fun handleRelapseGuardCheck(context: Context, intent: Intent) {
+        val alarmTime = intent.getStringExtra(AlarmOverlayActivity.EXTRA_ALARM_TIME) ?: "07:00"
+        val alarmId = intent.getLongExtra(EXTRA_ALARM_ID, 0L)
+        val isOnce = intent.getBooleanExtra(EXTRA_IS_ONCE, false)
+        if (AlarmOverlayActivity.isShowing) return
+
+        val snapshot = com.etrisad.zenith.service.neuro.WakeSensorMonitor.captureRelapseSnapshot(context)
+        if (snapshot.indicatesUserAwake) {
+            cancelRelapseGuard(context, alarmTime, alarmId)
+            sendRelapseVerifiedNotification(context, alarmTime)
+            if (isOnce) disableAlarm(context, alarmTime, alarmId)
+        } else {
+            // Room is still dark and phone lies flat/inactive: send 1-tap Wake Ping with 45s timeout
+            showRelapsePingNotification(context, alarmTime, alarmId, isOnce)
+            scheduleRelapseGuardTimeout(context, alarmTime, alarmId, isOnce)
+        }
+    }
+
+    private fun showRelapsePingNotification(context: Context, alarmTime: String, alarmId: Long, isOnce: Boolean) {
+        try {
+            ensureFiringChannel(context)
+            val manager = context.getSystemService(NotificationManager::class.java) ?: return
+            val confirmIntent = Intent(context, AlarmBroadcastReceiver::class.java).apply {
+                action = ACTION_RELAPSE_CONFIRM_AWAKE
+                putExtra(AlarmOverlayActivity.EXTRA_ALARM_TIME, alarmTime)
+                putExtra(EXTRA_IS_ONCE, isOnce)
+                if (alarmId > 0L) putExtra(EXTRA_ALARM_ID, alarmId)
+            }
+            val confirmPi = PendingIntent.getBroadcast(
+                context,
+                notificationRequestCode(alarmTime, alarmId, 31),
+                confirmIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+            val builder = NotificationCompat.Builder(context, CHANNEL_ID_FIRING)
+                .setContentTitle("Sentinel Relapse Guard")
+                .setContentText("Dark room & flat phone detected. Tap to confirm you're awake (45s).")
+                .setSmallIcon(R.drawable.ic_alarm_smart_wake)
+                .setPriority(NotificationCompat.PRIORITY_HIGH)
+                .setCategory(NotificationCompat.CATEGORY_ALARM)
+                .setContentIntent(confirmPi)
+                .addAction(R.drawable.ic_alarm_off, "I'm Awake!", confirmPi)
+                .setAutoCancel(true)
+                .setOngoing(true)
+            manager.notify(NOTIFICATION_ID_RELAPSE_GUARD, builder.build())
+        } catch (_: Exception) { }
+    }
+
+    private fun sendRelapseVerifiedNotification(context: Context, alarmTime: String) {
+        try {
+            cancelRelapseGuardNotification(context)
+            ensureInfoChannel(context)
+            val manager = context.getSystemService(NotificationManager::class.java) ?: return
+            val builder = NotificationCompat.Builder(context, CHANNEL_ID_INFO)
+                .setContentTitle("Morning Wake Verified")
+                .setContentText("Sentinel confirmed you stayed awake after $alarmTime.")
+                .setSmallIcon(R.drawable.ic_alarm_smart_wake)
+                .setPriority(NotificationCompat.PRIORITY_LOW)
+                .setCategory(NotificationCompat.CATEGORY_REMINDER)
+                .setSilent(true)
+                .setAutoCancel(true)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                builder.setTimeoutAfter(90_000L)
+            }
+            manager.notify(NOTIFICATION_ID_COMPLETE, builder.build())
+        } catch (_: Exception) { }
     }
 
     private suspend fun handleCheckUsage(context: Context, intent: Intent) {
@@ -313,6 +423,10 @@ class AlarmBroadcastReceiver : BroadcastReceiver() {
         const val ACTION_FIRE_ALARM = "com.etrisad.zenith.action.FIRE_ALARM"
         const val ACTION_CHECK_USAGE = "com.etrisad.zenith.action.CHECK_USAGE"
         const val ACTION_RE_TRIGGER = "com.etrisad.zenith.action.RE_TRIGGER_ALARM"
+        const val ACTION_PRE_WAKE_PRIMER = "com.etrisad.zenith.action.PRE_WAKE_PRIMER"
+        const val ACTION_RELAPSE_GUARD_CHECK = "com.etrisad.zenith.action.RELAPSE_GUARD_CHECK"
+        const val ACTION_RELAPSE_CONFIRM_AWAKE = "com.etrisad.zenith.action.RELAPSE_CONFIRM_AWAKE"
+        const val ACTION_RELAPSE_GUARD_TIMEOUT = "com.etrisad.zenith.action.RELAPSE_GUARD_TIMEOUT"
         const val EXTRA_IS_ONCE = "extra_is_once"
         const val EXTRA_ALARM_ID = "alarm_id"
         const val EXTRA_DISMISS_AT = "extra_dismiss_at"
@@ -322,6 +436,7 @@ class AlarmBroadcastReceiver : BroadcastReceiver() {
         const val NOTIFICATION_ID_MISSED = 2003
         const val NOTIFICATION_ID_SMART_WAKE_REMINDER = 2004
         const val NOTIFICATION_ID_TEST_GOAL = 2005
+        const val NOTIFICATION_ID_RELAPSE_GUARD = 2006
         const val CHANNEL_ID_FIRING = "zenith_alarm_channel"
         const val CHANNEL_ID_INFO = "zenith_alarm_info_channel"
         internal const val USAGE_GRACE_MS = 5_000L
@@ -333,6 +448,9 @@ class AlarmBroadcastReceiver : BroadcastReceiver() {
         private const val REQUEST_CODE_CHECK_BASE = 5000
         private const val REQUEST_CODE_RE_TRIGGER_BASE = 8000
         private const val REQUEST_CODE_SNOOZE_BASE = 3000
+        private const val REQUEST_CODE_PRIMER_BASE = 11000
+        private const val REQUEST_CODE_RELAPSE_BASE = 14000
+        private const val REQUEST_CODE_RELAPSE_TIMEOUT_BASE = 17000
         private fun requestCodeFor(base: Int, alarmTime: String): Int {
             val parts = alarmTime.split(":")
             val hour = parts.getOrNull(0)?.toIntOrNull() ?: 0
@@ -415,7 +533,8 @@ class AlarmBroadcastReceiver : BroadcastReceiver() {
             alarmTime: String,
             days: Set<Int> = emptySet(),
             alarmId: Long = 0L,
-            second: Int = 0
+            second: Int = 0,
+            preWakePrimerMinutes: Int = 0
         ) {
             val (hour, minute) = parseHourMinute(alarmTime) ?: return
             val requestCode = if (alarmId > 0L) requestCodeForId(REQUEST_CODE_ALARM_BASE, alarmTime, alarmId)
@@ -435,6 +554,119 @@ class AlarmBroadcastReceiver : BroadcastReceiver() {
             val triggerAtMillis = calculateTriggerMillis(alarmTime, days, second)
 
             setExactAlarm(context, triggerAtMillis, pendingIntent)
+
+            if (preWakePrimerMinutes > 0) {
+                schedulePreWakePrimer(context, alarmTime, alarmId, triggerAtMillis, preWakePrimerMinutes)
+            } else {
+                cancelPreWakePrimer(context, alarmTime, alarmId)
+            }
+        }
+
+        fun schedulePreWakePrimer(
+            context: Context,
+            alarmTime: String,
+            alarmId: Long,
+            mainAlarmTriggerMillis: Long,
+            primerMinutes: Int
+        ) {
+            val safeMin = primerMinutes.coerceIn(1, 15)
+            val primerTriggerAt = mainAlarmTriggerMillis - safeMin * 60_000L
+            if (primerTriggerAt <= System.currentTimeMillis() + 30_000L) return
+
+            val reqCode = if (alarmId > 0L) requestCodeForId(REQUEST_CODE_PRIMER_BASE, alarmTime, alarmId)
+            else requestCodeFor(REQUEST_CODE_PRIMER_BASE, alarmTime)
+            val intent = Intent(context, AlarmBroadcastReceiver::class.java).apply {
+                action = ACTION_PRE_WAKE_PRIMER
+                putExtra(AlarmOverlayActivity.EXTRA_ALARM_TIME, alarmTime)
+                if (alarmId > 0L) putExtra(EXTRA_ALARM_ID, alarmId)
+            }
+            val pi = PendingIntent.getBroadcast(
+                context, reqCode, intent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+            setExactAlarm(context, primerTriggerAt, pi)
+        }
+
+        fun cancelPreWakePrimer(context: Context, alarmTime: String, alarmId: Long = 0L) {
+            cancelPendingIfExists(context, requestCodeFor(REQUEST_CODE_PRIMER_BASE, alarmTime), ACTION_PRE_WAKE_PRIMER)
+            if (alarmId > 0L) {
+                cancelPendingIfExists(
+                    context,
+                    requestCodeForId(REQUEST_CODE_PRIMER_BASE, alarmTime, alarmId),
+                    ACTION_PRE_WAKE_PRIMER
+                )
+            }
+        }
+
+        fun scheduleRelapseGuardCheck(
+            context: Context,
+            alarmTime: String,
+            isOnce: Boolean = false,
+            alarmId: Long = 0L,
+            delayMinutes: Int = 8
+        ) {
+            cancelRelapseGuard(context, alarmTime, alarmId)
+            val reqCode = if (alarmId > 0L) requestCodeForId(REQUEST_CODE_RELAPSE_BASE, alarmTime, alarmId)
+            else requestCodeFor(REQUEST_CODE_RELAPSE_BASE, alarmTime)
+            val intent = Intent(context, AlarmBroadcastReceiver::class.java).apply {
+                action = ACTION_RELAPSE_GUARD_CHECK
+                putExtra(AlarmOverlayActivity.EXTRA_ALARM_TIME, alarmTime)
+                putExtra(EXTRA_IS_ONCE, isOnce)
+                if (alarmId > 0L) putExtra(EXTRA_ALARM_ID, alarmId)
+            }
+            val pi = PendingIntent.getBroadcast(
+                context, reqCode, intent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+            val triggerAt = System.currentTimeMillis() + delayMinutes.coerceIn(1, 20) * 60_000L
+            setExactAlarm(context, triggerAt, pi)
+        }
+
+        private fun scheduleRelapseGuardTimeout(
+            context: Context,
+            alarmTime: String,
+            alarmId: Long,
+            isOnce: Boolean
+        ) {
+            val reqCode = if (alarmId > 0L) requestCodeForId(REQUEST_CODE_RELAPSE_TIMEOUT_BASE, alarmTime, alarmId)
+            else requestCodeFor(REQUEST_CODE_RELAPSE_TIMEOUT_BASE, alarmTime)
+            val intent = Intent(context, AlarmBroadcastReceiver::class.java).apply {
+                action = ACTION_RELAPSE_GUARD_TIMEOUT
+                putExtra(AlarmOverlayActivity.EXTRA_ALARM_TIME, alarmTime)
+                putExtra(EXTRA_IS_ONCE, isOnce)
+                if (alarmId > 0L) putExtra(EXTRA_ALARM_ID, alarmId)
+            }
+            val pi = PendingIntent.getBroadcast(
+                context, reqCode, intent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+            setExactAlarm(context, System.currentTimeMillis() + 45_000L, pi)
+        }
+
+        fun cancelRelapseGuard(context: Context, alarmTime: String, alarmId: Long = 0L) {
+            cancelRelapseGuardNotification(context)
+            cancelPendingIfExists(
+                context, requestCodeFor(REQUEST_CODE_RELAPSE_BASE, alarmTime), ACTION_RELAPSE_GUARD_CHECK
+            )
+            cancelPendingIfExists(
+                context, requestCodeFor(REQUEST_CODE_RELAPSE_TIMEOUT_BASE, alarmTime), ACTION_RELAPSE_GUARD_TIMEOUT
+            )
+            if (alarmId > 0L) {
+                cancelPendingIfExists(
+                    context, requestCodeForId(REQUEST_CODE_RELAPSE_BASE, alarmTime, alarmId), ACTION_RELAPSE_GUARD_CHECK
+                )
+                cancelPendingIfExists(
+                    context,
+                    requestCodeForId(REQUEST_CODE_RELAPSE_TIMEOUT_BASE, alarmTime, alarmId),
+                    ACTION_RELAPSE_GUARD_TIMEOUT
+                )
+            }
+        }
+
+        fun cancelRelapseGuardNotification(context: Context) {
+            try {
+                (context.getSystemService(NotificationManager::class.java))?.cancel(NOTIFICATION_ID_RELAPSE_GUARD)
+            } catch (_: Exception) { }
         }
 
         fun cancelAlarm(context: Context) {
@@ -465,6 +697,8 @@ class AlarmBroadcastReceiver : BroadcastReceiver() {
                 }
                 cancelReTrigger(context, alarmTime, alarmId)
                 cancelUsageCheck(context, alarmTime, alarmId)
+                cancelPreWakePrimer(context, alarmTime, alarmId)
+                cancelRelapseGuard(context, alarmTime, alarmId)
                 cancelSmartWakeReminder(context)
                 cancelFiringNotification(context)
             } else {
@@ -797,6 +1031,7 @@ class AlarmBroadcastReceiver : BroadcastReceiver() {
         fun cancelSmartChain(context: Context, alarmTime: String, alarmId: Long = 0L) {
             cancelReTrigger(context, alarmTime, alarmId)
             cancelUsageCheck(context, alarmTime, alarmId)
+            cancelRelapseGuard(context, alarmTime, alarmId)
             cancelSmartWakeReminder(context)
             cancelFiringNotification(context)
         }
@@ -805,7 +1040,8 @@ class AlarmBroadcastReceiver : BroadcastReceiver() {
             cancelAlarm(context)
             for (alarm in enabledAlarms) {
                 cancelAlarm(context, alarm.timeString, alarm.id)
-                scheduleAlarm(context, alarm.timeString, alarm.days, alarm.id, alarm.second)
+                val primerMinutes = if (alarm.neuroWakeConfig.enabled) alarm.neuroWakeConfig.preWakePrimerMinutes else 0
+                scheduleAlarm(context, alarm.timeString, alarm.days, alarm.id, alarm.second, primerMinutes)
             }
         }
 

@@ -46,6 +46,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import com.etrisad.zenith.data.model.AlarmItem
 import com.etrisad.zenith.data.model.AlarmSoundItem
+import com.etrisad.zenith.data.model.NeuroWakeConfig
 import com.etrisad.zenith.ui.components.pausepoint.AlarmDismissTasks
 import com.etrisad.zenith.ui.components.pausepoint.PausePointTaskType
 import com.etrisad.zenith.ui.theme.LocalAnimationDurationScale
@@ -83,6 +84,7 @@ fun AlarmItemSettingsBottomSheet(
     wakeUpAppPackageNames: List<String> = emptyList(),
     wakeUpAppDurationSeconds: Int = 120,
     dismissTaskTypeNames: Set<String> = emptySet(),
+    neuroWakeConfig: NeuroWakeConfig = NeuroWakeConfig(),
     pausePointQrCodeCount: Int = 0,
     pausePointNfcTagCount: Int = 0,
     initialAlarmId: Long = 0L,
@@ -93,7 +95,7 @@ fun AlarmItemSettingsBottomSheet(
     bedtimeEndTime: String = "07:00",
     onTestAlarm: (AlarmItem) -> Unit = {},
     onDismiss: () -> Unit,
-    onSave: suspend (name: String, soundUri: String?, soundList: List<AlarmSoundItem>, soundEnabled: Boolean, autoRepeatEnabled: Boolean, selectedDays: Set<Int>, vibrateEnabled: Boolean, snoozeDurationMinutes: Int, snoozeMaxCount: Int, gradualVolumeEnabled: Boolean, gradualVolumeDurationSeconds: Int, mathChallengeEnabled: Boolean, alarmVolume: Float, ttsEnabled: Boolean, ttsCustomPhrase: String?, ttsLanguage: String?, ttsTalkAfterSeconds: Int, ttsRepeatCount: Int, ttsIntervalSeconds: Int, preventVolumeDrop: Boolean, wakeUpAppPackageNames: List<String>, wakeUpAppDurationSeconds: Int, dismissTaskTypeNames: Set<String>, resolvedHour: Int, resolvedMinute: Int, resolvedSecond: Int) -> Unit,
+    onSave: suspend (name: String, soundUri: String?, soundList: List<AlarmSoundItem>, soundEnabled: Boolean, autoRepeatEnabled: Boolean, selectedDays: Set<Int>, vibrateEnabled: Boolean, snoozeDurationMinutes: Int, snoozeMaxCount: Int, gradualVolumeEnabled: Boolean, gradualVolumeDurationSeconds: Int, mathChallengeEnabled: Boolean, alarmVolume: Float, ttsEnabled: Boolean, ttsCustomPhrase: String?, ttsLanguage: String?, ttsTalkAfterSeconds: Int, ttsRepeatCount: Int, ttsIntervalSeconds: Int, preventVolumeDrop: Boolean, wakeUpAppPackageNames: List<String>, wakeUpAppDurationSeconds: Int, dismissTaskTypeNames: Set<String>, neuroWakeConfig: NeuroWakeConfig, resolvedHour: Int, resolvedMinute: Int, resolvedSecond: Int) -> Unit,
     onTimeClick: (() -> Unit)? = null,
     onTimeChanged: ((hour: Int, minute: Int, second: Int) -> Unit)? = null,
     alarmTimeText: String? = null
@@ -123,6 +125,7 @@ fun AlarmItemSettingsBottomSheet(
         initialWakeUpAppPackageNames = wakeUpAppPackageNames,
         initialWakeUpAppDurationSeconds = wakeUpAppDurationSeconds,
         initialDismissTaskTypeNames = dismissTaskTypeNames,
+        initialNeuroWakeConfig = neuroWakeConfig,
         pausePointQrCodeCount = pausePointQrCodeCount,
         pausePointNfcTagCount = pausePointNfcTagCount,
         initialAlarmId = initialAlarmId,
@@ -170,6 +173,7 @@ private fun AlarmSettingsSheetContent(
     initialWakeUpAppPackageNames: List<String> = emptyList(),
     initialWakeUpAppDurationSeconds: Int = 120,
     initialDismissTaskTypeNames: Set<String> = emptySet(),
+    initialNeuroWakeConfig: NeuroWakeConfig = NeuroWakeConfig(),
     pausePointQrCodeCount: Int = 0,
     pausePointNfcTagCount: Int = 0,
     initialAlarmId: Long = 0L,
@@ -180,7 +184,7 @@ private fun AlarmSettingsSheetContent(
     bedtimeEndTime: String = "07:00",
     onTestAlarm: (AlarmItem) -> Unit = {},
     onDismiss: () -> Unit,
-    onSave: suspend (name: String, soundUri: String?, soundList: List<AlarmSoundItem>, soundEnabled: Boolean, autoRepeatEnabled: Boolean, selectedDays: Set<Int>, vibrateEnabled: Boolean, snoozeDurationMinutes: Int, snoozeMaxCount: Int, gradualVolumeEnabled: Boolean, gradualVolumeDurationSeconds: Int, mathChallengeEnabled: Boolean, alarmVolume: Float, ttsEnabled: Boolean, ttsCustomPhrase: String?, ttsLanguage: String?, ttsTalkAfterSeconds: Int, ttsRepeatCount: Int, ttsIntervalSeconds: Int, preventVolumeDrop: Boolean, wakeUpAppPackageNames: List<String>, wakeUpAppDurationSeconds: Int, dismissTaskTypeNames: Set<String>, resolvedHour: Int, resolvedMinute: Int, resolvedSecond: Int) -> Unit,
+    onSave: suspend (name: String, soundUri: String?, soundList: List<AlarmSoundItem>, soundEnabled: Boolean, autoRepeatEnabled: Boolean, selectedDays: Set<Int>, vibrateEnabled: Boolean, snoozeDurationMinutes: Int, snoozeMaxCount: Int, gradualVolumeEnabled: Boolean, gradualVolumeDurationSeconds: Int, mathChallengeEnabled: Boolean, alarmVolume: Float, ttsEnabled: Boolean, ttsCustomPhrase: String?, ttsLanguage: String?, ttsTalkAfterSeconds: Int, ttsRepeatCount: Int, ttsIntervalSeconds: Int, preventVolumeDrop: Boolean, wakeUpAppPackageNames: List<String>, wakeUpAppDurationSeconds: Int, dismissTaskTypeNames: Set<String>, neuroWakeConfig: NeuroWakeConfig, resolvedHour: Int, resolvedMinute: Int, resolvedSecond: Int) -> Unit,
     onTimeClick: (() -> Unit)?,
     onTimeChanged: ((hour: Int, minute: Int, second: Int) -> Unit)? = null,
     alarmTimeText: String?
@@ -285,6 +289,7 @@ private fun AlarmSettingsSheetContent(
     var preventVolumeDrop by remember { mutableStateOf(initialPreventVolumeDrop) }
     var wakeUpAppPackageNames by remember { mutableStateOf(initialWakeUpAppPackageNames) }
     var wakeUpAppDurationSeconds by remember { mutableStateOf(initialWakeUpAppDurationSeconds) }
+    var neuroWakeConfig by remember { mutableStateOf(initialNeuroWakeConfig) }
     var useCertainAppEnabled by remember { mutableStateOf(initialWakeUpAppPackageNames.isNotEmpty()) }
     var showWakeUpAppPicker by remember { mutableStateOf(false) }
     var isSaving by remember { mutableStateOf(false) }
@@ -461,6 +466,7 @@ private fun AlarmSettingsSheetContent(
             if (useCertainAppEnabled && wakeUpAppPackageNames.isNotEmpty()) wakeUpAppPackageNames else emptyList(),
             wakeUpAppDurationSeconds,
             dismissTaskTypeNames,
+            neuroWakeConfig.sanitized(),
             resolvedHour,
             resolvedMinute,
             resolvedSecond
@@ -1442,43 +1448,45 @@ private fun AlarmSettingsSheetContent(
                                         color = MaterialTheme.colorScheme.error
                                     )
                                 }
-                                ZenithButton(
-                                    onClick = {
-                                        val (testHour, testMinute, testSecond) = resolveFinalTime()
-                                        val effectiveList = alarmSoundList.ifEmpty { listOf(AlarmSoundItem.defaultSound()) }
-                                        onTestAlarm(
-                                            AlarmItem(
-                                                id = initialAlarmId,
-                                                hour = testHour,
-                                                minute = testMinute,
-                                                second = testSecond,
-                                                name = alarmName,
-                                                days = selectedDays,
-                                                soundUri = effectiveList.firstOrNull()?.uri,
-                                                soundList = effectiveList,
-                                                playedSoundIds = initialPlayedSoundIds,
-                                                soundEnabled = alarmSoundEnabled,
-                                                autoRepeatEnabled = alarmAutoRepeatEnabled,
-                                                vibrateEnabled = vibrateEnabled,
-                                                snoozeDurationMinutes = snoozeDurationMinutes,
-                                                snoozeMaxCount = snoozeMaxCount,
-                                                gradualVolumeEnabled = gradualVolumeEnabled,
-                                                gradualVolumeDurationSeconds = gradualVolumeDurationSeconds,
-                                                mathChallengeEnabled = PausePointTaskType.MATH.name in dismissTaskTypeNames,
-                                                dismissTaskTypeNames = dismissTaskTypeNames,
-                                                alarmVolume = alarmVolume,
-                                                ttsEnabled = ttsEnabled,
-                                                ttsCustomPhrase = ttsCustomPhrase,
-                                                ttsLanguage = ttsLanguage,
-                                                ttsTalkAfterSeconds = ttsTalkAfterSeconds,
-                                                ttsRepeatCount = ttsRepeatCount,
-                                                ttsIntervalSeconds = ttsIntervalSeconds,
-                                                preventVolumeDrop = preventVolumeDrop,
-                                                wakeUpAppPackageNames = if (useCertainAppEnabled && wakeUpAppPackageNames.isNotEmpty()) wakeUpAppPackageNames else emptyList(),
-                                                wakeUpAppDurationSeconds = wakeUpAppDurationSeconds
-                                            )
+                                fun triggerTestAlarm() {
+                                    val (testHour, testMinute, testSecond) = resolveFinalTime()
+                                    val effectiveList = alarmSoundList.ifEmpty { listOf(AlarmSoundItem.defaultSound()) }
+                                    onTestAlarm(
+                                        AlarmItem(
+                                            id = initialAlarmId,
+                                            hour = testHour,
+                                            minute = testMinute,
+                                            second = testSecond,
+                                            name = alarmName,
+                                            days = selectedDays,
+                                            soundUri = effectiveList.firstOrNull()?.uri,
+                                            soundList = effectiveList,
+                                            playedSoundIds = initialPlayedSoundIds,
+                                            soundEnabled = alarmSoundEnabled,
+                                            autoRepeatEnabled = alarmAutoRepeatEnabled,
+                                            vibrateEnabled = vibrateEnabled,
+                                            snoozeDurationMinutes = snoozeDurationMinutes,
+                                            snoozeMaxCount = snoozeMaxCount,
+                                            gradualVolumeEnabled = gradualVolumeEnabled,
+                                            gradualVolumeDurationSeconds = gradualVolumeDurationSeconds,
+                                            mathChallengeEnabled = PausePointTaskType.MATH.name in dismissTaskTypeNames,
+                                            dismissTaskTypeNames = dismissTaskTypeNames,
+                                            alarmVolume = alarmVolume,
+                                            ttsEnabled = ttsEnabled,
+                                            ttsCustomPhrase = ttsCustomPhrase,
+                                            ttsLanguage = ttsLanguage,
+                                            ttsTalkAfterSeconds = ttsTalkAfterSeconds,
+                                            ttsRepeatCount = ttsRepeatCount,
+                                            ttsIntervalSeconds = ttsIntervalSeconds,
+                                            preventVolumeDrop = preventVolumeDrop,
+                                            wakeUpAppPackageNames = if (useCertainAppEnabled && wakeUpAppPackageNames.isNotEmpty()) wakeUpAppPackageNames else emptyList(),
+                                            wakeUpAppDurationSeconds = wakeUpAppDurationSeconds,
+                                            neuroWakeConfig = neuroWakeConfig.sanitized()
                                         )
-                                    },
+                                    )
+                                }
+                                ZenithButton(
+                                    onClick = { triggerTestAlarm() },
                                     text = "Test Alarm",
                                     icon = ZenithIcons.PlayArrow,
                                     type = ZenithButtonType.Outlined,
@@ -1487,6 +1495,53 @@ private fun AlarmSettingsSheetContent(
                                 )
                             }
                         }
+
+                        Spacer(modifier = Modifier.height(20.dp))
+
+                        PreferenceCategory(title = "Sentinel Neuro-Wake")
+
+                        SentinelNeuroWakeSettingsSection(
+                            config = neuroWakeConfig,
+                            onConfigChange = { neuroWakeConfig = it },
+                            containerColor = containerColor,
+                            onTestSentinel = {
+                                val (testHour, testMinute, testSecond) = resolveFinalTime()
+                                val effectiveList = alarmSoundList.ifEmpty { listOf(AlarmSoundItem.defaultSound()) }
+                                onTestAlarm(
+                                    AlarmItem(
+                                        id = initialAlarmId,
+                                        hour = testHour,
+                                        minute = testMinute,
+                                        second = testSecond,
+                                        name = alarmName,
+                                        days = selectedDays,
+                                        soundUri = effectiveList.firstOrNull()?.uri,
+                                        soundList = effectiveList,
+                                        playedSoundIds = initialPlayedSoundIds,
+                                        soundEnabled = true,
+                                        autoRepeatEnabled = alarmAutoRepeatEnabled,
+                                        vibrateEnabled = vibrateEnabled,
+                                        snoozeDurationMinutes = snoozeDurationMinutes,
+                                        snoozeMaxCount = snoozeMaxCount,
+                                        gradualVolumeEnabled = gradualVolumeEnabled,
+                                        gradualVolumeDurationSeconds = gradualVolumeDurationSeconds,
+                                        mathChallengeEnabled = PausePointTaskType.MATH.name in dismissTaskTypeNames,
+                                        dismissTaskTypeNames = dismissTaskTypeNames,
+                                        alarmVolume = alarmVolume.coerceAtLeast(0.75f),
+                                        ttsEnabled = ttsEnabled,
+                                        ttsCustomPhrase = ttsCustomPhrase,
+                                        ttsLanguage = ttsLanguage,
+                                        ttsTalkAfterSeconds = ttsTalkAfterSeconds,
+                                        ttsRepeatCount = ttsRepeatCount,
+                                        ttsIntervalSeconds = ttsIntervalSeconds,
+                                        preventVolumeDrop = preventVolumeDrop,
+                                        wakeUpAppPackageNames = if (useCertainAppEnabled && wakeUpAppPackageNames.isNotEmpty()) wakeUpAppPackageNames else emptyList(),
+                                        wakeUpAppDurationSeconds = wakeUpAppDurationSeconds,
+                                        neuroWakeConfig = neuroWakeConfig.sanitized().copy(enabled = true)
+                                    )
+                                )
+                            }
+                        )
 
                         Spacer(modifier = Modifier.height(24.dp))
 

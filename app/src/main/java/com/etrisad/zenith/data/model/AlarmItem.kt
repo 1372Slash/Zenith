@@ -91,7 +91,8 @@ data class AlarmItem(
     val ttsIntervalSeconds: Int = 3,
     val preventVolumeDrop: Boolean = false,
     val wakeUpAppPackageNames: List<String> = emptyList(),
-    val wakeUpAppDurationSeconds: Int = 120
+    val wakeUpAppDurationSeconds: Int = 120,
+    val neuroWakeConfig: NeuroWakeConfig = NeuroWakeConfig()
 ) {
     val timeString: String
         get() = String.format(java.util.Locale.US, "%02d:%02d", hour, minute)
