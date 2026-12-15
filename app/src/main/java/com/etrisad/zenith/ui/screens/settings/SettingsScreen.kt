@@ -9,8 +9,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -22,6 +20,7 @@ import androidx.navigation.NavController
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import com.etrisad.zenith.BuildConfig
 import com.etrisad.zenith.ZenithApplication
+import com.etrisad.zenith.data.config.UpdateConfig
 import com.etrisad.zenith.data.manager.GitHubUpdateManager
 import com.etrisad.zenith.data.preferences.BlockingMode
 import com.etrisad.zenith.data.preferences.PerformanceConfig
@@ -30,10 +29,12 @@ import com.etrisad.zenith.data.preferences.UserPreferences
 import com.etrisad.zenith.data.preferences.UserPreferencesRepository
 import com.etrisad.zenith.data.preferences.detectPreset
 import com.etrisad.zenith.data.remote.model.GitHubRelease
+import com.etrisad.zenith.ui.components.settingsCategoryContainerSharedKey
 import com.etrisad.zenith.ui.navigation.Screen
 import com.etrisad.zenith.util.DiagnosticReportUtils
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import com.etrisad.zenith.ui.icons.ZenithIcons
 
 @Composable
 fun SettingsScreen(
@@ -45,6 +46,7 @@ fun SettingsScreen(
     onOpenGuidedPath: () -> Unit = {}
 ) {
     val preferences by preferencesRepository.userPreferencesFlow.collectAsState(initial = UserPreferences())
+    val strings = com.etrisad.zenith.i18n.LocalAppStrings.current
     val coroutineScope = rememberCoroutineScope()
     val context = androidx.compose.ui.platform.LocalContext.current
     val app = context.applicationContext as ZenithApplication
@@ -102,10 +104,14 @@ fun SettingsScreen(
                         showUpdateSheet = true
                     }
                     is GitHubUpdateManager.UpdateResult.NoUpdate -> {
-                        Toast.makeText(context, "Zenith is up to date!", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, strings.t(com.etrisad.zenith.i18n.StringKey.Hub.upToDate), Toast.LENGTH_SHORT).show()
                     }
                     is GitHubUpdateManager.UpdateResult.Error -> {
-                        Toast.makeText(context, "Update check failed: ${result.message}", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(
+                            context,
+                            strings.t(com.etrisad.zenith.i18n.StringKey.Hub.updateFailed, result.message),
+                            Toast.LENGTH_SHORT
+                        ).show()
                     }
                 }
                 checkingForUpdate = false
@@ -120,7 +126,7 @@ fun SettingsScreen(
                 allReleases = releases
                 showChangelogSheet = true
             } else {
-                Toast.makeText(context, "Failed to fetch changelog", Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, strings.t(com.etrisad.zenith.i18n.StringKey.Hub.changelogFailed), Toast.LENGTH_SHORT).show()
             }
         }
     }
@@ -136,32 +142,7 @@ fun SettingsScreen(
                 majorReleases = if (filtered.isNotEmpty()) {
                     filtered
                 } else {
-                    listOf(
-                        GitHubRelease(
-                            tagName = "v1.6.4",
-                            name = "Zenith v1.6.4 - Gleam Update",
-                            body = "# Zenith v1.6.4\n[QOL]\n## What's New\n* ✨ Added Gleam major update badge and interactive changelog viewer in About.\n* 🎨 Enhanced image rendering inside changelog dialogs and bottom sheets.\n* 🚀 Improved Guided Path onboarding animations.",
-                            htmlUrl = "https://github.com/1372Slash/Zenith/releases/tag/v1.6.4",
-                            publishedAt = "2026-11-01T00:00:00Z",
-                            assets = emptyList()
-                        ),
-                        GitHubRelease(
-                            tagName = "v1.6.3.1",
-                            name = "Zenith v1.6.3.1",
-                            body = "# Zenith v1.6.3.1\n[Bug Fixes]\n* 🐛 Bug fixes and stability improvements.",
-                            htmlUrl = "https://github.com/1372Slash/Zenith/releases/tag/v1.6.3.1",
-                            publishedAt = "2026-11-01T00:00:00Z",
-                            assets = emptyList()
-                        ),
-                        GitHubRelease(
-                            tagName = "v1.6.3",
-                            name = "Zenith v1.6.3",
-                            body = "# Zenith v1.6.3\n[Performances]\n* 🚀 Performance optimizations and dependency updates.",
-                            htmlUrl = "https://github.com/1372Slash/Zenith/releases/tag/v1.6.3",
-                            publishedAt = "2026-10-28T00:00:00Z",
-                            assets = emptyList()
-                        )
-                    )
+                    UpdateConfig.FALLBACK_MAJOR_RELEASES
                 }
                 showMajorChangelogSheet = true
             }
@@ -204,6 +185,7 @@ fun SettingsScreen(
                     onOpenGuidedPath = onOpenGuidedPath,
                     preferences = preferences,
                     onSetTarget = { mins -> coroutineScope.launch { preferencesRepository.setScreenTimeTarget(mins) } },
+                    onSetBlockAppsOnTargetReached = { enabled -> coroutineScope.launch { preferencesRepository.setBlockAppsOnTargetReached(enabled) } },
                     onSetEmergencyRecharge = { mins -> coroutineScope.launch { preferencesRepository.setEmergencyRechargeDuration(mins) } },
                     onSetDelayAppDuration = { secs -> coroutineScope.launch { preferencesRepository.setDelayAppDuration(secs) } },
                     onSetDayStartTime = { hour, minute -> coroutineScope.launch { preferencesRepository.setDayStartTime(hour, minute) } },
@@ -217,33 +199,36 @@ fun SettingsScreen(
 
             item {
                 Spacer(modifier = Modifier.height(16.dp))
-                PreferenceCategory(title = "Categories")
+                PreferenceCategory(title = strings.t(com.etrisad.zenith.i18n.StringKey.Hub.categories))
 
                 SettingsActionItem(
-                    title = "Features",
-                    summary = "Mindful Gateway, Session Overlay, Early Kick, and more",
+                    title = strings.t(com.etrisad.zenith.i18n.StringKey.Hub.features),
+                    summary = strings.t(com.etrisad.zenith.i18n.StringKey.Hub.featuresSummary),
                     onClick = { navController.navigate(Screen.SettingsCategory.createRoute("Features")) },
-                    icon = Icons.Outlined.AutoFixHigh,
-                    shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
+                    icon = ZenithIcons.AutoFixHigh,
+                    shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp),
+                    containerSharedKey = remember { settingsCategoryContainerSharedKey("features") }
                 )
                 
                 Spacer(modifier = Modifier.height(4.dp))
                 SettingsActionItem(
-                    title = "Appearance",
-                    summary = "Theme, Fonts, Dynamic Colors, and Layout",
+                    title = strings.t(com.etrisad.zenith.i18n.StringKey.Hub.appearance),
+                    summary = strings.t(com.etrisad.zenith.i18n.StringKey.Hub.appearanceSummary),
                     onClick = { navController.navigate(Screen.SettingsCategory.createRoute("Appearance")) },
-                    icon = Icons.Outlined.Palette,
-                    shape = RoundedCornerShape(8.dp)
+                    icon = ZenithIcons.Palette,
+                    shape = RoundedCornerShape(8.dp),
+                    containerSharedKey = remember { settingsCategoryContainerSharedKey("appearance") }
                 )
                 
                 Spacer(modifier = Modifier.height(4.dp))
                 val perfPreset = preferences.buildPerformanceConfig().detectPreset()
                 SettingsActionItem(
-                    title = "Performance",
-                    summary = "Responsiveness & battery balance",
+                    title = strings.t(com.etrisad.zenith.i18n.StringKey.Hub.performance),
+                    summary = strings.t(com.etrisad.zenith.i18n.StringKey.Hub.performanceSummary),
                     onClick = { navController.navigate(Screen.SettingsCategory.createRoute("Performance")) },
-                    icon = Icons.Outlined.Timer,
+                    icon = ZenithIcons.Timer,
                     shape = RoundedCornerShape(8.dp),
+                    containerSharedKey = remember { settingsCategoryContainerSharedKey("performance") },
                     badge = {
                         Surface(
                             color = MaterialTheme.colorScheme.tertiary,
@@ -262,34 +247,37 @@ fun SettingsScreen(
 
                 Spacer(modifier = Modifier.height(4.dp))
                 SettingsActionItem(
-                    title = "Privacy & Data",
-                    summary = "Private & hidden apps, accessibility mode, notification privacy",
+                    title = strings.t(com.etrisad.zenith.i18n.StringKey.Hub.privacy),
+                    summary = strings.t(com.etrisad.zenith.i18n.StringKey.Hub.privacySummary),
                     onClick = { navController.navigate(Screen.SettingsCategory.createRoute("Privacy")) },
-                    icon = Icons.Outlined.Security,
-                    shape = RoundedCornerShape(8.dp)
+                    icon = ZenithIcons.Security,
+                    shape = RoundedCornerShape(8.dp),
+                    containerSharedKey = remember { settingsCategoryContainerSharedKey("privacy") }
                 )
 
                 Spacer(modifier = Modifier.height(4.dp))
                 SettingsActionItem(
-                    title = "Data Management",
-                    summary = "Backup, Restore, and Usage Sync",
+                    title = strings.t(com.etrisad.zenith.i18n.StringKey.Hub.data),
+                    summary = strings.t(com.etrisad.zenith.i18n.StringKey.Hub.dataSummary),
                     onClick = { navController.navigate(Screen.SettingsCategory.createRoute("Data Management")) },
-                    icon = Icons.Outlined.Storage,
+                    icon = ZenithIcons.Storage,
                     shape = RoundedCornerShape(
                         topStart = 8.dp, topEnd = 8.dp,
                         bottomStart = if (preferences.developerModeEnabled) 8.dp else 24.dp,
                         bottomEnd = if (preferences.developerModeEnabled) 8.dp else 24.dp
-                    )
+                    ),
+                    containerSharedKey = remember { settingsCategoryContainerSharedKey("data management") }
                 )
 
                 if (preferences.developerModeEnabled) {
                     Spacer(modifier = Modifier.height(4.dp))
                     SettingsActionItem(
-                        title = "Developer",
-                        summary = "Database Editor, Logs, Testing, and more",
+                        title = strings.t(com.etrisad.zenith.i18n.StringKey.Hub.developer),
+                        summary = strings.t(com.etrisad.zenith.i18n.StringKey.Hub.developerSummary),
                         onClick = { navController.navigate(Screen.SettingsCategory.createRoute("developer")) },
-                        icon = Icons.Outlined.Build,
-                        shape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
+                        icon = ZenithIcons.Build,
+                        shape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp),
+                        containerSharedKey = remember { settingsCategoryContainerSharedKey("developer") }
                     )
                 }
             }
@@ -310,6 +298,13 @@ fun SettingsScreen(
                         diagnosticSuccess = false
                         diagnosticExporting = false
                         showDiagnosticSheet = true
+                    },
+                    onHelpTranslate = {
+                        navController.navigate(
+                            Screen.LanguageSettings.createRoute(
+                                com.etrisad.zenith.ui.components.AppSharedTransition.ORIGIN_SETTINGS_ABOUT
+                            )
+                        )
                     }
                 )
             }
@@ -326,7 +321,7 @@ fun SettingsScreen(
             releases = majorReleases,
             useExpressiveColors = preferences.expressiveColors,
             isDark = isDark,
-            title = "Gleam Changelog",
+            title = UpdateConfig.CHANGELOG_TITLE,
             subtitle = "Updates & Improvements in v1.6",
             onDismiss = { showMajorChangelogSheet = false }
         )
@@ -397,7 +392,8 @@ fun SettingsScreen(
                     usageOnlyApps = usageOnlyApps,
                     preferencesRepository = preferencesRepository,
                     shieldRepository = app.shieldRepository,
-                    scope = coroutineScope
+                    scope = coroutineScope,
+                    context = app
                 )
                 showAppExclusionsSheet = false
             }

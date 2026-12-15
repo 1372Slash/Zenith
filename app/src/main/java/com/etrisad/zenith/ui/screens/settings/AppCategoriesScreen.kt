@@ -9,20 +9,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowForward
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Category
-import androidx.compose.material.icons.filled.SortByAlpha
-import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.Category
-import androidx.compose.material.icons.outlined.SortByAlpha
-import androidx.compose.material.icons.outlined.Apps
-import androidx.compose.material.icons.outlined.AutoAwesome
-import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.Edit
-import androidx.compose.material.icons.outlined.Language
-import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -30,7 +16,6 @@ import com.etrisad.zenith.ui.components.ZenithContainedLoadingIndicator
 import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FloatingActionButton
-import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -47,7 +32,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -68,7 +52,10 @@ import com.etrisad.zenith.ui.components.CategoryChip
 import com.etrisad.zenith.ui.components.CategoryHeader
 import com.etrisad.zenith.ui.components.CategorySettingsBottomSheet
 import com.etrisad.zenith.ui.components.CategorySetupWizardSheet
+import com.etrisad.zenith.ui.components.SharedScreenContainer
 import com.etrisad.zenith.ui.components.ZenithButton
+import com.etrisad.zenith.ui.components.featureContainerSharedKey
+import com.etrisad.zenith.ui.components.sharedSkipToLookaheadSize
 import com.etrisad.zenith.ui.components.ZenithButtonSize
 import com.etrisad.zenith.ui.components.ZenithButtonType
 import com.etrisad.zenith.ui.components.customCategoryColors
@@ -82,6 +69,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
+import com.etrisad.zenith.ui.icons.MaterialSymbol
+import com.etrisad.zenith.ui.icons.ZenithIcon
+import com.etrisad.zenith.ui.icons.ZenithIcons
 
 private data class CategorisedApp(
     val packageName: String,
@@ -93,7 +83,8 @@ private data class CategorisedApp(
 @Composable
 fun AppCategoriesScreen(
     preferencesRepository: UserPreferencesRepository,
-    innerPadding: PaddingValues
+    innerPadding: PaddingValues,
+    sharedOrigin: String? = null
 ) {
     val context = LocalContext.current
     val application = context.applicationContext as ZenithApplication
@@ -125,17 +116,7 @@ fun AppCategoriesScreen(
 
     LaunchedEffect(Unit) {
         withContext(Dispatchers.IO) {
-            val pm = context.packageManager
-            val installed = try {
-                if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
-                    pm.getInstalledApplications(PackageManager.ApplicationInfoFlags.of(0L))
-                } else {
-                    @Suppress("DEPRECATION")
-                    pm.getInstalledApplications(0)
-                }
-            } catch (_: Exception) {
-                emptyList()
-            }
+            val launchable = com.etrisad.zenith.util.InstalledAppsCache.getLaunchableApps(context)
 
             val websiteItems = runCatching {
                 shieldRepository.getWebsiteDomains().map { domain ->
@@ -148,12 +129,7 @@ fun AppCategoriesScreen(
             }.getOrDefault(emptyList())
 
             apps = (
-                installed
-                    .asSequence()
-                    .filter { it.packageName != context.packageName }
-                    .filter { pm.getLaunchIntentForPackage(it.packageName) != null }
-                    .map { CategorisedApp(it.packageName, pm.getApplicationLabel(it).toString()) }
-                    .toList() + websiteItems
+                launchable.map { CategorisedApp(it.packageName, it.label) } + websiteItems
                 ).sortedBy { it.appName.lowercase() }
             isLoading = false
         }
@@ -243,9 +219,16 @@ fun AppCategoriesScreen(
         advanceWizard()
     }
 
-    Box(modifier = Modifier.fillMaxSize()) {
+    val sharedKey = remember(sharedOrigin) {
+        featureContainerSharedKey("app_categories", sharedOrigin)
+    }
+
+    SharedScreenContainer(key = sharedKey) { isExiting ->
         LazyColumn(
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier
+                .fillMaxSize()
+                .sharedSkipToLookaheadSize(),
+            userScrollEnabled = !isExiting,
             contentPadding = PaddingValues(
                 start = 16.dp,
                 end = 16.dp,
@@ -278,11 +261,11 @@ fun AppCategoriesScreen(
                             .fillMaxWidth()
                             .padding(top = 8.dp),
                         placeholder = { Text("Search apps and websites...") },
-                        leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
+                        leadingIcon = { ZenithIcon(ZenithIcons.Search, contentDescription = null) },
                         trailingIcon = {
                             if (searchQuery.isNotEmpty()) {
                                 IconButton(onClick = { searchQuery = "" }) {
-                                    Icon(Icons.Outlined.Close, contentDescription = "Clear search")
+                                    ZenithIcon(ZenithIcons.Close, contentDescription = "Clear search")
                                 }
                             }
                         },
@@ -299,7 +282,7 @@ fun AppCategoriesScreen(
                             ZenithButton(
                                 onClick = { startCategoryWizard() },
                                 text = "Start Setup Wizard",
-                                icon = Icons.Outlined.AutoAwesome,
+                                icon = ZenithIcons.AutoAwesome,
                                 type = ZenithButtonType.Tonal,
                                 size = ZenithButtonSize.Medium,
                                 fillMaxWidth = true
@@ -466,8 +449,8 @@ fun AppCategoriesScreen(
                 shape = RoundedCornerShape(28.dp),
                 contentColor = MaterialTheme.colorScheme.onPrimaryContainer
             ) {
-                Icon(
-                    imageVector = Icons.Filled.Add,
+                ZenithIcon(
+                    symbol = ZenithIcons.Add,
                     contentDescription = "Create Custom Category",
                     modifier = Modifier.size(36.dp)
                 )
@@ -665,15 +648,15 @@ private fun CategoryStatusProgress(
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            CategoryMiniPill(icon = Icons.Outlined.Apps, label = "$installCount apps")
-            CategoryMiniPill(icon = Icons.Outlined.Language, label = "$websiteCount sites")
-            CategoryMiniPill(icon = Icons.Outlined.Add, label = "$customCount custom")
+            CategoryMiniPill(icon = ZenithIcons.Apps, label = "$installCount apps")
+            CategoryMiniPill(icon = ZenithIcons.Language, label = "$websiteCount sites")
+            CategoryMiniPill(icon = ZenithIcons.Add, label = "$customCount custom")
         }
     }
 }
 
 @Composable
-private fun CategoryMiniPill(icon: ImageVector, label: String) {
+private fun CategoryMiniPill(icon: MaterialSymbol, label: String) {
     Surface(
         shape = CircleShape,
         color = MaterialTheme.colorScheme.surfaceContainerHigh
@@ -682,8 +665,8 @@ private fun CategoryMiniPill(icon: ImageVector, label: String) {
             modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Icon(
-                imageVector = icon,
+            ZenithIcon(
+                symbol = icon,
                 contentDescription = null,
                 modifier = Modifier.size(12.dp),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant
@@ -708,7 +691,7 @@ private fun AppCategoryRow(
     shape: RoundedCornerShape,
     onClick: () -> Unit
 ) {
-    val fallbackIcon = if (app.isWebsite) Icons.Outlined.Language else appCategoryIcon(category)
+    val fallbackIcon = if (app.isWebsite) ZenithIcons.Language else appCategoryIcon(category)
     val context = LocalContext.current
     val iconShape = if (app.isWebsite) MaterialShapes.Square.toShape() else CircleShape
     Card(
@@ -747,8 +730,8 @@ private fun AppCategoryRow(
                             .background(MaterialTheme.colorScheme.surfaceVariant),
                         contentAlignment = Alignment.Center
                     ) {
-                        Icon(
-                            imageVector = fallbackIcon,
+                        ZenithIcon(
+                            symbol = fallbackIcon,
                             contentDescription = null,
                             tint = if (app.isWebsite) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.size(20.dp)
@@ -835,16 +818,16 @@ private fun CategorySortHeader(
             options = listOf(
                 ZenithToggleOption(
                     icon = if (sortMode == CategoryBrowseSort.APP_NAME) {
-                        Icons.Filled.SortByAlpha
+                        ZenithIcons.SortByAlpha
                     } else {
-                        Icons.Outlined.SortByAlpha
+                        ZenithIcons.SortByAlpha
                     }
                 ),
                 ZenithToggleOption(
                     icon = if (sortMode == CategoryBrowseSort.CATEGORY_NAME) {
-                        Icons.Filled.Category
+                        ZenithIcons.Category
                     } else {
-                        Icons.Outlined.Category
+                        ZenithIcons.Category
                     }
                 )
             ),
@@ -918,8 +901,8 @@ private fun CategoryListRow(
                 modifier = Modifier.size(40.dp).clip(CircleShape).background(color.copy(alpha = 0.2f)),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(
-                    imageVector = appCategoryIcon(category),
+                ZenithIcon(
+                    symbol = appCategoryIcon(category),
                     contentDescription = null,
                     modifier = Modifier.size(20.dp),
                     tint = color
@@ -949,8 +932,8 @@ private fun CategoryListRow(
                 )
             }
             Spacer(modifier = Modifier.width(8.dp))
-            Icon(
-                imageVector = Icons.AutoMirrored.Outlined.ArrowForward,
+            ZenithIcon(
+                symbol = ZenithIcons.ArrowForward,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(20.dp)

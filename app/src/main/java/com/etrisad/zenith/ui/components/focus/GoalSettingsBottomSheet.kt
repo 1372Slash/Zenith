@@ -6,10 +6,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.VolumeOff
-import androidx.compose.material.icons.automirrored.outlined.VolumeUp
-import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -45,8 +41,8 @@ import kotlinx.coroutines.launch
 import androidx.core.net.toUri
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Close
+import com.etrisad.zenith.ui.icons.ZenithIcon
+import com.etrisad.zenith.ui.icons.ZenithIcons
 
 
 
@@ -166,8 +162,8 @@ fun GoalSettingsBottomSheet(
                                         .background(MaterialTheme.colorScheme.surfaceVariant),
                                     contentAlignment = Alignment.Center
                                 ) {
-                                    Icon(
-                                        if (isWebsite) Icons.Outlined.Language else Icons.Outlined.Android,
+                                    ZenithIcon(
+                                        if (isWebsite) ZenithIcons.Language else ZenithIcons.Android,
                                         contentDescription = null,
                                         modifier = Modifier.size(36.dp)
                                     )
@@ -365,8 +361,8 @@ fun GoalSettingsBottomSheet(
                                 .background(MaterialTheme.colorScheme.tertiaryContainer, CircleShape),
                             contentAlignment = Alignment.Center
                         ) {
-                            Icon(
-                                imageVector = Icons.Outlined.Alarm,
+                            ZenithIcon(
+                                symbol = ZenithIcons.Alarm,
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.onTertiaryContainer,
                                 modifier = Modifier.size(20.dp)
@@ -404,7 +400,7 @@ fun GoalSettingsBottomSheet(
                         description = "Receive notifications to reach your daily target",
                         checked = remindersEnabled,
                         onCheckedChange = { remindersEnabled = it },
-                        icon = Icons.Outlined.NotificationsActive,
+                        icon = ZenithIcons.NotificationsActive,
                         shape = topShape
                     )
                 }
@@ -417,7 +413,7 @@ fun GoalSettingsBottomSheet(
                         description = "Show remaining time pill when app is open",
                         checked = isHUDEnabled,
                         onCheckedChange = { isHUDEnabled = it },
-                        icon = Icons.Outlined.Timer,
+                        icon = ZenithIcons.Timer,
                         shape = middleShape
                     )
                 }
@@ -430,7 +426,7 @@ fun GoalSettingsBottomSheet(
                         description = "Show an in-app goal check-in when you open this app",
                         checked = isGoalOverlayEnabled,
                         onCheckedChange = { isGoalOverlayEnabled = it },
-                        icon = Icons.Outlined.Flag,
+                        icon = ZenithIcons.Flag,
                         shape = middleShape
                     )
                 }
@@ -446,7 +442,7 @@ fun GoalSettingsBottomSheet(
                         description = "Wake device with a dialer-like UI for this app",
                         checked = isGoalCallerEnabled,
                         onCheckedChange = { isGoalCallerEnabled = it },
-                        icon = Icons.Outlined.PhoneInTalk,
+                        icon = ZenithIcons.PhoneInTalk,
                         shape = if (isGoalCallerEnabled) middleShape else bottomShape
                     )
                 }
@@ -479,8 +475,8 @@ fun GoalSettingsBottomSheet(
                                     modifier = Modifier.fillMaxWidth(),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Icon(
-                                        imageVector = if (isGoalCallerSoundEnabled) Icons.AutoMirrored.Outlined.VolumeUp else Icons.AutoMirrored.Outlined.VolumeOff,
+                                    ZenithIcon(
+                                        symbol = if (isGoalCallerSoundEnabled) ZenithIcons.VolumeUp else ZenithIcons.VolumeOff,
                                         contentDescription = null,
                                         modifier = Modifier.size(20.dp),
                                         tint = MaterialTheme.colorScheme.onSurfaceVariant
@@ -524,8 +520,8 @@ fun GoalSettingsBottomSheet(
                                                     },
                                                     label = "switch_icon_anim"
                                                 ) { isChecked ->
-                                                    Icon(
-                                                        imageVector = if (isChecked) Icons.Filled.Check else Icons.Filled.Close,
+                                                    ZenithIcon(
+                                                        symbol = if (isChecked) ZenithIcons.Check else ZenithIcons.Close,
                                                         contentDescription = null,
                                                         modifier = Modifier.size(if (isChecked) 18.dp else 16.dp),
                                                         tint = iconColor

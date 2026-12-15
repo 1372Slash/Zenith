@@ -24,22 +24,10 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.BugReport
-import androidx.compose.material.icons.outlined.Check
-import androidx.compose.material.icons.outlined.ContentCopy
-import androidx.compose.material.icons.outlined.Description
-import androidx.compose.material.icons.outlined.ErrorOutline
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.outlined.Folder
-import androidx.compose.material.icons.outlined.Lightbulb
-import androidx.compose.material.icons.outlined.Lock
-import androidx.compose.material.icons.outlined.OpenInNew
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
@@ -68,6 +56,8 @@ import com.etrisad.zenith.ui.components.ZenithButtonType
 import com.etrisad.zenith.ui.components.ZenithButtonWeighted
 import com.etrisad.zenith.ui.components.ZenithGroupedButton
 import kotlinx.coroutines.launch
+import com.etrisad.zenith.ui.icons.ZenithIcon
+import com.etrisad.zenith.ui.icons.ZenithIcons
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -117,8 +107,8 @@ fun DiagnosticExportBottomSheet(
                         color = MaterialTheme.colorScheme.primaryContainer
                     ) {
                         Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                imageVector = Icons.Outlined.Check,
+                            ZenithIcon(
+                                symbol = ZenithIcons.Check,
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.onPrimaryContainer,
                                 modifier = Modifier.size(32.dp)
@@ -155,8 +145,8 @@ fun DiagnosticExportBottomSheet(
                                 .padding(16.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Icon(
-                                Icons.Outlined.Description,
+                            ZenithIcon(
+                                ZenithIcons.Description,
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.onSecondaryContainer,
                                 modifier = Modifier.size(20.dp)
@@ -183,8 +173,8 @@ fun DiagnosticExportBottomSheet(
                     Spacer(modifier = Modifier.height(16.dp))
                 } else {
                     Spacer(modifier = Modifier.height(8.dp))
-                    Icon(
-                        Icons.Outlined.BugReport,
+                    ZenithIcon(
+                        ZenithIcons.BugReport,
                         contentDescription = null,
                         modifier = Modifier.size(48.dp),
                         tint = MaterialTheme.colorScheme.primary
@@ -222,8 +212,8 @@ fun DiagnosticExportBottomSheet(
                     ) {
                         Column(modifier = Modifier.padding(20.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(
-                                    Icons.Outlined.Lightbulb,
+                                ZenithIcon(
+                                    ZenithIcons.Lightbulb,
                                     contentDescription = null,
                                     tint = MaterialTheme.colorScheme.onSecondaryContainer,
                                     modifier = Modifier.size(20.dp)
@@ -283,8 +273,8 @@ fun DiagnosticExportBottomSheet(
                     ) {
                         Column(modifier = Modifier.padding(16.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(
-                                    Icons.Outlined.Lock,
+                                ZenithIcon(
+                                    ZenithIcons.Lock,
                                     contentDescription = null,
                                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier.size(18.dp)
@@ -323,8 +313,8 @@ fun DiagnosticExportBottomSheet(
                                 modifier = Modifier.size(40.dp)
                             ) {
                                 Box(contentAlignment = Alignment.Center) {
-                                    Icon(
-                                        imageVector = Icons.Outlined.Folder,
+                                    ZenithIcon(
+                                        symbol = ZenithIcons.Folder,
                                         contentDescription = null,
                                         tint = MaterialTheme.colorScheme.onPrimaryContainer,
                                         modifier = Modifier.size(20.dp)
@@ -347,8 +337,8 @@ fun DiagnosticExportBottomSheet(
                                 )
                             }
                             if (!hasTarget) {
-                                Icon(
-                                    imageVector = Icons.Outlined.ErrorOutline,
+                                ZenithIcon(
+                                    symbol = ZenithIcons.ErrorOutline,
                                     contentDescription = null,
                                     tint = MaterialTheme.colorScheme.error,
                                     modifier = Modifier
@@ -356,8 +346,8 @@ fun DiagnosticExportBottomSheet(
                                         .padding(end = 4.dp)
                                 )
                             }
-                            Icon(
-                                Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                            ZenithIcon(
+                                ZenithIcons.KeyboardArrowRight,
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
                             )
@@ -412,7 +402,7 @@ fun DiagnosticExportBottomSheet(
                                 clipboard.setText(AnnotatedString(targetDisplayName.orEmpty()))
                             },
                             text = "Copy Name",
-                            icon = Icons.Outlined.ContentCopy,
+                            icon = ZenithIcons.ContentCopy,
                             type = ZenithButtonType.Outlined,
                             isLast = false,
                             size = ZenithButtonSize.ExtraLarge
@@ -420,7 +410,7 @@ fun DiagnosticExportBottomSheet(
                         ZenithButtonWeighted(
                             onClick = onOpenGitHub,
                             text = "GitHub Issues",
-                            icon = Icons.Outlined.OpenInNew,
+                            icon = ZenithIcons.OpenInNew,
                             type = ZenithButtonType.Filled,
                             isFirst = false,
                             size = ZenithButtonSize.ExtraLarge
@@ -453,8 +443,8 @@ fun DiagnosticExportBottomSheet(
                                 verticalAlignment = Alignment.Top,
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
-                                Icon(
-                                    Icons.Outlined.ErrorOutline,
+                                ZenithIcon(
+                                    ZenithIcons.ErrorOutline,
                                     contentDescription = null,
                                     tint = MaterialTheme.colorScheme.error,
                                     modifier = Modifier.size(18.dp)

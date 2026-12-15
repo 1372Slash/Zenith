@@ -138,7 +138,11 @@ object WebsiteRepository {
         "com.jqssun.titanium",
         "io.github.jqssun.titanium",
         "com.jqssun.android.titanium",
-        "jqssun.titanium"
+        "jqssun.titanium",
+        "org.barebrowser",
+        "com.hicloud.browser",
+        "com.huawei.browser",
+        "com.petal.browser"
     )
 
     private val browserCheckCache = java.util.concurrent.ConcurrentHashMap<String, Boolean>()
@@ -150,7 +154,8 @@ object WebsiteRepository {
             lower.contains("chrome") ||
             lower.contains("firefox") ||
             lower.contains("opera") ||
-            lower.contains("edge") ||
+            lower.contains("microsoft.emmx") ||
+            lower.contains("microsoft.edge") ||
             lower.contains("brave") ||
             lower.contains("vivaldi") ||
             lower.contains("duckduckgo") ||
@@ -159,14 +164,18 @@ object WebsiteRepository {
             lower.contains("cromite") ||
             lower.contains("vanadium") ||
             lower.contains("kiwi") ||
-            lower.contains("via") ||
-            lower.contains("uc") ||
+            lower.contains("mark.via") ||
+            lower.contains("ucbrowser") ||
+            lower.contains(".uc.browser") ||
             lower.contains("fenix") ||
             lower.contains("fennec")
     }
 
     fun isKnownBrowser(context: Context, packageName: String): Boolean {
         if (isKnownBrowser(packageName)) return true
+        if (browserCheckCache.size > 300) {
+            browserCheckCache.clear()
+        }
         return browserCheckCache.getOrPut(packageName) {
             try {
                 val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://example.com")).apply {
@@ -177,6 +186,14 @@ object WebsiteRepository {
             } catch (_: Exception) {
                 false
             }
+        }
+    }
+
+    fun clearBrowserCache(packageName: String? = null) {
+        if (packageName != null) {
+            browserCheckCache.remove(packageName)
+        } else {
+            browserCheckCache.clear()
         }
     }
 

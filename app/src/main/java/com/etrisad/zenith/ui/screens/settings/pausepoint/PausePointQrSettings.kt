@@ -17,16 +17,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.CheckCircle
-import androidx.compose.material.icons.outlined.ContentCopy
-import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material.icons.outlined.QrCodeScanner
-import androidx.compose.material.icons.outlined.QrCode2
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -59,6 +52,8 @@ import com.google.accompanist.permissions.rememberPermissionState
 import com.google.accompanist.permissions.shouldShowRationale
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import com.etrisad.zenith.ui.icons.ZenithIcon
+import com.etrisad.zenith.ui.icons.ZenithIcons
 
 @OptIn(ExperimentalPermissionsApi::class)
 @Composable
@@ -188,8 +183,8 @@ fun PausePointQrManagerContent(
                     modifier = Modifier.padding(12.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Icon(
-                        imageVector = Icons.Outlined.CheckCircle,
+                    ZenithIcon(
+                        symbol = ZenithIcons.CheckCircle,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.onPrimaryContainer,
                         modifier = Modifier.size(20.dp)
@@ -283,15 +278,15 @@ private fun QrCodeRow(
             IconButton(onClick = {
                 clipboard.setText(androidx.compose.ui.text.AnnotatedString(code))
             }) {
-                Icon(
-                    imageVector = Icons.Outlined.ContentCopy,
+                ZenithIcon(
+                    symbol = ZenithIcons.ContentCopy,
                     contentDescription = "Copy",
                     tint = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
             IconButton(onClick = onRemove) {
-                Icon(
-                    imageVector = Icons.Outlined.Delete,
+                ZenithIcon(
+                    symbol = ZenithIcons.Delete,
                     contentDescription = "Delete",
                     tint = MaterialTheme.colorScheme.error
                 )
@@ -315,8 +310,8 @@ private fun EmptyCodesCard() {
                 .padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Icon(
-                imageVector = Icons.Outlined.QrCode2,
+            ZenithIcon(
+                symbol = ZenithIcons.QrCode2,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
                 modifier = Modifier.size(40.dp)

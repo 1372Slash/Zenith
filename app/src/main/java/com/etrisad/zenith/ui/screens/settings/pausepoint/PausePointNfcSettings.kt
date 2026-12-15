@@ -23,18 +23,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.outlined.CheckCircle
-import androidx.compose.material.icons.outlined.ContentCopy
-import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material.icons.outlined.Nfc
-import androidx.compose.material.icons.outlined.TouchApp
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -73,6 +64,8 @@ import com.etrisad.zenith.ui.components.nfc.openNfcSettings
 import com.etrisad.zenith.ui.screens.settings.PreferenceCategory
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import com.etrisad.zenith.ui.icons.ZenithIcon
+import com.etrisad.zenith.ui.icons.ZenithIcons
 
 @Composable
 fun PausePointNfcManagerContent(
@@ -210,7 +203,7 @@ fun PausePointNfcManagerContent(
                 ZenithButton(
                     onClick = addManual,
                     text = "Add Tag",
-                    icon = Icons.Outlined.TouchApp,
+                    icon = ZenithIcons.TouchApp,
                     type = ZenithButtonType.Filled,
                     size = ZenithButtonSize.Large,
                     modifier = Modifier.fillMaxWidth(),
@@ -232,8 +225,8 @@ fun PausePointNfcManagerContent(
                     modifier = Modifier.padding(12.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Icon(
-                        imageVector = Icons.Outlined.CheckCircle,
+                    ZenithIcon(
+                        symbol = ZenithIcons.CheckCircle,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.onPrimaryContainer,
                         modifier = Modifier.size(20.dp)
@@ -298,8 +291,8 @@ private fun NfcStatusCard(
                         ),
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(
-                        imageVector = Icons.Outlined.Nfc,
+                    ZenithIcon(
+                        symbol = ZenithIcons.Nfc,
                         contentDescription = null,
                         tint = if (supported && enabled) MaterialTheme.colorScheme.onPrimaryContainer
                         else MaterialTheme.colorScheme.onErrorContainer,
@@ -387,8 +380,8 @@ private fun NfcStatusCard(
                                     },
                                     label = "switch_icon_anim"
                                 ) { isChecked ->
-                                    Icon(
-                                        imageVector = if (isChecked) Icons.Filled.Check else Icons.Filled.Close,
+                                    ZenithIcon(
+                                        symbol = if (isChecked) ZenithIcons.Check else ZenithIcons.Close,
                                         contentDescription = null,
                                         modifier = Modifier.size(if (isChecked) 18.dp else 16.dp),
                                         tint = iconColor
@@ -477,15 +470,15 @@ private fun NfcTagRow(
             IconButton(onClick = {
                 clipboard.setText(AnnotatedString(tag))
             }) {
-                Icon(
-                    imageVector = Icons.Outlined.ContentCopy,
+                ZenithIcon(
+                    symbol = ZenithIcons.ContentCopy,
                     contentDescription = "Copy",
                     tint = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
             IconButton(onClick = onRemove) {
-                Icon(
-                    imageVector = Icons.Outlined.Delete,
+                ZenithIcon(
+                    symbol = ZenithIcons.Delete,
                     contentDescription = "Delete",
                     tint = MaterialTheme.colorScheme.error
                 )
@@ -509,8 +502,8 @@ private fun EmptyNfcCard() {
                 .padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Icon(
-                imageVector = Icons.Outlined.Nfc,
+            ZenithIcon(
+                symbol = ZenithIcons.Nfc,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
                 modifier = Modifier.size(40.dp)

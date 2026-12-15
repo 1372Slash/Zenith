@@ -6,12 +6,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowForward
-import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.ExpandLess
-import androidx.compose.material.icons.outlined.ExpandMore
-import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -25,6 +19,8 @@ import com.etrisad.zenith.ui.components.ZenithContainedLoadingIndicator
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import com.etrisad.zenith.ui.icons.ZenithIcon
+import com.etrisad.zenith.ui.icons.ZenithIcons
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -48,22 +44,10 @@ fun NotificationExcludedAppsBottomSheet(
 
     LaunchedEffect(Unit) {
         withContext(Dispatchers.IO) {
-            val installedApps = try {
-                if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
-                    pm.getInstalledApplications(PackageManager.ApplicationInfoFlags.of(0L))
-                } else {
-                    @Suppress("DEPRECATION")
-                    pm.getInstalledApplications(0)
-                }
-            } catch (_: Exception) {
-                emptyList()
-            }
+            val installedApps = com.etrisad.zenith.util.InstalledAppsCache.getAllInstalledApps(context)
 
-            val mappedApps = installedApps.map {
-                val isSystemFlag = (it.flags and (ApplicationInfo.FLAG_SYSTEM or ApplicationInfo.FLAG_UPDATED_SYSTEM_APP)) != 0
-                val hasLauncher = pm.getLaunchIntentForPackage(it.packageName) != null
-                val pkg = it.packageName
-
+            val mappedApps = installedApps.map { app ->
+                val pkg = app.packageName
                 val isCoreComponent = pkg == "android" ||
                         pkg.startsWith("com.android.settings") ||
                         pkg.startsWith("com.android.systemui") ||
@@ -79,9 +63,9 @@ fun NotificationExcludedAppsBottomSheet(
 
                 WhitelistAppInfo(
                     packageName = pkg,
-                    appName = pm.getApplicationLabel(it).toString(),
-                    isSystemApp = isSystemFlag && (!hasLauncher || isCoreComponent),
-                    isPreinstalledApp = isSystemFlag && hasLauncher && !isCoreComponent
+                    appName = app.label,
+                    isSystemApp = app.isSystemApp && (!app.hasLauncher || isCoreComponent),
+                    isPreinstalledApp = app.isSystemApp && app.hasLauncher && !isCoreComponent
                 )
             }.sortedWith(compareBy({ it.isPreinstalledApp || it.isSystemApp }, { it.isSystemApp }, { it.appName.lowercase() }))
 
@@ -145,11 +129,11 @@ fun NotificationExcludedAppsBottomSheet(
                                 expanded = false,
                                 onExpandedChange = {},
                                 placeholder = { Text("Search apps...") },
-                                leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
+                                leadingIcon = { ZenithIcon(ZenithIcons.Search, contentDescription = null) },
                                 trailingIcon = {
                                     if (searchQuery.isNotEmpty()) {
                                         IconButton(onClick = { searchQuery = "" }) {
-                                            Icon(Icons.Outlined.Close, contentDescription = "Clear search")
+                                            ZenithIcon(ZenithIcons.Close, contentDescription = "Clear search")
                                         }
                                     }
                                 }
@@ -285,8 +269,8 @@ fun NotificationExcludedAppsBottomSheet(
                                                 Text("${systemApps.size} apps hidden by default")
                                             },
                                             trailingContent = {
-                                                Icon(
-                                                    imageVector = if (isSystemAppsExpanded) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
+                                                ZenithIcon(
+                                                    symbol = if (isSystemAppsExpanded) ZenithIcons.ExpandLess else ZenithIcons.ExpandMore,
                                                     contentDescription = null
                                                 )
                                             },
@@ -334,7 +318,7 @@ fun NotificationExcludedAppsBottomSheet(
                     .padding(24.dp),
                 containerColor = MaterialTheme.colorScheme.primary
             ) {
-                Icon(Icons.AutoMirrored.Outlined.ArrowForward, contentDescription = "Save notification exclusions")
+                ZenithIcon(ZenithIcons.ArrowForward, contentDescription = "Save notification exclusions")
             }
         }
     }

@@ -12,13 +12,6 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Block
-import androidx.compose.material.icons.outlined.Bolt
-import androidx.compose.material.icons.outlined.CalendarMonth
-import androidx.compose.material.icons.outlined.Lightbulb
-import androidx.compose.material.icons.outlined.Lock
-import androidx.compose.material.icons.outlined.Timer
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -60,6 +53,8 @@ import kotlinx.coroutines.withContext
 import java.text.SimpleDateFormat
 import java.util.*
 import com.etrisad.zenith.util.DateTimeUtils
+import com.etrisad.zenith.ui.icons.ZenithIcon
+import com.etrisad.zenith.ui.icons.ZenithIcons
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -270,13 +265,28 @@ fun ShieldOverlaySheetContent(
 
             val dailyUsage = if (WebsiteRepository.isWebsitePackageName(packageName)) {
                 val domain = WebsiteRepository.extractDomainFromPackageName(packageName)
-                val todayDate = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date())
+                val todayDate = DateTimeUtils.getDayStartDateString(now, dayStartHour, dayStartMinute)
                 val websiteUsage = withContext(Dispatchers.IO) {
                     shieldRepository.getWebsiteUsage(todayDate, domain)
                 }
                 (websiteUsage?.usageTimeMillis ?: 0L).coerceAtMost(timeSinceMidnight)
             } else {
                 detailedUsage.appUsageMap[packageName] ?: 0L
+            }
+
+            val filteredGlobalToday = withContext(Dispatchers.IO) {
+                val snapshot = com.etrisad.zenith.util.UsagePackageFilter.getSnapshot(context)
+                val excluded = com.etrisad.zenith.util.UsagePackageFilter.buildExcludedPackages(
+                    context = context,
+                    snapshot = snapshot
+                )
+                var sum = 0L
+                detailedUsage.appUsageMap.forEach { (pkg, dur) ->
+                    if (dur > 0L && com.etrisad.zenith.util.UsagePackageFilter.isTrackableUserApp(context, pkg, excluded, snapshot)) {
+                        sum += dur
+                    }
+                }
+                sum.coerceAtMost(timeSinceMidnight)
             }
 
             val liveAppUsage = if (s != null && s.limitPeriod == LimitPeriod.WEEKLY) {
@@ -295,7 +305,7 @@ fun ShieldOverlaySheetContent(
             value = ShieldOverlayCombinedState(
                 shield = shieldEntity,
                 totalUsageToday = usage.coerceAtMost(timeSinceMidnight),
-                totalGlobalUsageToday = detailedUsage.totalGlobalUsage.coerceAtMost(timeSinceMidnight),
+                totalGlobalUsageToday = filteredGlobalToday,
                 isRealShield = s != null
             )
             delay(30000)
@@ -639,8 +649,8 @@ fun PortraitInterceptLayout(
                         .clip(CircleShape),
                     contentScale = ContentScale.Crop,
                     error = {
-                        Icon(
-                            Icons.Outlined.Block,
+                        ZenithIcon(
+                            ZenithIcons.Block,
                             contentDescription = null,
                             modifier = Modifier.size(48.dp),
                             tint = MaterialTheme.colorScheme.primary
@@ -654,7 +664,7 @@ fun PortraitInterceptLayout(
                 verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 Text(
-                    text = "Mindful Pause",
+                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Overlay.mindfulPause),
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.primary,
                     fontWeight = FontWeight.Bold
@@ -807,10 +817,10 @@ fun LandscapeInterceptLayout(
                                 else -> "Unlocked"
                             }
                             val icon = when {
-                                tier == IncentiveTier.LOCKED -> Icons.Outlined.Lock
-                                tier == IncentiveTier.LIMITED -> Icons.Outlined.Lock
-                                tier == IncentiveTier.MODERATE -> Icons.Outlined.Timer
-                                else -> Icons.Outlined.Bolt
+                                tier == IncentiveTier.LOCKED -> ZenithIcons.Lock
+                                tier == IncentiveTier.LIMITED -> ZenithIcons.Lock
+                                tier == IncentiveTier.MODERATE -> ZenithIcons.Timer
+                                else -> ZenithIcons.Bolt
                             }
                             ZenithButton(
                                 onClick = { },
@@ -828,7 +838,7 @@ fun LandscapeInterceptLayout(
                             ZenithButton(
                                 onClick = { },
                                 text = "${(maxUses - currentUses).coerceAtLeast(0)}/$maxUses",
-                                icon = Icons.Outlined.Timer,
+                                icon = ZenithIcons.Timer,
                                 type = ZenithButtonType.Tonal,
                                 size = ZenithButtonSize.Small,
                                 isDisableWeight = true,
@@ -842,7 +852,7 @@ fun LandscapeInterceptLayout(
                         ZenithButton(
                             onClick = { },
                             text = "${shield.emergencyUseCount}",
-                            icon = Icons.Outlined.Bolt,
+                            icon = ZenithIcons.Bolt,
                             type = ZenithButtonType.Tonal,
                             size = ZenithButtonSize.Small,
                             isDisableWeight = true,
@@ -888,7 +898,7 @@ fun LandscapeInterceptLayout(
                 Spacer(modifier = Modifier.height(4.dp))
 
                 Text(
-                    text = "Mindful Pause",
+                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Overlay.mindfulPause),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.primary,
                     fontWeight = FontWeight.Bold
@@ -1338,7 +1348,7 @@ fun LimitReachedContent(
             when {
                 incentiveTier == IncentiveTier.LOCKED -> {
                     Text(
-                        text = "Incentive Lock Active",
+                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Overlay.incentiveLockActive),
                         style = MaterialTheme.typography.titleLarge,
                         color = MaterialTheme.colorScheme.error,
                         fontWeight = FontWeight.ExtraBold,
@@ -1346,14 +1356,14 @@ fun LimitReachedContent(
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
-                        text = "Complete all your app goals to unlock!\nCurrently at $percentage% completion.",
+                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Overlay.incentiveLockBody, percentage),
                         style = MaterialTheme.typography.bodyLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.Center
                     )
                     Spacer(modifier = Modifier.height(16.dp))
                     Text(
-                        text = "Stay focused! You're making great progress.",
+                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Overlay.stayFocused),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.primary,
                         fontWeight = FontWeight.Bold,
@@ -1362,7 +1372,7 @@ fun LimitReachedContent(
                 }
                 incentiveTier.bonusUses < Int.MAX_VALUE && bonusUsesLeft <= 0 -> {
                     Text(
-                        text = "No Bonus Uses Left",
+                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Overlay.noBonusUses),
                         style = MaterialTheme.typography.titleLarge,
                         color = MaterialTheme.colorScheme.error,
                         fontWeight = FontWeight.ExtraBold,
@@ -1457,8 +1467,8 @@ fun IncentiveBonusUseSection(
         Spacer(modifier = Modifier.height(16.dp))
         ZenithButton(
             onClick = onConsumeBonusUse,
-            text = "Use with Bonus",
-            icon = Icons.Outlined.Bolt,
+            text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Overlay.useWithBonus),
+            icon = ZenithIcons.Bolt,
             type = ZenithButtonType.Filled,
             size = ZenithButtonSize.Medium,
             modifier = Modifier.fillMaxWidth(0.6f),

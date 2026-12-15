@@ -21,20 +21,11 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.ContentCopy
-import androidx.compose.material.icons.outlined.FileDownload
-import androidx.compose.material.icons.outlined.PowerSettingsNew
-import androidx.compose.material.icons.outlined.Refresh
-import androidx.compose.material.icons.outlined.Security
-import androidx.compose.material.icons.outlined.Share
-import androidx.compose.material.icons.outlined.Warning
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -56,6 +47,8 @@ import androidx.compose.ui.unit.dp
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import com.etrisad.zenith.ui.icons.ZenithIcon
+import com.etrisad.zenith.ui.icons.ZenithIcons
 
 @Composable
 fun CrashScreen(
@@ -85,8 +78,8 @@ fun CrashScreen(
                 .background(MaterialTheme.colorScheme.errorContainer, CircleShape),
             contentAlignment = Alignment.Center
         ) {
-            Icon(
-                imageVector = Icons.Outlined.Warning,
+            ZenithIcon(
+                symbol = ZenithIcons.Warning,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onErrorContainer,
                 modifier = Modifier.size(32.dp)
@@ -170,7 +163,7 @@ fun CrashScreen(
                 .fillMaxWidth()
                 .height(52.dp)
         ) {
-            Icon(Icons.Outlined.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
+            ZenithIcon(ZenithIcons.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(8.dp))
             Text("Retry")
         }
@@ -183,7 +176,7 @@ fun CrashScreen(
                 .fillMaxWidth()
                 .height(52.dp)
         ) {
-            Icon(Icons.Outlined.Security, contentDescription = null, modifier = Modifier.size(18.dp))
+            ZenithIcon(ZenithIcons.Security, contentDescription = null, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(8.dp))
             Text("Enter Safe Mode")
         }
@@ -210,8 +203,8 @@ fun CrashScreen(
                 Spacer(Modifier.width(8.dp))
                 Text("Preparing report...")
             } else {
-                Icon(
-                    Icons.Outlined.FileDownload,
+                ZenithIcon(
+                    ZenithIcons.FileDownload,
                     contentDescription = null,
                     modifier = Modifier.size(18.dp)
                 )
@@ -240,7 +233,7 @@ fun CrashScreen(
                 enabled = shareText.isNotBlank(),
                 modifier = Modifier.weight(1f)
             ) {
-                Icon(Icons.Outlined.Share, contentDescription = null, modifier = Modifier.size(16.dp))
+                ZenithIcon(ZenithIcons.Share, contentDescription = null, modifier = Modifier.size(16.dp))
                 Spacer(Modifier.width(6.dp))
                 Text("Share log", style = MaterialTheme.typography.labelLarge)
             }
@@ -253,8 +246,8 @@ fun CrashScreen(
                 enabled = shareText.isNotBlank(),
                 modifier = Modifier.weight(1f)
             ) {
-                Icon(
-                    Icons.Outlined.ContentCopy,
+                ZenithIcon(
+                    ZenithIcons.ContentCopy,
                     contentDescription = null,
                     modifier = Modifier.size(16.dp)
                 )
@@ -266,8 +259,8 @@ fun CrashScreen(
         Spacer(Modifier.height(20.dp))
 
         TextButton(onClick = onExit) {
-            Icon(
-                Icons.Outlined.PowerSettingsNew,
+            ZenithIcon(
+                ZenithIcons.PowerSettingsNew,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.error,
                 modifier = Modifier.size(18.dp)

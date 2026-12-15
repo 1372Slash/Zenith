@@ -18,6 +18,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.etrisad.zenith.i18n.LocalAppStrings
+import com.etrisad.zenith.i18n.StringKey
 import com.etrisad.zenith.ui.components.LongTermSection
 import com.etrisad.zenith.ui.viewmodel.DailyUsage
 import com.etrisad.zenith.ui.viewmodel.PomodoroViewModel
@@ -34,6 +36,7 @@ fun PomodoroStatsSection(
     val selectedRange by viewModel.pomodoroStatsRange.collectAsState()
     val offset by viewModel.pomodoroPeriodOffset.collectAsState()
     val prefs by viewModel.userPreferences.collectAsState()
+    val strings = LocalAppStrings.current
     val periodDays = remember(selectedRange, offset) {
         viewModel.getPomodoroPeriodDayMillis(selectedRange, offset)
     }
@@ -58,10 +61,14 @@ fun PomodoroStatsSection(
     val dailyHistory = remember(dailyStats) {
         dailyStats.map { DailyUsage(date = it.dateMillis, totalTime = it.focusMillis) }
     }
-    val countsLine = remember(statByKey, offset, prefs) {
+    val countsLine = remember(statByKey, offset, prefs, strings) {
         if (offset != 0) {
             val sessions = dailyStats.sumOf { it.sessions }
-            "This period: $sessions ${if (sessions == 1) "session" else "sessions"}"
+            val sessionText = strings.t(
+                if (sessions == 1) StringKey.Pomodoro.sessionSingle else StringKey.Pomodoro.sessionPlural,
+                sessions
+            )
+            strings.t(StringKey.Pomodoro.thisPeriodSummary, sessionText)
         } else {
             val todayKey = com.etrisad.zenith.util.DateTimeUtils.getDayStartDateString(
                 System.currentTimeMillis(), prefs.dayStartHour, prefs.dayStartMinute
@@ -72,8 +79,16 @@ fun PomodoroStatsSection(
             val todaySessions = today?.sessions ?: 0
             val weekSessions = weekStats.sumOf { it.sessions }
             val weekMillis = weekStats.sumOf { it.focusMillis }
-            "Today: $todaySessions ${if (todaySessions == 1) "session" else "sessions"} • " +
-                "This week: $weekSessions ${if (weekSessions == 1) "session" else "sessions"} • " +
+            val todayText = strings.t(
+                if (todaySessions == 1) StringKey.Pomodoro.sessionSingle else StringKey.Pomodoro.sessionPlural,
+                todaySessions
+            )
+            val weekText = strings.t(
+                if (weekSessions == 1) StringKey.Pomodoro.sessionSingle else StringKey.Pomodoro.sessionPlural,
+                weekSessions
+            )
+            "${strings.t(StringKey.Pomodoro.todaySummary, todayText)} • " +
+                "${strings.t(StringKey.Pomodoro.thisWeekSummary, weekText)} • " +
                 formatPomodoroDuration(weekMillis)
         }
     }
@@ -85,7 +100,7 @@ fun PomodoroStatsSection(
             modifier = Modifier.fillMaxWidth()
         ) {
             LongTermSection(
-                title = "Session History",
+                title = strings.t(StringKey.Pomodoro.sessionHistory),
                 accentColor = MaterialTheme.colorScheme.tertiary,
                 highlightColor = MaterialTheme.colorScheme.primary,
                 selectedRange = selectedRange,
@@ -97,14 +112,17 @@ fun PomodoroStatsSection(
                 totalMillis = totalForPeriod,
                 prevTotal = prevTotal,
                 dailyHistory = dailyHistory,
-                heatmapEmptyText = "No sessions yet - complete a focus session",
+                heatmapEmptyText = strings.t(StringKey.Pomodoro.noSessionsYet),
                 formatDuration = ::formatPomodoroDuration,
                 higherIsBetter = true,
                 periodDays = periodDays,
                 detailExtraLine = { dayMillis ->
                     val count = dayCountByMillis[dayMillis] ?: 0
                     Text(
-                        text = if (count == 1) "1 session" else "$count sessions",
+                        text = strings.t(
+                            if (count == 1) StringKey.Pomodoro.sessionSingle else StringKey.Pomodoro.sessionPlural,
+                            count
+                        ),
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.tertiary

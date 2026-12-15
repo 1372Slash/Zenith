@@ -75,6 +75,10 @@ class InterceptOverlayManager(
         @Volatile
         var currentPackage: String? = null
         @Volatile
+        var isScheduleOverlayShowing: Boolean = false
+        @Volatile
+        var isStrictLockOverlayShowing: Boolean = false
+        @Volatile
         var lastKickedPackage: String? = null
         @Volatile
         var lastKickTime: Long = 0L
@@ -88,6 +92,8 @@ class InterceptOverlayManager(
         var lastHiddenTime: Long = 0L
         private var audioFocusRequest: AudioFocusRequest? = null
         private var focusRequestJob: kotlinx.coroutines.Job? = null
+        @Volatile
+        private var launcherHideJob: kotlinx.coroutines.Job? = null
         private val afChangeListener = AudioManager.OnAudioFocusChangeListener { }
 
         val SYSTEM_UI_PACKAGES = setOf(
@@ -157,7 +163,9 @@ class InterceptOverlayManager(
         onGoalDismiss: () -> Unit
     ) {
         synchronized(this) {
+            cancelPendingLauncherHide()
             if (isShowing && currentPackage == packageName) return
+            if (isShowing && isScheduleOverlayShowing) return
             
             if (Looper.myLooper() != Looper.getMainLooper()) {
                 mainHandler.post {
@@ -171,11 +179,13 @@ class InterceptOverlayManager(
                 updateOverlayContent(packageName, appName, shield, totalUsageToday, totalGlobalUsageToday, delayDurationSeconds, forcedTaskType, onAllowUse, onCloseApp, onGoalDismiss)
                 ShieldLatencyTracker.onShown(packageName, shield?.type?.name)
                 isShowing = true
+                isScheduleOverlayShowing = false
                 currentPackage = packageName
                 return
             }
 
             isShowing = true
+            isScheduleOverlayShowing = false
             currentPackage = packageName
         }
 
@@ -232,8 +242,8 @@ class InterceptOverlayManager(
                                 hideOverlay()
                             },
                             onCloseApp = {
+                                hideOverlay(animated = false)
                                 onCloseApp()
-                                hideOverlay()
                             },
                             onGoalDismiss = {
                                 onGoalDismiss()
@@ -260,7 +270,7 @@ class InterceptOverlayManager(
         onCloseApp: () -> Unit
     ) {
         synchronized(this) {
-            if (isShowing && currentPackage == packageName) return
+            if (isShowing && isScheduleOverlayShowing && currentPackage == packageName) return
             
             if (Looper.myLooper() != Looper.getMainLooper()) {
                 mainHandler.post {
@@ -269,9 +279,10 @@ class InterceptOverlayManager(
                 return
             }
             
-            if (isShowing || overlayView != null) hideOverlay(animated = false)
+            if (isShowing || overlayView != null) hideOverlay(animated = false, recordCooldown = false)
             
             isShowing = true
+            isScheduleOverlayShowing = true
             currentPackage = packageName
         }
 
@@ -324,12 +335,109 @@ class InterceptOverlayManager(
                                 hideOverlay()
                             },
                             onCloseApp = {
+                                hideOverlay(animated = false)
                                 onCloseApp()
-                                hideOverlay()
                             },
                             onKeyboardFocusChange = { setOverlayFocusable(it) }
                         )
                     }
+                }
+            }
+        }
+        setupAndAddView(composeView, lOwner)
+    }
+
+    fun showStrictPhoneLockOverlay(
+        packageName: String,
+        sessionEndTimestamp: Long,
+        allowedPackages: Set<String>,
+        onLaunchAllowedApp: (String) -> Unit,
+        onTimerFinished: () -> Unit
+    ) {
+        synchronized(this) {
+            if (isShowing && isStrictLockOverlayShowing) return
+
+            if (Looper.myLooper() != Looper.getMainLooper()) {
+                mainHandler.post {
+                    showStrictPhoneLockOverlay(packageName, sessionEndTimestamp, allowedPackages, onLaunchAllowedApp, onTimerFinished)
+                }
+                return
+            }
+
+            if (isShowing || overlayView != null) hideOverlay(animated = false, recordCooldown = false)
+
+            isShowing = true
+            isScheduleOverlayShowing = true
+            isStrictLockOverlayShowing = true
+            currentPackage = packageName
+        }
+
+        recreateOverlay = {
+            showStrictPhoneLockOverlay(packageName, sessionEndTimestamp, allowedPackages, onLaunchAllowedApp, onTimerFinished)
+        }
+
+        val vStore = ViewModelStore()
+        viewModelStore = vStore
+
+        val lOwner = MyLifecycleOwner()
+        lOwner.performRestore(null)
+        lOwner.handleLifecycleEvent(Lifecycle.Event.ON_CREATE)
+        lifecycleOwner = lOwner
+
+        val composeView = ComposeView(context).apply {
+            setViewTreeLifecycleOwner(lOwner)
+            setViewTreeViewModelStoreOwner(object : ViewModelStoreOwner {
+                override val viewModelStore: ViewModelStore = vStore
+            })
+            setViewTreeSavedStateRegistryOwner(lOwner)
+
+            setContent {
+                val userPrefs = SharedMonitoringState.currentPreferences
+                val darkTheme = when (userPrefs?.themeConfig) {
+                    com.etrisad.zenith.data.preferences.ThemeConfig.LIGHT -> false
+                    com.etrisad.zenith.data.preferences.ThemeConfig.DARK -> true
+                    else -> androidx.compose.foundation.isSystemInDarkTheme()
+                }
+                ZenithTheme(
+                    darkTheme = darkTheme,
+                    fontOption = userPrefs?.fontOption ?: com.etrisad.zenith.data.preferences.FontOption.SYSTEM,
+                    dynamicColor = userPrefs?.dynamicColor ?: true,
+                    expressiveColors = userPrefs?.expressiveColors ?: false,
+                    gsFlexSettings = userPrefs?.gsFlexSettings ?: GSFlexSettings()
+                ) {
+                    com.etrisad.zenith.ui.components.overlay.StrictPhoneLockOverlayContent(
+                        sessionEndTimestamp = sessionEndTimestamp,
+                        allowedPackages = allowedPackages,
+                        onLaunchAllowedApp = { pkg ->
+                            SharedMonitoringState.strictLockAllowZenith = false
+                            hideOverlay(animated = false, recordCooldown = false)
+                            try {
+                                val launchIntent = context.packageManager.getLaunchIntentForPackage(pkg)?.apply {
+                                    addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                                }
+                                if (launchIntent != null) {
+                                    context.startActivity(launchIntent)
+                                }
+                            } catch (_: Exception) {}
+                            onLaunchAllowedApp(pkg)
+                        },
+                        onBackToZenith = {
+                            SharedMonitoringState.strictLockAllowZenith = true
+                            hideOverlay(animated = false, recordCooldown = false)
+                            try {
+                                val launchIntent = context.packageManager.getLaunchIntentForPackage(context.packageName)?.apply {
+                                    addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)
+                                }
+                                if (launchIntent != null) {
+                                    context.startActivity(launchIntent)
+                                }
+                            } catch (_: Exception) {}
+                        },
+                        onTimerFinished = {
+                            hideOverlay(animated = false, recordCooldown = false)
+                            onTimerFinished()
+                        }
+                    )
                 }
             }
         }
@@ -351,7 +459,7 @@ class InterceptOverlayManager(
                 return
             }
             
-            if (isShowing || overlayView != null) hideOverlay(animated = false)
+            if (isShowing || overlayView != null) hideOverlay(animated = false, recordCooldown = false)
             
             isShowing = true
             currentPackage = packageName
@@ -419,7 +527,7 @@ class InterceptOverlayManager(
                 return
             }
 
-            if (isShowing || overlayView != null) hideOverlay(animated = false)
+            if (isShowing || overlayView != null) hideOverlay(animated = false, recordCooldown = false)
 
             isShowing = true
             currentPackage = context.packageName
@@ -492,7 +600,7 @@ class InterceptOverlayManager(
                 return
             }
 
-            if (isShowing || overlayView != null) hideOverlay(animated = false)
+            if (isShowing || overlayView != null) hideOverlay(animated = false, recordCooldown = false)
 
             isShowing = true
             currentPackage = packageName
@@ -700,15 +808,70 @@ class InterceptOverlayManager(
         return launchable
     }
 
+    fun cancelPendingLauncherHide() {
+        launcherHideJob?.cancel()
+        launcherHideJob = null
+    }
+
+    /**
+     * Delays hiding the overlay briefly when a launcher/recents package appears so a
+     * cancelled bottom-edge swipe-up-and-down gesture cannot dismiss the block screen.
+     */
+    fun scheduleHideForLauncher(
+        delayMs: Long = 250L,
+        shouldStillHide: suspend () -> Boolean,
+        onStillBlocked: ((String) -> Unit)? = null
+    ) {
+        if (!isShowing || isStrictLockOverlayShowing) return
+        val expectedPackage = currentPackage ?: return
+        cancelPendingLauncherHide()
+        launcherHideJob = managerScope.launch {
+            kotlinx.coroutines.delay(delayMs)
+            if (!isShowing || isStrictLockOverlayShowing) return@launch
+            if (currentPackage != expectedPackage) return@launch
+            val confirmedLauncher = kotlinx.coroutines.withContext(Dispatchers.IO) {
+                try {
+                    shouldStillHide()
+                } catch (_: Exception) {
+                    true
+                }
+            }
+            if (!isShowing || isStrictLockOverlayShowing || currentPackage != expectedPackage) {
+                return@launch
+            }
+            if (confirmedLauncher) {
+                OverlayLogBuffer.d("OverlayMgr", "scheduleHideForLauncher confirmed: $expectedPackage")
+                hideOverlay(recordCooldown = false)
+            } else {
+                OverlayLogBuffer.d("OverlayMgr", "scheduleHideForLauncher cancelled: still on $expectedPackage")
+                onStillBlocked?.invoke(expectedPackage)
+            }
+        }
+    }
+
     fun checkAndHide(newPackage: String) {
         if (!isShowing) {
             OverlayLogBuffer.d("OverlayMgr", "checkAndHide SKIP (not showing): $newPackage")
+            return
+        }
+
+        if (isStrictLockOverlayShowing) {
+            val isAllowed = newPackage in SharedMonitoringState.pomodoroAllowedPackages ||
+                (newPackage == context.packageName && SharedMonitoringState.strictLockAllowZenith) ||
+                SharedMonitoringState.isPrivatePackage(newPackage) ||
+                newPackage.contains("dialer", ignoreCase = true) ||
+                newPackage.contains("telecom", ignoreCase = true) ||
+                newPackage.contains("incallui", ignoreCase = true)
+            if (isAllowed) {
+                hideOverlay(animated = false, recordCooldown = false)
+            }
             return
         }
         
         val target = currentPackage ?: return
 
         if (newPackage == target || newPackage == context.packageName) {
+            cancelPendingLauncherHide()
             OverlayLogBuffer.d("OverlayMgr", "checkAndHide SKIP (same pkg): $newPackage")
             return
         }
@@ -721,16 +884,18 @@ class InterceptOverlayManager(
             return
         }
 
+        cancelPendingLauncherHide()
         OverlayLogBuffer.d("OverlayMgr", "checkAndHide: $target -> $newPackage")
-        hideOverlay()
+        hideOverlay(recordCooldown = false)
     }
 
-    fun hideOverlay(animated: Boolean = true) {
+    fun hideOverlay(animated: Boolean = true, recordCooldown: Boolean = true) {
         val viewToRemove: ComposeView?
         val lOwnerToDestroy: MyLifecycleOwner?
         val vStoreToClear: ViewModelStore?
 
         synchronized(this) {
+            cancelPendingLauncherHide()
             if (!isShowing && overlayView == null) {
                 OverlayLogBuffer.d("OverlayMgr", "hideOverlay SKIP (already hidden)")
                 return
@@ -738,8 +903,15 @@ class InterceptOverlayManager(
 
             val hiddenPkg = currentPackage
             isShowing = false
-            lastHiddenPackage = hiddenPkg
-            lastHiddenTime = System.currentTimeMillis()
+            isScheduleOverlayShowing = false
+            isStrictLockOverlayShowing = false
+            if (recordCooldown) {
+                lastHiddenPackage = hiddenPkg
+                lastHiddenTime = System.currentTimeMillis()
+            } else {
+                lastHiddenPackage = null
+                lastHiddenTime = 0L
+            }
             currentPackage = null
 
             OverlayLogBuffer.d("OverlayMgr", "hideOverlay: $hiddenPkg")
@@ -929,6 +1101,7 @@ class InterceptOverlayManager(
         val vStoreToClear: ViewModelStore?
 
         synchronized(this) {
+            cancelPendingLauncherHide()
             if (!isShowing && overlayView == null) return
 
             viewToRemove = overlayView
@@ -979,7 +1152,7 @@ class InterceptOverlayManager(
                 return
             }
 
-            if (isShowing || overlayView != null) hideOverlay(animated = false)
+            if (isShowing || overlayView != null) hideOverlay(animated = false, recordCooldown = false)
 
             isShowing = true
             currentPackage = packageName

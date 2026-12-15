@@ -8,13 +8,9 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Apps
-import androidx.compose.material.icons.outlined.BarChart
-import androidx.compose.material.icons.outlined.Schedule
-import androidx.compose.material.icons.outlined.Star
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -27,6 +23,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import coil.compose.SubcomposeAsyncImage
 import coil.request.ImageRequest
 import com.etrisad.zenith.data.model.AppCategory
@@ -35,6 +32,8 @@ import com.etrisad.zenith.data.preferences.UserPreferences
 import com.etrisad.zenith.data.preferences.UserPreferencesRepository
 import com.etrisad.zenith.ui.components.CategoryHeader
 import com.etrisad.zenith.ui.components.CategorySettingsBottomSheet
+import com.etrisad.zenith.ui.components.LocalSharedTransitionAnimationScope
+import com.etrisad.zenith.ui.components.StaggeredItem
 import com.etrisad.zenith.ui.components.appCategoryColor
 import com.etrisad.zenith.ui.components.appCategoryIcon
 import com.etrisad.zenith.ui.components.AppClickTarget
@@ -43,12 +42,19 @@ import com.etrisad.zenith.ui.components.appContainerSharedKey
 import com.etrisad.zenith.ui.components.appIconSharedKey
 import com.etrisad.zenith.ui.components.appSharedBounds
 import com.etrisad.zenith.ui.components.appTitleSharedKey
+import com.etrisad.zenith.ui.components.categoryContainerSharedKey
+import com.etrisad.zenith.ui.components.categoryIconSharedKey
+import com.etrisad.zenith.ui.components.categoryTitleSharedKey
 import com.etrisad.zenith.ui.viewmodel.AppUsageInfo
 import com.etrisad.zenith.ui.viewmodel.HomeViewModel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.util.Calendar
 import java.util.Locale
 import kotlin.math.roundToInt
+import com.etrisad.zenith.ui.icons.MaterialSymbol
+import com.etrisad.zenith.ui.icons.ZenithIcon
+import com.etrisad.zenith.ui.icons.ZenithIcons
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -57,7 +63,8 @@ fun CategoryDetailScreen(
     viewModel: HomeViewModel,
     userPreferencesRepository: UserPreferencesRepository,
     innerPadding: PaddingValues,
-    onAppClick: (AppClickTarget) -> Unit
+    onAppClick: (AppClickTarget) -> Unit,
+    sharedOrigin: String? = null
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val detailUiState by viewModel.categoryDetailUiState.collectAsState()
@@ -167,8 +174,58 @@ fun CategoryDetailScreen(
         )
     }
 
+    val animScope = LocalSharedTransitionAnimationScope.current
+    val isExiting = animScope?.transition?.targetState == EnterExitState.PostExit
+    val containerKey = remember(category.id, sharedOrigin) {
+        categoryContainerSharedKey(category.id, sharedOrigin)
+    }
+    val iconKey = remember(category.id, sharedOrigin) {
+        categoryIconSharedKey(category.id, sharedOrigin)
+    }
+    val titleKey = remember(category.id, sharedOrigin) {
+        categoryTitleSharedKey(category.id, sharedOrigin)
+    }
+
+    val listState = rememberLazyListState()
+    var hasStaggered by remember(categoryId) { mutableStateOf(false) }
+    var staggerStage by remember(categoryId) { mutableIntStateOf(0) }
+
+    LaunchedEffect(listState.isScrollInProgress) {
+        if (listState.isScrollInProgress) {
+            staggerStage = 6
+        }
+    }
+
+    LaunchedEffect(categoryId) {
+        if (!hasStaggered) {
+            hasStaggered = true
+            staggerStage = 1
+            for (i in 2..6) {
+                delay(AppSharedTransition.STAGGER_INTERVAL_MS)
+                if (staggerStage < i) {
+                    staggerStage = i
+                }
+            }
+        }
+    }
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .zIndex(if (isExiting) -1f else 1f)
+            .appSharedBounds(
+                key = containerKey,
+                zIndexInOverlay = AppSharedTransition.Z_CONTAINER,
+                animatePlaceholderSize = false,
+                enter = AppSharedTransition.containerEnter,
+                exit = AppSharedTransition.containerExit
+            )
+            .background(MaterialTheme.colorScheme.background)
+    ) {
     LazyColumn(
+        state = listState,
         modifier = Modifier.fillMaxSize(),
+        userScrollEnabled = !isExiting,
         contentPadding = PaddingValues(
             start = 16.dp,
             end = 16.dp,
@@ -180,12 +237,15 @@ fun CategoryDetailScreen(
             CategoryHeader(
                 category = category,
                 color = color,
-                modifier = Modifier.padding(horizontal = 16.dp)
+                modifier = Modifier.padding(horizontal = 16.dp),
+                iconSharedKey = iconKey,
+                titleSharedKey = titleKey
             )
             Spacer(modifier = Modifier.height(24.dp))
         }
 
         item(key = "category_detail_usage_card") {
+            StaggeredItem(index = 0, staggerStage = staggerStage) {
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 colors = CardDefaults.cardColors(
@@ -233,9 +293,11 @@ fun CategoryDetailScreen(
                 }
             }
             Spacer(modifier = Modifier.height(4.dp))
+            }
         }
 
         item(key = "category_detail_stats_row1") {
+            StaggeredItem(index = 1, staggerStage = staggerStage) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(4.dp)
@@ -243,22 +305,24 @@ fun CategoryDetailScreen(
                 CategoryMiniStat(
                     title = "Apps used",
                     value = "${categoryApps.size}",
-                    icon = Icons.Outlined.Apps,
+                    icon = ZenithIcons.Apps,
                     color = color,
                     modifier = Modifier.weight(1f)
                 )
                 CategoryMiniStat(
                     title = "Average / app",
                     value = viewModel.formatDuration(if (categoryApps.isNotEmpty()) categoryTotal / categoryApps.size else 0L),
-                    icon = Icons.Outlined.BarChart,
+                    icon = ZenithIcons.BarChart,
                     color = color,
                     modifier = Modifier.weight(1f)
                 )
             }
             Spacer(modifier = Modifier.height(4.dp))
+            }
         }
 
         item(key = "category_detail_stats_row2") {
+            StaggeredItem(index = 2, staggerStage = staggerStage) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(4.dp)
@@ -266,22 +330,24 @@ fun CategoryDetailScreen(
                 CategoryMiniStat(
                     title = "Peak hour",
                     value = peakHour?.let { String.format(Locale.getDefault(), "%02d:00", it) } ?: "—",
-                    icon = Icons.Outlined.Schedule,
+                    icon = ZenithIcons.Schedule,
                     color = color,
                     modifier = Modifier.weight(1f)
                 )
                 CategoryMiniStat(
                     title = "Top app",
                     value = categoryApps.firstOrNull()?.appName ?: "—",
-                    icon = Icons.Outlined.Star,
+                    icon = ZenithIcons.Star,
                     color = color,
                     modifier = Modifier.weight(1f)
                 )
             }
             Spacer(modifier = Modifier.height(4.dp))
+            }
         }
 
         item(key = "category_detail_hourly") {
+            StaggeredItem(index = 3, staggerStage = staggerStage) {
             Card(
                 shape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp),
                 colors = CardDefaults.cardColors(
@@ -294,9 +360,11 @@ fun CategoryDetailScreen(
                 }
             }
             Spacer(modifier = Modifier.height(4.dp))
+            }
         }
 
         item(key = "category_detail_apps_header") {
+            StaggeredItem(index = 4, staggerStage = staggerStage) {
             Text(
                 text = "Apps in this category",
                 style = MaterialTheme.typography.titleMedium,
@@ -304,6 +372,7 @@ fun CategoryDetailScreen(
                 modifier = Modifier.padding(start = 8.dp, top = 16.dp, end = 8.dp, bottom = 4.dp)
             )
             Spacer(modifier = Modifier.height(4.dp))
+            }
         }
 
         if (categoryApps.isEmpty()) {
@@ -358,6 +427,7 @@ fun CategoryDetailScreen(
             )
         }
     }
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -365,7 +435,7 @@ fun CategoryDetailScreen(
 private fun CategoryMiniStat(
     title: String,
     value: String,
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    icon: MaterialSymbol,
     color: Color,
     modifier: Modifier = Modifier
 ) {
@@ -384,8 +454,8 @@ private fun CategoryMiniStat(
                     .background(color.copy(alpha = 0.1f)),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(
-                    imageVector = icon,
+                ZenithIcon(
+                    symbol = icon,
                     contentDescription = null,
                     modifier = Modifier.size(22.dp),
                     tint = color
@@ -429,8 +499,8 @@ private fun CategoryHourlyChart(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(
-                    imageVector = Icons.Outlined.Schedule,
+                ZenithIcon(
+                    symbol = ZenithIcons.Schedule,
                     contentDescription = null,
                     tint = color,
                     modifier = Modifier.size(20.dp)
@@ -620,8 +690,8 @@ private fun CategoryAppRow(
                                 .background(MaterialTheme.colorScheme.surfaceVariant),
                             contentAlignment = Alignment.Center
                         ) {
-                            Icon(
-                                imageVector = Icons.Outlined.Apps,
+                            ZenithIcon(
+                                symbol = ZenithIcons.Apps,
                                 contentDescription = null,
                                 modifier = Modifier.size(20.dp)
                             )

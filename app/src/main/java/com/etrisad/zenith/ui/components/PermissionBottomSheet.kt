@@ -24,8 +24,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -33,7 +31,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -59,6 +56,9 @@ import com.etrisad.zenith.util.isIgnoringBatteryOptimizations
 import com.etrisad.zenith.util.isNotificationListenerEnabled
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import com.etrisad.zenith.ui.icons.MaterialSymbol
+import com.etrisad.zenith.ui.icons.ZenithIcon
+import com.etrisad.zenith.ui.icons.ZenithIcons
 
 enum class GroupPosition {
     Top, Middle, Bottom, Single
@@ -105,11 +105,13 @@ fun PermissionBottomSheet(
     var showInterceptWarning by remember { mutableStateOf(false) }
     var showPrivacyInfoSheet by remember { mutableStateOf(false) }
 
-    val installedBankingApps = remember {
-        val allInstalled = context.packageManager.getInstalledApplications(0)
-            .map { it.packageName }
-            .toSet()
-        SharedMonitoringState.FINANCIAL_APPS.filter { it in allInstalled }
+    var installedBankingApps by remember { mutableStateOf<List<String>>(emptyList()) }
+    LaunchedEffect(Unit) {
+        installedBankingApps = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            SharedMonitoringState.FINANCIAL_APPS.filter {
+                com.etrisad.zenith.util.InstalledAppsCache.isPackageInstalled(context, it)
+            }
+        }
     }
 
     val optionalAllGranted = if (preferences.accessibilityRequired) hasNotificationListener else (hasAccessibility && hasNotificationListener)
@@ -252,18 +254,24 @@ fun PermissionBottomSheet(
         dragHandle = { BottomSheetDefaults.DragHandle() },
         containerColor = MaterialTheme.colorScheme.surface
     ) {
-        Box(
+        BoxWithConstraints(
             modifier = Modifier.fillMaxWidth()
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 20.dp)
-                    .verticalScroll(rememberScrollState()),
-                horizontalAlignment = Alignment.CenterHorizontally
+                    .heightIn(max = maxHeight * 0.92f)
             ) {
-            Icon(
-                Icons.Outlined.Security,
+                Box(modifier = Modifier.weight(1f, fill = false)) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .verticalScroll(rememberScrollState())
+                            .padding(horizontal = 20.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+            ZenithIcon(
+                ZenithIcons.Security,
                 contentDescription = null,
                 modifier = Modifier.size(48.dp),
                 tint = MaterialTheme.colorScheme.primary
@@ -284,8 +292,8 @@ fun PermissionBottomSheet(
             TextButton(
                 onClick = { showPrivacyInfoSheet = true }
             ) {
-                Icon(
-                    Icons.Outlined.Info,
+                ZenithIcon(
+                    ZenithIcons.Info,
                     contentDescription = null,
                     modifier = Modifier.size(16.dp)
                 )
@@ -312,7 +320,7 @@ fun PermissionBottomSheet(
                         context.startActivity(intent)
                     }
                 },
-                icon = Icons.Outlined.Notifications,
+                icon = ZenithIcons.Notifications,
                 position = GroupPosition.Top
             )
 
@@ -328,7 +336,7 @@ fun PermissionBottomSheet(
                     }
                     context.startActivity(intent)
                 },
-                icon = Icons.Outlined.BarChart,
+                icon = ZenithIcons.BarChart,
                 position = GroupPosition.Middle
             )
 
@@ -344,7 +352,7 @@ fun PermissionBottomSheet(
                     }
                     context.startActivity(intent)
                 },
-                icon = Icons.Outlined.DoNotDisturbOn,
+                icon = ZenithIcons.DoNotDisturbOn,
                 position = GroupPosition.Middle
             )
 
@@ -361,7 +369,7 @@ fun PermissionBottomSheet(
                     }
                     context.startActivity(intent)
                 },
-                icon = Icons.Outlined.Layers,
+                icon = ZenithIcons.Layers,
                 position = if (preferences.accessibilityRequired) GroupPosition.Middle else GroupPosition.Bottom
             )
 
@@ -379,7 +387,7 @@ fun PermissionBottomSheet(
                         }
                     },
                     onInfoClick = { showBankingWarning = true },
-                    icon = Icons.Outlined.AccessibilityNew,
+                    icon = ZenithIcons.AccessibilityNew,
                     position = GroupPosition.Bottom
                 )
             }
@@ -388,7 +396,7 @@ fun PermissionBottomSheet(
 
             CollapsibleSection(
                 title = "Optional Service",
-                icon = Icons.Outlined.AccessibilityNew,
+                icon = ZenithIcons.AccessibilityNew,
                 expanded = optionalExpanded,
                 onToggle = { optionalExpanded = !optionalExpanded },
                 isAllGranted = optionalAllGranted
@@ -407,7 +415,7 @@ fun PermissionBottomSheet(
                                 }
                             },
                             onInfoClick = { showBankingWarning = true },
-                            icon = Icons.Outlined.AccessibilityNew,
+                            icon = ZenithIcons.AccessibilityNew,
                             position = GroupPosition.Top,
                             isInsideCollapse = true
                         )
@@ -428,7 +436,7 @@ fun PermissionBottomSheet(
                             }
                         },
                         onInfoClick = { showInterceptWarning = true },
-                        icon = Icons.Outlined.PhonelinkErase,
+                        icon = ZenithIcons.PhonelinkErase,
                         position = if (preferences.accessibilityRequired) GroupPosition.Top else GroupPosition.Middle,
                         isInsideCollapse = true
                     )
@@ -438,7 +446,7 @@ fun PermissionBottomSheet(
                         description = "Show current calendar event during app delay",
                         isGranted = hasCalendar,
                         onClick = { openCalendarPermission() },
-                        icon = Icons.Outlined.CalendarMonth,
+                        icon = ZenithIcons.CalendarMonth,
                         position = GroupPosition.Middle,
                         isInsideCollapse = true
                     )
@@ -451,7 +459,7 @@ fun PermissionBottomSheet(
                             "Only needed for QR scan tasks",
                         isGranted = hasCamera,
                         onClick = { openCameraPermission() },
-                        icon = Icons.Outlined.QrCodeScanner,
+                        icon = ZenithIcons.QrCodeScanner,
                         position = GroupPosition.Middle,
                         isInsideCollapse = true
                     )
@@ -465,7 +473,7 @@ fun PermissionBottomSheet(
                         },
                         isGranted = !hasNfcSupport || hasNfcEnabled,
                         onClick = { if (hasNfcSupport) openNfcSettings(context) },
-                        icon = Icons.Outlined.Nfc,
+                        icon = ZenithIcons.Nfc,
                         position = GroupPosition.Bottom,
                         isInsideCollapse = true
                     )
@@ -475,7 +483,7 @@ fun PermissionBottomSheet(
 
             CollapsibleSection(
                 title = "App Stability",
-                icon = Icons.Outlined.AutoGraph,
+                icon = ZenithIcons.AutoGraph,
                 expanded = stabilityExpanded,
                 onToggle = { stabilityExpanded = !stabilityExpanded },
                 isAllGranted = stabilityAllGranted
@@ -485,7 +493,7 @@ fun PermissionBottomSheet(
                         title = "Battery Optimization",
                         description = "Prevent system from killing Zenith",
                         isGranted = !isBatteryOptimized,
-                        icon = Icons.Outlined.BatteryStd,
+                        icon = ZenithIcons.BatteryStd,
                         onClick = {
                             try {
                                 val intent = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS).apply {
@@ -508,7 +516,7 @@ fun PermissionBottomSheet(
                         title = "Exact Alarms",
                         description = "Required for precise reset tasks",
                         isGranted = canExactAlarm,
-                        icon = Icons.Outlined.Alarm,
+                        icon = ZenithIcons.Alarm,
                         onClick = {
                             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                                 val intent = Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM).apply {
@@ -524,13 +532,13 @@ fun PermissionBottomSheet(
                 }
             }
             
-                        Spacer(modifier = Modifier.height(120.dp))
+                        Spacer(modifier = Modifier.height(20.dp))
                     }
 
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(24.dp)
+                            .height(16.dp)
                             .align(Alignment.TopCenter)
                             .background(
                                 Brush.verticalGradient(
@@ -538,48 +546,54 @@ fun PermissionBottomSheet(
                                 )
                             )
                     )
-
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .align(Alignment.BottomCenter)
-                    .background(
-                        Brush.verticalGradient(
-                            listOf(Color.Transparent, MaterialTheme.colorScheme.surface),
-                            startY = 0f,
-                            endY = 40f
-                        )
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(16.dp)
+                            .align(Alignment.BottomCenter)
+                            .background(
+                                Brush.verticalGradient(
+                                    listOf(Color.Transparent, MaterialTheme.colorScheme.surface)
+                                )
+                            )
                     )
-                    .padding(16.dp)
-                    .navigationBarsPadding()
-            ) {
-                if (!allGranted) {
-                    Text(
-                        text = "$missingRequiredCount required permission${if (missingRequiredCount == 1) "" else "s"} still missing.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
                 }
 
-                ZenithButton(
-                    onClick = {
-                        scope.launch {
-                            sheetState.hide()
-                            if (allGranted) {
-                                onAllPermissionsGranted()
-                            } else {
-                                onDismissRequest()
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(MaterialTheme.colorScheme.surface)
+                        .padding(horizontal = 16.dp, vertical = 12.dp)
+                        .navigationBarsPadding()
+                ) {
+                    if (!allGranted) {
+                        Text(
+                            text = "$missingRequiredCount required permission${if (missingRequiredCount == 1) "" else "s"} still missing.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
+                    }
+
+                    ZenithButton(
+                        onClick = {
+                            scope.launch {
+                                sheetState.hide()
+                                if (allGranted) {
+                                    onAllPermissionsGranted()
+                                } else {
+                                    onDismissRequest()
+                                }
                             }
-                        }
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                    text = if (allGranted) "Everything is Ready!" else "Close for now",
-                    type = if (allGranted) ZenithButtonType.Filled else ZenithButtonType.Outlined,
-                    fillMaxWidth = true
-                )
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        text = if (allGranted) "Everything is Ready!" else "Close for now",
+                        type = if (allGranted) ZenithButtonType.Filled else ZenithButtonType.Outlined,
+                        fillMaxWidth = true
+                    )
+                }
             }
         }
     }
@@ -627,7 +641,7 @@ fun PermissionBottomSheet(
 @Composable
 private fun CollapsibleSection(
     title: String,
-    icon: ImageVector,
+    icon: MaterialSymbol,
     expanded: Boolean,
     onToggle: () -> Unit,
     isAllGranted: Boolean = false,
@@ -669,8 +683,8 @@ private fun CollapsibleSection(
                             .background(iconPillColor, CircleShape),
                         contentAlignment = Alignment.Center
                     ) {
-                        Icon(
-                            imageVector = icon,
+                        ZenithIcon(
+                            symbol = icon,
                             contentDescription = null,
                             tint = iconTint,
                             modifier = Modifier.size(16.dp)
@@ -692,8 +706,8 @@ private fun CollapsibleSection(
                         .background(MaterialTheme.colorScheme.surface, CircleShape),
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(
-                        imageVector = if (expanded) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
+                    ZenithIcon(
+                        symbol = if (expanded) ZenithIcons.ExpandLess else ZenithIcons.ExpandMore,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(20.dp)
@@ -720,7 +734,7 @@ private fun PermissionItemRow(
     description: String,
     isGranted: Boolean,
     onClick: () -> Unit,
-    icon: ImageVector,
+    icon: MaterialSymbol,
     position: GroupPosition = GroupPosition.Middle,
     isInsideCollapse: Boolean = false,
     onInfoClick: (() -> Unit)? = null
@@ -768,7 +782,7 @@ private fun PermissionItemRow(
                     ),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(
+                ZenithIcon(
                     icon,
                     contentDescription = null,
                     modifier = Modifier.size(20.dp),
@@ -805,8 +819,8 @@ private fun PermissionItemRow(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 if (isGranted) {
-                    Icon(
-                        Icons.Outlined.CheckCircle,
+                    ZenithIcon(
+                        ZenithIcons.CheckCircle,
                         "Granted",
                         tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(24.dp)
@@ -817,8 +831,8 @@ private fun PermissionItemRow(
                             onClick = onInfoClick,
                             modifier = Modifier.size(24.dp)
                         ) {
-                            Icon(
-                                Icons.Outlined.Info,
+                            ZenithIcon(
+                                ZenithIcons.Info,
                                 contentDescription = "Info",
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.size(18.dp)

@@ -11,9 +11,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ExitToApp
-import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -46,6 +43,8 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.graphics.Brush
 import kotlinx.coroutines.launch
+import com.etrisad.zenith.ui.icons.ZenithIcon
+import com.etrisad.zenith.ui.icons.ZenithIcons
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -147,8 +146,8 @@ fun ShieldSettingsBottomSheet(
                                         .background(MaterialTheme.colorScheme.surfaceVariant),
                                     contentAlignment = Alignment.Center
                                 ) {
-                                    Icon(
-                                        if (isWebsite) Icons.Outlined.Language else Icons.Outlined.Android,
+                                    ZenithIcon(
+                                        if (isWebsite) ZenithIcons.Language else ZenithIcons.Android,
                                         contentDescription = null,
                                         modifier = Modifier.size(36.dp)
                                     )
@@ -372,8 +371,8 @@ fun ShieldSettingsBottomSheet(
                                 .background(MaterialTheme.colorScheme.primaryContainer, CircleShape),
                             contentAlignment = Alignment.Center
                         ) {
-                            Icon(
-                                imageVector = Icons.Outlined.Timer,
+                            ZenithIcon(
+                                symbol = ZenithIcons.Timer,
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.onPrimaryContainer,
                                 modifier = Modifier.size(20.dp)
@@ -429,8 +428,8 @@ fun ShieldSettingsBottomSheet(
                                 .background(MaterialTheme.colorScheme.secondaryContainer, CircleShape),
                             contentAlignment = Alignment.Center
                         ) {
-                            Icon(
-                                imageVector = Icons.Outlined.Refresh,
+                            ZenithIcon(
+                                symbol = ZenithIcons.Refresh,
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.onSecondaryContainer,
                                 modifier = Modifier.size(20.dp)
@@ -473,8 +472,8 @@ fun ShieldSettingsBottomSheet(
                                 .background(MaterialTheme.colorScheme.tertiaryContainer, CircleShape),
                             contentAlignment = Alignment.Center
                         ) {
-                            Icon(
-                                imageVector = Icons.Outlined.Bolt,
+                            ZenithIcon(
+                                symbol = ZenithIcons.Bolt,
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.onTertiaryContainer,
                                 modifier = Modifier.size(20.dp)
@@ -525,7 +524,7 @@ fun ShieldSettingsBottomSheet(
                         description = "Get notified before limit is reached",
                         checked = remindersEnabled,
                         onCheckedChange = { remindersEnabled = it },
-                        icon = Icons.Outlined.NotificationsActive,
+                        icon = ZenithIcons.NotificationsActive,
                         shape = topShape
                     )
                 }
@@ -538,7 +537,7 @@ fun ShieldSettingsBottomSheet(
                         description = "No extensions allowed after limit",
                         checked = strictModeEnabled,
                         onCheckedChange = { strictModeEnabled = it },
-                        icon = Icons.Outlined.GppGood,
+                        icon = ZenithIcons.GppGood,
                         shape = middleShape
                     )
                 }
@@ -551,7 +550,7 @@ fun ShieldSettingsBottomSheet(
                         description = "Guard this app with a Pause Point task",
                         checked = pausePointEnabled,
                         onCheckedChange = { pausePointEnabled = it },
-                        icon = Icons.Outlined.PauseCircle,
+                        icon = ZenithIcons.PauseCircle,
                         shape = middleShape
                     )
                 }
@@ -567,7 +566,7 @@ fun ShieldSettingsBottomSheet(
                             endOverlayEnabled = value
                             if (!value) autoQuitEnabled = true
                         },
-                        icon = Icons.Outlined.Layers,
+                        icon = ZenithIcons.Layers,
                         shape = middleShape
                     )
                 }
@@ -583,7 +582,7 @@ fun ShieldSettingsBottomSheet(
                             autoQuitEnabled = value
                             if (!value) endOverlayEnabled = true
                         },
-                        icon = Icons.AutoMirrored.Outlined.ExitToApp,
+                        icon = ZenithIcons.ExitToApp,
                         shape = middleShape
                     )
                 }
@@ -596,7 +595,7 @@ fun ShieldSettingsBottomSheet(
                         description = "Wait before reopening after being kicked out",
                         checked = isDelayAppEnabled,
                         onCheckedChange = { isDelayAppEnabled = it },
-                        icon = Icons.Outlined.History,
+                        icon = ZenithIcons.History,
                         shape = bottomShape
                     )
                 }
@@ -703,8 +702,8 @@ fun ShieldSettingsBottomSheet(
                     ) {
                         Column(modifier = Modifier.padding(16.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(
-                                    imageVector = Icons.Outlined.Lock,
+                                ZenithIcon(
+                                    symbol = ZenithIcons.Lock,
                                     contentDescription = null,
                                     tint = MaterialTheme.colorScheme.primary,
                                     modifier = Modifier.size(20.dp)
@@ -716,8 +715,8 @@ fun ShieldSettingsBottomSheet(
                                     fontWeight = FontWeight.Bold,
                                     modifier = Modifier.weight(1f)
                                 )
-                                Icon(
-                                    imageVector = if (isLockDetailExpanded) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
+                                ZenithIcon(
+                                    symbol = if (isLockDetailExpanded) ZenithIcons.ExpandLess else ZenithIcons.ExpandMore,
                                     contentDescription = null,
                                     modifier = Modifier.size(20.dp)
                                 )

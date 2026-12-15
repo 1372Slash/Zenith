@@ -20,6 +20,7 @@ import androidx.glance.GlanceModifier
 import androidx.glance.GlanceTheme
 import androidx.glance.Image
 import androidx.glance.ImageProvider
+import androidx.glance.LocalContext
 import androidx.glance.LocalSize
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.GlanceAppWidget
@@ -44,6 +45,7 @@ import com.etrisad.zenith.MainActivity
 import com.etrisad.zenith.R
 import com.etrisad.zenith.ZenithApplication
 import com.etrisad.zenith.util.DateTimeUtils
+import com.etrisad.zenith.util.ScreenUsageHelper
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
@@ -53,9 +55,7 @@ class PhoneFreeTimeWidget : GlanceAppWidget() {
     override val stateDefinition: GlanceStateDefinition<*> = PreferencesGlanceStateDefinition
 
     companion object {
-        private val bitmapCache = android.util.LruCache<String, Bitmap>(20)
-        @Volatile private var lastProvideMs = 0L
-        fun clearCache() { try { bitmapCache.evictAll() } catch (_: Exception) {} }
+        fun clearCache() { WidgetBitmapCache.clear() }
     }
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
@@ -67,12 +67,9 @@ class PhoneFreeTimeWidget : GlanceAppWidget() {
         val now = System.currentTimeMillis()
         val startOfDay = DateTimeUtils.getDayStartTime(now, prefs.dayStartHour, prefs.dayStartMinute)
         val elapsedToday = (now - startOfDay).coerceAtLeast(0L)
-        val todayStr = DateTimeUtils.getDayStartDateString(now, prefs.dayStartHour, prefs.dayStartMinute)
-        val totalMillis = try {
-            val daily = withContext(Dispatchers.IO) { repo.getDailyUsagesForDateSync(todayStr) }
-            daily.find { it.packageName == "TOTAL" }?.usageTimeMillis
-                ?: daily.filter { it.packageName !in setOf("SHIELD_TOTAL","GOAL_TOTAL","OTHER_TOTAL") }.sumOf { it.usageTimeMillis }
-        } catch (_: Exception) { 0L }
+        val totalMillis = withContext(Dispatchers.IO) {
+            ScreenUsageHelper.computeTodayGlobalScreenTime(context, repo, prefs)
+        }
 
         provideContent {
             val uiMode = context.resources.configuration.uiMode
@@ -85,7 +82,7 @@ class PhoneFreeTimeWidget : GlanceAppWidget() {
                 val intent = Intent(context, MainActivity::class.java).apply { flags = Intent.FLAG_ACTIVITY_NEW_TASK }
                 val action = actionStartActivity(intent)
                 Box(
-                    modifier = GlanceModifier.fillMaxSize().cornerRadius(with(LocalSize.current) { minOf(width, height) / 10f }).clickable(action),
+                    modifier = GlanceModifier.fillMaxSize().clickable(action),
                     contentAlignment = Alignment.Center
                 ) {
                     PhoneFreeContent(
@@ -109,24 +106,26 @@ class PhoneFreeTimeWidget : GlanceAppWidget() {
         val size = LocalSize.current
         val squareSize = minOf(size.width, size.height)
         val scaleFactor = squareSize.value / 100f
+        val fontScale = LocalContext.current.resources.configuration.fontScale.coerceAtLeast(1f)
+        val textScale = scaleFactor / fontScale
 
-        val contentPadding = (8 * scaleFactor).dp
-        val containerSize = (40 * scaleFactor).dp
-        val iconSize = (20 * scaleFactor).dp
+        val contentPadding = (6 * scaleFactor).dp
+        val containerSize = (36 * scaleFactor).dp
+        val iconSize = (18 * scaleFactor).dp
 
         val idleHours = idleMillis / 3600000
         val idleMinutes = (idleMillis % 3600000) / 60000
         val timeText = if (idleHours > 0) "${idleHours}h ${idleMinutes}m" else "${idleMinutes}m"
 
         val mainFontSize = when {
-            timeText.length >= 7 -> (16 * scaleFactor).sp
-            timeText.length == 6 -> (18 * scaleFactor).sp
-            timeText.length == 5 -> (22 * scaleFactor).sp
-            timeText.length == 4 -> (26 * scaleFactor).sp
-            else -> (30 * scaleFactor).sp
+            timeText.length >= 7 -> (14 * textScale).sp
+            timeText.length == 6 -> (16 * textScale).sp
+            timeText.length == 5 -> (19 * textScale).sp
+            timeText.length == 4 -> (21 * textScale).sp
+            else -> (22 * textScale).sp
         }
 
-        val labelFontSize = (10 * scaleFactor).sp
+        val labelFontSize = (9 * textScale).sp
 
         val backgroundColor = GlanceTheme.colors.widgetBackground
 
@@ -169,6 +168,7 @@ class PhoneFreeTimeWidget : GlanceAppWidget() {
                         }
                         Text(
                             text = timeText,
+                            maxLines = 1,
                             style = TextStyle(
                                 fontSize = mainFontSize,
                                 fontWeight = FontWeight.Medium,
@@ -177,6 +177,7 @@ class PhoneFreeTimeWidget : GlanceAppWidget() {
                         )
                         Text(
                             text = "AWAY",
+                            maxLines = 1,
                             style = TextStyle(
                                 fontSize = labelFontSize,
                                 fontWeight = FontWeight.Medium,
@@ -192,17 +193,22 @@ class PhoneFreeTimeWidget : GlanceAppWidget() {
     private fun createShapeBitmap(context: Context, sizeDp: Int, shape: RoundedPolygon, alpha: Int = 255): Bitmap {
         val uiMode = context.resources.configuration.uiMode
         val key = "free_${sizeDp}_${shape.hashCode()}_$uiMode"
-        bitmapCache.get(key)?.let { if (!it.isRecycled) return it }
+        WidgetBitmapCache.get(key)?.let { return it }
         val density = context.resources.displayMetrics.density
         val sizePx = (sizeDp * density).toInt().coerceAtLeast(1)
         val bitmap = Bitmap.createBitmap(sizePx, sizePx, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
         val path = shape.toPath()
-        val matrix = Matrix().apply { setScale(sizePx.toFloat(), sizePx.toFloat()) }
+        val inset = 2f
+        val drawSize = (sizePx - inset * 2f).coerceAtLeast(1f)
+        val matrix = Matrix().apply {
+            setScale(drawSize, drawSize)
+            postTranslate(inset, inset)
+        }
         path.transform(matrix)
         val paint = Paint().apply { color = Color.WHITE; this.alpha = alpha; isAntiAlias = true; isFilterBitmap = true; style = Paint.Style.FILL }
         canvas.drawPath(path, paint)
-        bitmapCache.put(key, bitmap)
+        WidgetBitmapCache.put(key, bitmap)
         return bitmap
     }
 }

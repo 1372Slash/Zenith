@@ -1,5 +1,9 @@
 package com.etrisad.zenith.ui.screens.alarm
 
+import com.etrisad.zenith.ui.components.SharedScreenContainer
+import com.etrisad.zenith.ui.components.featureContainerSharedKey
+import com.etrisad.zenith.ui.components.sharedSkipToLookaheadSize
+
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -13,23 +17,25 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
-import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.etrisad.zenith.ui.onboarding.onboardingAnchor
 import com.etrisad.zenith.data.model.AlarmItem
 import com.etrisad.zenith.data.preferences.UserPreferencesRepository
+import com.etrisad.zenith.i18n.LocalAppStrings
+import com.etrisad.zenith.i18n.StringKey
 import com.etrisad.zenith.receiver.AlarmBroadcastReceiver
 import com.etrisad.zenith.service.AlarmOverlayActivity
 import com.etrisad.zenith.ui.components.ConfirmBottomSheet
@@ -42,8 +48,11 @@ import com.etrisad.zenith.ui.screens.bedtime.TimePickerDialog
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import com.etrisad.zenith.ui.icons.ZenithIcon
+import com.etrisad.zenith.ui.icons.ZenithIcons
 
 private enum class AlarmSortType { TIME, NAME, CLOSEST }
+private enum class AlarmScreenTab { ALARMS, STATS }
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class,
     ExperimentalMaterial3ExpressiveApi::class
@@ -52,16 +61,23 @@ private enum class AlarmSortType { TIME, NAME, CLOSEST }
 fun AlarmScreen(
     preferencesRepository: UserPreferencesRepository,
     innerPadding: PaddingValues,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    sharedOrigin: String? = null
 ) {
     val scope = rememberCoroutineScope()
     val context = androidx.compose.ui.platform.LocalContext.current
+    val strings = LocalAppStrings.current
     val prefs by preferencesRepository.alarmPrefsFlow.collectAsState(initial = UserPreferencesRepository.AlarmPrefs())
 
     var sortType by remember { mutableStateOf(AlarmSortType.TIME) }
+    var activeTab by remember { mutableStateOf(AlarmScreenTab.ALARMS) }
 
     val allAlarms = remember(prefs.alarmsJson) {
         preferencesRepository.parseAlarms(prefs.alarmsJson)
+    }
+
+    val wakeHistoryEntries = remember(prefs.neuroWakeHistoryJson) {
+        preferencesRepository.parseNeuroWakeHistory(prefs.neuroWakeHistoryJson)
     }
 
     val alarmList = remember(sortType, allAlarms) {
@@ -76,7 +92,7 @@ fun AlarmScreen(
                             val alarmCal = java.util.Calendar.getInstance().apply {
                                 set(java.util.Calendar.HOUR_OF_DAY, alarm.hour)
                                 set(java.util.Calendar.MINUTE, alarm.minute)
-                                set(java.util.Calendar.SECOND, 0)
+                                set(java.util.Calendar.SECOND, alarm.second)
                                 set(java.util.Calendar.MILLISECOND, 0)
                             }
                             if (alarm.days.isEmpty()) {
@@ -197,17 +213,74 @@ fun AlarmScreen(
         label = "selectionTopPadding"
     )
 
-    Box(modifier = Modifier.fillMaxSize()) {
-        LazyColumn(
+    val sharedKey = remember(sharedOrigin) {
+        featureContainerSharedKey("alarm", sharedOrigin)
+    }
+
+    SharedScreenContainer(key = sharedKey) { isExiting ->
+        Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = 16.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            contentPadding = PaddingValues(
-                top = innerPadding.calculateTopPadding() + animatedTopPadding,
-                bottom = innerPadding.calculateBottomPadding() + 96.dp
-            )
+                .sharedSkipToLookaheadSize()
+                .padding(horizontal = 16.dp)
         ) {
+            Spacer(modifier = Modifier.height(innerPadding.calculateTopPadding() + animatedTopPadding))
+
+            AnimatedVisibility(
+                visible = !isSelectionMode,
+                enter = expandVertically() + fadeIn(),
+                exit = shrinkVertically() + fadeOut()
+            ) {
+                PrimaryTabRow(
+                    selectedTabIndex = activeTab.ordinal,
+                    containerColor = Color.Transparent,
+                    contentColor = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.clip(RoundedCornerShape(24.dp))
+                ) {
+                    Tab(
+                        selected = activeTab == AlarmScreenTab.ALARMS,
+                        onClick = { activeTab = AlarmScreenTab.ALARMS },
+                        text = { Text("Alarms") }
+                    )
+                    Tab(
+                        selected = activeTab == AlarmScreenTab.STATS,
+                        onClick = {
+                            exitSelectionMode()
+                            activeTab = AlarmScreenTab.STATS
+                        },
+                        text = { Text("Stats") }
+                    )
+                }
+            }
+
+            Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                AnimatedContent(
+                    targetState = activeTab,
+                    transitionSpec = {
+                        val direction = if (targetState.ordinal > initialState.ordinal) 1 else -1
+                        (fadeIn(animationSpec = tween(300)) + slideInHorizontally { direction * it / 4 })
+                            .togetherWith(fadeOut(animationSpec = tween(300)) + slideOutHorizontally { -direction * it / 4 })
+                    },
+                    label = "AlarmTabContent"
+                ) { tab ->
+                    if (tab == AlarmScreenTab.STATS) {
+                        AlarmStatsTabContent(
+                            entries = wakeHistoryEntries,
+                            contentPadding = PaddingValues(
+                                top = 16.dp,
+                                bottom = innerPadding.calculateBottomPadding() + 96.dp
+                            )
+                        )
+                    } else {
+                        LazyColumn(
+                            modifier = Modifier.fillMaxSize(),
+                            userScrollEnabled = !isExiting,
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            contentPadding = PaddingValues(
+                                top = 12.dp,
+                                bottom = innerPadding.calculateBottomPadding() + 96.dp
+                            )
+                        ) {
             if (alarmList.isEmpty()) {
                 item(key = "empty_state") {
                     Box(
@@ -218,20 +291,20 @@ fun AlarmScreen(
                         contentAlignment = Alignment.Center
                     ) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Icon(
-                                imageVector = Icons.Outlined.Alarm,
+                            ZenithIcon(
+                                symbol = ZenithIcons.Alarm,
                                 contentDescription = null,
                                 modifier = Modifier.size(64.dp),
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)
                             )
                             Spacer(modifier = Modifier.height(16.dp))
                             Text(
-                                text = "No alarms set",
+                                text = strings.t(StringKey.Alarm.noAlarms),
                                 style = MaterialTheme.typography.titleMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                             Text(
-                                text = "Tap + to add an alarm",
+                                text = strings.t(StringKey.Alarm.tapToAdd),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
                             )
@@ -240,7 +313,7 @@ fun AlarmScreen(
                 }
             } else {
                 item(key = "sort_header") {
-                    AnimatedVisibility(
+                    androidx.compose.animation.AnimatedVisibility(
                         visible = !isSelectionMode,
                         enter = expandVertically() + fadeIn(),
                         exit = shrinkVertically() + fadeOut()
@@ -253,7 +326,7 @@ fun AlarmScreen(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = "Sort by",
+                                text = strings.t(StringKey.Alarm.sortBy),
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold
                             )
@@ -263,13 +336,13 @@ fun AlarmScreen(
                                 size = ZenithButtonSize.Medium,
                                 options = listOf(
                                     ZenithToggleOption(
-                                        icon = if (sortType == AlarmSortType.TIME) Icons.Filled.Schedule else Icons.Outlined.Schedule,
+                                        icon = if (sortType == AlarmSortType.TIME) ZenithIcons.Schedule else ZenithIcons.Schedule,
                                     ),
                                     ZenithToggleOption(
-                                        icon = if (sortType == AlarmSortType.NAME) Icons.Filled.SortByAlpha else Icons.Outlined.SortByAlpha,
+                                        icon = if (sortType == AlarmSortType.NAME) ZenithIcons.SortByAlpha else ZenithIcons.SortByAlpha,
                                     ),
                                     ZenithToggleOption(
-                                        icon = if (sortType == AlarmSortType.CLOSEST) Icons.Filled.NotificationsActive else Icons.Outlined.NotificationsActive,
+                                        icon = if (sortType == AlarmSortType.CLOSEST) ZenithIcons.NotificationsActive else ZenithIcons.NotificationsActive,
                                     )
                                 ),
                                 selectedIndices = setOf(
@@ -387,6 +460,21 @@ fun AlarmScreen(
                     }
                 }
             }
+                        }
+                    }
+                }
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(24.dp)
+                        .align(Alignment.TopCenter)
+                        .background(
+                            Brush.verticalGradient(
+                                listOf(MaterialTheme.colorScheme.surface, Color.Transparent)
+                            )
+                        )
+                )
+            }
         }
 
         AnimatedVisibility(
@@ -414,7 +502,7 @@ fun AlarmScreen(
 
         Box(modifier = Modifier.fillMaxSize()) {
             AnimatedVisibility(
-                visible = !isSelectionMode,
+                visible = !isSelectionMode && activeTab == AlarmScreenTab.ALARMS,
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
                     .padding(end = 20.dp, bottom = innerPadding.calculateBottomPadding() + 24.dp),
@@ -436,9 +524,9 @@ fun AlarmScreen(
                     shape = RoundedCornerShape(28.dp),
                     contentColor = MaterialTheme.colorScheme.onPrimaryContainer
                 ) {
-                    Icon(
-                        Icons.Filled.Add,
-                        contentDescription = "Add Alarm",
+                    ZenithIcon(
+                        ZenithIcons.Add,
+                        contentDescription = strings.t(StringKey.Alarm.addAlarm),
                         modifier = Modifier.size(36.dp)
                     )
                 }
@@ -470,6 +558,8 @@ fun AlarmScreen(
             AlarmItemSettingsBottomSheet(
                 alarmName = currentEditing.name,
                 soundUri = currentEditing.soundUri,
+                soundList = currentEditing.soundList,
+                playedSoundIds = currentEditing.playedSoundIds,
                 soundEnabled = currentEditing.soundEnabled,
                 autoRepeatEnabled = currentEditing.autoRepeatEnabled,
                 selectedDays = currentEditing.days,
@@ -490,9 +580,15 @@ fun AlarmScreen(
                 wakeUpAppPackageNames = currentEditing.wakeUpAppPackageNames,
                 wakeUpAppDurationSeconds = currentEditing.wakeUpAppDurationSeconds,
                 dismissTaskTypeNames = currentEditing.dismissTaskTypeNames,
+                neuroWakeConfig = currentEditing.neuroWakeConfig,
                 pausePointQrCodeCount = prefs.pausePointQrCodeCount,
                 pausePointNfcTagCount = prefs.pausePointNfcTagCount,
                 initialAlarmId = currentEditing.id,
+                alarmSecond = currentEditing.second,
+                existingAlarms = allAlarms,
+                bedtimeEnabled = prefs.bedtimeEnabled,
+                bedtimeStartTime = prefs.bedtimeStartTime,
+                bedtimeEndTime = prefs.bedtimeEndTime,
                 onTestAlarm = { draft ->
                     AlarmOverlayActivity.startTest(
                         context,
@@ -501,14 +597,20 @@ fun AlarmScreen(
                     )
                 },
                 onDismiss = { editingAlarm = null },
-                onSave = { name, soundUri, soundEnabled, autoRepeatEnabled, selectedDays, vibrateEnabled, snoozeDurationMinutes, snoozeMaxCount, gradualVolumeEnabled, gradualVolumeDurationSeconds, mathChallengeEnabled, alarmVolume, ttsEnabled, ttsCustomPhrase, ttsLanguage, ttsTalkAfterSeconds, ttsRepeatCount, ttsIntervalSeconds, preventVolumeDrop, wakeUpAppPackageNames, wakeUpAppDurationSeconds, dismissTaskTypeNames ->
+                onSave = { name, soundUri, soundList, soundEnabled, autoRepeatEnabled, selectedDays, vibrateEnabled, snoozeDurationMinutes, snoozeMaxCount, gradualVolumeEnabled, gradualVolumeDurationSeconds, mathChallengeEnabled, alarmVolume, ttsEnabled, ttsCustomPhrase, ttsLanguage, ttsTalkAfterSeconds, ttsRepeatCount, ttsIntervalSeconds, preventVolumeDrop, wakeUpAppPackageNames, wakeUpAppDurationSeconds, dismissTaskTypeNames, neuroWakeConfig, resolvedHour, resolvedMinute, resolvedSecond ->
                     val original = alarmList.find { it.id == currentEditing.id }
-                    val timeChanged = original != null && (original.hour != currentEditing.hour || original.minute != currentEditing.minute)
+                    val timeChanged = original != null && (original.hour != resolvedHour || original.minute != resolvedMinute || original.second != resolvedSecond)
                     val daysChanged = original != null && original.days != selectedDays
+                    val validIds = soundList.map { it.id }.toSet()
                     preferencesRepository.updateAlarm(
                         currentEditing.copy(
+                            hour = resolvedHour,
+                            minute = resolvedMinute,
+                            second = resolvedSecond,
                             name = name,
                             soundUri = soundUri,
+                            soundList = soundList,
+                            playedSoundIds = currentEditing.playedSoundIds.intersect(validIds),
                             soundEnabled = soundEnabled,
                             autoRepeatEnabled = autoRepeatEnabled,
                             days = selectedDays,
@@ -529,6 +631,7 @@ fun AlarmScreen(
                             wakeUpAppPackageNames = wakeUpAppPackageNames,
                             wakeUpAppDurationSeconds = wakeUpAppDurationSeconds,
                             dismissTaskTypeNames = dismissTaskTypeNames,
+                            neuroWakeConfig = neuroWakeConfig,
                             enabled = if (timeChanged || daysChanged) true else currentEditing.enabled
                         )
                     )
@@ -537,6 +640,9 @@ fun AlarmScreen(
                     }
                 },
                 onTimeClick = { showTimePicker = true },
+                onTimeChanged = { h, m, s ->
+                    editingAlarm = currentEditing.copy(hour = h, minute = m, second = s)
+                },
                 alarmTimeText = currentEditing.timeString
             )
         }
@@ -546,6 +652,8 @@ fun AlarmScreen(
             AlarmItemSettingsBottomSheet(
                 alarmName = currentNew.name,
                 soundUri = currentNew.soundUri,
+                soundList = currentNew.soundList,
+                playedSoundIds = currentNew.playedSoundIds,
                 soundEnabled = currentNew.soundEnabled,
                 autoRepeatEnabled = currentNew.autoRepeatEnabled,
                 selectedDays = currentNew.days,
@@ -566,9 +674,15 @@ fun AlarmScreen(
                 wakeUpAppPackageNames = currentNew.wakeUpAppPackageNames,
                 wakeUpAppDurationSeconds = currentNew.wakeUpAppDurationSeconds,
                 dismissTaskTypeNames = currentNew.dismissTaskTypeNames,
+                neuroWakeConfig = currentNew.neuroWakeConfig,
                 pausePointQrCodeCount = prefs.pausePointQrCodeCount,
                 pausePointNfcTagCount = prefs.pausePointNfcTagCount,
                 initialAlarmId = currentNew.id,
+                alarmSecond = currentNew.second,
+                existingAlarms = allAlarms,
+                bedtimeEnabled = prefs.bedtimeEnabled,
+                bedtimeStartTime = prefs.bedtimeStartTime,
+                bedtimeEndTime = prefs.bedtimeEndTime,
                 onTestAlarm = { draft ->
                     AlarmOverlayActivity.startTest(
                         context,
@@ -577,11 +691,16 @@ fun AlarmScreen(
                     )
                 },
                 onDismiss = { newAlarm = null },
-                onSave = { name, soundUri, soundEnabled, autoRepeatEnabled, selectedDays, vibrateEnabled, snoozeDurationMinutes, snoozeMaxCount, gradualVolumeEnabled, gradualVolumeDurationSeconds, mathChallengeEnabled, alarmVolume, ttsEnabled, ttsCustomPhrase, ttsLanguage, ttsTalkAfterSeconds, ttsRepeatCount, ttsIntervalSeconds, preventVolumeDrop, wakeUpAppPackageNames, wakeUpAppDurationSeconds, dismissTaskTypeNames ->
+                onSave = { name, soundUri, soundList, soundEnabled, autoRepeatEnabled, selectedDays, vibrateEnabled, snoozeDurationMinutes, snoozeMaxCount, gradualVolumeEnabled, gradualVolumeDurationSeconds, mathChallengeEnabled, alarmVolume, ttsEnabled, ttsCustomPhrase, ttsLanguage, ttsTalkAfterSeconds, ttsRepeatCount, ttsIntervalSeconds, preventVolumeDrop, wakeUpAppPackageNames, wakeUpAppDurationSeconds, dismissTaskTypeNames, neuroWakeConfig, resolvedHour, resolvedMinute, resolvedSecond ->
                     preferencesRepository.addAlarm(
                         currentNew.copy(
+                            hour = resolvedHour,
+                            minute = resolvedMinute,
+                            second = resolvedSecond,
                             name = name,
                             soundUri = soundUri,
+                            soundList = soundList,
+                            playedSoundIds = emptySet(),
                             soundEnabled = soundEnabled,
                             autoRepeatEnabled = autoRepeatEnabled,
                             days = selectedDays,
@@ -601,7 +720,8 @@ fun AlarmScreen(
                             preventVolumeDrop = preventVolumeDrop,
                             wakeUpAppPackageNames = wakeUpAppPackageNames,
                             wakeUpAppDurationSeconds = wakeUpAppDurationSeconds,
-                            dismissTaskTypeNames = dismissTaskTypeNames
+                            dismissTaskTypeNames = dismissTaskTypeNames,
+                            neuroWakeConfig = neuroWakeConfig
                         )
                     )
                     withContext(Dispatchers.IO) {
@@ -610,6 +730,9 @@ fun AlarmScreen(
                     newAlarm = null
                 },
                 onTimeClick = { showTimePicker = true },
+                onTimeChanged = { h, m, s ->
+                    newAlarm = currentNew.copy(hour = h, minute = m, second = s)
+                },
                 alarmTimeText = currentNew.timeString
             )
         }
@@ -661,6 +784,7 @@ private fun SelectionTopBar(
     onDelete: () -> Unit,
     innerPadding: PaddingValues
 ) {
+    val strings = LocalAppStrings.current
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -689,9 +813,9 @@ private fun SelectionTopBar(
                 .scale(scale),
             interactionSource = interactionSource
         ) {
-            Icon(
-                imageVector = Icons.Outlined.Close,
-                contentDescription = "Close selection",
+            ZenithIcon(
+                symbol = ZenithIcons.Close,
+                contentDescription = strings.t(StringKey.Alarm.closeSelection),
                 tint = MaterialTheme.colorScheme.onSurface
             )
         }
@@ -699,7 +823,7 @@ private fun SelectionTopBar(
         Spacer(modifier = Modifier.width(8.dp))
 
         Text(
-            text = "$selectedCount selected",
+            text = strings.t(StringKey.Alarm.selectedCount, selectedCount),
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.Bold,
             modifier = Modifier.weight(1f)
@@ -711,9 +835,9 @@ private fun SelectionTopBar(
                 .size(48.dp)
                 .clip(CircleShape)
         ) {
-            Icon(
-                imageVector = if (selectedCount == totalCount) Icons.Outlined.Deselect else Icons.Outlined.SelectAll,
-                contentDescription = if (selectedCount == totalCount) "Deselect all" else "Select all",
+            ZenithIcon(
+                symbol = if (selectedCount == totalCount) ZenithIcons.Deselect else ZenithIcons.SelectAll,
+                contentDescription = if (selectedCount == totalCount) strings.t(StringKey.Alarm.deselectAll) else strings.t(StringKey.Alarm.selectAll),
                 tint = MaterialTheme.colorScheme.primary
             )
         }
@@ -725,9 +849,9 @@ private fun SelectionTopBar(
                 .size(48.dp)
                 .clip(CircleShape)
         ) {
-            Icon(
-                imageVector = Icons.Outlined.ContentCopy,
-                contentDescription = "Duplicate selected",
+            ZenithIcon(
+                symbol = ZenithIcons.ContentCopy,
+                contentDescription = strings.t(StringKey.Alarm.duplicateSelected),
                 tint = if (selectedCount > 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline
             )
         }
@@ -739,9 +863,9 @@ private fun SelectionTopBar(
                 .size(48.dp)
                 .clip(CircleShape)
         ) {
-            Icon(
-                imageVector = Icons.Outlined.Delete,
-                contentDescription = "Delete selected",
+            ZenithIcon(
+                symbol = ZenithIcons.Delete,
+                contentDescription = strings.t(StringKey.Alarm.deleteSelected),
                 tint = if (selectedCount > 0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.outline
             )
         }
@@ -761,6 +885,7 @@ private fun AlarmListItem(
     onLongClick: (() -> Unit)?
 ) {
     val enabled = alarm.enabled && masterEnabled
+    val strings = LocalAppStrings.current
     val today = remember { java.util.Calendar.getInstance().get(java.util.Calendar.DAY_OF_WEEK) }
     val isActuallyActiveToday = enabled && (alarm.days.isEmpty() || alarm.days.contains(today))
     val isHighlighted = isSelected || isActuallyActiveToday
@@ -773,7 +898,7 @@ private fun AlarmListItem(
             val alarmCal = java.util.Calendar.getInstance().apply {
                 set(java.util.Calendar.HOUR_OF_DAY, alarm.hour)
                 set(java.util.Calendar.MINUTE, alarm.minute)
-                set(java.util.Calendar.SECOND, 0)
+                set(java.util.Calendar.SECOND, alarm.second)
                 set(java.util.Calendar.MILLISECOND, 0)
             }
             if (alarm.days.isEmpty()) {
@@ -855,19 +980,18 @@ private fun AlarmListItem(
             }
 
             Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = alarm.name,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = if (isHighlighted) MaterialTheme.colorScheme.onPrimaryContainer
-                            else if (isEnabledButInactive) MaterialTheme.colorScheme.onSurfaceVariant
-                            else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)
-                )
-                Row(verticalAlignment = Alignment.Bottom) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
                     Text(
-                        text = String.format("%02d:%02d", alarm.hour, alarm.minute),
-                        style = MaterialTheme.typography.headlineLarge,
-                        fontWeight = FontWeight.Black,
+                        text = alarm.name,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false),
                         color = if (isHighlighted) MaterialTheme.colorScheme.onPrimaryContainer
                                 else if (isEnabledButInactive) MaterialTheme.colorScheme.onSurfaceVariant
                                 else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)
@@ -875,25 +999,37 @@ private fun AlarmListItem(
                     if (showCountdown) {
                         Surface(
                             shape = CircleShape,
-                            color = if (isHighlighted) MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.2f)
-                                    else MaterialTheme.colorScheme.primary.copy(alpha = 0.1f),
-                            modifier = Modifier.padding(start = 8.dp, bottom = 6.dp)
+                            color = if (isHighlighted) MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.18f)
+                                    else MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
                         ) {
                             val hours = timeUntilMillis / (3600 * 1000)
                             val minutes = (timeUntilMillis % (3600 * 1000)) / (60 * 1000)
                             val countdownText = if (hours > 0) "${hours}h ${minutes}m" else "${minutes}m"
-                            
+
                             Text(
-                                text = "In $countdownText",
-                                style = MaterialTheme.typography.labelSmall,
+                                text = strings.t(StringKey.Alarm.inCountdown, countdownText),
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontSize = 10.sp,
+                                    lineHeight = 12.sp
+                                ),
                                 fontWeight = FontWeight.Bold,
+                                maxLines = 1,
+                                softWrap = false,
                                 color = if (isHighlighted) MaterialTheme.colorScheme.onPrimaryContainer
                                         else MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp)
                             )
                         }
                     }
                 }
+                Text(
+                    text = String.format("%02d:%02d", alarm.hour, alarm.minute),
+                    style = MaterialTheme.typography.headlineLarge,
+                    fontWeight = FontWeight.Black,
+                    color = if (isHighlighted) MaterialTheme.colorScheme.onPrimaryContainer
+                            else if (isEnabledButInactive) MaterialTheme.colorScheme.onSurfaceVariant
+                            else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)
+                )
                 if (alarm.days.isNotEmpty()) {
                     Text(
                         text = alarm.daysLabel,
@@ -920,37 +1056,71 @@ private fun AlarmListItem(
                     animationSpec = spring(stiffness = Spring.StiffnessMediumLow)
                 ) + fadeOut()
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = Modifier.padding(horizontal = 12.dp)
-                ) {
+                val activeIcons = buildList {
+                    if (alarm.neuroWakeConfig.enabled) {
+                        add(
+                            Triple(
+                                ZenithIcons.Psychology,
+                                "Sentinel Neuro-Wake",
+                                if (isHighlighted) MaterialTheme.colorScheme.primary
+                                else MaterialTheme.colorScheme.primary.copy(alpha = 0.85f)
+                            )
+                        )
+                    }
                     if (alarm.vibrateEnabled) {
-                        Icon(
-                            imageVector = Icons.Outlined.Vibration,
-                            contentDescription = null,
-                            modifier = Modifier.size(20.dp),
-                            tint = if (isHighlighted) MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.6f)
-                                    else MaterialTheme.colorScheme.onSurfaceVariant
+                        add(
+                            Triple(
+                                ZenithIcons.Vibration,
+                                null,
+                                if (isHighlighted) MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.6f)
+                                else MaterialTheme.colorScheme.onSurfaceVariant
+                            )
                         )
                     }
                     if (alarm.autoRepeatEnabled) {
-                        Icon(
-                            imageVector = Icons.Outlined.Repeat,
-                            contentDescription = null,
-                            modifier = Modifier.size(20.dp),
-                            tint = if (isHighlighted) MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.6f)
-                                    else MaterialTheme.colorScheme.onSurfaceVariant
+                        add(
+                            Triple(
+                                ZenithIcons.Repeat,
+                                null,
+                                if (isHighlighted) MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.6f)
+                                else MaterialTheme.colorScheme.onSurfaceVariant
+                            )
                         )
                     }
                     if (alarm.dismissTaskTypeNames.isNotEmpty() || alarm.mathChallengeEnabled) {
-                        Icon(
-                            imageVector = Icons.Outlined.Extension,
-                            contentDescription = "Dismiss mission",
-                            modifier = Modifier.size(20.dp),
-                            tint = if (isHighlighted) MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.6f)
-                                    else MaterialTheme.colorScheme.onSurfaceVariant
+                        add(
+                            Triple(
+                                ZenithIcons.Extension,
+                                strings.t(StringKey.Alarm.dismissMission),
+                                if (isHighlighted) MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.6f)
+                                else MaterialTheme.colorScheme.onSurfaceVariant
+                            )
                         )
+                    }
+                }
+                if (activeIcons.isNotEmpty()) {
+                    val columns = maxOf(2, (activeIcons.size + 1) / 2)
+                    val rows = activeIcons.chunked(columns)
+                    Column(
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                        horizontalAlignment = Alignment.End,
+                        modifier = Modifier.padding(horizontal = 10.dp)
+                    ) {
+                        rows.forEach { rowIcons ->
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                rowIcons.forEach { (symbol, desc, tint) ->
+                                    ZenithIcon(
+                                        symbol = symbol,
+                                        contentDescription = desc,
+                                        modifier = Modifier.size(16.dp),
+                                        tint = tint
+                                    )
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -1012,8 +1182,8 @@ private fun AlarmListItem(
                                 },
                                 label = "switchIcon"
                             ) { isChecked ->
-                                Icon(
-                                    imageVector = if (isChecked) Icons.Filled.Check else Icons.Filled.Close,
+                                ZenithIcon(
+                                    symbol = if (isChecked) ZenithIcons.Check else ZenithIcons.Close,
                                     contentDescription = null,
                                     modifier = Modifier.size(if (isChecked) 18.dp else 16.dp),
                                     tint = iconColor
@@ -1045,7 +1215,10 @@ private suspend fun rescheduleAlarms(
         val enabledAlarms = alarms.filter { it.enabled }
         for (alarm in enabledAlarms) {
             try {
-                AlarmBroadcastReceiver.scheduleAlarm(context, alarm.timeString, alarm.days, alarm.id)
+                val primerMin = if (alarm.neuroWakeConfig.enabled) alarm.neuroWakeConfig.preWakePrimerMinutes else 0
+                AlarmBroadcastReceiver.scheduleAlarm(
+                    context, alarm.timeString, alarm.days, alarm.id, alarm.second, primerMin
+                )
             } catch (_: Exception) { }
         }
     }

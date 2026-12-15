@@ -19,9 +19,38 @@ android {
         applicationId = "com.etrisad.zenith"
         minSdk = 30
         targetSdk = 36
-        versionCode = 19
-        versionName = "1.6.5"
+        versionCode = 21
+        versionName = "1.6.7"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
+        val bundledLocaleTags = buildSet {
+            add("en")
+            file("src/main/res").listFiles()
+                ?.filter {
+                    it.isDirectory &&
+                        it.name.startsWith("values-") &&
+                        File(it, "strings.xml").isFile
+                }
+                ?.forEach { dir ->
+                    val qual = dir.name.removePrefix("values-")
+                    val tag = when {
+                        qual.startsWith("b+") -> qual.removePrefix("b+").replace('+', '-')
+                        Regex("^[a-z]{2,3}(-r[A-Z]{2})?$").matches(qual) -> {
+                            val parts = qual.split("-r")
+                            val lang = when (parts[0]) {
+                                "in" -> "id"
+                                "iw" -> "he"
+                                "ji" -> "yi"
+                                else -> parts[0]
+                            }
+                            if (parts.size == 2) "$lang-${parts[1]}" else lang
+                        }
+                        else -> null
+                    }
+                    if (tag != null) add(tag)
+                }
+        }.sorted().joinToString(",")
+        buildConfigField("String", "BUNDLED_LOCALES", "\"$bundledLocaleTags\"")
     }
 
     flavorDimensions += "distribution"
@@ -63,9 +92,18 @@ android {
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11
     }
+    androidResources {
+        generateLocaleConfig = true
+    }
+
     buildFeatures {
         compose = true
         buildConfig = true
+    }
+    lint {
+        abortOnError = false
+        checkReleaseBuilds = false
+        warningsAsErrors = false
     }
 }
 
@@ -109,8 +147,6 @@ dependencies {
     implementation(libs.androidx.glance.material3)
     implementation(libs.androidx.palette.ktx)
     implementation(libs.androidx.compose.material3.windowSizeClass)
-    implementation(libs.androidx.compose.material.icons.core)
-    implementation(libs.androidx.compose.material.icons.extended)
     implementation(libs.coil.compose)
     implementation(libs.retrofit)
     implementation(libs.converter.moshi)

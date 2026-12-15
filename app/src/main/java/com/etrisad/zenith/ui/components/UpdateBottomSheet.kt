@@ -11,12 +11,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ListAlt
-import androidx.compose.material.icons.outlined.AutoAwesome
-import androidx.compose.material.icons.outlined.ChevronRight
-import androidx.compose.material.icons.outlined.Download
-import androidx.compose.material.icons.outlined.History
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -25,7 +19,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -42,6 +35,9 @@ import com.etrisad.zenith.ui.theme.ZenithTheme
 import com.etrisad.zenith.ui.components.overlay.createM3ColorSchemeFromSeed
 import androidx.compose.ui.tooling.preview.Preview
 import kotlinx.coroutines.launch
+import com.etrisad.zenith.ui.icons.MaterialSymbol
+import com.etrisad.zenith.ui.icons.ZenithIcon
+import com.etrisad.zenith.ui.icons.ZenithIcons
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -50,7 +46,8 @@ fun UpdateBottomSheet(
     useExpressiveColors: Boolean,
     isDark: Boolean = isSystemInDarkTheme(),
     onDismiss: () -> Unit,
-    onUpdate: () -> Unit
+    onUpdate: () -> Unit,
+    isWhatsNew: Boolean = false
 ) {
     val configuration = LocalConfiguration.current
     val screenHeight = configuration.screenHeightDp.dp
@@ -76,6 +73,7 @@ fun UpdateBottomSheet(
             val loader = coil.Coil.imageLoader(context)
             val request = ImageRequest.Builder(context)
                 .data(firstImageUrl)
+                .size(128, 128)
                 .allowHardware(false)
                 .build()
             val result = loader.execute(request)
@@ -136,7 +134,8 @@ fun UpdateBottomSheet(
                 containerColor = containerColor,
                 screenHeight = screenHeight,
                 onDismiss = { hideAndDismiss() },
-                onUpdate = { hideAndUpdate() }
+                onUpdate = { hideAndUpdate() },
+                isWhatsNew = isWhatsNew
             )
         }
     }
@@ -190,8 +189,8 @@ fun ChangelogBottomSheet(
                         color = MaterialTheme.colorScheme.primaryContainer
                     ) {
                         Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                imageVector = Icons.Outlined.History,
+                            ZenithIcon(
+                                symbol = ZenithIcons.History,
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier.size(32.dp)
@@ -291,6 +290,7 @@ fun ChangelogVersionCard(
             val loader = coil.Coil.imageLoader(context)
             val request = ImageRequest.Builder(context)
                 .data(firstImageUrl)
+                .size(128, 128)
                 .allowHardware(false)
                 .build()
             val result = try { loader.execute(request) } catch (e: Exception) { null }
@@ -415,7 +415,8 @@ fun UpdateBottomSheetContent(
     containerColor: Color,
     screenHeight: androidx.compose.ui.unit.Dp,
     onDismiss: () -> Unit,
-    onUpdate: () -> Unit
+    onUpdate: () -> Unit,
+    isWhatsNew: Boolean = false
 ) {
     var startAnim by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { startAnim = true }
@@ -450,13 +451,25 @@ fun UpdateBottomSheetContent(
                 ) {
                     UpdateHeaderSection(
                         release = release,
-                        iconScale = iconScale
+                        iconScale = iconScale,
+                        title = if (isWhatsNew) "What's New" else "New Version Available"
                     )
 
-                    MarkdownBody(
-                        content = cleanMarkdownBody(release.body),
-                        containerColor = containerColor
-                    )
+                    val cleanedBody = cleanMarkdownBody(release.body)
+                    if (cleanedBody.isBlank()) {
+                        Text(
+                            text = "Thanks for updating to the latest version of Zenith.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    } else {
+                        MarkdownBody(
+                            content = cleanedBody,
+                            containerColor = containerColor
+                        )
+                    }
                     
                     Spacer(modifier = Modifier.height(64.dp))
                 }
@@ -489,29 +502,45 @@ fun UpdateBottomSheetContent(
                 .padding(24.dp)
                 .navigationBarsPadding()
         ) {
-            ZenithGroupedButton(
-                size = ZenithButtonSize.ExtraLarge
-            ) {
-                ZenithButtonWeighted(
-                    onClick = { onDismiss() },
-                    weight = 1f,
-                    text = "Later",
-                    type = ZenithButtonType.Tonal,
-                    size = ZenithButtonSize.ExtraLarge,
-                    isFirst = true,
-                    isLast = false
-                )
+            if (isWhatsNew) {
+                ZenithGroupedButton(
+                    size = ZenithButtonSize.ExtraLarge
+                ) {
+                    ZenithButtonWeighted(
+                        onClick = { onDismiss() },
+                        weight = 1f,
+                        text = "Close",
+                        type = ZenithButtonType.Filled,
+                        size = ZenithButtonSize.ExtraLarge,
+                        isFirst = true,
+                        isLast = true
+                    )
+                }
+            } else {
+                ZenithGroupedButton(
+                    size = ZenithButtonSize.ExtraLarge
+                ) {
+                    ZenithButtonWeighted(
+                        onClick = { onDismiss() },
+                        weight = 1f,
+                        text = "Later",
+                        type = ZenithButtonType.Tonal,
+                        size = ZenithButtonSize.ExtraLarge,
+                        isFirst = true,
+                        isLast = false
+                    )
 
-                ZenithButtonWeighted(
-                    onClick = { onUpdate() },
-                    weight = 1.5f,
-                    text = "Update",
-                    icon = Icons.Outlined.Download,
-                    type = ZenithButtonType.Filled,
-                    size = ZenithButtonSize.ExtraLarge,
-                    isFirst = false,
-                    isLast = true
-                )
+                    ZenithButtonWeighted(
+                        onClick = { onUpdate() },
+                        weight = 1.5f,
+                        text = "Update",
+                        icon = ZenithIcons.Download,
+                        type = ZenithButtonType.Filled,
+                        size = ZenithButtonSize.ExtraLarge,
+                        isFirst = false,
+                        isLast = true
+                    )
+                }
             }
         }
     }
@@ -521,7 +550,8 @@ fun UpdateBottomSheetContent(
 @Composable
 private fun UpdateHeaderSection(
     release: GitHubRelease,
-    iconScale: Float
+    iconScale: Float,
+    title: String = "New Version Available"
 ) {
     Column(
         modifier = Modifier.fillMaxWidth(),
@@ -538,8 +568,8 @@ private fun UpdateHeaderSection(
             color = MaterialTheme.colorScheme.primary
         ) {
             Box(contentAlignment = Alignment.Center) {
-                Icon(
-                    imageVector = Icons.Outlined.AutoAwesome,
+                ZenithIcon(
+                    symbol = ZenithIcons.AutoAwesome,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onPrimary,
                     modifier = Modifier.size(40.dp)
@@ -550,7 +580,7 @@ private fun UpdateHeaderSection(
         Spacer(modifier = Modifier.height(24.dp))
 
         Text(
-            text = "New Version Available",
+            text = title,
             style = MaterialTheme.typography.headlineSmall,
             fontWeight = FontWeight.ExtraBold,
             textAlign = TextAlign.Center
@@ -791,8 +821,8 @@ fun MarkdownGroupedCard(
                                             .background(MaterialTheme.colorScheme.secondary, CircleShape),
                                         contentAlignment = Alignment.Center
                                     ) {
-                                        Icon(
-                                            imageVector = Icons.Outlined.AutoAwesome,
+                                        ZenithIcon(
+                                            symbol = ZenithIcons.AutoAwesome,
                                             contentDescription = null,
                                             tint = MaterialTheme.colorScheme.onSecondary,
                                             modifier = Modifier.size(14.dp)
@@ -806,8 +836,8 @@ fun MarkdownGroupedCard(
                                         color = MaterialTheme.colorScheme.onSurface,
                                         modifier = Modifier.weight(1f)
                                     )
-                                    Icon(
-                                        imageVector = Icons.Outlined.ChevronRight,
+                                    ZenithIcon(
+                                        symbol = ZenithIcons.ChevronRight,
                                         contentDescription = null,
                                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                         modifier = Modifier
@@ -847,7 +877,7 @@ fun RenderMarkdownElement(element: MarkdownElement) {
         is MarkdownElement.Header2 -> {
             MarkdownHeaderItem(
                 text = element.text,
-                icon = Icons.AutoMirrored.Outlined.ListAlt,
+                icon = ZenithIcons.ListAlt,
                 containerColor = MaterialTheme.colorScheme.tertiary,
                 contentColor = MaterialTheme.colorScheme.onTertiary,
                 style = MaterialTheme.typography.titleLarge
@@ -875,7 +905,7 @@ fun RenderMarkdownElement(element: MarkdownElement) {
 @Composable
 fun MarkdownHeaderItem(
     text: String,
-    icon: ImageVector,
+    icon: MaterialSymbol,
     containerColor: Color,
     contentColor: Color,
     style: androidx.compose.ui.text.TextStyle = MaterialTheme.typography.titleMedium
@@ -890,8 +920,8 @@ fun MarkdownHeaderItem(
                 .background(containerColor, CircleShape),
             contentAlignment = Alignment.Center
         ) {
-            Icon(
-                imageVector = icon,
+            ZenithIcon(
+                symbol = icon,
                 contentDescription = null,
                 tint = contentColor,
                 modifier = Modifier.size(18.dp)

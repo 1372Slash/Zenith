@@ -8,12 +8,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.CheckCircle
-import androidx.compose.material.icons.outlined.Flag
-import androidx.compose.material.icons.outlined.Lightbulb
-import androidx.compose.material.icons.outlined.Language
-import androidx.compose.material.icons.outlined.Timer
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -42,6 +36,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.text.SimpleDateFormat
 import java.util.*
+import com.etrisad.zenith.ui.icons.ZenithIcon
+import com.etrisad.zenith.ui.icons.ZenithIcons
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -115,13 +111,27 @@ fun GoalOverlay(
             
             val liveAppUsage = if (WebsiteRepository.isWebsitePackageName(packageName)) {
                 val domain = WebsiteRepository.extractDomainFromPackageName(packageName)
-                val todayDate = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.getDefault()).format(java.util.Date())
+                val todayDate = DateTimeUtils.getDayStartDateString(now, dayStartHour, dayStartMinute)
                 val websiteUsage = withContext(Dispatchers.IO) {
                     shieldRepository.getWebsiteUsage(todayDate, domain)
                 }
                 (websiteUsage?.usageTimeMillis ?: 0L).coerceAtMost(timeSinceMidnight)
             } else {
                 detailedUsage.appUsageMap[packageName] ?: 0L
+            }
+            val filteredGlobalToday = withContext(Dispatchers.IO) {
+                val snapshot = com.etrisad.zenith.util.UsagePackageFilter.getSnapshot(context)
+                val excluded = com.etrisad.zenith.util.UsagePackageFilter.buildExcludedPackages(
+                    context = context,
+                    snapshot = snapshot
+                )
+                var sum = 0L
+                detailedUsage.appUsageMap.forEach { (pkg, dur) ->
+                    if (dur > 0L && com.etrisad.zenith.util.UsagePackageFilter.isTrackableUserApp(context, pkg, excluded, snapshot)) {
+                        sum += dur
+                    }
+                }
+                sum.coerceAtMost(timeSinceMidnight)
             }
             val limitMillis = shield.timeLimitMinutes * 60 * 1000L
             val isAchieved = com.etrisad.zenith.service.SharedMonitoringState.notifiedGoals.contains(packageName)
@@ -130,7 +140,7 @@ fun GoalOverlay(
             value = Triple(
                 shield, 
                 usage.coerceAtMost(timeSinceMidnight), 
-                detailedUsage.totalGlobalUsage.coerceAtMost(timeSinceMidnight)
+                filteredGlobalToday
             )
             delay(30000)
         }
@@ -243,8 +253,8 @@ fun PortraitGoalLayout(
                             .clip(CircleShape),
                         contentScale = ContentScale.Crop,
                         error = {
-                            Icon(
-                                Icons.Outlined.Language,
+                            ZenithIcon(
+                                ZenithIcons.Language,
                                 contentDescription = null,
                                 modifier = Modifier.size(48.dp),
                                 tint = MaterialTheme.colorScheme.primary
@@ -259,8 +269,8 @@ fun PortraitGoalLayout(
                         contentScale = ContentScale.Crop
                     )
                 } else {
-                    Icon(
-                        Icons.Outlined.Flag,
+                    ZenithIcon(
+                        ZenithIcons.Flag,
                         contentDescription = null,
                         modifier = Modifier.size(48.dp),
                         tint = MaterialTheme.colorScheme.primary
@@ -298,7 +308,7 @@ fun PortraitGoalLayout(
         ZenithButton(
             onClick = onGoalDismiss,
             text = "Got it, let's continue",
-            icon = Icons.Outlined.CheckCircle,
+            icon = ZenithIcons.CheckCircle,
             fillMaxWidth = true
         )
     }
@@ -356,8 +366,8 @@ fun LandscapeGoalLayout(
                             modifier = Modifier.size(48.dp).clip(CircleShape),
                             contentScale = ContentScale.Crop,
                             error = {
-                                Icon(
-                                    Icons.Outlined.Language,
+                                ZenithIcon(
+                                    ZenithIcons.Language,
                                     contentDescription = null,
                                     modifier = Modifier.size(36.dp),
                                     tint = MaterialTheme.colorScheme.primary
@@ -554,8 +564,8 @@ private fun GoalAchievedMessage() {
             .background(MaterialTheme.colorScheme.tertiaryContainer),
         contentAlignment = Alignment.Center
     ) {
-        Icon(
-            Icons.Outlined.Lightbulb,
+        ZenithIcon(
+            ZenithIcons.Lightbulb,
             contentDescription = null,
             modifier = Modifier.size(36.dp),
             tint = MaterialTheme.colorScheme.onTertiaryContainer
@@ -579,8 +589,8 @@ private fun GoalEstimatedFinish(remainingMillis: Long) {
         SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(finishTime))
     }
 
-    Icon(
-        Icons.Outlined.Timer,
+    ZenithIcon(
+        ZenithIcons.Timer,
         contentDescription = null,
         modifier = Modifier.size(28.dp),
         tint = MaterialTheme.colorScheme.primary
@@ -758,8 +768,8 @@ fun GoalLandscapeContent(onGoalDismiss: () -> Unit) {
         verticalArrangement = Arrangement.Center
     ) {
         Spacer(modifier = Modifier.weight(1f))
-        Icon(
-            Icons.Outlined.CheckCircle,
+        ZenithIcon(
+            ZenithIcons.CheckCircle,
             contentDescription = null,
             modifier = Modifier.size(48.dp),
             tint = MaterialTheme.colorScheme.primary

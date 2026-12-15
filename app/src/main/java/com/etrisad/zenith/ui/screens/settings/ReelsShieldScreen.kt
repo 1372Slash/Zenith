@@ -1,5 +1,10 @@
 package com.etrisad.zenith.ui.screens.settings
 
+import com.etrisad.zenith.ui.components.SharedScreenContainer
+import com.etrisad.zenith.ui.components.appSharedElement
+import com.etrisad.zenith.ui.components.featureContainerSharedKey
+import com.etrisad.zenith.ui.components.sharedSkipToLookaheadSize
+
 import android.content.Intent
 import android.provider.Settings
 import androidx.compose.animation.AnimatedContent
@@ -39,24 +44,13 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.outlined.AccessibilityNew
-import androidx.compose.material.icons.outlined.Apps
-import androidx.compose.material.icons.outlined.History
-import androidx.compose.material.icons.outlined.HourglassEmpty
-import androidx.compose.material.icons.outlined.Shield
-import androidx.compose.material.icons.outlined.SwapVert
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -88,11 +82,15 @@ import java.text.DecimalFormat
 import java.text.DecimalFormatSymbols
 import java.text.NumberFormat
 import java.util.Locale
+import com.etrisad.zenith.ui.icons.MaterialSymbol
+import com.etrisad.zenith.ui.icons.ZenithIcon
+import com.etrisad.zenith.ui.icons.ZenithIcons
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun ReelsShieldScreen(
     preferencesRepository: UserPreferencesRepository,
-    innerPadding: PaddingValues
+    innerPadding: PaddingValues,
+    sharedOrigin: String? = null
 ) {
     val preferences by preferencesRepository.userPreferencesFlow.collectAsState(
         initial = UserPreferences()
@@ -182,10 +180,17 @@ fun ReelsShieldScreen(
         )
     }
 
+    val sharedKey = remember(sharedOrigin) {
+        featureContainerSharedKey("reels_shield", sharedOrigin)
+    }
+
+    SharedScreenContainer(key = sharedKey) { isExiting ->
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
+            .sharedSkipToLookaheadSize()
             .padding(horizontal = 16.dp),
+        userScrollEnabled = !isExiting,
         horizontalAlignment = Alignment.CenterHorizontally,
         contentPadding = PaddingValues(
             top = innerPadding.calculateTopPadding() + 16.dp,
@@ -214,6 +219,12 @@ fun ReelsShieldScreen(
                 Column {
                     ReelsShieldToggleCard(
                         enabled = preferences.reelsShieldEnabled,
+                        switchModifier = Modifier.appSharedElement(
+                            key = com.etrisad.zenith.ui.components.featureSwitchSharedKey("reels"),
+                            zIndexInOverlay = com.etrisad.zenith.ui.components.AppSharedTransition.Z_HERO_CHROME,
+                            alwaysActive = true,
+                            animatedVisibilityScopeOverride = this@AnimatedVisibility
+                        ),
                         onToggle = { enabled ->
                             if (enabled) {
                                 coroutineScope.launch {
@@ -259,7 +270,7 @@ fun ReelsShieldScreen(
                                     onClick = {
                                         context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
                                     },
-                                    icon = Icons.Outlined.AccessibilityNew,
+                                    icon = ZenithIcons.AccessibilityNew,
                                     shape = RoundedCornerShape(24.dp)
                                 )
                                 Spacer(modifier = Modifier.height(4.dp))
@@ -325,7 +336,7 @@ fun ReelsShieldScreen(
                         title = "Tracked Apps",
                         summary = "${preferences.reelsShieldPackages.size} tracked short-video apps",
                         onClick = { showAppsSheet = true },
-                        icon = Icons.Outlined.Apps,
+                        icon = ZenithIcons.Apps,
                         shape = RoundedCornerShape(24.dp)
                     )
                     Spacer(modifier = Modifier.height(12.dp))
@@ -410,6 +421,7 @@ fun ReelsShieldScreen(
             }
         }
     }
+    }
 }
 @Composable
 private fun ReelsSectionHeader(title: String) {
@@ -429,7 +441,11 @@ private fun ReelsSectionHeader(title: String) {
 }
 
 @Composable
-private fun ReelsShieldToggleCard(enabled: Boolean, onToggle: (Boolean) -> Unit) {
+private fun ReelsShieldToggleCard(
+    enabled: Boolean,
+    onToggle: (Boolean) -> Unit,
+    switchModifier: Modifier = Modifier
+) {
     val containerColor by animateColorAsState(
         targetValue = if (enabled) MaterialTheme.colorScheme.primaryContainer
         else MaterialTheme.colorScheme.surfaceContainerLow,
@@ -457,8 +473,8 @@ private fun ReelsShieldToggleCard(enabled: Boolean, onToggle: (Boolean) -> Unit)
                     ),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(
-                    imageVector = Icons.Outlined.SwapVert,
+                ZenithIcon(
+                    symbol = ZenithIcons.SwapVert,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onPrimaryContainer,
                     modifier = Modifier.size(20.dp)
@@ -485,6 +501,7 @@ private fun ReelsShieldToggleCard(enabled: Boolean, onToggle: (Boolean) -> Unit)
             Switch(
                 checked = enabled,
                 onCheckedChange = onToggle,
+                modifier = switchModifier,
                 thumbContent = {
                     val thumbSize by animateDpAsState(
                         targetValue = if (enabled) 28.dp else 24.dp,
@@ -524,8 +541,8 @@ private fun ReelsShieldToggleCard(enabled: Boolean, onToggle: (Boolean) -> Unit)
                             },
                             label = "reelsSwitchIcon"
                         ) { isChecked ->
-                            Icon(
-                                imageVector = if (isChecked) Icons.Filled.Check else Icons.Filled.Close,
+                            ZenithIcon(
+                                symbol = if (isChecked) ZenithIcons.Check else ZenithIcons.Close,
                                 contentDescription = null,
                                 modifier = Modifier.size(if (isChecked) 18.dp else 16.dp),
                                 tint = iconColor
@@ -603,8 +620,8 @@ private fun ReelsShieldHero(
             )
 
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Icon(
-                    imageVector = Icons.Outlined.SwapVert,
+                ZenithIcon(
+                    symbol = ZenithIcons.SwapVert,
                     contentDescription = null,
                     tint = ringColor,
                     modifier = Modifier
@@ -661,7 +678,7 @@ private fun ReelsShieldStatsGrid(
                 label = "Used today",
                 value = "$todayCount / $limit",
                 subtitle = "Reels watched",
-                icon = Icons.Outlined.SwapVert,
+                icon = ZenithIcons.SwapVert,
                 shape = RoundedCornerShape(topStart = 24.dp, topEnd = 8.dp, bottomStart = 8.dp, bottomEnd = 8.dp),
                 modifier = Modifier.weight(1f)
             )
@@ -669,7 +686,7 @@ private fun ReelsShieldStatsGrid(
                 label = "Apps today",
                 value = "$todayByAppCount",
                 subtitle = if (todayByAppCount == 1) "Active app" else "Active apps",
-                icon = Icons.Outlined.Apps,
+                icon = ZenithIcons.Apps,
                 shape = RoundedCornerShape(topEnd = 24.dp, topStart = 8.dp, bottomStart = 8.dp, bottomEnd = 8.dp),
                 modifier = Modifier.weight(1f)
             )
@@ -682,7 +699,7 @@ private fun ReelsShieldStatsGrid(
                 label = "Reels left",
                 value = "$remaining",
                 subtitle = if (poolEmpty) "Limit reached" else "Remaining limit",
-                icon = if (poolEmpty) Icons.Outlined.HourglassEmpty else Icons.Outlined.Shield,
+                icon = if (poolEmpty) ZenithIcons.HourglassEmpty else ZenithIcons.Shield,
                 shape = RoundedCornerShape(bottomStart = 24.dp, topStart = 8.dp, topEnd = 8.dp, bottomEnd = 8.dp),
                 modifier = Modifier.weight(1f),
                 iconTint = if (poolEmpty) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
@@ -691,7 +708,7 @@ private fun ReelsShieldStatsGrid(
                 label = "Lifetime",
                 value = formatCompactCount(totalCount),
                 subtitle = "Total reels",
-                icon = Icons.Outlined.History,
+                icon = ZenithIcons.History,
                 shape = RoundedCornerShape(bottomEnd = 24.dp, topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp),
                 modifier = Modifier.weight(1f),
                 tooltipText = NumberFormat.getIntegerInstance().format(totalCount)
@@ -706,7 +723,7 @@ private fun ReelsHeroStatCard(
     label: String,
     value: String,
     subtitle: String,
-    icon: ImageVector,
+    icon: MaterialSymbol,
     shape: Shape,
     modifier: Modifier = Modifier,
     tooltipText: String? = null,
@@ -746,8 +763,8 @@ private fun ReelsHeroStatCard(
                             .background(iconTint.copy(alpha = 0.12f), CircleShape),
                         contentAlignment = Alignment.Center
                     ) {
-                        Icon(
-                            imageVector = icon,
+                        ZenithIcon(
+                            symbol = icon,
                             contentDescription = null,
                             modifier = Modifier.size(16.dp),
                             tint = iconTint

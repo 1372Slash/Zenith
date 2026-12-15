@@ -139,35 +139,6 @@ fun RedirectShieldAppPickerSheet(
 }
 
 private fun loadLaunchableApps(context: Context): List<AppInfo> {
-    val packageManager = context.packageManager
-    val intent = Intent(Intent.ACTION_MAIN).apply {
-        addCategory(Intent.CATEGORY_LAUNCHER)
-    }
-    val resolved = try {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            packageManager.queryIntentActivities(
-                intent,
-                PackageManager.ResolveInfoFlags.of(0L)
-            )
-        } else {
-            @Suppress("DEPRECATION")
-            packageManager.queryIntentActivities(intent, 0)
-        }
-    } catch (_: Exception) {
-        emptyList()
-    }
-
-    return resolved.mapNotNull { resolveInfo ->
-        val packageName = resolveInfo.activityInfo?.packageName ?: return@mapNotNull null
-        val label = runCatching { resolveInfo.loadLabel(packageManager).toString() }
-            .getOrNull()
-            ?.takeIf { it.isNotBlank() }
-            ?: packageName
-        AppInfo(packageName = packageName, appName = label)
-    }
-        .distinctBy { it.packageName }
-        .sortedWith(
-            compareBy<AppInfo> { it.appName.lowercase() }
-                .thenBy { it.packageName }
-        )
+    return com.etrisad.zenith.util.InstalledAppsCache.getLaunchableApps(context)
+        .map { AppInfo(packageName = it.packageName, appName = it.label) }
 }

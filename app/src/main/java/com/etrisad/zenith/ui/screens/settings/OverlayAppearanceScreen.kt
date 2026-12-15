@@ -14,9 +14,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -42,17 +39,23 @@ import androidx.compose.ui.platform.LocalContext
 import com.etrisad.zenith.data.preferences.ThemeConfig
 import com.etrisad.zenith.data.preferences.UserPreferences
 import com.etrisad.zenith.data.preferences.UserPreferencesRepository
+import com.etrisad.zenith.ui.components.SharedScreenContainer
+import com.etrisad.zenith.ui.components.settingsSubScreenContainerSharedKey
+import com.etrisad.zenith.ui.components.sharedSkipToLookaheadSize
 import com.etrisad.zenith.ui.components.overlay.OverlayColorPalette
 import com.etrisad.zenith.ui.components.overlay.PREDEFINED_PALETTES
 import com.etrisad.zenith.ui.components.overlay.ShieldOverlay
 import com.etrisad.zenith.ui.components.overlay.getOverlayColorScheme
 import com.google.android.material.color.utilities.Hct
+import com.etrisad.zenith.ui.icons.ZenithIcon
+import com.etrisad.zenith.ui.icons.ZenithIcons
 
 @Composable
 fun OverlayAppearanceScreen(
     repository: UserPreferencesRepository,
     onBack: () -> Unit,
-    innerPadding: PaddingValues
+    innerPadding: PaddingValues,
+    sharedOrigin: String? = null
 ) {
     val preferences by repository.userPreferencesFlow.collectAsState(initial = UserPreferences())
     val isDark = when (preferences.themeConfig) {
@@ -79,9 +82,15 @@ fun OverlayAppearanceScreen(
         label = "sheetColor"
     )
 
+    val sharedKey = remember(sharedOrigin) {
+        settingsSubScreenContainerSharedKey("overlay_appearance", sharedOrigin)
+    }
+
+    SharedScreenContainer(key = sharedKey) {
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .sharedSkipToLookaheadSize()
             .padding(horizontal = 16.dp)
             .padding(top = innerPadding.calculateTopPadding() + 16.dp)
             .verticalScroll(rememberScrollState()),
@@ -170,11 +179,12 @@ fun OverlayAppearanceScreen(
             description = "Sheet fills the entire screen",
             checked = fullScreen,
             onCheckedChange = { scope.launch { repository.setOverlayFullScreen(it) } },
-            icon = Icons.Outlined.Fullscreen,
+            icon = ZenithIcons.Fullscreen,
             shape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
         )
 
         Spacer(modifier = Modifier.height(24.dp))
+    }
     }
 }
 
@@ -211,8 +221,8 @@ fun ColorPaletteSelector(
                         ),
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(
-                        imageVector = Icons.Outlined.Palette,
+                    ZenithIcon(
+                        symbol = ZenithIcons.Palette,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.onPrimaryContainer,
                         modifier = Modifier.size(20.dp)
@@ -371,8 +381,8 @@ fun ColorPaletteCircle(
             }
             
             if (isSelected) {
-                Icon(
-                    imageVector = Icons.Default.Check,
+                ZenithIcon(
+                    symbol = ZenithIcons.Check,
                     contentDescription = null,
                     tint = scheme.onPrimary,
                     modifier = Modifier
@@ -425,8 +435,8 @@ fun OpacitySelector(
                         ),
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(
-                        imageVector = Icons.Outlined.Opacity,
+                    ZenithIcon(
+                        symbol = ZenithIcons.Opacity,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.onPrimaryContainer,
                         modifier = Modifier.size(20.dp)
@@ -450,8 +460,8 @@ fun OpacitySelector(
             Spacer(modifier = Modifier.height(16.dp))
             
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(
-                    Icons.Outlined.Opacity, 
+                ZenithIcon(
+                    ZenithIcons.Opacity, 
                     contentDescription = null, 
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(20.dp)
@@ -462,8 +472,8 @@ fun OpacitySelector(
                     valueRange = 0f..1f,
                     modifier = Modifier.weight(1f).padding(horizontal = 16.dp)
                 )
-                Icon(
-                    Icons.Outlined.Contrast, 
+                ZenithIcon(
+                    ZenithIcons.Contrast, 
                     contentDescription = null, 
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(20.dp)

@@ -23,6 +23,19 @@ class BootCompletedReceiver : BroadcastReceiver() {
             try {
                 val app = context.applicationContext as ZenithApplication
                 val prefs = app.userPreferencesRepository.userPreferencesFlow.first()
+                if (!com.etrisad.zenith.crash.SafeMode.isEnabled(context)) {
+                    val needsService = prefs.alarmMasterEnabled ||
+                        prefs.bedtimeEnabled || prefs.eyeCareEnabled ||
+                        prefs.usageGlimpseEnabled || prefs.pomodoroEnabled
+                    if (needsService) {
+                        try {
+                            com.etrisad.zenith.service.AppUsageMonitorService.startMonitorService(
+                                context.applicationContext,
+                                "com.etrisad.zenith.action.HEARTBEAT"
+                            )
+                        } catch (_: Exception) {}
+                    }
+                }
                 if (prefs.alarmMasterEnabled) {
                     val enabledAlarms = app.userPreferencesRepository
                         .parseAlarms(prefs.alarmsJson)
@@ -37,13 +50,11 @@ class BootCompletedReceiver : BroadcastReceiver() {
                         .getGlanceIds(com.etrisad.zenith.ui.widget.GlobalStreakWidget::class.java).isNotEmpty()
                 } catch (_: Exception) { false }
                 try {
-                    if (prefs.alarmMasterEnabled || prefs.bedtimeEnabled) {
-                        com.etrisad.zenith.util.AlarmTasksSchedulingHelper.scheduleMidnightResetTask(
-                            context,
-                            prefs.dayStartHour,
-                            prefs.dayStartMinute
-                        )
-                    }
+                    com.etrisad.zenith.util.AlarmTasksSchedulingHelper.scheduleMidnightResetTask(
+                        context,
+                        prefs.dayStartHour,
+                        prefs.dayStartMinute
+                    )
                 } catch (_: Exception) {}
                 try {
                     if (prefs.alarmMasterEnabled) {

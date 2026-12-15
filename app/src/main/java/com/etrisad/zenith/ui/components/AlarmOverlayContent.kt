@@ -1,7 +1,14 @@
 package com.etrisad.zenith.ui.components
 
 import android.content.res.Configuration
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.*
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.rememberScrollState
@@ -13,10 +20,11 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.GenericShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowForward
-import androidx.compose.material.icons.filled.*
-import androidx.compose.material.icons.outlined.Snooze
+import com.etrisad.zenith.data.model.NeuroWakeConfig
+import com.etrisad.zenith.data.model.NeuroWakeSessionResult
+import com.etrisad.zenith.service.AlarmPlaybackService
+import com.etrisad.zenith.service.neuro.WakeSensorUiState
+import com.etrisad.zenith.ui.components.neuro.NeuroWakeOverlay
 import com.etrisad.zenith.ui.components.pausepoint.PausePointTask
 import com.etrisad.zenith.ui.components.pausepoint.PausePointTaskContent
 import androidx.compose.material3.*
@@ -38,6 +46,16 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.graphics.shapes.toPath
+import com.etrisad.zenith.ui.icons.ZenithIcon
+import com.etrisad.zenith.ui.icons.ZenithIcons
+import com.etrisad.zenith.ui.theme.LocalAnimationDurationScale
+import com.etrisad.zenith.ui.theme.LocalReduceMotion
+import com.etrisad.zenith.ui.theme.ZenithMotion
+
+private enum class AlarmOverlayPage {
+    RINGING,
+    NEURO_GATE
+}
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -59,19 +77,59 @@ fun AlarmOverlayContent(
     onWakeUpAppOpened: (String) -> Unit = {},
     onWakeUpDismiss: () -> Unit = {},
     wakeUpNeedsPermission: Boolean = false,
-    onOpenUsageSettings: () -> Unit = {}
+    onOpenUsageSettings: () -> Unit = {},
+    neuroWakeConfig: NeuroWakeConfig = NeuroWakeConfig(),
+    wakeSensorState: WakeSensorUiState = WakeSensorUiState(),
+    sentinelPhase: AlarmPlaybackService.Companion.SentinelPhase = AlarmPlaybackService.Companion.SentinelPhase.INACTIVE,
+    onNeuroGateOpened: () -> Unit = {},
+    onRequestScreenBrightness: (Float) -> Unit = {},
+    onNeuroInertiaSpike: () -> Unit = {},
+    onNeuroRecovered: () -> Unit = {},
+    onDuckAudioForMic: (Boolean) -> Unit = {},
+    onNeuroBreathHaptic: (Boolean) -> Unit = {},
+    onNeuroWakeCompleted: (NeuroWakeSessionResult) -> Unit = {}
 ) {
+    val durationScale = LocalAnimationDurationScale.current
+    val reduceMotion = LocalReduceMotion.current
+
+    var showNeuroGate by remember { mutableStateOf(false) }
+    var neuroGateDone by remember(neuroWakeConfig) { mutableStateOf(false) }
     var showDismissTask by remember { mutableStateOf(false) }
     var dismissTaskDone by remember(dismissTask) { mutableStateOf(false) }
     var showWakeUpSheet by remember { mutableStateOf(false) }
 
+    val needsNeuroGate = neuroWakeConfig.enabled &&
+        (neuroWakeConfig.adaptivePvtEnabled || neuroWakeConfig.arousalBreathEnabled || neuroWakeConfig.vocalAwakeningEnabled)
+    val requiresVerification = (needsNeuroGate && !neuroGateDone) ||
+        (dismissTask != null && !dismissTaskDone) ||
+        (wakeUpAppPackageNames.isNotEmpty() && !wakeUpComplete)
+
+    // Block system Back button while alarm is active so user cannot bypass wake verification
+    BackHandler(enabled = !showNeuroGate) { }
+
     fun handleDismiss(action: () -> Unit) {
-        if (dismissTask != null && !dismissTaskDone && !showDismissTask) {
+        if (needsNeuroGate && !neuroGateDone && !showNeuroGate) {
+            onNeuroGateOpened()
+            showNeuroGate = true
+        } else if (dismissTask != null && !dismissTaskDone && !showDismissTask) {
             showDismissTask = true
         } else if (wakeUpAppPackageNames.isNotEmpty() && !wakeUpComplete) {
             showWakeUpSheet = true
         } else {
             action()
+        }
+    }
+
+    fun handleNeuroCompleted(result: NeuroWakeSessionResult) {
+        neuroGateDone = true
+        showNeuroGate = false
+        onNeuroWakeCompleted(result)
+        if (dismissTask != null && !dismissTaskDone) {
+            showDismissTask = true
+        } else if (wakeUpAppPackageNames.isNotEmpty() && !wakeUpComplete) {
+            showWakeUpSheet = true
+        } else {
+            onDismiss()
         }
     }
 
@@ -204,20 +262,133 @@ fun AlarmOverlayContent(
                 )
         )
 
-        if (isLandscape) {
-            Row(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .statusBarsPadding()
-                    .navigationBarsPadding()
-                    .padding(32.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column(
-                    modifier = Modifier.weight(1.2f),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center
+        val currentPage = if (showNeuroGate && needsNeuroGate) {
+            AlarmOverlayPage.NEURO_GATE
+        } else {
+            AlarmOverlayPage.RINGING
+        }
+
+        AnimatedContent(
+            targetState = currentPage,
+            transitionSpec = {
+                if (reduceMotion) {
+                    fadeIn(ZenithMotion.defaultEffects(durationScale)) togetherWith
+                        fadeOut(ZenithMotion.fastEffects(durationScale))
+                } else {
+                    (slideInHorizontally(
+                        animationSpec = ZenithMotion.defaultSpatial(durationScale),
+                        initialOffsetX = { fullWidth -> fullWidth / 2 }
+                    ) + fadeIn(
+                        animationSpec = ZenithMotion.defaultEffects(durationScale)
+                    )) togetherWith (slideOutHorizontally(
+                        animationSpec = ZenithMotion.defaultSpatial(durationScale),
+                        targetOffsetX = { fullWidth -> -fullWidth / 2 }
+                    ) + fadeOut(
+                        animationSpec = ZenithMotion.fastEffects(durationScale)
+                    ))
+                }
+            },
+            label = "alarmOverlayPageTransition"
+        ) { page ->
+            if (page == AlarmOverlayPage.NEURO_GATE) {
+                NeuroWakeOverlay(
+                    config = neuroWakeConfig,
+                    alarmTime = alarmTime,
+                    sensorState = wakeSensorState,
+                    onRequestScreenBrightness = onRequestScreenBrightness,
+                    onInertiaSpike = onNeuroInertiaSpike,
+                    onRecovered = onNeuroRecovered,
+                    onDuckAudioForMic = onDuckAudioForMic,
+                    onBreathHaptic = onNeuroBreathHaptic,
+                    onCompleted = { result -> handleNeuroCompleted(result) },
+                    onBackToAlarm = { showNeuroGate = false }
+                )
+            } else if (isLandscape) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .statusBarsPadding()
+                        .navigationBarsPadding()
+                        .padding(32.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
+                    Column(
+                        modifier = Modifier.weight(1.2f),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center
+                    ) {
+                        Text(
+                            text = if (alarmName == "Alarm") "It's Time!" else alarmName,
+                            style = MaterialTheme.typography.displaySmall,
+                            fontWeight = FontWeight.Black,
+                            textAlign = TextAlign.Center,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+
+                        Text(
+                            text = "Your scheduled alarm is active",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.padding(top = 8.dp)
+                        )
+
+                        AlarmInfoCard(
+                            alarmTime = timeInfo.second,
+                            currentTime = timeInfo.first,
+                            diffText = timeInfo.third
+                        )
+
+                        Spacer(modifier = Modifier.height(24.dp))
+
+                        AlarmIconBox(
+                            size = 240.dp,
+                            innerSize = 190.dp,
+                            iconSize = 130.dp,
+                            rotationAngle = rotationAngle,
+                            decorativeShape = decorativeShape,
+                            pulseProgress = pulseProgress,
+                            pulseColor = pulseColor,
+                            pulseSecondaryColor = pulseSecondaryColor
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.width(32.dp))
+
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center
+                    ) {
+                        SnoozeButton(
+                            onSnooze = onSnooze,
+                            snoozeDurationMinutes = snoozeDurationMinutes,
+                            snoozeCount = snoozeCount,
+                            snoozeMaxCount = snoozeMaxCount
+                        )
+
+                        Spacer(modifier = Modifier.height(32.dp))
+
+                        AlarmActionGroup(
+                            hintPhase = hintPhase,
+                            showDirectStop = !requiresVerification,
+                            primaryLabel = if (needsNeuroGate && !neuroGateDone) "Start Wake Check" else "I'm Awake!",
+                            onStopAlarm = { handleDismiss(onStopAlarm) },
+                            onDismiss = { handleDismiss(onDismiss) }
+                        )
+                    }
+                }
+            } else {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .statusBarsPadding()
+                        .navigationBarsPadding()
+                        .padding(24.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Spacer(modifier = Modifier.height(24.dp))
+
                     Text(
                         text = if (alarmName == "Alarm") "It's Time!" else alarmName,
                         style = MaterialTheme.typography.displaySmall,
@@ -231,8 +402,10 @@ fun AlarmOverlayContent(
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.Center,
-                        modifier = Modifier.padding(top = 8.dp)
+                        modifier = Modifier.padding(top = 12.dp)
                     )
+
+                    Spacer(modifier = Modifier.height(32.dp))
 
                     AlarmInfoCard(
                         alarmTime = timeInfo.second,
@@ -240,27 +413,21 @@ fun AlarmOverlayContent(
                         diffText = timeInfo.third
                     )
 
-                    Spacer(modifier = Modifier.height(24.dp))
+                    Spacer(modifier = Modifier.weight(1f))
 
                     AlarmIconBox(
-                        size = 240.dp,
-                        innerSize = 190.dp,
-                        iconSize = 130.dp,
+                        size = 320.dp,
+                        innerSize = 260.dp,
+                        iconSize = 180.dp,
                         rotationAngle = rotationAngle,
                         decorativeShape = decorativeShape,
                         pulseProgress = pulseProgress,
                         pulseColor = pulseColor,
                         pulseSecondaryColor = pulseSecondaryColor
                     )
-                }
 
-                Spacer(modifier = Modifier.width(32.dp))
+                    Spacer(modifier = Modifier.weight(1.3f))
 
-                Column(
-                    modifier = Modifier.weight(1f),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center
-                ) {
                     SnoozeButton(
                         onSnooze = onSnooze,
                         snoozeDurationMinutes = snoozeDurationMinutes,
@@ -272,76 +439,14 @@ fun AlarmOverlayContent(
 
                     AlarmActionGroup(
                         hintPhase = hintPhase,
-                        onStopAlarm = onStopAlarm,
+                        showDirectStop = !requiresVerification,
+                        primaryLabel = if (needsNeuroGate && !neuroGateDone) "Start Wake Check" else "I'm Awake!",
+                        onStopAlarm = { handleDismiss(onStopAlarm) },
                         onDismiss = { handleDismiss(onDismiss) }
                     )
+
+                    Spacer(modifier = Modifier.height(24.dp))
                 }
-            }
-        } else {
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .navigationBarsPadding()
-                    .padding(24.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Spacer(modifier = Modifier.height(32.dp))
-
-                Text(
-                    text = if (alarmName == "Alarm") "It's Time!" else alarmName,
-                    style = MaterialTheme.typography.displaySmall,
-                    fontWeight = FontWeight.Black,
-                    textAlign = TextAlign.Center,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-
-                Text(
-                    text = "Your scheduled alarm is active",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.padding(top = 12.dp)
-                )
-
-                Spacer(modifier = Modifier.height(32.dp))
-
-                AlarmInfoCard(
-                    alarmTime = timeInfo.second,
-                    currentTime = timeInfo.first,
-                    diffText = timeInfo.third
-                )
-
-                Spacer(modifier = Modifier.weight(1f))
-
-                AlarmIconBox(
-                    size = 320.dp,
-                    innerSize = 260.dp,
-                    iconSize = 180.dp,
-                    rotationAngle = rotationAngle,
-                    decorativeShape = decorativeShape,
-                    pulseProgress = pulseProgress,
-                    pulseColor = pulseColor,
-                    pulseSecondaryColor = pulseSecondaryColor
-                )
-
-                Spacer(modifier = Modifier.weight(1.3f))
-
-                SnoozeButton(
-                    onSnooze = onSnooze,
-                    snoozeDurationMinutes = snoozeDurationMinutes,
-                    snoozeCount = snoozeCount,
-                    snoozeMaxCount = snoozeMaxCount
-                )
-
-                Spacer(modifier = Modifier.height(32.dp))
-
-                AlarmActionGroup(
-                    hintPhase = hintPhase,
-                    onStopAlarm = onStopAlarm,
-                    onDismiss = { handleDismiss(onDismiss) }
-                )
-
-                Spacer(modifier = Modifier.height(24.dp))
             }
         }
 
@@ -404,8 +509,8 @@ private fun WakeUpAppBottomSheet(
                 .navigationBarsPadding(),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Icon(
-                imageVector = Icons.Default.CheckCircle,
+            ZenithIcon(
+                symbol = ZenithIcons.CheckCircle,
                 contentDescription = null,
                 modifier = Modifier.size(56.dp),
                 tint = if (isComplete) MaterialTheme.colorScheme.primary
@@ -526,14 +631,14 @@ private fun WakeUpAppBottomSheet(
                             )
                         }
                         if (!isComplete) {
-                            Icon(
-                                Icons.AutoMirrored.Filled.ArrowForward,
+                            ZenithIcon(
+                                ZenithIcons.ArrowForward,
                                 contentDescription = "Open",
                                 tint = MaterialTheme.colorScheme.primary
                             )
                         } else {
-                            Icon(
-                                Icons.Default.Check,
+                            ZenithIcon(
+                                ZenithIcons.Check,
                                 contentDescription = "Done",
                                 tint = MaterialTheme.colorScheme.primary
                             )
@@ -618,8 +723,8 @@ private fun AlarmIconBox(
                 .clip(CircleShape),
             contentAlignment = Alignment.Center
         ) {
-            Icon(
-                imageVector = Icons.Default.Alarm,
+            ZenithIcon(
+                symbol = ZenithIcons.Alarm,
                 contentDescription = null,
                 modifier = Modifier.size(iconSize * 0.6f),
                 tint = MaterialTheme.colorScheme.primary
@@ -631,9 +736,54 @@ private fun AlarmIconBox(
 @Composable
 private fun AlarmActionGroup(
     hintPhase: Float,
+    showDirectStop: Boolean = true,
+    primaryLabel: String = "I'm Awake!",
     onStopAlarm: () -> Unit,
     onDismiss: () -> Unit
 ) {
+    if (!showDirectStop) {
+        val interactionSource = remember { MutableInteractionSource() }
+        val isPressed by interactionSource.collectIsPressedAsState()
+        val scale by animateFloatAsState(
+            targetValue = if (isPressed) 0.96f else 1f,
+            animationSpec = ZenithMotion.fastSpatial(LocalAnimationDurationScale.current),
+            label = "singleWakeScale"
+        )
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(84.dp)
+                .graphicsLayer {
+                    scaleX = scale
+                    scaleY = scale
+                }
+                .clip(CircleShape)
+                .background(MaterialTheme.colorScheme.primary)
+                .clickable(
+                    interactionSource = interactionSource,
+                    indication = null,
+                    onClick = onDismiss
+                ),
+            contentAlignment = Alignment.Center
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                ZenithIcon(
+                    symbol = ZenithIcons.Alarm,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onPrimary
+                )
+                Spacer(modifier = Modifier.width(12.dp))
+                Text(
+                    text = primaryLabel,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = MaterialTheme.colorScheme.onPrimary
+                )
+            }
+        }
+        return
+    }
+
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -658,7 +808,7 @@ private fun AlarmActionGroup(
             contentAlignment = Alignment.Center
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Default.AlarmOff, contentDescription = null, tint = MaterialTheme.colorScheme.error)
+                ZenithIcon(ZenithIcons.AlarmOff, contentDescription = null, tint = MaterialTheme.colorScheme.error)
                 Spacer(modifier = Modifier.width(12.dp))
                 Text(
                     text = "Stop Alarm",
@@ -686,10 +836,10 @@ private fun AlarmActionGroup(
             contentAlignment = Alignment.Center
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Default.Alarm, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimary)
+                ZenithIcon(ZenithIcons.Alarm, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimary)
                 Spacer(modifier = Modifier.width(12.dp))
                 Text(
-                    text = "I'm Awake!",
+                    text = primaryLabel,
                     fontWeight = FontWeight.ExtraBold,
                     color = MaterialTheme.colorScheme.onPrimary
                 )
@@ -741,8 +891,8 @@ private fun SnoozeButton(
             contentAlignment = Alignment.Center
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(
-                    imageVector = Icons.Default.Snooze,
+                ZenithIcon(
+                    symbol = ZenithIcons.Snooze,
                     contentDescription = null,
                     modifier = Modifier.size(20.dp),
                     tint = if (canSnooze) MaterialTheme.colorScheme.onSurfaceVariant
@@ -838,8 +988,8 @@ private fun AlarmInfoCard(
                     modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Icon(
-                        imageVector = if (isOverdue) Icons.Default.Warning else Icons.Default.Timer,
+                    ZenithIcon(
+                        symbol = if (isOverdue) ZenithIcons.Warning else ZenithIcons.Timer,
                         contentDescription = null,
                         modifier = Modifier.size(18.dp),
                         tint = if (isOverdue) MaterialTheme.colorScheme.onErrorContainer 
@@ -891,8 +1041,8 @@ private fun DismissMissionSheet(
                 .padding(bottom = 32.dp)
                 .navigationBarsPadding()
         ) {
-            Icon(
-                imageVector = task.type.icon,
+            ZenithIcon(
+                symbol = task.type.icon,
                 contentDescription = null,
                 modifier = Modifier.size(56.dp),
                 tint = MaterialTheme.colorScheme.primary

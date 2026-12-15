@@ -12,8 +12,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -37,6 +35,8 @@ import com.etrisad.zenith.ui.components.ZenithButtonWeighted
 import com.etrisad.zenith.ui.components.ZenithGroupedButton
 import com.etrisad.zenith.ui.viewmodel.FocusUiState
 import kotlinx.coroutines.launch
+import com.etrisad.zenith.ui.icons.ZenithIcon
+import com.etrisad.zenith.ui.icons.ZenithIcons
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -334,8 +334,8 @@ fun ScheduleSettingsBottomSheet(
                                         .background(MaterialTheme.colorScheme.tertiaryContainer, CircleShape),
                                     contentAlignment = Alignment.Center
                                 ) {
-                                    Icon(
-                                        imageVector = Icons.Outlined.Bolt,
+                                    ZenithIcon(
+                                        symbol = ZenithIcons.Bolt,
                                         contentDescription = null,
                                         tint = MaterialTheme.colorScheme.onTertiaryContainer,
                                         modifier = Modifier.size(20.dp)
@@ -399,7 +399,7 @@ fun ScheduleSettingsBottomSheet(
                                         interceptNotifications = it 
                                     }
                                 },
-                                icon = Icons.Outlined.NotificationsPaused,
+                                icon = ZenithIcons.NotificationsPaused,
                                 enabled = mode == ScheduleMode.BLOCK,
                                 shape = topShape
                             )
@@ -422,8 +422,8 @@ fun ScheduleSettingsBottomSheet(
                                         .background(MaterialTheme.colorScheme.tertiaryContainer, CircleShape),
                                     contentAlignment = Alignment.Center
                                 ) {
-                                    Icon(
-                                        imageVector = Icons.Outlined.Flag,
+                                    ZenithIcon(
+                                        symbol = ZenithIcons.Flag,
                                         contentDescription = null,
                                         tint = MaterialTheme.colorScheme.onTertiaryContainer,
                                         modifier = Modifier.size(20.dp)

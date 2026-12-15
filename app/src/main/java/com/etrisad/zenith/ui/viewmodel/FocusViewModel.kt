@@ -79,10 +79,22 @@ data class FocusUiState(
 
 @OptIn(kotlinx.coroutines.FlowPreview::class)
 class FocusViewModel(
-    private val context: Context,
+    context: Context,
     private val shieldRepository: ShieldRepository,
     private val preferencesRepository: UserPreferencesRepository
 ) : ViewModel() {
+
+    private val context: Context = context.applicationContext
+
+    companion object {
+        private val websiteProbeClient: okhttp3.OkHttpClient by lazy {
+            okhttp3.OkHttpClient.Builder()
+                .connectTimeout(3, java.util.concurrent.TimeUnit.SECONDS)
+                .readTimeout(3, java.util.concurrent.TimeUnit.SECONDS)
+                .followRedirects(true)
+                .build()
+        }
+    }
 
     private val _uiState = MutableStateFlow(FocusUiState())
     val uiState: StateFlow<FocusUiState> = _uiState.asStateFlow()
@@ -264,18 +276,8 @@ class FocusViewModel(
 
             try {
                 val (apps, installedPackages) = withContext(Dispatchers.IO) {
-                    val pm = context.packageManager
-                    val installedApps = try {
-                        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
-                            pm.getInstalledApplications(PackageManager.ApplicationInfoFlags.of(0L))
-                        } else {
-                            @Suppress("DEPRECATION")
-                            pm.getInstalledApplications(0)
-                        }
-                    } catch (e: Exception) {
-                        emptyList()
-                    }
-                    val allInstalledPackages = installedApps.mapTo(mutableSetOf()) { it.packageName }
+                    val launchableApps = com.etrisad.zenith.util.InstalledAppsCache.getLaunchableApps(context)
+                    val allInstalledPackages = com.etrisad.zenith.util.InstalledAppsCache.getInstalledPackageNames(context)
 
                     val exemptFromPicking = try {
                         val prefs = preferencesRepository.userPreferencesFlow.first()
@@ -284,34 +286,27 @@ class FocusViewModel(
                         emptySet()
                     }
 
-                    val visibleApps = installedApps
+                    val visibleApps = launchableApps
+                        .asSequence()
                         .filter { app ->
                             val pkg = app.packageName
-                            val isSystemFlag = (app.flags and (ApplicationInfo.FLAG_SYSTEM or ApplicationInfo.FLAG_UPDATED_SYSTEM_APP)) != 0
-                            val hasLauncher = pm.getLaunchIntentForPackage(pkg) != null
                             val isCoreComponent = pkg == "android" ||
-                                    pkg.startsWith("com.android.settings") ||
-                                    pkg.startsWith("com.android.systemui") ||
-                                    pkg.startsWith("com.android.shell") ||
-                                    pkg.startsWith("com.android.phone") ||
-                                    pkg.startsWith("com.android.angle") ||
-                                    pkg.startsWith("com.android.providers") ||
-                                    pkg.startsWith("com.google.android.angle") ||
-                                    pkg.startsWith("com.google.android.setupwizard") ||
-                                    pkg.contains("restore") ||
-                                    pkg.contains("overlay") ||
-                                    pkg.contains("documentsui")
-                            val isCoreSystemApp = isSystemFlag && (!hasLauncher || isCoreComponent)
+                                pkg.startsWith("com.android.settings") ||
+                                pkg.startsWith("com.android.systemui") ||
+                                pkg.startsWith("com.android.shell") ||
+                                pkg.startsWith("com.android.phone") ||
+                                pkg.startsWith("com.android.angle") ||
+                                pkg.startsWith("com.android.providers") ||
+                                pkg.startsWith("com.google.android.angle") ||
+                                pkg.startsWith("com.google.android.setupwizard") ||
+                                pkg.contains("restore") ||
+                                pkg.contains("overlay") ||
+                                pkg.contains("documentsui")
+                            val isCoreSystemApp = app.isSystemApp && isCoreComponent
                             pkg !in exemptFromPicking && !isCoreSystemApp
                         }
-                        .filter { it.packageName != context.packageName }
-                        .map {
-                            AppInfo(
-                                packageName = it.packageName,
-                                appName = pm.getApplicationLabel(it).toString()
-                            )
-                        }
-                        .sortedBy { it.appName.lowercase() }
+                        .map { AppInfo(packageName = it.packageName, appName = it.label) }
+                        .toList()
                     visibleApps to allInstalledPackages
                 }
                 _allInstalledApps.value = apps
@@ -409,16 +404,15 @@ class FocusViewModel(
             delay(3000)
             if (com.etrisad.zenith.BuildConfig.SHOW_UPDATES) {
                 withContext(Dispatchers.IO) {
-                    val client = okhttp3.OkHttpClient.Builder()
-                        .connectTimeout(3, java.util.concurrent.TimeUnit.SECONDS)
-                        .readTimeout(3, java.util.concurrent.TimeUnit.SECONDS)
-                        .followRedirects(true)
-                        .build()
+                    val client = websiteProbeClient
                     val deferreds = suggestions.map { domain ->
                         async {
                             val ok = try {
-                                val request = okhttp3.Request.Builder().url("https://$domain").build()
-                                client.newCall(request).execute().use { it.isSuccessful }
+                                val request = okhttp3.Request.Builder()
+                                    .url("https://$domain")
+                                    .head()
+                                    .build()
+                                client.newCall(request).execute().use { it.isSuccessful || it.code == 405 }
                             } catch (_: Exception) {
                                 false
                             }
@@ -570,6 +564,8 @@ class FocusViewModel(
         viewModelScope.launch {
             val editing = _uiState.value.editingSchedule
             val schedule = if (editing != null) {
+                val delta = maxEmergencyUses - editing.maxEmergencyUses
+                val updatedEmergencyCount = (editing.emergencyUseCount + delta).coerceIn(0, maxEmergencyUses)
                 editing.copy(
                     name = name,
                     packageNames = packageNames,
@@ -577,7 +573,7 @@ class FocusViewModel(
                     endTime = endTime,
                     mode = mode,
                     interceptNotifications = interceptNotifications,
-                    emergencyUseCount = editing.emergencyUseCount,
+                    emergencyUseCount = updatedEmergencyCount,
                     maxEmergencyUses = maxEmergencyUses,
                     linkedGoalPackageName = linkedGoalPackageName,
                     activeDays = activeDays
@@ -590,7 +586,7 @@ class FocusViewModel(
                     endTime = endTime,
                     mode = mode,
                     interceptNotifications = interceptNotifications,
-                    emergencyUseCount = 0,
+                    emergencyUseCount = maxEmergencyUses,
                     maxEmergencyUses = maxEmergencyUses,
                     linkedGoalPackageName = linkedGoalPackageName,
                     activeDays = activeDays

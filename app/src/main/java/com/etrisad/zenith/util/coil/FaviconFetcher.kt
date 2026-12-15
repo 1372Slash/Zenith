@@ -27,8 +27,12 @@ internal val sharedFaviconHttpClient: OkHttpClient by lazy {
 
 internal object FaviconLoader {
     private val client = sharedFaviconHttpClient
+    private const val MAX_RESPONSE_BYTES = 512 * 1024 // 512 KB cap to prevent OOM
+    private const val MAX_DECODE_DIM_PX = 128
 
     fun load(context: Context, domain: String): Drawable? {
+        // Respect offline flavor (store) where INTERNET permission is stripped
+        if (!com.etrisad.zenith.BuildConfig.SHOW_UPDATES) return null
         val normalizedDomain = domain.trim().removePrefix("http://").removePrefix("https://")
             .substringBefore('/').substringBefore('?').substringBefore('#')
         if (normalizedDomain.isBlank() || !normalizedDomain.contains('.')) return null
@@ -47,15 +51,50 @@ internal object FaviconLoader {
                 client.newCall(request).execute().use { response ->
                     if (!response.isSuccessful) return@use
                     val body = response.body ?: return@use
-                    val bytes = body.bytes()
+                    val contentLength = body.contentLength()
+                    if (contentLength > MAX_RESPONSE_BYTES) return@use
+                    val bytes = readBoundedBytes(body.byteStream(), MAX_RESPONSE_BYTES) ?: return@use
                     if (bytes.isEmpty()) return@use
-                    val bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: return@use
+                    val bitmap = decodeSampledBitmap(bytes, MAX_DECODE_DIM_PX) ?: return@use
                     return BitmapDrawable(context.resources, bitmap)
                 }
             } catch (_: Exception) {
             }
         }
         return null
+    }
+
+    private fun readBoundedBytes(stream: java.io.InputStream, maxBytes: Int): ByteArray? {
+        val out = java.io.ByteArrayOutputStream()
+        val buf = ByteArray(8192)
+        var total = 0
+        while (true) {
+            val read = stream.read(buf)
+            if (read <= 0) break
+            total += read
+            if (total > maxBytes) return null
+            out.write(buf, 0, read)
+        }
+        return out.toByteArray()
+    }
+
+    private fun decodeSampledBitmap(bytes: ByteArray, maxDim: Int): android.graphics.Bitmap? {
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+        val width = bounds.outWidth
+        val height = bounds.outHeight
+        if (width <= 0 || height <= 0) {
+            return BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+        }
+        var sampleSize = 1
+        while (width / sampleSize > maxDim * 2 || height / sampleSize > maxDim * 2) {
+            sampleSize *= 2
+        }
+        val decodeOpts = BitmapFactory.Options().apply {
+            inSampleSize = sampleSize
+            inPreferredConfig = android.graphics.Bitmap.Config.ARGB_8888
+        }
+        return BitmapFactory.decodeByteArray(bytes, 0, bytes.size, decodeOpts)
     }
 }
 

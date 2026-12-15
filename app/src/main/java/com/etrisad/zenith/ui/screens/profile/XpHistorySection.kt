@@ -29,15 +29,8 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.TrendingDown
-import androidx.compose.material.icons.automirrored.outlined.TrendingUp
-import androidx.compose.material.icons.outlined.AutoAwesome
-import androidx.compose.material.icons.outlined.ChevronRight
-import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -65,6 +58,8 @@ import java.util.Locale
 import kotlin.math.absoluteValue
 import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
+import com.etrisad.zenith.ui.icons.ZenithIcon
+import com.etrisad.zenith.ui.icons.ZenithIcons
 
 @Composable
 fun XpHistorySection(
@@ -169,8 +164,8 @@ fun XpHistorySection(
 
         Spacer(modifier = Modifier.height(12.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(
-                imageVector = Icons.Outlined.Info,
+            ZenithIcon(
+                symbol = ZenithIcons.Info,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
                 modifier = Modifier.size(14.dp)
@@ -369,8 +364,8 @@ private fun XpDayPage(
                             .background(MaterialTheme.colorScheme.secondary, CircleShape),
                         contentAlignment = Alignment.Center
                     ) {
-                        Icon(
-                            imageVector = Icons.Outlined.AutoAwesome,
+                        ZenithIcon(
+                            symbol = ZenithIcons.AutoAwesome,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.onSecondary,
                             modifier = Modifier.size(14.dp)
@@ -385,8 +380,8 @@ private fun XpDayPage(
                         color = MaterialTheme.colorScheme.onSurface,
                         maxLines = 1
                     )
-                    Icon(
-                        imageVector = Icons.Outlined.ChevronRight,
+                    ZenithIcon(
+                        symbol = ZenithIcons.ChevronRight,
                         contentDescription = if (expanded) "Collapse" else "Expand",
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier
@@ -500,9 +495,9 @@ private fun XpChangePill(percentChange: Int) {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(2.dp)
         ) {
-            Icon(
-                imageVector = if (isUp) Icons.AutoMirrored.Outlined.TrendingUp
-                else Icons.AutoMirrored.Outlined.TrendingDown,
+            ZenithIcon(
+                symbol = if (isUp) ZenithIcons.TrendingUp
+                else ZenithIcons.TrendingDown,
                 contentDescription = if (isUp) "More than yesterday" else "Less than yesterday",
                 tint = contentColor,
                 modifier = Modifier.size(12.dp)

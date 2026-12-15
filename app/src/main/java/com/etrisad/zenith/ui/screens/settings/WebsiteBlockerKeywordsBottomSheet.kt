@@ -12,15 +12,6 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.Notes
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.outlined.Block
-import androidx.compose.material.icons.outlined.Casino
-import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material.icons.outlined.LocalFireDepartment
-import androidx.compose.material.icons.outlined.Security
-import androidx.compose.material.icons.outlined.Videocam
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -28,7 +19,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -39,11 +29,14 @@ import com.etrisad.zenith.ui.components.ZenithButtonWeighted
 import com.etrisad.zenith.ui.components.ZenithGroupedButton
 import com.etrisad.zenith.ui.components.focus.CardGroup
 import kotlinx.coroutines.launch
+import com.etrisad.zenith.ui.icons.MaterialSymbol
+import com.etrisad.zenith.ui.icons.ZenithIcon
+import com.etrisad.zenith.ui.icons.ZenithIcons
 
 data class KeywordPresetCategory(
     val title: String,
     val description: String,
-    val icon: ImageVector,
+    val icon: MaterialSymbol,
     val keywords: List<String>
 )
 
@@ -79,25 +72,25 @@ fun WebsiteBlockerKeywordsBottomSheet(
             KeywordPresetCategory(
                 title = "Shorts & Reels",
                 description = "Block short-form video feeds",
-                icon = Icons.Outlined.Videocam,
+                icon = ZenithIcons.Videocam,
                 keywords = listOf("shorts", "reels", "clips")
             ),
             KeywordPresetCategory(
                 title = "Gambling & Casino",
                 description = "Block online gambling and betting",
-                icon = Icons.Outlined.Casino,
+                icon = ZenithIcons.Casino,
                 keywords = listOf("casino", "bet", "poker", "slot", "gambling", "betting")
             ),
             KeywordPresetCategory(
                 title = "Adult & Dating",
                 description = "Block explicit adult content and dating",
-                icon = Icons.Outlined.Security,
+                icon = ZenithIcons.Security,
                 keywords = listOf("adult", "porn", "nsfw", "dating", "xxx")
             ),
             KeywordPresetCategory(
                 title = "Live Streams",
                 description = "Block live streaming platforms",
-                icon = Icons.Outlined.LocalFireDepartment,
+                icon = ZenithIcons.LocalFireDepartment,
                 keywords = listOf("live", "stream", "twitch", "kick")
             )
         )
@@ -169,8 +162,8 @@ fun WebsiteBlockerKeywordsBottomSheet(
                                 .background(MaterialTheme.colorScheme.primaryContainer),
                             contentAlignment = Alignment.Center
                         ) {
-                            Icon(
-                                imageVector = Icons.Outlined.Block,
+                            ZenithIcon(
+                                symbol = ZenithIcons.Block,
                                 contentDescription = null,
                                 modifier = Modifier.size(36.dp),
                                 tint = MaterialTheme.colorScheme.onPrimaryContainer
@@ -290,8 +283,8 @@ fun WebsiteBlockerKeywordsBottomSheet(
                                                 containerColor = MaterialTheme.colorScheme.primary
                                             )
                                         ) {
-                                            Icon(
-                                                Icons.Default.Add,
+                                            ZenithIcon(
+                                                ZenithIcons.Add,
                                                 contentDescription = "Add keyword",
                                                 tint = MaterialTheme.colorScheme.onPrimary,
                                                 modifier = Modifier.size(20.dp)
@@ -338,8 +331,8 @@ fun WebsiteBlockerKeywordsBottomSheet(
                                                     verticalAlignment = Alignment.CenterVertically,
                                                     modifier = Modifier.weight(1f)
                                                 ) {
-                                                    Icon(
-                                                        Icons.AutoMirrored.Outlined.Notes,
+                                                    ZenithIcon(
+                                                        ZenithIcons.Notes,
                                                         contentDescription = null,
                                                         tint = MaterialTheme.colorScheme.primary,
                                                         modifier = Modifier.size(16.dp)
@@ -355,8 +348,8 @@ fun WebsiteBlockerKeywordsBottomSheet(
                                                     onClick = { removeKeyword(keyword) },
                                                     modifier = Modifier.size(32.dp)
                                                 ) {
-                                                    Icon(
-                                                        Icons.Outlined.Delete,
+                                                    ZenithIcon(
+                                                        ZenithIcons.Delete,
                                                         contentDescription = "Remove",
                                                         tint = MaterialTheme.colorScheme.error,
                                                         modifier = Modifier.size(18.dp)

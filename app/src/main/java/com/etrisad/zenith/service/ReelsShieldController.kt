@@ -438,50 +438,56 @@ class ReelsShieldController(
         scheduleSurfaceScan(pkg, delayMs = 0L, deactivateIfMissing = false)
     }
 
+    private inline fun debugLog(msg: () -> String) {
+        if (com.etrisad.zenith.BuildConfig.DEBUG) {
+            Log.d("ZenithReelsDebug", msg())
+        }
+    }
+
     fun handleScriptEvent(event: AccessibilityEvent) {
         if (Looper.myLooper() != Looper.getMainLooper()) return
-        Log.d("ZenithReelsDebug", "handleScriptEvent ENTRY pkg=${event.packageName} type=${event.eventType} enabled=$enabled adopted=$adopted")
+        debugLog { "handleScriptEvent ENTRY pkg=${event.packageName} type=${event.eventType} enabled=$enabled adopted=$adopted" }
         if (!enabled || !adopted) {
-            Log.d("ZenithReelsDebug", "handleScriptEvent SKIP not enabled/adopted")
+            debugLog { "handleScriptEvent SKIP not enabled/adopted" }
             return
         }
         if (SharedMonitoringState.accessibilityLimitedMode) {
-            Log.d("ZenithReelsDebug", "handleScriptEvent SKIP accessibilityLimitedMode")
+            debugLog { "handleScriptEvent SKIP accessibilityLimitedMode" }
             return
         }
         if (!AppStateHolder.isScreenOn.value) {
-            Log.d("ZenithReelsDebug", "handleScriptEvent SKIP screen off")
+            debugLog { "handleScriptEvent SKIP screen off" }
             return
         }
 
         val pkg = event.packageName?.toString() ?: return
-        Log.d("ZenithReelsDebug", "handleScriptEvent pkg=$pkg tracked=${pkg in trackedPackages} suppressUntil=$suppressUntil now=${System.currentTimeMillis()}")
+        debugLog { "handleScriptEvent pkg=$pkg tracked=${pkg in trackedPackages} suppressUntil=$suppressUntil now=${System.currentTimeMillis()}" }
         if (pkg == context.packageName) return
         if (SharedMonitoringState.isPrivatePackage(pkg)) return
         if (pkg !in trackedPackages) {
-            Log.d("ZenithReelsDebug", "handleScriptEvent SKIP pkg not tracked: $pkg")
+            debugLog { "handleScriptEvent SKIP pkg not tracked: $pkg" }
             return
         }
         val data = ReelAppConfig.dataFor(pkg) ?: run {
-            Log.d("ZenithReelsDebug", "handleScriptEvent SKIP no ReelAppConfig data for: $pkg")
+            debugLog { "handleScriptEvent SKIP no ReelAppConfig data for: $pkg" }
             return
         }
         if ((event.eventType and data.eventType) == 0) {
-            Log.d("ZenithReelsDebug", "handleScriptEvent SKIP eventType mismatch: event=${event.eventType} data=${data.eventType}")
+            debugLog { "handleScriptEvent SKIP eventType mismatch: event=${event.eventType} data=${data.eventType}" }
             return
         }
         if (System.currentTimeMillis() < suppressUntil) {
-            Log.d("ZenithReelsDebug", "handleScriptEvent SKIP suppressed until $suppressUntil")
+            debugLog { "handleScriptEvent SKIP suppressed until $suppressUntil" }
             return
         }
 
         trackForeground(pkg)
 
         if (reelCountTracker.onPagerEvent(event)) {
-            Log.d("ZenithReelsDebug", "handleScriptEvent onPagerEvent TRUE for $pkg, scheduling settle recheck")
+            debugLog { "handleScriptEvent onPagerEvent TRUE for $pkg, scheduling settle recheck" }
             scheduleReelSettleRecheck(event)
         } else {
-            Log.d("ZenithReelsDebug", "handleScriptEvent onPagerEvent FALSE for $pkg")
+            debugLog { "handleScriptEvent onPagerEvent FALSE for $pkg" }
         }
 
         val copy = try {
@@ -489,10 +495,10 @@ class ReelsShieldController(
         } catch (_: Exception) {
             null
         } ?: run {
-            Log.d("ZenithReelsDebug", "handleScriptEvent SKIP failed to copy event for $pkg")
+            debugLog { "handleScriptEvent SKIP failed to copy event for $pkg" }
             return
         }
-        Log.d("ZenithReelsDebug", "handleScriptEvent queueing event for $pkg")
+        debugLog { "handleScriptEvent queueing event for $pkg" }
         queueReelEvent(copy)
     }
 
@@ -522,18 +528,18 @@ class ReelsShieldController(
 
     private fun processReelScriptEvent(event: AccessibilityEvent) {
         val pkg = event.packageName?.toString() ?: return
-        Log.d("ZenithReelsDebug", "processReelScriptEvent ENTRY pkg=$pkg")
+        debugLog { "processReelScriptEvent ENTRY pkg=$pkg" }
         if (!reelCountTracker.isScriptSupported(pkg)) {
-            Log.d("ZenithReelsDebug", "processReelScriptEvent SKIP not script supported: $pkg")
+            debugLog { "processReelScriptEvent SKIP not script supported: $pkg" }
             return
         }
 
         val detection = reelScriptRunner.detect(event)
-        Log.d("ZenithReelsDebug", "processReelScriptEvent detect result pkg=$pkg detection=${detection?.let { "comparator=" + it.comparator + " isNull=" + (it.comparator.isNullOrEmpty()) } }")
+        debugLog { "processReelScriptEvent detect result pkg=$pkg detection=${detection?.let { "comparator=" + it.comparator + " isNull=" + (it.comparator.isNullOrEmpty()) } }" }
         reelCountTracker.onEvent(event, detection?.comparator)
 
         runOnMain {
-            Log.d("ZenithReelsDebug", "processReelScriptEvent runOnMain pkg=$pkg enabled=$enabled adopted=$adopted tracked=${trackedPackages.contains(pkg)} screenOn=${AppStateHolder.isScreenOn.value} detectionNull=${detection == null}")
+            debugLog { "processReelScriptEvent runOnMain pkg=$pkg enabled=$enabled adopted=$adopted tracked=${trackedPackages.contains(pkg)} screenOn=${AppStateHolder.isScreenOn.value} detectionNull=${detection == null}" }
             if (!enabled || !adopted) return@runOnMain
             if (!trackedPackages.contains(pkg)) return@runOnMain
             if (!AppStateHolder.isScreenOn.value) return@runOnMain

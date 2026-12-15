@@ -14,26 +14,10 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Android
-import androidx.compose.material.icons.outlined.Apps
-import androidx.compose.material.icons.outlined.Language
-import androidx.compose.material.icons.outlined.ExpandLess
-import androidx.compose.material.icons.outlined.ExpandMore
-import androidx.compose.material.icons.outlined.CheckCircle
-import androidx.compose.material.icons.outlined.History
-import androidx.compose.material.icons.outlined.MonitorWeight
-import androidx.compose.material.icons.outlined.Schedule
-import androidx.compose.material.icons.outlined.Shield
-import androidx.compose.material.icons.outlined.Stars
-import androidx.compose.material.icons.outlined.Star
-import androidx.compose.material.icons.outlined.BarChart
-import androidx.compose.material.icons.automirrored.outlined.TrendingUp
-import androidx.compose.material.icons.outlined.Lightbulb
-import androidx.compose.material.icons.outlined.TrackChanges
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.material3.*
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.material3.toShape
 import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.*
@@ -72,10 +56,16 @@ import com.etrisad.zenith.ui.components.AppSharedKey
 import com.etrisad.zenith.ui.components.AppSharedTransition
 import com.etrisad.zenith.ui.components.WeekStepperIndicator
 import com.etrisad.zenith.ui.components.CategoryDonutChart
+import com.etrisad.zenith.ui.components.SharedScreenContainer
 import com.etrisad.zenith.ui.components.appContainerSharedKey
 import com.etrisad.zenith.ui.components.appIconSharedKey
 import com.etrisad.zenith.ui.components.appSharedBounds
 import com.etrisad.zenith.ui.components.appTitleSharedKey
+import com.etrisad.zenith.ui.components.categoryContainerSharedKey
+import com.etrisad.zenith.ui.components.categoryIconSharedKey
+import com.etrisad.zenith.ui.components.categoryTitleSharedKey
+import com.etrisad.zenith.ui.components.sharedSkipToLookaheadSize
+import com.etrisad.zenith.ui.components.usageStatsContainerSharedKey
 import com.etrisad.zenith.ui.components.appCategoryColor
 import com.etrisad.zenith.ui.components.appCategoryIcon
 import com.etrisad.zenith.ui.components.SnapshotSection
@@ -94,7 +84,6 @@ import com.etrisad.zenith.ui.viewmodel.DailyUsage
 import com.etrisad.zenith.ui.viewmodel.HomeViewModel
 import com.etrisad.zenith.ui.viewmodel.HourlySortType
 import com.etrisad.zenith.ui.viewmodel.HourlyUsageInfo
-import androidx.compose.material.icons.outlined.Sort
 import android.widget.Toast
 import androidx.compose.ui.platform.LocalContext
 import java.time.Instant
@@ -106,6 +95,9 @@ import kotlin.math.roundToInt
 import kotlin.math.sin
 
 import androidx.compose.runtime.saveable.rememberSaveable
+import com.etrisad.zenith.ui.icons.MaterialSymbol
+import com.etrisad.zenith.ui.icons.ZenithIcon
+import com.etrisad.zenith.ui.icons.ZenithIcons
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -115,8 +107,9 @@ fun UsageStatsScreen(
     userPreferencesRepository: com.etrisad.zenith.data.preferences.UserPreferencesRepository,
     innerPadding: PaddingValues,
     showDatabaseIndicator: Boolean,
+    sharedOrigin: String? = null,
     onAppClick: (AppClickTarget) -> Unit,
-    onCategoryClick: (AppCategory) -> Unit
+    onCategoryClick: (AppCategory, String?) -> Unit
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val preferences by userPreferencesRepository.userPreferencesFlow.collectAsState(
@@ -236,13 +229,19 @@ fun UsageStatsScreen(
         }
     }
 
+    @Composable
     fun getGroupShape(index: Int, total: Int): RoundedCornerShape {
-        return when {
-            total == 1 -> RoundedCornerShape(24.dp)
-            index == 0 -> RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
-            index == total - 1 -> RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
-            else -> RoundedCornerShape(8.dp)
+        val (tlT, trT, blT, brT) = when {
+            total <= 1 -> listOf(24.dp, 24.dp, 24.dp, 24.dp)
+            index == 0 -> listOf(24.dp, 24.dp, 8.dp, 8.dp)
+            index == total - 1 -> listOf(8.dp, 8.dp, 24.dp, 24.dp)
+            else -> listOf(8.dp, 8.dp, 8.dp, 8.dp)
         }
+        val tl by animateDpAsState(tlT, animationSpec = tween(260), label = "usageTl")
+        val tr by animateDpAsState(trT, animationSpec = tween(260), label = "usageTr")
+        val bl by animateDpAsState(blT, animationSpec = tween(260), label = "usageBl")
+        val br by animateDpAsState(brT, animationSpec = tween(260), label = "usageBr")
+        return RoundedCornerShape(topStart = tl, topEnd = tr, bottomStart = bl, bottomEnd = br)
     }
 
     val shieldUsage = uiState.shieldUsage
@@ -291,6 +290,11 @@ fun UsageStatsScreen(
         label = "HourlyAccentContainerColor"
     )
 
+    val usageStatsSharedKey = remember(sharedOrigin) {
+        usageStatsContainerSharedKey(sharedOrigin)
+    }
+
+    SharedScreenContainer(key = usageStatsSharedKey) { isExiting ->
     PullToRefreshBox(
         isRefreshing = uiState.isLoading,
         onRefresh = {
@@ -362,7 +366,9 @@ fun UsageStatsScreen(
             state = guideListState,
             modifier = Modifier
                 .fillMaxSize()
+                .sharedSkipToLookaheadSize()
                 .padding(horizontal = 16.dp),
+            userScrollEnabled = !isExiting,
             contentPadding = PaddingValues(
                 top = innerPadding.calculateTopPadding() + 16.dp,
                 bottom = innerPadding.calculateBottomPadding() + 24.dp
@@ -389,7 +395,9 @@ fun UsageStatsScreen(
                     highlightedCategory = highlightedCategory,
                     onCategoryClick = { highlightedCategory = if (highlightedCategory == it) null else it },
                     categoryUsage = dashboardCategoryUsage,
-                    onOpenCategory = onCategoryClick,
+                    onOpenCategory = { cat ->
+                        onCategoryClick(cat, AppSharedTransition.ORIGIN_USAGE_STATS_DASHBOARD)
+                    },
                     showCategories = preferences.usageStatsShowCategories,
                     onShowCategoriesChange = { viewModel.setUsageStatsShowCategories(it) }
                 )
@@ -441,8 +449,8 @@ fun UsageStatsScreen(
                                 .padding(horizontal = 16.dp, vertical = 12.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Icon(
-                                imageVector = Icons.Outlined.History,
+                            ZenithIcon(
+                                symbol = ZenithIcons.History,
                                 contentDescription = null,
                                 modifier = Modifier.size(16.dp),
                                 tint = hourlyAccentColor
@@ -457,8 +465,8 @@ fun UsageStatsScreen(
                             )
                             ZenithToggleButtonGroup(
                                 options = listOf(
-                                    ZenithToggleOption(text = "Usage", icon = Icons.Outlined.Sort),
-                                    ZenithToggleOption(text = "Recent", icon = Icons.Outlined.Schedule)
+                                    ZenithToggleOption(text = "Usage", icon = ZenithIcons.Sort),
+                                    ZenithToggleOption(text = "Recent", icon = ZenithIcons.Schedule)
                                 ),
                                 selectedIndices = setOf(if (uiState.hourlySortType == HourlySortType.USAGE_TIME) 0 else 1),
                                 onToggle = { index ->
@@ -539,8 +547,8 @@ fun UsageStatsScreen(
                                             fontWeight = FontWeight.Bold,
                                             color = hourlyAccentColor
                                         )
-                                        Icon(
-                                            imageVector = if (isHourlyWebsiteExpanded) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
+                                        ZenithIcon(
+                                            symbol = if (isHourlyWebsiteExpanded) ZenithIcons.ExpandLess else ZenithIcons.ExpandMore,
                                             contentDescription = null,
                                             modifier = Modifier.size(20.dp).padding(start = 4.dp),
                                             tint = hourlyAccentColor
@@ -555,8 +563,8 @@ fun UsageStatsScreen(
                                             .background(hourlyAccentColor.copy(alpha = 0.1f)),
                                         contentAlignment = Alignment.Center
                                     ) {
-                                        Icon(
-                                            imageVector = Icons.Outlined.Language,
+                                        ZenithIcon(
+                                            symbol = ZenithIcons.Language,
                                             contentDescription = null,
                                             modifier = Modifier.size(24.dp),
                                             tint = hourlyAccentColor
@@ -633,8 +641,8 @@ fun UsageStatsScreen(
                                             fontWeight = FontWeight.Bold,
                                             color = hourlyAccentColor
                                         )
-                                        Icon(
-                                            imageVector = if (isOtherHourAppsExpanded) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
+                                        ZenithIcon(
+                                            symbol = if (isOtherHourAppsExpanded) ZenithIcons.ExpandLess else ZenithIcons.ExpandMore,
                                             contentDescription = null,
                                             modifier = Modifier.size(20.dp).padding(start = 4.dp),
                                             tint = hourlyAccentColor
@@ -649,8 +657,8 @@ fun UsageStatsScreen(
                                             .background(hourlyAccentColor.copy(alpha = 0.1f)),
                                         contentAlignment = Alignment.Center
                                     ) {
-                                        Icon(
-                                            imageVector = Icons.Outlined.Android,
+                                        ZenithIcon(
+                                            symbol = ZenithIcons.Android,
                                             contentDescription = null,
                                             modifier = Modifier.size(24.dp),
                                             tint = hourlyAccentColor
@@ -890,7 +898,9 @@ fun UsageStatsScreen(
                     formatDuration = viewModel::formatDuration,
                     index = 1,
                     total = aboutYouTotal,
-                    onCategoryClick = onCategoryClick
+                    onCategoryClick = { cat ->
+                        onCategoryClick(cat, AppSharedTransition.ORIGIN_USAGE_STATS_INSIGHT)
+                    }
                 )
                 Spacer(modifier = Modifier.height(4.dp))
             }
@@ -985,13 +995,13 @@ fun UsageStatsScreen(
                         AnalyticsMiniCard(
                             title = "Weekly Trend Progress",
                             value = trendStr,
-                            icon = Icons.AutoMirrored.Outlined.TrendingUp,
+                            icon = ZenithIcons.TrendingUp,
                             modifier = Modifier.weight(1f)
                         )
                         AnalyticsMiniCard(
                             title = "Average App Focus Span",
                             value = focusSpanStr,
-                            icon = Icons.Outlined.Schedule,
+                            icon = ZenithIcons.Schedule,
                             modifier = Modifier.weight(1f)
                         )
                     }
@@ -1035,14 +1045,14 @@ fun UsageStatsScreen(
                         AnalyticsMiniCard(
                             title = "App vs Web Ratio",
                             value = "Apps: ${appShare.roundToInt()}% · Web: ${webShare.roundToInt()}%",
-                            icon = Icons.Outlined.Language,
+                            icon = ZenithIcons.Language,
                             shape = leftBottomCardShape,
                             modifier = Modifier.weight(1f)
                         )
                         AnalyticsMiniCard(
                             title = "Prime Activity Window",
                             value = primeWindowStr,
-                            icon = Icons.Outlined.Lightbulb,
+                            icon = ZenithIcons.Lightbulb,
                             shape = rightBottomCardShape,
                             modifier = Modifier.weight(1f)
                         )
@@ -1125,8 +1135,8 @@ fun UsageStatsScreen(
                                         fontWeight = FontWeight.Bold,
                                         color = MaterialTheme.colorScheme.secondary
                                     )
-                                    Icon(
-                                        imageVector = if (isWebsiteExpanded) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
+                                    ZenithIcon(
+                                        symbol = if (isWebsiteExpanded) ZenithIcons.ExpandLess else ZenithIcons.ExpandMore,
                                         contentDescription = null,
                                         modifier = Modifier.size(20.dp).padding(start = 4.dp),
                                         tint = MaterialTheme.colorScheme.onSurfaceVariant
@@ -1141,8 +1151,8 @@ fun UsageStatsScreen(
                                         .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.1f)),
                                     contentAlignment = Alignment.Center
                                 ) {
-                                    Icon(
-                                        imageVector = Icons.Outlined.Language,
+                                    ZenithIcon(
+                                        symbol = ZenithIcons.Language,
                                         contentDescription = null,
                                         modifier = Modifier.size(24.dp),
                                         tint = MaterialTheme.colorScheme.primary
@@ -1218,8 +1228,8 @@ fun UsageStatsScreen(
                                         fontWeight = FontWeight.Bold,
                                         color = MaterialTheme.colorScheme.secondary
                                     )
-                                    Icon(
-                                        imageVector = if (isOtherAppsExpanded) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
+                                    ZenithIcon(
+                                        symbol = if (isOtherAppsExpanded) ZenithIcons.ExpandLess else ZenithIcons.ExpandMore,
                                         contentDescription = null,
                                         modifier = Modifier.size(20.dp).padding(start = 4.dp),
                                         tint = MaterialTheme.colorScheme.onSurfaceVariant
@@ -1234,8 +1244,8 @@ fun UsageStatsScreen(
                                         .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.1f)),
                                     contentAlignment = Alignment.Center
                                 ) {
-                                    Icon(
-                                        imageVector = Icons.Outlined.Android,
+                                    ZenithIcon(
+                                        symbol = ZenithIcons.Android,
                                         contentDescription = null,
                                         modifier = Modifier.size(24.dp),
                                         tint = MaterialTheme.colorScheme.primary
@@ -1289,6 +1299,7 @@ fun UsageStatsScreen(
 
     SnapshotShieldSheets(focusViewModel = focusViewModel)
 }
+    }
 }
 
 @Composable
@@ -1646,6 +1657,12 @@ private fun CategoryZenithDashboard(
                         ) {
                             topSlices.forEach { (category, millis) ->
                                 val color = appCategoryColor(category)
+                                val catContainerKey = remember(category.id) {
+                                    categoryContainerSharedKey(
+                                        category.id,
+                                        AppSharedTransition.ORIGIN_USAGE_STATS_DASHBOARD
+                                    )
+                                }
                                 DashboardSmallCard(
                                     icon = appCategoryIcon(category),
                                     label = category.label,
@@ -1656,6 +1673,11 @@ private fun CategoryZenithDashboard(
                                     textColor = MaterialTheme.colorScheme.onSurface,
                                     modifier = Modifier
                                         .weight(1f)
+                                        .appSharedBounds(
+                                            key = catContainerKey,
+                                            zIndexInOverlay = AppSharedTransition.Z_CONTAINER,
+                                            clipShape = RoundedCornerShape(20.dp)
+                                        )
                                         .clip(RoundedCornerShape(20.dp))
                                         .clickable {
                                             if (highlightedCategory == category.id) {
@@ -1712,9 +1734,23 @@ private fun CategoryLegendRow(
 ) {
     val color = appCategoryColor(category)
     val percent = if (total > 0L) (millis.toFloat() / total * 100f).roundToInt() else 0
+    val containerKey = remember(category.id) {
+        categoryContainerSharedKey(category.id, AppSharedTransition.ORIGIN_USAGE_STATS_DASHBOARD)
+    }
+    val iconKey = remember(category.id) {
+        categoryIconSharedKey(category.id, AppSharedTransition.ORIGIN_USAGE_STATS_DASHBOARD)
+    }
+    val titleKey = remember(category.id) {
+        categoryTitleSharedKey(category.id, AppSharedTransition.ORIGIN_USAGE_STATS_DASHBOARD)
+    }
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .appSharedBounds(
+                key = containerKey,
+                zIndexInOverlay = AppSharedTransition.Z_CONTAINER,
+                clipShape = RoundedCornerShape(10.dp)
+            )
             .clip(RoundedCornerShape(10.dp))
             .clickable { onOpenCategory(category) }
             .padding(vertical = 4.dp, horizontal = 2.dp),
@@ -1723,12 +1759,18 @@ private fun CategoryLegendRow(
         Box(
             modifier = Modifier
                 .size(24.dp)
+                .appSharedBounds(
+                    key = iconKey,
+                    scaleToBounds = true,
+                    zIndexInOverlay = AppSharedTransition.Z_ICON,
+                    clipShape = CircleShape
+                )
                 .clip(CircleShape)
                 .background(color.copy(alpha = 0.15f)),
             contentAlignment = Alignment.Center
         ) {
-            Icon(
-                imageVector = appCategoryIcon(category),
+            ZenithIcon(
+                symbol = appCategoryIcon(category),
                 contentDescription = null,
                 modifier = Modifier.size(14.dp),
                 tint = color
@@ -1741,7 +1783,12 @@ private fun CategoryLegendRow(
                 style = MaterialTheme.typography.labelMedium,
                 fontWeight = FontWeight.Bold,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.appSharedBounds(
+                    key = titleKey,
+                    scaleToBounds = true,
+                    zIndexInOverlay = AppSharedTransition.Z_TITLE
+                )
             )
             Text(
                 text = "$percent%",
@@ -1937,7 +1984,7 @@ fun ZenithDashboard(
         ) {
             val anyHighlighted = highlightedCategory != null
             DashboardSmallCard(
-                icon = Icons.Outlined.Android,
+                icon = ZenithIcons.Android,
                 label = "Other Apps",
                 value = formatDuration(otherUsage),
                 containerColor = MaterialTheme.colorScheme.secondaryContainer,
@@ -1952,7 +1999,7 @@ fun ZenithDashboard(
                 anyHighlighted = anyHighlighted
             )
             DashboardSmallCard(
-                icon = Icons.Outlined.TrackChanges,
+                icon = ZenithIcons.TrackChanges,
                 label = "Goal Apps",
                 value = formatDuration(goalUsage),
                 containerColor = MaterialTheme.colorScheme.tertiaryContainer,
@@ -1967,7 +2014,7 @@ fun ZenithDashboard(
                 anyHighlighted = anyHighlighted
             )
             DashboardSmallCard(
-                icon = Icons.Outlined.Shield,
+                icon = ZenithIcons.Shield,
                 label = "Shield Apps",
                 value = formatDuration(shieldUsage),
                 containerColor = MaterialTheme.colorScheme.primaryContainer,
@@ -1987,7 +2034,7 @@ fun ZenithDashboard(
 
 @Composable
 fun DashboardSmallCard(
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    icon: MaterialSymbol,
     label: String,
     value: String,
     containerColor: Color,
@@ -2032,8 +2079,8 @@ fun DashboardSmallCard(
                     .background(iconSectionColor),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(
-                    imageVector = icon,
+                ZenithIcon(
+                    symbol = icon,
                     contentDescription = null,
                     modifier = Modifier.size(20.dp),
                     tint = iconColor
@@ -2178,8 +2225,8 @@ fun HourlyStatsContent(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(
-                    imageVector = Icons.Outlined.Schedule,
+                ZenithIcon(
+                    symbol = ZenithIcons.Schedule,
                     contentDescription = null,
                     tint = accentColor,
                     modifier = Modifier.size(20.dp)
@@ -2335,8 +2382,8 @@ fun EfficiencyScoreItem(
                         .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.1f)),
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(
-                        imageVector = Icons.Outlined.Stars,
+                    ZenithIcon(
+                        symbol = ZenithIcons.Stars,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.primary
                     )
@@ -2435,8 +2482,8 @@ fun TimeProfileItem(
                             .background(MaterialTheme.colorScheme.secondary.copy(alpha = 0.1f)),
                         contentAlignment = Alignment.Center
                     ) {
-                        Icon(
-                            imageVector = Icons.Outlined.Schedule,
+                        ZenithIcon(
+                            symbol = ZenithIcons.Schedule,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.secondary
                         )
@@ -2497,8 +2544,8 @@ fun UsagePatternItem(
                     .background(MaterialTheme.colorScheme.tertiary.copy(alpha = 0.1f)),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(
-                    imageVector = Icons.Outlined.MonitorWeight,
+                ZenithIcon(
+                    symbol = ZenithIcons.MonitorWeight,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.tertiary
                 )
@@ -2534,6 +2581,7 @@ fun UsagePatternItem(
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun GoalHeatmapItem(
     history: List<DailyUsage>,
@@ -2544,6 +2592,7 @@ fun GoalHeatmapItem(
     onDayClick: (Long) -> Unit
 ) {
     val last14Days = remember(history) { history.takeLast(14) }
+    val heatmapShapesList = heatmapShapes()
     GroupedCard(index = index, total = total) {
         Column(modifier = Modifier.padding(16.dp)) {
             Text(
@@ -2583,15 +2632,20 @@ fun GoalHeatmapItem(
                         label = "HeatmapScale"
                     )
 
+                    val dayShape = if (day.totalTime == 0L) {
+                        RoundedCornerShape(4.dp)
+                    } else {
+                        remember(day.date) { heatmapShapesList.random() }
+                    }
                     Box(
                         modifier = Modifier
                             .weight(1f)
-                            .height(24.dp)
+                            .aspectRatio(1f)
                             .graphicsLayer {
                                 scaleX = animatedScale
                                 scaleY = animatedScale
                             }
-                            .clip(RoundedCornerShape(4.dp))
+                            .clip(dayShape)
                             .background(animatedColor)
                             .clickable { onDayClick(day.date) }
                     )
@@ -2849,8 +2903,8 @@ fun UsageItem(
                                 .background(badgeColor.copy(alpha = 0.1f)),
                             contentAlignment = Alignment.Center
                         ) {
-                            Icon(
-                                imageVector = Icons.Outlined.Language,
+                            ZenithIcon(
+                                symbol = ZenithIcons.Language,
                                 contentDescription = "Website",
                                 tint = badgeColor,
                                 modifier = Modifier.size(10.dp)
@@ -2882,8 +2936,8 @@ fun UsageItem(
                                 modifier = Modifier.padding(horizontal = 5.dp, vertical = 3.dp),
                                 contentAlignment = Alignment.Center
                             ) {
-                                Icon(
-                                    imageVector = appCategoryIcon(cat),
+                                ZenithIcon(
+                                    symbol = appCategoryIcon(cat),
                                     contentDescription = cat.label,
                                     modifier = Modifier.size(12.dp),
                                     tint = catColor
@@ -2938,8 +2992,8 @@ fun UsageItem(
                                     .background(MaterialTheme.colorScheme.surfaceVariant),
                                 contentAlignment = Alignment.Center
                             ) {
-                                Icon(
-                                    imageVector = if (isWebsite) Icons.Outlined.Language else Icons.Outlined.Android,
+                                ZenithIcon(
+                                    symbol = if (isWebsite) ZenithIcons.Language else ZenithIcons.Android,
                                     contentDescription = null,
                                     modifier = Modifier.size(24.dp)
                                 )
@@ -2970,10 +3024,21 @@ fun CategoryInsightItem(
     val share = if (totalTime > 0L) (topTime.toFloat() / totalTime) * 100f else 0f
 
     var isExpanded by remember { mutableStateOf(false) }
+    val insightContainerKey = remember(topCategory?.id) {
+        topCategory?.let {
+            categoryContainerSharedKey(it.id, AppSharedTransition.ORIGIN_USAGE_STATS_INSIGHT)
+        }
+    }
+    val insightIconKey = remember(topCategory?.id) {
+        topCategory?.let {
+            categoryIconSharedKey(it.id, AppSharedTransition.ORIGIN_USAGE_STATS_INSIGHT)
+        }
+    }
 
     GroupedCard(
         index = index,
         total = total,
+        sharedContainerKey = insightContainerKey,
         onClick = {
             isExpanded = !isExpanded
             topCategory?.let { onCategoryClick(it) }
@@ -3000,12 +3065,18 @@ fun CategoryInsightItem(
                     Box(
                         modifier = Modifier
                             .size(40.dp)
+                            .appSharedBounds(
+                                key = insightIconKey,
+                                scaleToBounds = true,
+                                zIndexInOverlay = AppSharedTransition.Z_ICON,
+                                clipShape = CircleShape
+                            )
                             .clip(CircleShape)
                             .background(color.copy(alpha = 0.1f)),
                         contentAlignment = Alignment.Center
                     ) {
-                        Icon(
-                            imageVector = topCategory?.let { appCategoryIcon(it) } ?: Icons.Outlined.Apps,
+                        ZenithIcon(
+                            symbol = topCategory?.let { appCategoryIcon(it) } ?: ZenithIcons.Apps,
                             contentDescription = null,
                             tint = color,
                             modifier = Modifier.size(22.dp)
@@ -3108,8 +3179,8 @@ fun PeakHourInsightItem(
                             .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.1f)),
                         contentAlignment = Alignment.Center
                     ) {
-                        Icon(
-                            imageVector = Icons.Outlined.Schedule,
+                        ZenithIcon(
+                            symbol = ZenithIcons.Schedule,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.size(22.dp)
@@ -3197,8 +3268,8 @@ fun AppDiversityInsightItem(
                             .background(MaterialTheme.colorScheme.tertiary.copy(alpha = 0.1f)),
                         contentAlignment = Alignment.Center
                     ) {
-                        Icon(
-                            imageVector = Icons.Outlined.Apps,
+                        ZenithIcon(
+                            symbol = ZenithIcons.Apps,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.tertiary,
                             modifier = Modifier.size(22.dp)
@@ -3268,8 +3339,8 @@ fun MoreInsightsHeaderCard(
                         .background(MaterialTheme.colorScheme.primaryContainer),
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(
-                        imageVector = Icons.Outlined.BarChart,
+                    ZenithIcon(
+                        symbol = ZenithIcons.BarChart,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.onPrimaryContainer,
                         modifier = Modifier.size(22.dp)
@@ -3277,8 +3348,8 @@ fun MoreInsightsHeaderCard(
                 }
             },
             trailingContent = {
-                Icon(
-                    imageVector = if (isExpanded) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
+                ZenithIcon(
+                    symbol = if (isExpanded) ZenithIcons.ExpandLess else ZenithIcons.ExpandMore,
                     contentDescription = if (isExpanded) "Collapse" else "Expand",
                     tint = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -3292,7 +3363,7 @@ fun MoreInsightsHeaderCard(
 private fun AnalyticsMiniCard(
     title: String,
     value: String,
-    icon: ImageVector,
+    icon: MaterialSymbol,
     color: Color = MaterialTheme.colorScheme.primary,
     shape: Shape = RoundedCornerShape(8.dp),
     modifier: Modifier = Modifier
@@ -3312,8 +3383,8 @@ private fun AnalyticsMiniCard(
                     .background(color.copy(alpha = 0.1f)),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(
-                    imageVector = icon,
+                ZenithIcon(
+                    symbol = icon,
                     contentDescription = null,
                     modifier = Modifier.size(22.dp),
                     tint = color
@@ -3339,3 +3410,43 @@ private fun AnalyticsMiniCard(
         }
     }
 }
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun heatmapShapes(): List<Shape> = listOf(
+    MaterialShapes.Arch.toShape(),
+    MaterialShapes.Arrow.toShape(),
+    MaterialShapes.Boom.toShape(),
+    MaterialShapes.Bun.toShape(),
+    MaterialShapes.Burst.toShape(),
+    MaterialShapes.Circle.toShape(),
+    MaterialShapes.ClamShell.toShape(),
+    MaterialShapes.Clover4Leaf.toShape(),
+    MaterialShapes.Clover8Leaf.toShape(),
+    MaterialShapes.Cookie12Sided.toShape(),
+    MaterialShapes.Cookie4Sided.toShape(),
+    MaterialShapes.Cookie6Sided.toShape(),
+    MaterialShapes.Cookie7Sided.toShape(),
+    MaterialShapes.Cookie9Sided.toShape(),
+    MaterialShapes.Diamond.toShape(),
+    MaterialShapes.Fan.toShape(),
+    MaterialShapes.Flower.toShape(),
+    MaterialShapes.Gem.toShape(),
+    MaterialShapes.Ghostish.toShape(),
+    MaterialShapes.Heart.toShape(),
+    MaterialShapes.Oval.toShape(),
+    MaterialShapes.Pentagon.toShape(),
+    MaterialShapes.Pill.toShape(),
+    MaterialShapes.PixelCircle.toShape(),
+    MaterialShapes.PixelTriangle.toShape(),
+    MaterialShapes.Puffy.toShape(),
+    MaterialShapes.PuffyDiamond.toShape(),
+    MaterialShapes.SemiCircle.toShape(),
+    MaterialShapes.Slanted.toShape(),
+    MaterialShapes.SoftBoom.toShape(),
+    MaterialShapes.SoftBurst.toShape(),
+    MaterialShapes.Square.toShape(),
+    MaterialShapes.Sunny.toShape(),
+    MaterialShapes.Triangle.toShape(),
+    MaterialShapes.VerySunny.toShape()
+)

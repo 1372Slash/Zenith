@@ -1,5 +1,10 @@
 package com.etrisad.zenith.ui.screens.settings
 
+import com.etrisad.zenith.ui.components.SharedScreenContainer
+import com.etrisad.zenith.ui.components.appSharedElement
+import com.etrisad.zenith.ui.components.featureContainerSharedKey
+import com.etrisad.zenith.ui.components.sharedSkipToLookaheadSize
+
 import android.content.Intent
 import android.provider.Settings
 import androidx.compose.animation.AnimatedContent
@@ -33,17 +38,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.outlined.AccessibilityNew
-import androidx.compose.material.icons.outlined.Apps
-import androidx.compose.material.icons.outlined.Security
-import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
@@ -58,7 +55,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -70,11 +66,15 @@ import com.etrisad.zenith.ui.components.focus.rememberAccessibilityServiceEnable
 import com.etrisad.zenith.ui.screens.settings.redirectshield.RedirectShieldAppPickerSheet
 import com.etrisad.zenith.ui.screens.settings.redirectshield.RedirectShieldAppRole
 import kotlinx.coroutines.launch
+import com.etrisad.zenith.ui.icons.MaterialSymbol
+import com.etrisad.zenith.ui.icons.ZenithIcon
+import com.etrisad.zenith.ui.icons.ZenithIcons
 
 @Composable
 fun RedirectShieldScreen(
     preferencesRepository: UserPreferencesRepository,
     innerPadding: PaddingValues,
+    sharedOrigin: String? = null,
 ) {
     val preferences by preferencesRepository.userPreferencesFlow.collectAsState(
         initial = UserPreferences()
@@ -97,7 +97,11 @@ fun RedirectShieldScreen(
     val triggerCount = preferences.redirectShieldTriggerApps.size
     val isConfigured = shieldedCount > 0 && triggerCount > 0
 
-    Box(modifier = Modifier.fillMaxSize()) {
+    val sharedKey = remember(sharedOrigin) {
+        featureContainerSharedKey("redirect_shield", sharedOrigin)
+    }
+
+    SharedScreenContainer(key = sharedKey) {
         AnimatedVisibility(
             visible = !preferences.redirectShieldEnabled,
             enter = fadeIn(spring(stiffness = Spring.StiffnessLow)) +
@@ -124,6 +128,12 @@ fun RedirectShieldScreen(
             ) {
                 RedirectShieldToggleCard(
                     enabled = preferences.redirectShieldEnabled,
+                    switchModifier = Modifier.appSharedElement(
+                        key = com.etrisad.zenith.ui.components.featureSwitchSharedKey("redirect"),
+                        zIndexInOverlay = com.etrisad.zenith.ui.components.AppSharedTransition.Z_HERO_CHROME,
+                        alwaysActive = true,
+                        animatedVisibilityScopeOverride = this@AnimatedVisibility
+                    ),
                     onToggle = { enabled ->
                         coroutineScope.launch {
                             preferencesRepository.setRedirectShieldEnabled(enabled)
@@ -170,7 +180,7 @@ fun RedirectShieldScreen(
                             onClick = {
                                 context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
                             },
-                            icon = Icons.Outlined.AccessibilityNew,
+                            icon = ZenithIcons.AccessibilityNew,
                             shape = RoundedCornerShape(24.dp)
                         )
                     }
@@ -191,7 +201,7 @@ fun RedirectShieldScreen(
                             "$shieldedCount apps send you back to your previous app"
                         },
                         onClick = { pickerRole = RedirectShieldAppRole.SHIELDED },
-                        icon = Icons.Outlined.Security,
+                        icon = ZenithIcons.Security,
                         shape = RoundedCornerShape(
                             topStart = 24.dp,
                             topEnd = 24.dp,
@@ -212,7 +222,7 @@ fun RedirectShieldScreen(
                             "$whitelistCount apps may open shielded apps"
                         },
                         onClick = { pickerRole = RedirectShieldAppRole.WHITELISTED },
-                        icon = Icons.Outlined.Apps,
+                        icon = ZenithIcons.Apps,
                         shape = RoundedCornerShape(8.dp)
                     )
                 }
@@ -228,7 +238,7 @@ fun RedirectShieldScreen(
                             "$triggerCount apps arm the shield"
                         },
                         onClick = { pickerRole = RedirectShieldAppRole.TRIGGER },
-                        icon = Icons.Outlined.Shield,
+                        icon = ZenithIcons.Shield,
                         shape = RoundedCornerShape(
                             topStart = 8.dp,
                             topEnd = 8.dp,
@@ -242,7 +252,7 @@ fun RedirectShieldScreen(
                     item(key = "redirect_setup_warning") {
                         Spacer(modifier = Modifier.height(8.dp))
                         RedirectInfoCard(
-                            icon = Icons.Outlined.Shield,
+                            icon = ZenithIcons.Shield,
                             title = "Setup incomplete",
                             body = if (triggerCount == 0 && shieldedCount == 0) {
                                 "Pick at least one trigger app and one shielded app before the shield can protect you."
@@ -298,7 +308,11 @@ fun RedirectShieldScreen(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun RedirectShieldToggleCard(enabled: Boolean, onToggle: (Boolean) -> Unit) {
+private fun RedirectShieldToggleCard(
+    enabled: Boolean,
+    onToggle: (Boolean) -> Unit,
+    switchModifier: Modifier = Modifier
+) {
     val containerColor by animateColorAsState(
         targetValue = if (enabled) MaterialTheme.colorScheme.primaryContainer
         else MaterialTheme.colorScheme.surfaceContainerLow,
@@ -326,8 +340,8 @@ private fun RedirectShieldToggleCard(enabled: Boolean, onToggle: (Boolean) -> Un
                     ),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(
-                    imageVector = Icons.Outlined.Shield,
+                ZenithIcon(
+                    symbol = ZenithIcons.Shield,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onPrimaryContainer,
                     modifier = Modifier.size(20.dp)
@@ -353,6 +367,7 @@ private fun RedirectShieldToggleCard(enabled: Boolean, onToggle: (Boolean) -> Un
             Switch(
                 checked = enabled,
                 onCheckedChange = onToggle,
+                modifier = switchModifier,
                 thumbContent = {
                     val thumbSize by animateDpAsState(
                         targetValue = if (enabled) 28.dp else 24.dp,
@@ -392,8 +407,8 @@ private fun RedirectShieldToggleCard(enabled: Boolean, onToggle: (Boolean) -> Un
                             },
                             label = "redirect_switch_icon_anim"
                         ) { isChecked ->
-                            Icon(
-                                imageVector = if (isChecked) Icons.Filled.Check else Icons.Filled.Close,
+                            ZenithIcon(
+                                symbol = if (isChecked) ZenithIcons.Check else ZenithIcons.Close,
                                 contentDescription = null,
                                 modifier = Modifier.size(if (isChecked) 18.dp else 16.dp),
                                 tint = iconColor
@@ -421,7 +436,7 @@ private fun SectionHeader(title: String) {
 
 @Composable
 private fun RedirectInfoCard(
-    icon: ImageVector,
+    icon: MaterialSymbol,
     title: String,
     body: String,
     containerColor: Color,
@@ -439,8 +454,8 @@ private fun RedirectInfoCard(
                 .semantics(mergeDescendants = true) {},
             verticalAlignment = Alignment.Top
         ) {
-            Icon(
-                imageVector = icon,
+            ZenithIcon(
+                symbol = icon,
                 contentDescription = null,
                 tint = contentColor,
                 modifier = Modifier.size(20.dp)

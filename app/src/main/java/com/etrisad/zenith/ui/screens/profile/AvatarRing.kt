@@ -7,19 +7,21 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Matrix
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
@@ -32,6 +34,7 @@ fun Modifier.avatarRing(
 ): Modifier = composed {
     val brush = if (border == null) fallback else borderBrushFor(border)
     val effect = if (border == null || !animate) BorderEffect.NONE else border.effect
+    val shaderMatrix = remember { Matrix() }
 
     when (effect) {
         BorderEffect.NONE -> {
@@ -61,13 +64,13 @@ fun Modifier.avatarRing(
                 Modifier.drawWithContent {
                     drawContent()
                     val outline = shape.createOutline(size, layoutDirection, this)
-                    rotate(angle) {
-                        drawShapeOutline(
-                            outline = outline,
-                            brush = brush,
-                            style = Stroke(width.toPx())
-                        )
-                    }
+                    drawShapeOutlineRotated(
+                        outline = outline,
+                        brush = brush,
+                        style = Stroke(width.toPx()),
+                        angle = angle,
+                        matrix = shaderMatrix
+                    )
                 }
             )
         }
@@ -81,6 +84,14 @@ fun Modifier.avatarRing(
                 ),
                 label = "shineAngle"
             )
+            val shineBrush = remember {
+                Brush.sweepGradient(
+                    0.0f to Color.Transparent,
+                    0.1f to Color.White.copy(alpha = 0.85f),
+                    0.2f to Color.Transparent,
+                    1.0f to Color.Transparent
+                )
+            }
             then(
                 Modifier.drawWithContent {
                     drawContent()
@@ -91,19 +102,13 @@ fun Modifier.avatarRing(
                         brush = brush,
                         style = Stroke(stroke)
                     )
-                    val shineBrush = Brush.sweepGradient(
-                        0.0f to Color.Transparent,
-                        0.1f to Color.White.copy(alpha = 0.85f),
-                        0.2f to Color.Transparent,
-                        1.0f to Color.Transparent
+                    drawShapeOutlineRotated(
+                        outline = outline,
+                        brush = shineBrush,
+                        style = Stroke(stroke, cap = StrokeCap.Round),
+                        angle = angle,
+                        matrix = shaderMatrix
                     )
-                    rotate(angle) {
-                        drawShapeOutline(
-                            outline = outline,
-                            brush = shineBrush,
-                            style = Stroke(stroke, cap = StrokeCap.Round)
-                        )
-                    }
                 }
             )
         }
@@ -150,17 +155,35 @@ fun Modifier.avatarRing(
                 Modifier.drawWithContent {
                     drawContent()
                     val outline = shape.createOutline(size, layoutDirection, this)
-                    rotate(angle) {
-                        drawShapeOutline(
-                            outline = outline,
-                            brush = brush,
-                            style = Stroke(width.toPx())
-                        )
-                    }
+                    drawShapeOutlineRotated(
+                        outline = outline,
+                        brush = brush,
+                        style = Stroke(width.toPx()),
+                        angle = angle,
+                        matrix = shaderMatrix
+                    )
                 }
             )
         }
     }
+}
+
+private fun DrawScope.drawShapeOutlineRotated(
+    outline: Outline,
+    brush: Brush,
+    style: Stroke,
+    angle: Float,
+    matrix: Matrix
+) {
+    if (brush is ShaderBrush) {
+        matrix.resetToPivotedTransform(
+            pivotX = size.width / 2f,
+            pivotY = size.height / 2f,
+            rotationZ = angle
+        )
+        brush.transform = matrix
+    }
+    drawShapeOutline(outline = outline, brush = brush, style = style)
 }
 
 private fun DrawScope.drawShapeOutline(

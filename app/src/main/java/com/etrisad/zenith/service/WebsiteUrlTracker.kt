@@ -16,19 +16,26 @@ class WebsiteUrlTracker(
     fun currentSiteIdentifier(): String? = lastSiteIdentifier
 
     fun getUrlBarViewIds(packageName: String): List<String> {
-        val known = URL_BAR_ID_LIST[packageName]
-        if (known != null) return listOf(known.displayUrlBarId)
-
         val fallbackIds = listOf(
             "$packageName:id/url_bar",
             "$packageName:id/url_field",
             "$packageName:id/url",
+            "$packageName:id/url_input",
+            "$packageName:id/url_text",
             "$packageName:id/address_bar",
+            "$packageName:id/address_edit_text",
             "$packageName:id/location_bar",
             "$packageName:id/search_box",
             "$packageName:id/search_box_text",
-            "$packageName:id/omnibox"
+            "$packageName:id/search_bar",
+            "$packageName:id/omnibox",
+            "$packageName:id/edit_url",
+            "$packageName:id/toolbar_url"
         )
+        val known = URL_BAR_ID_LIST[packageName]
+        if (known != null) {
+            return (listOf(known.displayUrlBarId) + fallbackIds).distinct()
+        }
         val specificIds = when (packageName) {
             "com.android.chrome", "com.chrome.beta", "com.chrome.dev", "com.chrome.canary", "org.chromium.chrome",
             "com.android.chrome.beta" -> listOf(
@@ -410,6 +417,9 @@ class WebsiteUrlTracker(
                     result = findUrlNodeQuick(root)
                 }
                 if (result == null) {
+                    result = findUrlNode(root)
+                }
+                if (result == null) {
                     val allWindows = try { service.windows } catch (_: Exception) { null }
                     if (allWindows != null) {
                         for (win in allWindows) {
@@ -417,6 +427,7 @@ class WebsiteUrlTracker(
                             if (winRoot.packageName == packageName) {
                                 result = findUrlByViewIds(winRoot, packageName)
                                 if (result == null) result = findUrlNodeQuick(winRoot)
+                                if (result == null) result = findUrlNode(winRoot)
                             }
                             winRoot.recycle()
                             if (result != null) break

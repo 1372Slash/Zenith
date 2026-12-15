@@ -155,6 +155,52 @@ class NotificationInsightsWorker(context: Context, params: WorkerParameters) : C
                 manager.notify(NOTIFICATION_WEEKLY_INSIGHT, notification)
             }
 
+            TYPE_MONTHLY_RECAP -> {
+                if (!prefs.recapNotificationEnabled) return Result.success()
+
+                val startCal = cal.clone() as Calendar
+                startCal.add(Calendar.MONTH, -1)
+                startCal.set(Calendar.DAY_OF_MONTH, 1)
+                val endCal = startCal.clone() as Calendar
+                endCal.add(Calendar.MONTH, 1)
+                endCal.add(Calendar.DAY_OF_MONTH, -1)
+
+                val startStr = dateFormat.format(startCal.time)
+                val endStr = dateFormat.format(endCal.time)
+
+                val monthTotal = withContext(Dispatchers.IO) {
+                    database.recapDao().periodTotal(startStr, endStr)
+                }
+                val monthDays = withContext(Dispatchers.IO) {
+                    database.recapDao().activeDays(startStr, endStr)
+                }
+                if (monthTotal <= 0 || monthDays < 7) return Result.success()
+
+                val monthName = SimpleDateFormat("MMMM", Locale.getDefault()).format(startCal.time)
+                val openApp = android.app.PendingIntent.getActivity(
+                    applicationContext,
+                    REQUEST_MONTHLY_RECAP,
+                    android.content.Intent(applicationContext, com.etrisad.zenith.MainActivity::class.java)
+                        .putExtra("open_recap", true)
+                        .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_CLEAR_TOP),
+                    android.app.PendingIntent.FLAG_UPDATE_CURRENT or android.app.PendingIntent.FLAG_IMMUTABLE
+                )
+
+                val message = "${formatDuration(monthTotal / 60000)} across $monthDays days"
+                val notification = NotificationCompat.Builder(applicationContext, channelId)
+                    .setContentTitle("$monthName recap is ready")
+                    .setContentText(message)
+                    .setStyle(NotificationCompat.BigTextStyle().bigText("$message\n\nScratch the card to see the whole month."))
+                    .setSmallIcon(R.drawable.ic_calendar)
+                    .setContentIntent(openApp)
+                    .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+                    .setAutoCancel(true)
+                    .setGroup("zenith_insights")
+                    .build()
+
+                manager.notify(NOTIFICATION_MONTHLY_RECAP, notification)
+            }
+
             TYPE_MILESTONE -> {
                 if (!prefs.trendMilestoneEnabled) return Result.success()
 
@@ -221,6 +267,7 @@ class NotificationInsightsWorker(context: Context, params: WorkerParameters) : C
         const val KEY_INSIGHT_TYPE = "insight_type"
         const val TYPE_DAILY_RECAP = "daily_recap"
         const val TYPE_WEEKLY_INSIGHT = "weekly_insight"
+        const val TYPE_MONTHLY_RECAP = "monthly_recap"
         const val TYPE_MILESTONE = "milestone"
         const val KEY_MILESTONE_TYPE = "milestone_type"
         const val KEY_MILESTONE_VALUE = "milestone_value"
@@ -230,6 +277,8 @@ class NotificationInsightsWorker(context: Context, params: WorkerParameters) : C
         const val NOTIFICATION_DAILY_RECAP = 1001
         const val NOTIFICATION_WEEKLY_INSIGHT = 1002
         const val NOTIFICATION_MILESTONE = 1003
+        const val NOTIFICATION_MONTHLY_RECAP = 1004
+        private const val REQUEST_MONTHLY_RECAP = 2004
 
         fun scheduleDailyRecap(context: Context) {
             val constraints = Constraints.Builder().setRequiresBatteryNotLow(true).build()
@@ -266,6 +315,26 @@ class NotificationInsightsWorker(context: Context, params: WorkerParameters) : C
             )
         }
 
+        fun scheduleMonthlyRecap(context: Context) {
+            val constraints = Constraints.Builder().setRequiresBatteryNotLow(true).build()
+            val calendar = Calendar.getInstance()
+            val now = calendar.timeInMillis
+            calendar.set(Calendar.DAY_OF_MONTH, 3)
+            calendar.set(Calendar.HOUR_OF_DAY, 10)
+            calendar.set(Calendar.MINUTE, 0)
+            calendar.set(Calendar.SECOND, 0)
+            if (calendar.timeInMillis <= now) calendar.add(Calendar.MONTH, 1)
+
+            WorkManager.getInstance(context).enqueueUniquePeriodicWork(
+                "MonthlyRecapWorker", ExistingPeriodicWorkPolicy.UPDATE,
+                PeriodicWorkRequestBuilder<NotificationInsightsWorker>(30, TimeUnit.DAYS)
+                    .setInitialDelay(calendar.timeInMillis - now, TimeUnit.MILLISECONDS)
+                    .setConstraints(constraints)
+                    .setInputData(workDataOf(KEY_INSIGHT_TYPE to TYPE_MONTHLY_RECAP))
+                    .build()
+            )
+        }
+
         fun scheduleMilestone(context: Context, type: String, value: Int) {
             val constraints = Constraints.Builder().build()
             WorkManager.getInstance(context).enqueue(
@@ -283,6 +352,7 @@ class NotificationInsightsWorker(context: Context, params: WorkerParameters) : C
         fun cancelAll(context: Context) {
             WorkManager.getInstance(context).cancelUniqueWork("DailyRecapWorker")
             WorkManager.getInstance(context).cancelUniqueWork("WeeklyInsightWorker")
+            WorkManager.getInstance(context).cancelUniqueWork("MonthlyRecapWorker")
         }
     }
 }

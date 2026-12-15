@@ -4,8 +4,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -17,6 +15,8 @@ import com.etrisad.zenith.data.preferences.UserPreferencesRepository
 import com.etrisad.zenith.ui.components.ZenithButton
 import com.etrisad.zenith.ui.components.ZenithButtonType
 import kotlinx.coroutines.launch
+import com.etrisad.zenith.ui.icons.ZenithIcon
+import com.etrisad.zenith.ui.icons.ZenithIcons
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -66,8 +66,8 @@ fun OnboardingStatsContent(
             .verticalScroll(rememberScrollState()),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Icon(
-            Icons.Outlined.BarChart,
+        ZenithIcon(
+            ZenithIcons.BarChart,
             contentDescription = null,
             modifier = Modifier.size(64.dp),
             tint = MaterialTheme.colorScheme.primary
@@ -93,7 +93,7 @@ fun OnboardingStatsContent(
             description = "Only show data recorded by Zenith. Previous days will appear empty.",
             pros = listOf("Accurate Zenith tracking", "Clean visualization"),
             cons = listOf("No history for past days", "Needs more usage for better stats"),
-            icon = Icons.Outlined.AutoAwesome,
+            icon = ZenithIcons.AutoAwesome,
             isHighlighted = true,
             onClick = { onSelection(false) },
             shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
@@ -106,7 +106,7 @@ fun OnboardingStatsContent(
             description = "Use Android system usage to fill history for previous days.",
             pros = listOf("Instant historical data", "Complete overview"),
             cons = listOf("Might not be accurate", "May include background usage", "Less precise than Zenith"),
-            icon = Icons.Outlined.History,
+            icon = ZenithIcons.History,
             isHighlighted = false,
             onClick = { onSelection(true) },
             shape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 28.dp, bottomEnd = 28.dp)

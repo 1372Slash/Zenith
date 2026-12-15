@@ -20,11 +20,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.CheckCircle
-import androidx.compose.material.icons.outlined.ErrorOutline
-import androidx.compose.material.icons.outlined.Nfc
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -52,6 +47,8 @@ import com.etrisad.zenith.ui.theme.ZenithTheme
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import com.etrisad.zenith.ui.icons.ZenithIcon
+import com.etrisad.zenith.ui.icons.ZenithIcons
 
 class NfcScanActivity : ComponentActivity(), NfcAdapter.ReaderCallback {
 
@@ -153,11 +150,11 @@ class NfcScanActivity : ComponentActivity(), NfcAdapter.ReaderCallback {
                                 ),
                             contentAlignment = Alignment.Center
                         ) {
-                            Icon(
-                                imageVector = when {
-                                    success != null -> Icons.Outlined.CheckCircle
-                                    error != null -> Icons.Outlined.ErrorOutline
-                                    else -> Icons.Outlined.Nfc
+                            ZenithIcon(
+                                symbol = when {
+                                    success != null -> ZenithIcons.CheckCircle
+                                    error != null -> ZenithIcons.ErrorOutline
+                                    else -> ZenithIcons.Nfc
                                 },
                                 contentDescription = null,
                                 modifier = Modifier.size(48.dp),
@@ -214,7 +211,7 @@ class NfcScanActivity : ComponentActivity(), NfcAdapter.ReaderCallback {
                             ZenithButton(
                                 onClick = { openNfcSettings(this@NfcScanActivity) },
                                 text = "Open NFC Settings",
-                                icon = Icons.Outlined.Nfc,
+                                icon = ZenithIcons.Nfc,
                                 type = ZenithButtonType.Filled,
                                 size = ZenithButtonSize.Large,
                                 modifier = Modifier.fillMaxWidth()

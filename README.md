@@ -29,6 +29,9 @@
   <br>
   <a href="https://ko-fi.com/1372slash">
     <img src="https://img.shields.io/badge/Support%20me%20on%20Ko--fi-F16061?style=for-the-badge&logo=ko-fi&logoColor=white">
+  </a>&nbsp;&nbsp;
+  <a href="https://hosted.weblate.org/engage/zenith/">
+    <img src="https://hosted.weblate.org/widget/zenith/app/svg-badge.svg" alt="Translation status" height="28">
   </a>
   <br><br>
   <a href="https://trendshift.io/repositories/44401?utm_source=repository-badge&amp;utm_medium=badge&amp;utm_campaign=badge-repository-44401" target="_blank" rel="noopener noreferrer"><img src="https://trendshift.io/api/badge/repositories/44401" alt="1372Slash%2FZenith | Trendshift" width="250" height="55"/></a>&nbsp;&nbsp;
@@ -99,6 +102,7 @@
 - **Streak System**: Track global, per-app, per-website, and bedtime streaks with recovery mechanisms.
 - **Level & Achievements**: XP, progressive avatar borders/titles, tiered achievements with global unlock banners.
 - **Notification Insights**: Daily focus recaps, weekly trend comparisons, and milestone celebrations.
+- **Recap**: Monthly and yearly focus stories with animated story pages for time, apps, categories, habits, persona, and a receipt-style summary, plus a past-period archive and shareable export cards.
 - **Backup & Restore**: Securely save your settings and schedules with automated periodic backups or manual exports.
 - **Expressive Design**: Fully compliant with Material Design 3 Expressive guidelines, featuring fluid motion, adaptive typography (GSFlex), and floating navigation components.
 
@@ -160,6 +164,37 @@ These are optional, but they make Zenith much more reliable and powerful.
 17. **Camera (`CAMERA`)**: Only needed if you use QR Scan tasks in Pause Point, so you can scan one of your saved QR codes to continue. You can grant it from Settings > Features > Pause Point > QR Scan, or from the permission sheet under Optional Service.
 18. **NFC (`NFC`)**: Only needed if you use NFC Scan tasks in Pause Point, so you can tap one of your registered NFC tags to continue. Turn on NFC in Android Settings, register tags from Settings > Features > Pause Point > NFC Scan, or check status from the permission sheet under Optional Service.
 
+## Contributing
+
+Contributions of all kinds are welcome, whether you translate the app, report bugs, suggest ideas, or submit code!
+
+### Translations
+
+Zenith uses [Hosted Weblate](https://hosted.weblate.org/engage/zenith/) to manage community translations. You can help translate Zenith into your language directly in your browser—no coding or Git experience required. Completed translations are automatically synced via pull requests and bundled natively into upcoming releases.
+
+> Want to preview a custom or work-in-progress language before it is bundled? You can also create, import, and test translations directly inside Zenith under **Settings → Appearance → Language**.
+
+<a href="https://hosted.weblate.org/engage/zenith/">
+  <img src="https://hosted.weblate.org/widget/zenith/app/multi-auto.svg" alt="Translation status" />
+</a>
+
+### Bug Reports & Feature Requests
+
+- Found a bug? Open an issue on [GitHub Issues](https://github.com/1372Slash/Zenith/issues) with your Android version, device model, and steps to reproduce.
+- Have an idea for a new feature or UX improvement? Check existing issues first, then open a feature request describing your use case.
+
+### Code Contributions
+
+1. Fork the repository and create a new branch from `master`.
+2. Keep changes focused and consistent with Zenith's Material Design 3 Expressive UI and existing code style.
+3. Put user-facing strings in `app/src/main/res/values/strings.xml` so translators on Weblate can localize them automatically.
+4. Test your changes on a device/emulator and open a Pull Request.
+
+### Other Ways to Help
+
+- Star this repository and share Zenith with others who might find it useful.
+- Help answer questions or verify bug reports in [GitHub Issues](https://github.com/1372Slash/Zenith/issues).
+
 ## Support the Project
 
 If you find Zenith helpful and would like to support its development, you can support me on Ko-fi. Your contribution helps keep the project alive and improving! :)
@@ -174,6 +209,7 @@ If you find Zenith helpful and would like to support its development, you can su
 
 - **[Tomato](https://github.com/nsh07/Tomato)** - Interface and promotional material inspiration.
 - **[Curbox](https://github.com/curbox-app/curbox-android)** - Short-video detection scripts, accessibility-node counting, and website keyword matching adapted from Curbox. Credit to the Curbox contributors.
+- **[Mochy Music](https://github.com/realidkroo/Mochy-Music)** - Inspiration for the Recap feature, including several recap screens, animations, and the export method.
 
 ## License
 

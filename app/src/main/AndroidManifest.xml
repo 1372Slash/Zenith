@@ -23,6 +23,9 @@
     <uses-permission android:name="android.permission.READ_CALENDAR" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-feature android:name="android.hardware.microphone" android:required="false" />
     <uses-permission android:name="android.permission.NFC" />
     <uses-feature android:name="android.hardware.nfc" android:required="false" />
 
@@ -178,6 +181,10 @@
                 <action android:name="com.etrisad.zenith.action.FIRE_ALARM" />
                 <action android:name="com.etrisad.zenith.action.CHECK_USAGE" />
                 <action android:name="com.etrisad.zenith.action.RE_TRIGGER_ALARM" />
+                <action android:name="com.etrisad.zenith.action.PRE_WAKE_PRIMER" />
+                <action android:name="com.etrisad.zenith.action.RELAPSE_GUARD_CHECK" />
+                <action android:name="com.etrisad.zenith.action.RELAPSE_CONFIRM_AWAKE" />
+                <action android:name="com.etrisad.zenith.action.RELAPSE_GUARD_TIMEOUT" />
             </intent-filter>
         </receiver>
 
@@ -196,11 +203,10 @@
         <receiver
             android:name=".service.ZenithHeartbeatReceiver"
             android:enabled="true"
-            android:exported="true">
+            android:exported="false">
             <intent-filter>
                 <action android:name="com.etrisad.zenith.action.HEARTBEAT" />
                 <action android:name="com.etrisad.zenith.action.REFRESH_SERVICES" />
-                <action android:name="android.intent.action.BOOT_COMPLETED" />
             </intent-filter>
         </receiver>
 

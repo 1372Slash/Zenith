@@ -10,8 +10,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -19,7 +17,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -29,10 +26,13 @@ import com.etrisad.zenith.ui.components.ZenithButtonSize
 import com.etrisad.zenith.ui.components.ZenithButtonType
 import com.etrisad.zenith.ui.components.focus.CardGroup
 import kotlinx.coroutines.launch
+import com.etrisad.zenith.ui.icons.MaterialSymbol
+import com.etrisad.zenith.ui.icons.ZenithIcon
+import com.etrisad.zenith.ui.icons.ZenithIcons
 
 private data class PrivacySection(
     val title: String,
-    val icon: ImageVector,
+    val icon: MaterialSymbol,
     val summary: String,
     val details: List<String>
 )
@@ -50,7 +50,7 @@ fun PrivacyInfoBottomSheet(
         listOf(
             PrivacySection(
                 title = "Accessibility Service",
-                icon = Icons.Outlined.AccessibilityNew,
+                icon = ZenithIcons.AccessibilityNew,
                 summary = "Detects app launches in real time. Standard mode reads window titles and active browser URLs; Limited mode requests app-switch events only.",
                 details = listOf(
                     "Why it's needed: to detect app launches instantly so Zenith can show mindful messages and shields.",
@@ -63,7 +63,7 @@ fun PrivacyInfoBottomSheet(
             ),
             PrivacySection(
                 title = "Notification Interception",
-                icon = Icons.Outlined.NotificationsActive,
+                icon = ZenithIcons.NotificationsActive,
                 summary = "Optional. Pauses distracting notifications during focus sessions or schedules and can restore them afterwards.",
                 details = listOf(
                     "Why it's needed: to pause distracting notifications during active schedules or Pomodoro sessions and optionally restore them afterwards.",
@@ -77,7 +77,7 @@ fun PrivacyInfoBottomSheet(
             ),
             PrivacySection(
                 title = "Local Storage & Cloud Backup",
-                icon = Icons.Outlined.Storage,
+                icon = ZenithIcons.Storage,
                 summary = "Usage history and notification logs stay on this device. Android cloud backup is blocked; local backups you create include the full database.",
                 details = listOf(
                     "Local database: your usage history and notification logs live only in Zenith's local database on this device.",
@@ -91,7 +91,7 @@ fun PrivacyInfoBottomSheet(
             ),
             PrivacySection(
                 title = "Private & Hidden vs Bypass Restrictions",
-                icon = Icons.Outlined.Security,
+                icon = ZenithIcons.Security,
                 summary = "Private and Hidden control what Zenith sees or counts. Bypass Restrictions only skips blocking.",
                 details = listOf(
                     "Private: fully ignored; stored data is purged.",
@@ -110,24 +110,26 @@ fun PrivacyInfoBottomSheet(
         dragHandle = { BottomSheetDefaults.DragHandle() },
         containerColor = MaterialTheme.colorScheme.surface
     ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(max = screenHeight * 0.9f)
+        BoxWithConstraints(
+            modifier = Modifier.fillMaxWidth()
         ) {
-            Column(modifier = Modifier.fillMaxSize()) {
-                Box(modifier = Modifier.weight(1f)) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = maxHeight * 0.92f)
+            ) {
+                Box(modifier = Modifier.weight(1f, fill = false)) {
                     Column(
                         modifier = Modifier
-                            .fillMaxSize()
+                            .fillMaxWidth()
                             .verticalScroll(rememberScrollState())
                             .padding(horizontal = 24.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         Spacer(modifier = Modifier.height(8.dp))
 
-                        Icon(
-                            Icons.Outlined.Security,
+                        ZenithIcon(
+                            ZenithIcons.Security,
                             contentDescription = null,
                             modifier = Modifier.size(48.dp),
                             tint = MaterialTheme.colorScheme.primary
@@ -178,13 +180,13 @@ fun PrivacyInfoBottomSheet(
                             }
                         }
 
-                        Spacer(modifier = Modifier.height(120.dp))
+                        Spacer(modifier = Modifier.height(20.dp))
                     }
 
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(24.dp)
+                            .height(16.dp)
                             .align(Alignment.TopCenter)
                             .background(
                                 Brush.verticalGradient(
@@ -192,35 +194,39 @@ fun PrivacyInfoBottomSheet(
                                 )
                             )
                     )
-                }
-            }
-
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .align(Alignment.BottomCenter)
-                    .background(
-                        Brush.verticalGradient(
-                            listOf(Color.Transparent, MaterialTheme.colorScheme.surface),
-                            startY = 0f,
-                            endY = 40f
-                        )
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(16.dp)
+                            .align(Alignment.BottomCenter)
+                            .background(
+                                Brush.verticalGradient(
+                                    listOf(Color.Transparent, MaterialTheme.colorScheme.surface)
+                                )
+                            )
                     )
-                    .padding(16.dp)
-                    .navigationBarsPadding()
-            ) {
-                ZenithButton(
-                    onClick = {
-                        scope.launch {
-                            sheetState.hide()
-                            onDismiss()
-                        }
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                    text = "Understood",
-                    size = ZenithButtonSize.ExtraLarge,
-                    fillMaxWidth = true
-                )
+                }
+
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(MaterialTheme.colorScheme.surface)
+                        .padding(horizontal = 16.dp, vertical = 12.dp)
+                        .navigationBarsPadding()
+                ) {
+                    ZenithButton(
+                        onClick = {
+                            scope.launch {
+                                sheetState.hide()
+                                onDismiss()
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        text = "Understood",
+                        size = ZenithButtonSize.ExtraLarge,
+                        fillMaxWidth = true
+                    )
+                }
             }
         }
     }
@@ -249,8 +255,8 @@ private fun PrivacySectionCard(
                     modifier = Modifier.size(36.dp)
                 ) {
                     Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            imageVector = section.icon,
+                        ZenithIcon(
+                            symbol = section.icon,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.onPrimaryContainer,
                             modifier = Modifier.size(20.dp)
@@ -282,7 +288,7 @@ private fun PrivacySectionCard(
                 onClick = { expanded = !expanded },
                 modifier = Modifier.align(Alignment.Start),
                 text = if (expanded) "Hide details" else "Show details",
-                icon = if (expanded) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
+                icon = if (expanded) ZenithIcons.ExpandLess else ZenithIcons.ExpandMore,
                 type = ZenithButtonType.Text,
                 size = ZenithButtonSize.Small
             )

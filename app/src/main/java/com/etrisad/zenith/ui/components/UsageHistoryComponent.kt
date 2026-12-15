@@ -10,11 +10,6 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.GenericShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Today
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -38,6 +33,8 @@ import kotlin.math.ceil
 
 import androidx.compose.runtime.saveable.rememberSaveable
 import kotlinx.coroutines.launch
+import com.etrisad.zenith.ui.icons.ZenithIcon
+import com.etrisad.zenith.ui.icons.ZenithIcons
 
 @Composable
 fun UsageHistoryCard(
@@ -196,8 +193,8 @@ fun WeekStepperIndicator(
                                 scaleY = scale
                             }
                     ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
+                        ZenithIcon(
+                            symbol = ZenithIcons.KeyboardArrowLeft,
                             contentDescription = "Previous week",
                             modifier = Modifier.size(20.dp)
                         )
@@ -253,8 +250,8 @@ fun WeekStepperIndicator(
                             scaleY = scale
                         }
                 ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                    ZenithIcon(
+                        symbol = ZenithIcons.KeyboardArrowRight,
                         contentDescription = "Next week",
                         modifier = Modifier.size(20.dp)
                     )
@@ -404,8 +401,7 @@ fun UsageGraph(
         lastFollowDate = selectedDateMillis
     }
 
-    val dateFormat = remember { SimpleDateFormat("dd", Locale.getDefault()) }
-    val dayFormat = remember { SimpleDateFormat("EEE", Locale.getDefault()) }
+    val dateFormat = remember { SimpleDateFormat("yyyy-MM-dd", Locale.US) }
     val todayDate = remember { dateFormat.format(System.currentTimeMillis()) }
 
     var animateTrigger by remember { mutableStateOf(false) }
@@ -550,7 +546,7 @@ fun UsageGraph(
                                 targetMillis > 0 && usage.totalTime <= targetMillis
                             }
 
-                            val isToday = dateFormat.format(usage.date) == todayDate
+                            val isToday = usage.isLive || dateFormat.format(usage.date) == todayDate
                             val baseColor = if (isGoalAchieved) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.primary
                             val currentAlpha = when {
                                 isSelected -> 1f
@@ -580,8 +576,8 @@ fun UsageGraph(
                                             .background(MaterialTheme.colorScheme.tertiary.copy(alpha = currentAlpha)),
                                         contentAlignment = Alignment.Center
                                     ) {
-                                        Icon(
-                                            imageVector = Icons.Filled.Check,
+                                        ZenithIcon(
+                                            symbol = ZenithIcons.Check,
                                             contentDescription = null,
                                             tint = MaterialTheme.colorScheme.onTertiary,
                                             modifier = Modifier.fillMaxSize(0.6f)
@@ -608,8 +604,8 @@ fun UsageGraph(
                                                 .background(MaterialTheme.colorScheme.surfaceContainerHigh),
                                             contentAlignment = Alignment.Center
                                         ) {
-                                            Icon(
-                                                imageVector = Icons.Filled.Check,
+                                            ZenithIcon(
+                                                symbol = ZenithIcons.Check,
                                                 contentDescription = null,
                                                 tint = MaterialTheme.colorScheme.tertiary,
                                                 modifier = Modifier.fillMaxSize(0.6f)
@@ -657,7 +653,7 @@ fun UsageGraph(
                                     verticalArrangement = Arrangement.Center
                                 ) {
                                     Text(
-                                        text = dayFormat.format(usage.date).first().toString(),
+                                        text = com.etrisad.zenith.util.DateTimeUtils.formatNarrowWeekday(usage.date),
                                         style = MaterialTheme.typography.labelSmall,
                                         color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                                         fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
@@ -728,13 +724,13 @@ fun UsageGraph(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(2.dp)
                         ) {
-                            Icon(
-                                imageVector = Icons.Default.Today,
+                            ZenithIcon(
+                                symbol = ZenithIcons.Today,
                                 contentDescription = "Today",
                                 modifier = Modifier.size(16.dp)
                             )
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                            ZenithIcon(
+                                symbol = ZenithIcons.KeyboardArrowRight,
                                 contentDescription = null,
                                 modifier = Modifier.size(14.dp)
                             )

@@ -18,8 +18,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -42,11 +40,14 @@ import com.etrisad.zenith.ui.components.ZenithButtonWeighted
 import com.etrisad.zenith.ui.components.ZenithGroupedButton
 import com.etrisad.zenith.ui.components.focus.TimePickerDialog
 import kotlinx.coroutines.launch
+import com.etrisad.zenith.ui.icons.ZenithIcon
+import com.etrisad.zenith.ui.icons.ZenithIcons
 
 @Composable
 fun GeneralSettings(
     preferences: UserPreferences,
     onSetTarget: (Int) -> Unit,
+    onSetBlockAppsOnTargetReached: (Boolean) -> Unit = {},
     onSetEmergencyRecharge: (Int) -> Unit,
     onSetDelayAppDuration: (Int) -> Unit,
     onSetDayStartTime: (Int, Int) -> Unit,
@@ -62,6 +63,7 @@ fun GeneralSettings(
     var showDelayAppSheet by remember { mutableStateOf(false) }
     var showDayStartSheet by remember { mutableStateOf(false) }
     var showBlockingModeSheet by remember { mutableStateOf(false) }
+    val strings = com.etrisad.zenith.i18n.LocalAppStrings.current
     val isBlacklist = preferences.blockingMode == BlockingMode.BLACKLIST
     val exclusionSummary = appExclusionSummary(
         preferences.privatePackages,
@@ -69,18 +71,19 @@ fun GeneralSettings(
     )
 
     Column {
-        PreferenceCategory(title = "General")
+        PreferenceCategory(title = strings.t(com.etrisad.zenith.i18n.StringKey.General.title))
 
         SettingsActionItem(
-            title = "Permissions",
-            summary = if (permissionsMissing) "Some required permissions are not granted" else "Manage required and optional system permissions",
+            title = strings.t(com.etrisad.zenith.i18n.StringKey.General.permissions),
+            summary = if (permissionsMissing) strings.t(com.etrisad.zenith.i18n.StringKey.General.permissionsMissing)
+            else strings.t(com.etrisad.zenith.i18n.StringKey.General.permissionsSummary),
             onClick = onOpenPermissions,
-            icon = Icons.Outlined.Security,
+            icon = ZenithIcons.Security,
             shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp),
             trailing = if (permissionsMissing) {
                 {
-                    Icon(
-                        imageVector = Icons.Outlined.Warning,
+                    ZenithIcon(
+                        symbol = ZenithIcons.Warning,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.error,
                         modifier = Modifier.size(20.dp)
@@ -94,77 +97,79 @@ fun GeneralSettings(
             title = stringResource(R.string.onboarding_open_path),
             summary = stringResource(R.string.onboarding_open_path_summary),
             onClick = onOpenGuidedPath,
-            icon = Icons.Outlined.Explore,
+            icon = ZenithIcons.Explore,
             shape = RoundedCornerShape(8.dp)
         )
 
         Spacer(modifier = Modifier.height(4.dp))
         SettingsActionItem(
-            title = "Emergency Recharge Time",
-            summary = preferences.emergencyRechargeDurationMinutes.let { mins ->
-                val label = when {
-                    mins >= 1440 -> "${mins / 1440} day${if (mins / 1440 > 1) "s" else ""}"
-                    mins >= 60 -> "${mins / 60} hour${if (mins / 60 > 1) "s" else ""}"
-                    else -> "$mins minutes"
-                }
-                "1 charge every $label"
-            },
+            title = strings.t(com.etrisad.zenith.i18n.StringKey.General.emergencyRecharge),
+            summary = strings.t(
+                com.etrisad.zenith.i18n.StringKey.General.emergencyRechargeSummary,
+                durationLabel(strings, preferences.emergencyRechargeDurationMinutes)
+            ),
             onClick = { showEmergencyRechargeSheet = true },
-            icon = Icons.Outlined.Shield,
+            icon = ZenithIcons.Shield,
             shape = RoundedCornerShape(8.dp)
         )
 
         Spacer(modifier = Modifier.height(4.dp))
         SettingsActionItem(
-            title = "Daily Screen Time Target",
+            title = strings.t(com.etrisad.zenith.i18n.StringKey.General.screenTimeTarget),
             summary = if (preferences.screenTimeTargetMinutes > 0) {
                 val h = preferences.screenTimeTargetMinutes / 60
                 val m = preferences.screenTimeTargetMinutes % 60
-                "Target set to ${if (h > 0) "${h}h " else ""}${m}m"
-            } else "No target set",
+                strings.t(
+                    com.etrisad.zenith.i18n.StringKey.General.screenTimeTargetSet,
+                    "${if (h > 0) "${h}h " else ""}${m}m"
+                )
+            } else strings.t(com.etrisad.zenith.i18n.StringKey.General.screenTimeNoTarget),
             onClick = { showTargetSheet = true },
-            icon = Icons.Outlined.Edit,
+            icon = ZenithIcons.Edit,
             shape = RoundedCornerShape(8.dp)
         )
 
         Spacer(modifier = Modifier.height(4.dp))
         SettingsActionItem(
-            title = "App Opening Delay",
+            title = strings.t(com.etrisad.zenith.i18n.StringKey.General.appDelay),
             summary = preferences.delayAppDurationSeconds.let { secs ->
                 val label = when {
                     secs >= 3600 -> "${secs / 3600}h"
                     secs >= 60 -> "${secs / 60}m"
                     else -> "${secs}s"
                 }
-                "Wait $label before reopening"
+                strings.t(com.etrisad.zenith.i18n.StringKey.General.appDelaySummary, label)
             },
             onClick = { showDelayAppSheet = true },
-            icon = Icons.Outlined.History,
+            icon = ZenithIcons.History,
             shape = RoundedCornerShape(8.dp)
         )
 
         Spacer(modifier = Modifier.height(4.dp))
         SettingsActionItem(
-            title = "Day Start Time",
+            title = strings.t(com.etrisad.zenith.i18n.StringKey.General.dayStart),
             summary = if (preferences.dayStartHour == 0 && preferences.dayStartMinute == 0) {
-                "Day resets at midnight (default)"
+                strings.t(com.etrisad.zenith.i18n.StringKey.General.dayStartMidnight)
             } else {
                 val h = preferences.dayStartHour
                 val m = preferences.dayStartMinute
-                "Day resets at ${String.format("%02d:%02d", h, m)}"
+                strings.t(
+                    com.etrisad.zenith.i18n.StringKey.General.dayStartAt,
+                    String.format("%02d:%02d", h, m)
+                )
             },
             onClick = { showDayStartSheet = true },
-            icon = Icons.Outlined.Schedule,
+            icon = ZenithIcons.Schedule,
             shape = RoundedCornerShape(8.dp)
         )
 
         Spacer(modifier = Modifier.height(4.dp))
         SettingsActionItem(
-            title = "Blocking Mode",
-            summary = if (isBlacklist) "Blacklist: only the apps you pick can be blocked"
-                      else "Whitelist: apps you pick skip schedules, shields, goals & Pomodoro",
+            title = strings.t(com.etrisad.zenith.i18n.StringKey.General.blockingMode),
+            summary = if (isBlacklist) strings.t(com.etrisad.zenith.i18n.StringKey.General.blockingModeBlacklistSummary)
+                      else strings.t(com.etrisad.zenith.i18n.StringKey.General.blockingModeWhitelistSummary),
             onClick = { showBlockingModeSheet = true },
-            icon = Icons.Outlined.SwapVert,
+            icon = ZenithIcons.SwapVert,
             shape = RoundedCornerShape(8.dp)
         )
 
@@ -178,24 +183,31 @@ fun GeneralSettings(
             label = "blocking_mode_card_anim"
         ) { blacklisted ->
             SettingsActionItem(
-                title = if (blacklisted) "Blocked Apps" else "Bypass Restrictions",
+                title = if (blacklisted) strings.t(com.etrisad.zenith.i18n.StringKey.General.blockedApps)
+                else strings.t(com.etrisad.zenith.i18n.StringKey.General.bypassRestrictions),
                 summary = if (blacklisted) {
-                    if (preferences.blacklistedPackages.isEmpty()) "Nothing is blocked: pick the apps to block"
-                    else "${preferences.blacklistedPackages.size} apps are the only ones that can be blocked (everything else is allowed)"
-                } else if (preferences.whitelistedPackages.isEmpty()) "No apps can skip schedules, shields, or goals"
-                else "${preferences.whitelistedPackages.size} apps skip schedules, shields & goals (still tracked)",
+                    if (preferences.blacklistedPackages.isEmpty()) strings.t(com.etrisad.zenith.i18n.StringKey.General.blockedEmpty)
+                    else strings.t(
+                        com.etrisad.zenith.i18n.StringKey.General.blockedCount,
+                        preferences.blacklistedPackages.size
+                    )
+                } else if (preferences.whitelistedPackages.isEmpty()) strings.t(com.etrisad.zenith.i18n.StringKey.General.bypassEmpty)
+                else strings.t(
+                    com.etrisad.zenith.i18n.StringKey.General.bypassCount,
+                    preferences.whitelistedPackages.size
+                ),
                 onClick = { onShowWhitelistSheetChange(true) },
-                icon = if (blacklisted) Icons.Outlined.Block else Icons.Outlined.VerifiedUser,
+                icon = if (blacklisted) ZenithIcons.Block else ZenithIcons.VerifiedUser,
                 shape = RoundedCornerShape(8.dp)
             )
         }
 
         Spacer(modifier = Modifier.height(4.dp))
         SettingsActionItem(
-            title = "Private & Hidden Apps",
+            title = strings.t(com.etrisad.zenith.i18n.StringKey.General.privateHiddenApps),
             summary = exclusionSummary,
             onClick = { onShowAppExclusionsSheetChange(true) },
-            icon = Icons.Outlined.Security,
+            icon = ZenithIcons.Security,
             shape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
         )
     }
@@ -203,11 +215,13 @@ fun GeneralSettings(
     if (showTargetSheet) {
         com.etrisad.zenith.ui.screens.home.ScreenTimeTargetBottomSheet(
             initialMinutes = preferences.screenTimeTargetMinutes,
+            initialBlockOnTargetReached = preferences.blockAppsOnTargetReached,
             onDismiss = { showTargetSheet = false },
             onSave = { minutes: Int ->
                 onSetTarget(minutes)
                 showTargetSheet = false
-            }
+            },
+            onBlockOnTargetReachedChange = onSetBlockAppsOnTargetReached
         )
     }
 
@@ -264,6 +278,7 @@ fun BlockingModeBottomSheet(
     onDismiss: () -> Unit,
     onSave: (BlockingMode) -> Unit
 ) {
+    val strings = com.etrisad.zenith.i18n.LocalAppStrings.current
     val configuration = LocalConfiguration.current
     val screenHeight = configuration.screenHeightDp.dp
 
@@ -296,13 +311,13 @@ fun BlockingModeBottomSheet(
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Text(
-                        text = "Blocking Mode",
+                        text = strings.t(com.etrisad.zenith.i18n.StringKey.General.blockingMode),
                         style = MaterialTheme.typography.headlineSmall,
                         fontWeight = FontWeight.Bold
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
-                        text = "Choose which apps Zenith is allowed to interrupt",
+                        text = strings.t(com.etrisad.zenith.i18n.StringKey.General.blockingModeSubtitle),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.primary
                     )
@@ -314,7 +329,7 @@ fun BlockingModeBottomSheet(
                     val isWhitelist = mode == BlockingMode.WHITELIST
                     ZenithButtonWeighted(
                         onClick = { mode = BlockingMode.WHITELIST },
-                        text = "Whitelist",
+                        text = strings.t(com.etrisad.zenith.i18n.StringKey.General.whitelist),
                         type = if (isWhitelist) ZenithButtonType.Filled else ZenithButtonType.Tonal,
                         selected = isWhitelist,
                         size = ZenithButtonSize.Medium,
@@ -323,7 +338,7 @@ fun BlockingModeBottomSheet(
                     )
                     ZenithButtonWeighted(
                         onClick = { mode = BlockingMode.BLACKLIST },
-                        text = "Blacklist",
+                        text = strings.t(com.etrisad.zenith.i18n.StringKey.General.blacklist),
                         type = if (mode == BlockingMode.BLACKLIST) ZenithButtonType.Filled else ZenithButtonType.Tonal,
                         selected = mode == BlockingMode.BLACKLIST,
                         size = ZenithButtonSize.Medium,
@@ -350,25 +365,27 @@ fun BlockingModeBottomSheet(
                     ) {
                         Column(modifier = Modifier.padding(20.dp)) {
                             Text(
-                                text = if (currentMode == BlockingMode.BLACKLIST) "Blacklist" else "Whitelist",
+                                text = if (currentMode == BlockingMode.BLACKLIST)
+                                    strings.t(com.etrisad.zenith.i18n.StringKey.General.blacklist)
+                                else strings.t(com.etrisad.zenith.i18n.StringKey.General.whitelist),
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold
                             )
                             Spacer(modifier = Modifier.height(8.dp))
                             Text(
                                 text = if (currentMode == BlockingMode.BLACKLIST)
-                                    "Nothing is blocked by default. Only the apps you add as blocked can be interrupted by shields, goals, schedules, Pomodoro, the Mindful Gateway, and Bedtime. A blocked app without a shield gets a mindful pause before it opens. Everything else stays allowed."
+                                    strings.t(com.etrisad.zenith.i18n.StringKey.General.blacklistBody)
                                 else
-                                    "Everything is blocked by default. The apps you allow skip schedules, shields, goals, Pomodoro, and Bedtime, so you only list the apps you need during the day.",
+                                    strings.t(com.etrisad.zenith.i18n.StringKey.General.whitelistBody),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                             Spacer(modifier = Modifier.height(8.dp))
                             Text(
                                 text = if (currentMode == BlockingMode.BLACKLIST)
-                                    "Apps that already have a shield, a goal, or a BLOCK schedule keep working after you switch."
+                                    strings.t(com.etrisad.zenith.i18n.StringKey.General.blacklistFooter)
                                 else
-                                    "Allowed apps are still tracked in your stats.",
+                                    strings.t(com.etrisad.zenith.i18n.StringKey.General.whitelistFooter),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.outline
                             )
@@ -399,7 +416,7 @@ fun BlockingModeBottomSheet(
                         }
                     },
                     modifier = Modifier.fillMaxWidth(),
-                    text = "Save Mode"
+                    text = strings.t(com.etrisad.zenith.i18n.StringKey.General.saveMode)
                 )
             }
         }
@@ -414,6 +431,7 @@ fun DelayAppBottomSheet(
     onSave: (Int) -> Unit
 ) {
     val context = LocalContext.current
+    val strings = com.etrisad.zenith.i18n.LocalAppStrings.current
     val configuration = LocalConfiguration.current
     val screenHeight = configuration.screenHeightDp.dp
 
@@ -452,13 +470,13 @@ fun DelayAppBottomSheet(
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Text(
-                        text = "App Opening Delay",
+                        text = strings.t(com.etrisad.zenith.i18n.StringKey.General.appDelay),
                         style = MaterialTheme.typography.headlineSmall,
                         fontWeight = FontWeight.Bold
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
-                        text = "Set how many seconds to wait before reopening an app",
+                        text = strings.t(com.etrisad.zenith.i18n.StringKey.General.delaySubtitle),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.primary
                     )
@@ -476,7 +494,7 @@ fun DelayAppBottomSheet(
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         Text(
-                            text = "Delay Duration",
+                            text = strings.t(com.etrisad.zenith.i18n.StringKey.General.delayDuration),
                             style = MaterialTheme.typography.labelLarge,
                             color = MaterialTheme.colorScheme.primary,
                             fontWeight = FontWeight.Bold
@@ -559,7 +577,7 @@ fun DelayAppBottomSheet(
                         }
                     },
                     modifier = Modifier.fillMaxWidth(),
-                    text = "Save Delay"
+                    text = strings.t(com.etrisad.zenith.i18n.StringKey.General.saveDelay)
                 )
             }
         }
@@ -574,6 +592,7 @@ fun EmergencyRechargeBottomSheet(
     onSave: (Int) -> Unit
 ) {
     val context = LocalContext.current
+    val strings = com.etrisad.zenith.i18n.LocalAppStrings.current
     val configuration = LocalConfiguration.current
     val screenHeight = configuration.screenHeightDp.dp
 
@@ -612,13 +631,13 @@ fun EmergencyRechargeBottomSheet(
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Text(
-                        text = "Emergency Recharge",
+                        text = strings.t(com.etrisad.zenith.i18n.StringKey.General.emergencyRechargeTitle),
                         style = MaterialTheme.typography.headlineSmall,
                         fontWeight = FontWeight.Bold
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
-                        text = "Set how long it takes to recover one emergency use count",
+                        text = strings.t(com.etrisad.zenith.i18n.StringKey.General.emergencyRechargeSubtitle),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.primary
                     )
@@ -636,7 +655,7 @@ fun EmergencyRechargeBottomSheet(
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         Text(
-                            text = "Recharge Duration",
+                            text = strings.t(com.etrisad.zenith.i18n.StringKey.General.rechargeDuration),
                             style = MaterialTheme.typography.labelLarge,
                             color = MaterialTheme.colorScheme.primary,
                             fontWeight = FontWeight.Bold
@@ -727,7 +746,7 @@ fun EmergencyRechargeBottomSheet(
                         }
                     },
                     modifier = Modifier.fillMaxWidth(),
-                    text = "Save Duration"
+                    text = strings.t(com.etrisad.zenith.i18n.StringKey.General.saveDuration)
                 )
             }
         }
@@ -743,6 +762,7 @@ fun DayStartTimeBottomSheet(
     onSave: (Int, Int) -> Unit
 ) {
     val context = LocalContext.current
+    val strings = com.etrisad.zenith.i18n.LocalAppStrings.current
     val configuration = LocalConfiguration.current
     val screenHeight = configuration.screenHeightDp.dp
 
@@ -809,13 +829,13 @@ fun DayStartTimeBottomSheet(
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Text(
-                        text = "Day Start Time",
+                        text = strings.t(com.etrisad.zenith.i18n.StringKey.General.dayStart),
                         style = MaterialTheme.typography.headlineSmall,
                         fontWeight = FontWeight.Bold
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
-                        text = "Set when a new day begins",
+                        text = strings.t(com.etrisad.zenith.i18n.StringKey.General.dayStartSubtitle),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.primary
                     )
@@ -834,7 +854,7 @@ fun DayStartTimeBottomSheet(
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         Text(
-                            text = "Day Resets At",
+                            text = strings.t(com.etrisad.zenith.i18n.StringKey.General.dayResetsAt),
                             style = MaterialTheme.typography.labelLarge,
                             color = MaterialTheme.colorScheme.primary,
                             fontWeight = FontWeight.Bold
@@ -856,7 +876,7 @@ fun DayStartTimeBottomSheet(
                     val presets = listOf(0 to 0, 6 to 0, 9 to 0, 12 to 0)
                     presets.forEachIndexed { index, (ph, pm) ->
                         val isSelected = selectedHour == ph && selectedMinute == pm
-                        val label = if (ph == 0 && pm == 0) "Midnight" else String.format("%02d:%02d", ph, pm)
+                        val label = if (ph == 0 && pm == 0) strings.t(com.etrisad.zenith.i18n.StringKey.General.midnight) else String.format("%02d:%02d", ph, pm)
                         val pShape = when (index) {
                             0 -> RoundedCornerShape(bottomStart = 28.dp, topStart = 8.dp, topEnd = 8.dp, bottomEnd = 8.dp)
                             presets.lastIndex -> RoundedCornerShape(bottomEnd = 28.dp, topEnd = 8.dp, topStart = 8.dp, bottomStart = 8.dp)
@@ -902,9 +922,24 @@ fun DayStartTimeBottomSheet(
                         }
                     },
                     modifier = Modifier.fillMaxWidth(),
-                    text = "Save Day Start Time"
+                    text = strings.t(com.etrisad.zenith.i18n.StringKey.General.saveDayStartTime)
                 )
             }
         }
     }
+}
+
+private fun durationLabel(strings: com.etrisad.zenith.i18n.AppStrings, minutes: Int): String = when {
+    minutes >= 1440 -> if (minutes / 1440 > 1) {
+        strings.t(com.etrisad.zenith.i18n.StringKey.General.durationDays, minutes / 1440)
+    } else {
+        strings.t(com.etrisad.zenith.i18n.StringKey.General.durationDay, minutes / 1440)
+    }
+    minutes >= 60 -> if (minutes / 60 > 1) {
+        strings.t(com.etrisad.zenith.i18n.StringKey.General.durationHours, minutes / 60)
+    } else {
+        strings.t(com.etrisad.zenith.i18n.StringKey.General.durationHour, minutes / 60)
+    }
+    minutes > 1 -> strings.t(com.etrisad.zenith.i18n.StringKey.General.durationMinutes, minutes)
+    else -> strings.t(com.etrisad.zenith.i18n.StringKey.General.durationMinute, minutes)
 }

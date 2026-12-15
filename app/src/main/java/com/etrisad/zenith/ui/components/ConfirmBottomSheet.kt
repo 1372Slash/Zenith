@@ -12,8 +12,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.GenericShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -29,6 +27,8 @@ import androidx.compose.ui.unit.dp
 import androidx.graphics.shapes.toPath
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import com.etrisad.zenith.ui.icons.ZenithIcon
+import com.etrisad.zenith.ui.icons.ZenithIcons
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -371,8 +371,8 @@ fun PhaseTwoHold(durationMillis: Long, onComplete: () -> Unit) {
                 modifier = Modifier.size(100.dp)
             ) {
                 Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        Icons.Outlined.TouchApp,
+                    ZenithIcon(
+                        ZenithIcons.TouchApp,
                         contentDescription = null,
                         tint = if (isHolding) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onPrimaryContainer,
                         modifier = Modifier.size(40.dp)
@@ -475,8 +475,8 @@ fun SuccessPopup(displayMillis: Long, onDismiss: () -> Unit) {
         modifier = Modifier.size(120.dp)
     ) {
         Box(contentAlignment = Alignment.Center) {
-            Icon(
-                Icons.Outlined.Check,
+            ZenithIcon(
+                ZenithIcons.Check,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onPrimary,
                 modifier = Modifier.size(64.dp)

@@ -1,5 +1,9 @@
 package com.etrisad.zenith.ui.screens.settings
 
+import com.etrisad.zenith.ui.components.SharedScreenContainer
+import com.etrisad.zenith.ui.components.featureContainerSharedKey
+import com.etrisad.zenith.ui.components.sharedSkipToLookaheadSize
+
 import android.app.admin.DevicePolicyManager
 import android.content.Intent
 import android.net.Uri
@@ -9,13 +13,11 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.AdminPanelSettings
-import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -37,6 +39,8 @@ import com.etrisad.zenith.ui.components.ZenithButton
 import com.etrisad.zenith.ui.components.ZenithButtonSize
 import com.etrisad.zenith.ui.components.ZenithButtonType
 import kotlinx.coroutines.launch
+import com.etrisad.zenith.ui.icons.ZenithIcon
+import com.etrisad.zenith.ui.icons.ZenithIcons
 
 private enum class TamperPinMode { SETUP, VERIFY }
 
@@ -46,7 +50,8 @@ private enum class TamperAction { ENABLE, DISABLE, CHANGE_PIN }
 fun TamperProtectionSettings(
     preferences: UserPreferences,
     innerPadding: PaddingValues,
-    preferencesRepository: UserPreferencesRepository
+    preferencesRepository: UserPreferencesRepository,
+    sharedOrigin: String? = null
 ) {
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
@@ -138,10 +143,15 @@ fun TamperProtectionSettings(
         }
     }
 
-    Box(modifier = Modifier.fillMaxSize()) {
+    val sharedKey = remember(sharedOrigin) {
+        featureContainerSharedKey("tamper_protection", sharedOrigin)
+    }
+
+    SharedScreenContainer(key = sharedKey) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
+                .sharedSkipToLookaheadSize()
                 .padding(horizontal = 16.dp)
                 .padding(
                     top = innerPadding.calculateTopPadding() + 16.dp,
@@ -165,8 +175,8 @@ fun TamperProtectionSettings(
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            Icons.Outlined.Info,
+                        ZenithIcon(
+                            ZenithIcons.Info,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.size(20.dp)
@@ -207,8 +217,8 @@ fun TamperProtectionSettings(
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            Icons.Outlined.Info,
+                        ZenithIcon(
+                            ZenithIcons.Info,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.size(20.dp)
@@ -247,7 +257,7 @@ fun TamperProtectionSettings(
                                 preferencesRepository.setTamperLockToLockdown(enabled)
                             }
                         },
-                        icon = Icons.Outlined.Lock
+                        icon = ZenithIcons.Lock
                     )
                 }
             }
@@ -259,7 +269,7 @@ fun TamperProtectionSettings(
                     ZenithButton(
                         onClick = { requestAdminActivation() },
                         text = "Re-activate Device Administrator",
-                        icon = Icons.Outlined.AdminPanelSettings,
+                        icon = ZenithIcons.AdminPanelSettings,
                         type = ZenithButtonType.Filled,
                         size = ZenithButtonSize.Large,
                         fillMaxWidth = true
@@ -283,7 +293,7 @@ fun TamperProtectionSettings(
                 !protectionActive -> ZenithButton(
                     onClick = { onEnableClick() },
                     text = "Enable Tamper Protection",
-                    icon = Icons.Outlined.AdminPanelSettings,
+                    icon = ZenithIcons.AdminPanelSettings,
                     type = ZenithButtonType.Filled,
                     size = ZenithButtonSize.Large,
                     fillMaxWidth = true
@@ -292,7 +302,7 @@ fun TamperProtectionSettings(
                 else -> ZenithButton(
                     onClick = { onTurnOffClick() },
                     text = "Turn Off Protection",
-                    icon = Icons.Outlined.Lock,
+                    icon = ZenithIcons.Lock,
                     type = ZenithButtonType.Filled,
                     size = ZenithButtonSize.Large,
                     containerColor = MaterialTheme.colorScheme.error,
@@ -417,8 +427,8 @@ private fun TamperStatusCard(active: Boolean, revoked: Boolean) {
                     .background(chipColor, CircleShape),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(
-                    if (active || revoked) Icons.Outlined.AdminPanelSettings else Icons.Outlined.Info,
+                ZenithIcon(
+                    if (active || revoked) ZenithIcons.AdminPanelSettings else ZenithIcons.Info,
                     contentDescription = null,
                     tint = statusColor,
                     modifier = Modifier.size(20.dp)
@@ -471,6 +481,8 @@ private fun TamperPinSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .imePadding()
+                .verticalScroll(rememberScrollState())
                 .padding(horizontal = 24.dp)
                 .padding(bottom = 32.dp)
                 .navigationBarsPadding(),

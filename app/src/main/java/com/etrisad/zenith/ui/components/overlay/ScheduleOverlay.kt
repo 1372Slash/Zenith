@@ -8,12 +8,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Bolt
-import androidx.compose.material.icons.outlined.Flag
-import androidx.compose.material.icons.outlined.Language
-import androidx.compose.material.icons.outlined.Schedule
-import androidx.compose.material.icons.outlined.Timer
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -42,6 +36,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.text.SimpleDateFormat
 import java.util.*
+import com.etrisad.zenith.ui.icons.ZenithIcon
+import com.etrisad.zenith.ui.icons.ZenithIcons
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -199,25 +195,25 @@ fun ScheduleOverlaySheetContent(
             }
             val timeSinceMidnight = (now - cachedOfDay).coerceAtLeast(0L)
 
-            val detailedUsage = withContext(kotlinx.coroutines.Dispatchers.IO) {
-                com.etrisad.zenith.util.ScreenUsageHelper.fetchDetailedUsageToday(usm, dayStartHour = dayStartHour, dayStartMinute = dayStartMinute)
-            }
-
-            var totalToday = 0L
-            detailedUsage.appUsageMap.entries.forEach { entry ->
-                if (entry.key != context.packageName) {
-                    totalToday += entry.value
+            val totalToday = withContext(kotlinx.coroutines.Dispatchers.IO) {
+                val detailedUsage = com.etrisad.zenith.util.ScreenUsageHelper.fetchDetailedUsageToday(
+                    usm,
+                    dayStartHour = dayStartHour,
+                    dayStartMinute = dayStartMinute
+                )
+                val snapshot = com.etrisad.zenith.util.UsagePackageFilter.getSnapshot(context)
+                val excluded = com.etrisad.zenith.util.UsagePackageFilter.buildExcludedPackages(
+                    context = context,
+                    snapshot = snapshot
+                )
+                var sum = 0L
+                detailedUsage.appUsageMap.forEach { (pkg, dur) ->
+                    if (dur > 0L && com.etrisad.zenith.util.UsagePackageFilter.isTrackableUserApp(context, pkg, excluded, snapshot)) {
+                        sum += dur
+                    }
                 }
+                sum
             }
-
-            val todayDate = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date())
-            val websiteTotal = withContext(kotlinx.coroutines.Dispatchers.IO) {
-                try {
-                    val websiteUsages = shieldRepository.getWebsiteUsageForDate(todayDate).first()
-                    websiteUsages.sumOf { it.usageTimeMillis }
-                } catch (_: Exception) { 0L }
-            }
-            totalToday += websiteTotal
 
             value = totalToday.coerceAtMost(timeSinceMidnight)
             delay(30000)
@@ -397,7 +393,7 @@ fun PortraitScheduleLayout(
                         modifier = Modifier.size(60.dp).clip(CircleShape),
                         contentScale = ContentScale.Crop,
                         error = {
-                            Icon(Icons.Outlined.Language, null, modifier = Modifier.size(48.dp), tint = MaterialTheme.colorScheme.primary)
+                            ZenithIcon(ZenithIcons.Language, null, modifier = Modifier.size(48.dp), tint = MaterialTheme.colorScheme.primary)
                         }
                     )
                 } else if (appIcon != null) {
@@ -408,7 +404,7 @@ fun PortraitScheduleLayout(
                         contentScale = ContentScale.Crop
                     )
                 } else {
-                    Icon(Icons.Outlined.Schedule, null, modifier = Modifier.size(48.dp), tint = MaterialTheme.colorScheme.primary)
+                    ZenithIcon(ZenithIcons.Schedule, null, modifier = Modifier.size(48.dp), tint = MaterialTheme.colorScheme.primary)
                 }
             }
 
@@ -434,8 +430,8 @@ fun PortraitScheduleLayout(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.Center
                     ) {
-                        Icon(
-                            Icons.Outlined.Flag,
+                        ZenithIcon(
+                            ZenithIcons.Flag,
                             null,
                             modifier = Modifier.size(18.dp),
                             tint = MaterialTheme.colorScheme.tertiary
@@ -497,7 +493,7 @@ fun PortraitScheduleLayout(
                 horizontalArrangement = Arrangement.Center,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Icon(Icons.Outlined.Timer, null, modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                ZenithIcon(ZenithIcons.Timer, null, modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 Spacer(modifier = Modifier.width(4.dp))
                 Text(
                     text = "${schedule.startTime} - ${schedule.endTime}",
@@ -604,8 +600,8 @@ fun LandscapeScheduleLayout(
                     horizontalArrangement = Arrangement.End,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Icon(
-                        Icons.Outlined.Bolt,
+                    ZenithIcon(
+                        ZenithIcons.Bolt,
                         null,
                         modifier = Modifier.size(14.dp),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant
@@ -637,7 +633,7 @@ fun LandscapeScheduleLayout(
                             modifier = Modifier.size(48.dp).clip(CircleShape),
                             contentScale = ContentScale.Crop,
                             error = {
-                                Icon(Icons.Outlined.Language, null, modifier = Modifier.size(36.dp), tint = MaterialTheme.colorScheme.primary)
+                                ZenithIcon(ZenithIcons.Language, null, modifier = Modifier.size(36.dp), tint = MaterialTheme.colorScheme.primary)
                             }
                         )
                     } else if (appIcon != null) {
@@ -670,7 +666,7 @@ fun LandscapeScheduleLayout(
 
                 if (isGoalLocked) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
-                        Icon(Icons.Outlined.Flag, null, modifier = Modifier.size(14.dp), tint = MaterialTheme.colorScheme.tertiary)
+                        ZenithIcon(ZenithIcons.Flag, null, modifier = Modifier.size(14.dp), tint = MaterialTheme.colorScheme.tertiary)
                         Spacer(modifier = Modifier.width(4.dp))
                         Text(
                             text = "Goal-Locked: ${linkedGoal?.appName ?: "Unknown"}",
@@ -702,7 +698,7 @@ fun LandscapeScheduleLayout(
                 Spacer(modifier = Modifier.height(12.dp))
 
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Outlined.Timer, null, modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    ZenithIcon(ZenithIcons.Timer, null, modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                     Spacer(modifier = Modifier.width(4.dp))
                     Text(
                         text = "${schedule.startTime} - ${schedule.endTime}",

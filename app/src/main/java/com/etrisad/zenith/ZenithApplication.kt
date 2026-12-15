@@ -2,8 +2,14 @@ package com.etrisad.zenith
 
 import android.app.Activity
 import android.app.Application
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.content.res.Configuration
+import android.os.Build
 import android.os.Bundle
+import android.os.PowerManager
 import coil.ImageLoader
 import coil.ImageLoaderFactory
 import coil.disk.DiskCache
@@ -33,7 +39,10 @@ class ZenithApplication : Application(), ImageLoaderFactory {
 
     private var lastUiMode: Int = 0
     private var startedActivityCount = 0
-    private val applicationScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private val appExceptionHandler = kotlinx.coroutines.CoroutineExceptionHandler { _, throwable ->
+        DbLogBuffer.e("ZenithApp", "Uncaught coroutine error: ${throwable.message}")
+    }
+    private val applicationScope = CoroutineScope(SupervisorJob() + Dispatchers.Default + appExceptionHandler)
 
     companion object {
         private var workersEnqueued = false
@@ -41,6 +50,18 @@ class ZenithApplication : Application(), ImageLoaderFactory {
 
     val userPreferencesRepository: UserPreferencesRepository by lazy {
         UserPreferencesRepository(this)
+    }
+
+    val translationRepository: com.etrisad.zenith.i18n.TranslationRepository by lazy {
+        com.etrisad.zenith.i18n.TranslationRepository(this)
+    }
+
+    val recapRepository: com.etrisad.zenith.data.repository.RecapRepository by lazy {
+        com.etrisad.zenith.data.repository.RecapRepository(
+            this,
+            ZenithDatabase.getDatabase(this).recapDao(),
+            userPreferencesRepository
+        )
     }
 
     val shieldRepository: ShieldRepository by lazy {
@@ -81,6 +102,84 @@ class ZenithApplication : Application(), ImageLoaderFactory {
         CrashHandler.install(this)
 
         lastUiMode = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
+        com.etrisad.zenith.service.AppStateHolder.refreshInteractiveState(this)
+        try {
+            val pm = getSystemService(Context.POWER_SERVICE) as? PowerManager
+            if (pm != null) {
+                com.etrisad.zenith.service.AppStateHolder.isPowerSaveMode.value = pm.isPowerSaveMode
+            }
+        } catch (_: Exception) {}
+
+        val screenFilter = IntentFilter().apply {
+            addAction(Intent.ACTION_SCREEN_ON)
+            addAction(Intent.ACTION_SCREEN_OFF)
+            addAction(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED)
+        }
+        val appScreenReceiver = object : BroadcastReceiver() {
+            override fun onReceive(ctx: Context?, intent: Intent?) {
+                when (intent?.action) {
+                    Intent.ACTION_SCREEN_ON -> com.etrisad.zenith.service.AppStateHolder.isScreenOn.value = true
+                    Intent.ACTION_SCREEN_OFF -> com.etrisad.zenith.service.AppStateHolder.isScreenOn.value = false
+                    PowerManager.ACTION_POWER_SAVE_MODE_CHANGED -> {
+                        val pm = (ctx ?: this@ZenithApplication).getSystemService(Context.POWER_SERVICE) as? PowerManager
+                        if (pm != null) {
+                            com.etrisad.zenith.service.AppStateHolder.isPowerSaveMode.value = pm.isPowerSaveMode
+                        }
+                    }
+                }
+            }
+        }
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                registerReceiver(appScreenReceiver, screenFilter, Context.RECEIVER_NOT_EXPORTED)
+            } else {
+                registerReceiver(appScreenReceiver, screenFilter)
+            }
+        } catch (_: Exception) {}
+
+        val pkgFilter = IntentFilter().apply {
+            addAction(Intent.ACTION_PACKAGE_ADDED)
+            addAction(Intent.ACTION_PACKAGE_REMOVED)
+            addAction(Intent.ACTION_PACKAGE_REPLACED)
+            addAction(Intent.ACTION_PACKAGE_CHANGED)
+            addDataScheme("package")
+        }
+        val pkgReceiver = object : BroadcastReceiver() {
+            override fun onReceive(ctx: Context?, intent: Intent?) {
+                val pkgName = intent?.data?.schemeSpecificPart
+                com.etrisad.zenith.util.InstalledAppsCache.onPackageChanged(pkgName)
+                com.etrisad.zenith.util.UsagePackageFilter.invalidateCache()
+                com.etrisad.zenith.service.SharedMonitoringState.systemAppCache.clear()
+                com.etrisad.zenith.data.website.WebsiteRepository.clearBrowserCache(pkgName)
+            }
+        }
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                registerReceiver(pkgReceiver, pkgFilter, Context.RECEIVER_NOT_EXPORTED)
+            } else {
+                registerReceiver(pkgReceiver, pkgFilter)
+            }
+        } catch (_: Exception) {}
+
+        val externalPkgFilter = IntentFilter().apply {
+            addAction(Intent.ACTION_EXTERNAL_APPLICATIONS_AVAILABLE)
+            addAction(Intent.ACTION_EXTERNAL_APPLICATIONS_UNAVAILABLE)
+        }
+        val externalPkgReceiver = object : BroadcastReceiver() {
+            override fun onReceive(ctx: Context?, intent: Intent?) {
+                com.etrisad.zenith.util.InstalledAppsCache.onPackageChanged(null)
+                com.etrisad.zenith.util.UsagePackageFilter.invalidateCache()
+                com.etrisad.zenith.service.SharedMonitoringState.systemAppCache.clear()
+                com.etrisad.zenith.data.website.WebsiteRepository.clearBrowserCache(null)
+            }
+        }
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                registerReceiver(externalPkgReceiver, externalPkgFilter, Context.RECEIVER_NOT_EXPORTED)
+            } else {
+                registerReceiver(externalPkgReceiver, externalPkgFilter)
+            }
+        } catch (_: Exception) {}
 
         registerActivityLifecycleCallbacks(object : ActivityLifecycleCallbacks {
             override fun onActivityStarted(activity: Activity) {
@@ -114,7 +213,26 @@ class ZenithApplication : Application(), ImageLoaderFactory {
         }
         applicationScope.launch {
             try {
+                kotlinx.coroutines.flow.combine(
+                    userPreferencesRepository.userPreferencesFlow,
+                    translationRepository.catalogs
+                ) { prefs, catalogs -> prefs.activeLanguageTag to catalogs }
+                    .collect { (tag, catalogs) ->
+                        com.etrisad.zenith.i18n.AppStringsHolder.update(
+                            this@ZenithApplication,
+                            tag,
+                            catalogs
+                        )
+                    }
+            } catch (_: Exception) {
+            }
+        }
+        applicationScope.launch {
+            try {
                 userPreferencesRepository.userPreferencesFlow.collect { prefs ->
+                    com.etrisad.zenith.service.SharedMonitoringState.currentPreferences = prefs
+                    com.etrisad.zenith.service.SharedMonitoringState.cachedDayStartHour = prefs.dayStartHour
+                    com.etrisad.zenith.service.SharedMonitoringState.cachedDayStartMinute = prefs.dayStartMinute
                     com.etrisad.zenith.service.SharedMonitoringState.privatePackages = prefs.privatePackages
                     com.etrisad.zenith.service.SharedMonitoringState.excludedFromTrackingPackages = prefs.excludedFromTrackingPackages
                     com.etrisad.zenith.service.SharedMonitoringState.accessibilityLimitedMode = prefs.accessibilityLimitedMode
@@ -134,11 +252,19 @@ class ZenithApplication : Application(), ImageLoaderFactory {
                     val prefs = userPreferencesRepository.userPreferencesFlow.first()
                     com.etrisad.zenith.service.UsageSyncWorker.enqueue(this@ZenithApplication)
                     com.etrisad.zenith.worker.StreakRefreshWorker.enqueue(this@ZenithApplication)
+                    com.etrisad.zenith.util.AlarmTasksSchedulingHelper.scheduleMidnightResetTask(
+                        this@ZenithApplication,
+                        prefs.dayStartHour,
+                        prefs.dayStartMinute
+                    )
                     if (prefs.dailyRecapEnabled) {
                         com.etrisad.zenith.worker.NotificationInsightsWorker.scheduleDailyRecap(this@ZenithApplication)
                     }
                     if (prefs.weeklyInsightEnabled) {
                         com.etrisad.zenith.worker.NotificationInsightsWorker.scheduleWeeklyInsight(this@ZenithApplication)
+                    }
+                    if (prefs.recapNotificationEnabled) {
+                        com.etrisad.zenith.worker.NotificationInsightsWorker.scheduleMonthlyRecap(this@ZenithApplication)
                     }
                     if (prefs.alarmMasterEnabled) {
                         com.etrisad.zenith.worker.AlarmWatchdogWorker.enqueue(this@ZenithApplication)
@@ -172,11 +298,22 @@ class ZenithApplication : Application(), ImageLoaderFactory {
         applicationScope.launch {
             try {
                 kotlinx.coroutines.delay(1000)
-                AppStreakWidget().updateAll(this@ZenithApplication)
-                GlobalStreakWidget().updateAll(this@ZenithApplication)
-                TotalScreenTimeWidget().updateAll(this@ZenithApplication)
-                RemainingTargetWidget().updateAll(this@ZenithApplication)
-                PhoneFreeTimeWidget().updateAll(this@ZenithApplication)
+                val manager = androidx.glance.appwidget.GlanceAppWidgetManager(this@ZenithApplication)
+                if (manager.getGlanceIds(AppStreakWidget::class.java).isNotEmpty()) {
+                    AppStreakWidget().updateAll(this@ZenithApplication)
+                }
+                if (manager.getGlanceIds(GlobalStreakWidget::class.java).isNotEmpty()) {
+                    GlobalStreakWidget().updateAll(this@ZenithApplication)
+                }
+                if (manager.getGlanceIds(TotalScreenTimeWidget::class.java).isNotEmpty()) {
+                    TotalScreenTimeWidget().updateAll(this@ZenithApplication)
+                }
+                if (manager.getGlanceIds(RemainingTargetWidget::class.java).isNotEmpty()) {
+                    RemainingTargetWidget().updateAll(this@ZenithApplication)
+                }
+                if (manager.getGlanceIds(PhoneFreeTimeWidget::class.java).isNotEmpty()) {
+                    PhoneFreeTimeWidget().updateAll(this@ZenithApplication)
+                }
             } catch (_: Exception) {}
         }
     }
@@ -191,7 +328,7 @@ class ZenithApplication : Application(), ImageLoaderFactory {
             }
             .memoryCache {
                 MemoryCache.Builder(this)
-                    .maxSizePercent(0.1)
+                    .maxSizePercent(0.07)
                     .build()
             }
             .diskCache {
@@ -206,13 +343,15 @@ class ZenithApplication : Application(), ImageLoaderFactory {
 
     override fun onTrimMemory(level: Int) {
         super.onTrimMemory(level)
-        if (level >= TRIM_MEMORY_MODERATE) {
-            coil.Coil.imageLoader(this).memoryCache?.clear()
-            try { TotalScreenTimeWidget.clearCache() } catch (_: Exception) {}
-            try { RemainingTargetWidget.clearCache() } catch (_: Exception) {}
-            try { PhoneFreeTimeWidget.clearCache() } catch (_: Exception) {}
-            try { GlobalStreakWidget.clearCache() } catch (_: Exception) {}
-            try { AppStreakWidget.clearCache() } catch (_: Exception) {}
+        if (level >= TRIM_MEMORY_UI_HIDDEN || level == TRIM_MEMORY_RUNNING_LOW || level == TRIM_MEMORY_RUNNING_CRITICAL) {
+            try { coil.Coil.imageLoader(this).memoryCache?.clear() } catch (_: Exception) {}
+            try { com.etrisad.zenith.ui.widget.WidgetBitmapCache.clear() } catch (_: Exception) {}
+            try { com.etrisad.zenith.ui.screens.recap.RecapPalettes.clearCache() } catch (_: Exception) {}
+            try { com.etrisad.zenith.util.InstalledAppsCache.trimMemory() } catch (_: Exception) {}
+            try { DbLogBuffer.trimTo(200) } catch (_: Exception) {}
+            try { com.etrisad.zenith.data.local.database.OverlayLogBuffer.trimTo(100) } catch (_: Exception) {}
+            try { com.etrisad.zenith.data.local.database.UsageGraphLogBuffer.trimTo(100) } catch (_: Exception) {}
+            try { com.etrisad.zenith.service.reels.ReelScriptRuntime.clearCaches() } catch (_: Exception) {}
         }
     }
 

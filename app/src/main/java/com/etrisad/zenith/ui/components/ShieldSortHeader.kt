@@ -9,21 +9,16 @@ import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.SortByAlpha
-import androidx.compose.material.icons.filled.Timer
-import androidx.compose.material.icons.outlined.SortByAlpha
-import androidx.compose.material.icons.outlined.Timer
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.etrisad.zenith.ui.viewmodel.ShieldSortType
+import com.etrisad.zenith.ui.icons.ZenithIcons
 
 @Composable
 fun ShieldSortHeader(
@@ -50,10 +45,10 @@ fun ShieldSortHeader(
             size = ZenithButtonSize.Medium,
             options = listOf(
                 ZenithToggleOption(
-                    icon = if (currentSortType == ShieldSortType.ALPHABETICAL) Icons.Filled.SortByAlpha else Icons.Outlined.SortByAlpha,
+                    icon = if (currentSortType == ShieldSortType.ALPHABETICAL) ZenithIcons.SortByAlpha else ZenithIcons.SortByAlpha,
                 ),
                 ZenithToggleOption(
-                    icon = if (currentSortType == ShieldSortType.REMAINING_TIME) Icons.Filled.Timer else Icons.Outlined.Timer,
+                    icon = if (currentSortType == ShieldSortType.REMAINING_TIME) ZenithIcons.Timer else ZenithIcons.Timer,
                 )
             ),
             selectedIndices = setOf(if (currentSortType == ShieldSortType.ALPHABETICAL) 0 else 1),

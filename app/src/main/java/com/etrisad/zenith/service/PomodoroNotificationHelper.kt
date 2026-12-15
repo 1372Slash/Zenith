@@ -31,10 +31,10 @@ object PomodoroNotificationHelper {
         if (manager.getNotificationChannel(CHANNEL_ID) != null) return
         val channel = NotificationChannel(
             CHANNEL_ID,
-            "Pomodoro Session",
+            com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Notifications.pomodoroChannel),
             NotificationManager.IMPORTANCE_LOW
         ).apply {
-            description = "Shows the remaining time of a running Pomodoro session"
+            description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Notifications.pomodoroChannelDesc)
             setShowBadge(false)
             enableVibration(false)
             enableLights(false)
@@ -65,9 +65,9 @@ object PomodoroNotificationHelper {
         val sessionLabel = "Session $currentSession of $totalSessions"
 
         val title = when {
-            isPaused -> "Pomodoro paused"
-            isBreakActive -> "Pomodoro break"
-            else -> "Pomodoro focus"
+            isPaused -> com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Notifications.pomodoroPaused)
+            isBreakActive -> com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Notifications.pomodoroBreak)
+            else -> com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Notifications.pomodoroFocus)
         }
 
         val text = when {
@@ -124,7 +124,7 @@ object PomodoroNotificationHelper {
             .setChronometerCountDown(!isPaused)
             .setTimeoutAfter(if (isPaused) 0L else remaining + END_GRACE_MILLIS)
 
-        builder.addAction(0, "Open app", openPendingIntent)
+        builder.addAction(0, com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Notifications.openApp), openPendingIntent)
         if (pauseable) {
             builder.addAction(0, if (isPaused) "Resume" else "Pause", pauseResumePendingIntent)
         }

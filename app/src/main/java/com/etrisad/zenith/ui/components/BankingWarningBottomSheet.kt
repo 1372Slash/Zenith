@@ -8,19 +8,18 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -30,7 +29,11 @@ import androidx.compose.ui.unit.dp
 import com.etrisad.zenith.data.preferences.UserPreferences
 import com.etrisad.zenith.data.preferences.UserPreferencesRepository
 import com.etrisad.zenith.service.SharedMonitoringState
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import com.etrisad.zenith.ui.icons.ZenithIcon
+import com.etrisad.zenith.ui.icons.ZenithIcons
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -41,31 +44,23 @@ fun BankingWarningBottomSheet(
 ) {
     val context = LocalContext.current
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    val screenHeight = LocalConfiguration.current.screenHeightDp.dp
 
     var understandChecked by remember { mutableStateOf(false) }
     var dontShowAgainChecked by remember { mutableStateOf(false) }
     var showError by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
 
-    val repository = remember { UserPreferencesRepository(context) }
+    val repository = remember { (context.applicationContext as com.etrisad.zenith.ZenithApplication).userPreferencesRepository }
     val preferences by repository.userPreferencesFlow.collectAsState(initial = UserPreferences())
 
-    val installedBankingApps = remember {
-        val allInstalled = context.packageManager.getInstalledApplications(0)
-            .map { it.packageName }
-            .toSet()
-        SharedMonitoringState.FINANCIAL_APPS
-            .filter { it in allInstalled }
-            .mapNotNull { pkg ->
-                try {
-                    val info = context.packageManager.getApplicationInfo(pkg, 0)
-                    val label = context.packageManager.getApplicationLabel(info).toString()
-                    Pair(pkg, label)
-                } catch (_: Exception) {
-                    null
-                }
-            }
+    var installedBankingApps by remember { mutableStateOf<List<Pair<String, String>>>(emptyList()) }
+    LaunchedEffect(Unit) {
+        installedBankingApps = withContext(Dispatchers.IO) {
+            com.etrisad.zenith.util.InstalledAppsCache.getInstalledCandidatesWithLabels(
+                context,
+                SharedMonitoringState.FINANCIAL_APPS
+            )
+        }
     }
 
     ModalBottomSheet(
@@ -74,22 +69,22 @@ fun BankingWarningBottomSheet(
         dragHandle = { BottomSheetDefaults.DragHandle() },
         containerColor = MaterialTheme.colorScheme.surface
     ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(max = screenHeight * 0.9f)
-        ) {
-            Column(modifier = Modifier.fillMaxSize()) {
-                Box(modifier = Modifier.weight(1f)) {
+        BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = maxHeight * 0.92f)
+            ) {
+                Box(modifier = Modifier.weight(1f, fill = false)) {
                     Column(
                         modifier = Modifier
-                            .fillMaxSize()
-                            .padding(horizontal = 24.dp)
-                            .verticalScroll(rememberScrollState()),
+                            .fillMaxWidth()
+                            .verticalScroll(rememberScrollState())
+                            .padding(horizontal = 24.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-            Icon(
-                Icons.Outlined.Shield,
+            ZenithIcon(
+                ZenithIcons.Shield,
                 contentDescription = null,
                 modifier = Modifier.size(48.dp),
                 tint = MaterialTheme.colorScheme.primary
@@ -139,8 +134,8 @@ fun BankingWarningBottomSheet(
                     modifier = Modifier.padding(20.dp)
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            Icons.Outlined.Lightbulb,
+                        ZenithIcon(
+                            ZenithIcons.Lightbulb,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.onSecondaryContainer,
                             modifier = Modifier.size(20.dp)
@@ -284,8 +279,8 @@ fun BankingWarningBottomSheet(
                                     .padding(vertical = 4.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Icon(
-                                    Icons.Outlined.AccountBalance,
+                                ZenithIcon(
+                                    ZenithIcons.AccountBalance,
                                     contentDescription = null,
                                     tint = MaterialTheme.colorScheme.primary,
                                     modifier = Modifier.size(20.dp)
@@ -309,13 +304,13 @@ fun BankingWarningBottomSheet(
                 }
             }
 
-            Spacer(modifier = Modifier.height(260.dp))
+            Spacer(modifier = Modifier.height(20.dp))
                 }
 
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(24.dp)
+                        .height(16.dp)
                         .align(Alignment.TopCenter)
                         .background(
                             Brush.verticalGradient(
@@ -323,146 +318,165 @@ fun BankingWarningBottomSheet(
                             )
                         )
                 )
-            }
-        }
-
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .align(Alignment.BottomCenter)
-                .background(
-                    Brush.verticalGradient(
-                        listOf(Color.Transparent, MaterialTheme.colorScheme.surface),
-                        startY = 0f,
-                        endY = 40f
-                    )
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(16.dp)
+                        .align(Alignment.BottomCenter)
+                        .background(
+                            Brush.verticalGradient(
+                                listOf(Color.Transparent, MaterialTheme.colorScheme.surface)
+                            )
+                        )
                 )
-                .padding(16.dp)
-                .navigationBarsPadding()
-        ) {
-            val surfaceColor by animateColorAsState(
-                targetValue = if (showError) MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.3f) else MaterialTheme.colorScheme.surface,
-                animationSpec = spring(dampingRatio = 0.8f, stiffness = 600f),
-                label = "errorBg"
-            )
+            }
 
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(12.dp),
-                color = surfaceColor
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(MaterialTheme.colorScheme.surface)
+                    .padding(horizontal = 16.dp, vertical = 12.dp)
+                    .navigationBarsPadding()
             ) {
+                val surfaceColor by animateColorAsState(
+                    targetValue = if (showError) MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.3f) else MaterialTheme.colorScheme.surface,
+                    animationSpec = spring(dampingRatio = 0.8f, stiffness = 600f),
+                    label = "errorBg"
+                )
+
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(12.dp),
+                    color = surfaceColor
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(12.dp))
+                            .clickable {
+                                understandChecked = !understandChecked
+                                showError = false
+                            }
+                            .padding(end = 16.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Checkbox(
+                            checked = understandChecked,
+                            onCheckedChange = {
+                                understandChecked = it
+                                showError = false
+                            }
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = buildAnnotatedString {
+                                append("I have read and understand the above. I accept the risks of using Zenith alongside my banking apps.")
+                                append(" ")
+                                withStyle(
+                                    SpanStyle(
+                                        color = MaterialTheme.colorScheme.error,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                ) { append("*") }
+                            },
+                            style = MaterialTheme.typography.bodySmall,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                }
+
+                AnimatedVisibility(
+                    visible = showError,
+                    enter = fadeIn(animationSpec = spring(dampingRatio = 0.8f, stiffness = 600f)) + slideInVertically { it / 2 },
+                    exit = fadeOut(animationSpec = spring(dampingRatio = 0.8f, stiffness = 600f)) + slideOutVertically { it / 2 }
+                ) {
+                    Text(
+                        text = "Please check this box before proceeding",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.padding(start = 16.dp, top = 4.dp)
+                    )
+                }
+
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(end = 16.dp),
+                        .clip(RoundedCornerShape(12.dp))
+                        .clickable {
+                            scope.launch {
+                                repository.setAccessibilityActiveNotificationEnabled(!preferences.accessibilityActiveNotificationEnabled)
+                            }
+                        },
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Checkbox(
-                        checked = understandChecked,
-                        onCheckedChange = {
-                            understandChecked = it
-                            showError = false
+                        checked = preferences.accessibilityActiveNotificationEnabled,
+                        onCheckedChange = { checked ->
+                            scope.launch {
+                                repository.setAccessibilityActiveNotificationEnabled(checked)
+                            }
                         }
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text = buildAnnotatedString {
-                            append("I have read and understand the above. I accept the risks of using Zenith alongside my banking apps.")
-                            append(" ")
-                            withStyle(
-                                SpanStyle(
-                                    color = MaterialTheme.colorScheme.error,
-                                    fontWeight = FontWeight.Bold
-                                )
-                            ) { append("*") }
-                        },
+                        text = "Show persistent warning notification",
                         style = MaterialTheme.typography.bodySmall,
                         modifier = Modifier.weight(1f)
                     )
                 }
-            }
 
-            AnimatedVisibility(
-                visible = showError,
-                enter = fadeIn(animationSpec = spring(dampingRatio = 0.8f, stiffness = 600f)) + slideInVertically { it / 2 },
-                exit = fadeOut(animationSpec = spring(dampingRatio = 0.8f, stiffness = 600f)) + slideOutVertically { it / 2 }
-            ) {
-                Text(
-                    text = "Please check this box before proceeding",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.error,
-                    modifier = Modifier.padding(start = 16.dp, top = 4.dp)
-                )
-            }
+                Spacer(modifier = Modifier.height(4.dp))
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Checkbox(
-                    checked = preferences.accessibilityActiveNotificationEnabled,
-                    onCheckedChange = { checked ->
-                        scope.launch {
-                            repository.setAccessibilityActiveNotificationEnabled(checked)
-                        }
-                    }
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(
-                    text = "Show persistent warning notification",
-                    style = MaterialTheme.typography.bodySmall,
-                    modifier = Modifier.weight(1f)
-                )
-            }
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .clickable { dontShowAgainChecked = !dontShowAgainChecked },
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Checkbox(
+                        checked = dontShowAgainChecked,
+                        onCheckedChange = { dontShowAgainChecked = it }
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = "Don't show this again",
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
 
-            Spacer(modifier = Modifier.height(4.dp))
+                Spacer(modifier = Modifier.height(8.dp))
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Checkbox(
-                    checked = dontShowAgainChecked,
-                    onCheckedChange = { dontShowAgainChecked = it }
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(
-                    text = "Don't show this again",
-                    style = MaterialTheme.typography.bodySmall,
-                    modifier = Modifier.weight(1f)
-                )
-            }
-
-            Spacer(modifier = Modifier.height(8.dp))
-
-            ZenithGroupedButton(size = ZenithButtonSize.Large) {
-                ZenithButtonWeighted(
-                    onClick = {
-                        scope.launch {
-                            sheetState.hide()
-                            onDismiss()
-                        }
-                    },
-                    text = "Back",
-                    type = ZenithButtonType.Outlined,
-                    isLast = false,
-                    size = ZenithButtonSize.ExtraLarge
-                )
-                ZenithButtonWeighted(
-                    onClick = {
-                        showError = false
-                        if (dontShowAgainChecked) {
-                            onDontShowAgain()
-                        }
-                        onProceed()
-                    },
-                    text = "Proceed",
-                    type = ZenithButtonType.Filled,
-                    isFirst = false,
-                    size = ZenithButtonSize.ExtraLarge,
-                    enabled = understandChecked,
-                    onDisabledClick = { showError = true }
-                )
+                ZenithGroupedButton(size = ZenithButtonSize.Large) {
+                    ZenithButtonWeighted(
+                        onClick = {
+                            scope.launch {
+                                sheetState.hide()
+                                onDismiss()
+                            }
+                        },
+                        text = "Back",
+                        type = ZenithButtonType.Outlined,
+                        isLast = false,
+                        size = ZenithButtonSize.ExtraLarge
+                    )
+                    ZenithButtonWeighted(
+                        onClick = {
+                            showError = false
+                            if (dontShowAgainChecked) {
+                                onDontShowAgain()
+                            }
+                            onProceed()
+                        },
+                        text = "Proceed",
+                        type = ZenithButtonType.Filled,
+                        isFirst = false,
+                        size = ZenithButtonSize.ExtraLarge,
+                        enabled = understandChecked,
+                        onDisabledClick = { showError = true }
+                    )
+                }
             }
         }
     }

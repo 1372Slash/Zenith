@@ -7,12 +7,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowForward
-import androidx.compose.material.icons.outlined.Android
-import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.Language
-import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -30,10 +24,13 @@ import coil.compose.SubcomposeAsyncImage
 import coil.request.ImageRequest
 import com.etrisad.zenith.data.website.WebsiteRepository
 import com.etrisad.zenith.ui.components.ZenithContainedLoadingIndicator
+import com.etrisad.zenith.ui.components.ZenithSearchBar
 import com.etrisad.zenith.ui.viewmodel.AppInfo
 import com.etrisad.zenith.ui.viewmodel.FocusUiState
 import com.etrisad.zenith.ui.viewmodel.PickerTab
 import kotlinx.coroutines.launch
+import com.etrisad.zenith.ui.icons.ZenithIcon
+import com.etrisad.zenith.ui.icons.ZenithIcons
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalMaterial3Api::class)
 @Composable
@@ -130,38 +127,17 @@ fun MultiAppPickerBottomSheet(
                         label = "MultiPickerSearchBar"
                     ) { tab ->
                         if (tab == PickerTab.APPS) {
-                            OutlinedTextField(
+                            ZenithSearchBar(
                                 value = uiState.searchQuery,
                                 onValueChange = onSearchQueryChange,
-                                modifier = Modifier.fillMaxWidth(),
-                                singleLine = true,
-                                shape = RoundedCornerShape(24.dp),
-                                placeholder = { Text("Search apps...") },
-                                leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
-                                trailingIcon = {
-                                    if (uiState.searchQuery.isNotEmpty()) {
-                                        IconButton(onClick = { onSearchQueryChange("") }) {
-                                            Icon(Icons.Outlined.Close, contentDescription = "Clear")
-                                        }
-                                    }
-                                }
+                                placeholder = "Search apps..."
                             )
                         } else {
-                            OutlinedTextField(
+                            ZenithSearchBar(
                                 value = uiState.websiteSearchQuery,
                                 onValueChange = { onWebsiteSearchChange?.invoke(it) },
-                                modifier = Modifier.fillMaxWidth(),
-                                singleLine = true,
-                                shape = RoundedCornerShape(24.dp),
-                                placeholder = { Text("Enter website URL...") },
-                                leadingIcon = { Icon(Icons.Outlined.Language, contentDescription = null) },
-                                trailingIcon = {
-                                    if (uiState.websiteSearchQuery.isNotEmpty()) {
-                                        IconButton(onClick = { onWebsiteSearchChange?.invoke("") }) {
-                                            Icon(Icons.Outlined.Close, contentDescription = "Clear")
-                                        }
-                                    }
-                                }
+                                placeholder = "Enter website URL...",
+                                leadingIcon = ZenithIcons.Language
                             )
                         }
                     }
@@ -210,8 +186,8 @@ fun MultiAppPickerBottomSheet(
                 containerColor = if (canConfirm) MaterialTheme.colorScheme.primary
                     else MaterialTheme.colorScheme.surfaceVariant
             ) {
-                Icon(
-                    Icons.AutoMirrored.Outlined.ArrowForward,
+                ZenithIcon(
+                    ZenithIcons.ArrowForward,
                     contentDescription = "Next",
                     tint = if (canConfirm) MaterialTheme.colorScheme.onPrimary
                         else MaterialTheme.colorScheme.onSurfaceVariant
@@ -438,7 +414,7 @@ private fun MultiWebsitesContent(
                                             .background(MaterialTheme.colorScheme.surfaceVariant),
                                         contentAlignment = Alignment.Center
                                     ) {
-                                        Icon(Icons.Outlined.Language, contentDescription = null)
+                                        ZenithIcon(ZenithIcons.Language, contentDescription = null)
                                     }
                                 }
                             )
@@ -548,7 +524,7 @@ private fun MultiWebsitesContent(
                                             .background(MaterialTheme.colorScheme.surfaceVariant),
                                         contentAlignment = Alignment.Center
                                     ) {
-                                        Icon(Icons.Outlined.Language, contentDescription = null)
+                                        ZenithIcon(ZenithIcons.Language, contentDescription = null)
                                     }
                                 }
                             )
@@ -631,14 +607,14 @@ private fun MultiWebsitesContent(
                                             .background(MaterialTheme.colorScheme.surfaceVariant),
                                         contentAlignment = Alignment.Center
                                     ) {
-                                        Icon(Icons.Outlined.Language, contentDescription = null)
+                                        ZenithIcon(ZenithIcons.Language, contentDescription = null)
                                     }
                                 }
                             )
                         },
                         trailingContent = {
-                            Icon(
-                                imageVector = Icons.Outlined.Close,
+                            ZenithIcon(
+                                symbol = ZenithIcons.Close,
                                 contentDescription = "Remove",
                                 tint = MaterialTheme.colorScheme.error
                             )
@@ -708,8 +684,8 @@ private fun MultiWebsitesContent(
                         contentAlignment = Alignment.Center
                     ) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Icon(
-                                imageVector = Icons.Outlined.Language,
+                            ZenithIcon(
+                                symbol = ZenithIcons.Language,
                                 contentDescription = null,
                                 modifier = Modifier.size(48.dp),
                                 tint = MaterialTheme.colorScheme.outlineVariant

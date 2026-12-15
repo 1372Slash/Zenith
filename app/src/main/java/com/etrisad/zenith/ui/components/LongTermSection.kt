@@ -14,14 +14,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.outlined.Android
-import androidx.compose.material.icons.outlined.ExpandLess
-import androidx.compose.material.icons.outlined.ExpandMore
-import androidx.compose.material.icons.outlined.Language
-import androidx.compose.material.icons.outlined.TrackChanges
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -30,6 +22,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -37,6 +30,8 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.material3.MaterialShapes
+import androidx.compose.material3.toShape
 import coil.compose.SubcomposeAsyncImage
 import coil.request.ImageRequest
 import kotlinx.coroutines.async
@@ -46,6 +41,8 @@ import com.etrisad.zenith.ui.components.focus.appIconShape
 import com.etrisad.zenith.ui.viewmodel.AppUsageInfo
 import com.etrisad.zenith.ui.viewmodel.DailyUsage
 import com.etrisad.zenith.ui.viewmodel.StatsRange
+import com.etrisad.zenith.ui.icons.ZenithIcon
+import com.etrisad.zenith.ui.icons.ZenithIcons
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun LongTermSection(
@@ -131,7 +128,7 @@ fun LongTermSection(
 
     Column(modifier = Modifier.padding(16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-            Icon(Icons.Outlined.TrackChanges, null, tint = accentColor, modifier = Modifier.size(20.dp))
+            ZenithIcon(ZenithIcons.TrackChanges, null, tint = accentColor, modifier = Modifier.size(20.dp))
             Spacer(modifier = Modifier.width(8.dp))
             Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
             Text(headerTotal, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold, color = accentColor)
@@ -264,6 +261,7 @@ fun LongTermSection(
                     }
                     val calGap = if (selectedRange == StatsRange.YEARLY) 3.dp else 4.dp
                     val calRadius = if (selectedRange == StatsRange.YEARLY) 4.dp else 5.dp
+                    val heatmapShapesList = heatmapShapes()
                     val calScroll = rememberScrollState()
                     var calReady by remember(selectedRange, periodDays) { mutableStateOf(false) }
                     LaunchedEffect(selectedRange, periodDays) {
@@ -349,18 +347,23 @@ fun LongTermSection(
                                                     ),
                                                     label = "LongTermCalPop"
                                                 )
+                                                val cellShape = if (total > 0L) {
+                                                    remember(millis) { heatmapShapesList.random() }
+                                                } else {
+                                                    RoundedCornerShape(calRadius)
+                                                }
                                                 Box(
                                                     modifier = Modifier.size(calCell)
                                                         .graphicsLayer {
                                                             scaleX = selectedPop
                                                             scaleY = selectedPop
                                                         }
-                                                        .clip(RoundedCornerShape(calRadius))
+                                                        .clip(cellShape)
                                                         .background(highlightBase.copy(alpha = (alpha * dimFactor).coerceIn(0f, 1f)))
                                                         .border(
                                                             width = if (isDaySelected) 2.dp else 0.dp,
                                                             color = if (isDaySelected) Color.White else Color.Transparent,
-                                                            shape = RoundedCornerShape(calRadius)
+                                                            shape = cellShape
                                                         )
                                                         .clickable {
                                                             if (selectedDay == millis) {
@@ -423,8 +426,8 @@ fun LongTermSection(
                                         .size(32.dp)
                                         .graphicsLayer { alpha = backAlpha },
                                 ) {
-                                    Icon(
-                                        imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
+                                    ZenithIcon(
+                                        symbol = ZenithIcons.KeyboardArrowLeft,
                                         contentDescription = "Scroll to earlier weeks",
                                         modifier = Modifier.size(20.dp)
                                     )
@@ -442,8 +445,8 @@ fun LongTermSection(
                                         .size(32.dp)
                                         .graphicsLayer { alpha = fwdAlpha },
                                 ) {
-                                    Icon(
-                                        imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                                    ZenithIcon(
+                                        symbol = ZenithIcons.KeyboardArrowRight,
                                         contentDescription = "Scroll to later weeks",
                                         modifier = Modifier.size(20.dp)
                                     )
@@ -619,8 +622,8 @@ fun LongTermSection(
                                                                 fontWeight = FontWeight.Bold,
                                                                 color = MaterialTheme.colorScheme.onSecondaryContainer
                                                             )
-                                                            Icon(
-                                                                imageVector = if (dayListExpanded) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
+                                                            ZenithIcon(
+                                                                symbol = if (dayListExpanded) ZenithIcons.ExpandLess else ZenithIcons.ExpandMore,
                                                                 contentDescription = null,
                                                                 modifier = Modifier.size(20.dp).padding(start = 4.dp),
                                                                 tint = MaterialTheme.colorScheme.onSecondaryContainer
@@ -635,8 +638,8 @@ fun LongTermSection(
                                                                 .background(accentColor.copy(alpha = 0.1f)),
                                                             contentAlignment = Alignment.Center
                                                         ) {
-                                                            Icon(
-                                                                imageVector = Icons.Outlined.Android,
+                                                            ZenithIcon(
+                                                                symbol = ZenithIcons.Android,
                                                                 contentDescription = null,
                                                                 modifier = Modifier.size(24.dp),
                                                                 tint = accentColor
@@ -825,8 +828,8 @@ private fun DayAppRow(
                             modifier = Modifier.size(16.dp).clip(CircleShape).background(badgeColor.copy(alpha = 0.1f)),
                             contentAlignment = Alignment.Center
                         ) {
-                            Icon(
-                                imageVector = Icons.Outlined.Language,
+                            ZenithIcon(
+                                symbol = ZenithIcons.Language,
                                 contentDescription = "Website",
                                 tint = badgeColor,
                                 modifier = Modifier.size(10.dp)
@@ -881,7 +884,7 @@ private fun DayAppRow(
                         contentScale = ContentScale.Crop,
                         error = {
                             Box(Modifier.size(40.dp).clip(shape).background(MaterialTheme.colorScheme.surfaceVariant), contentAlignment = Alignment.Center) {
-                                Icon(if (isWebsite) Icons.Outlined.Language else Icons.Outlined.Android, null, modifier = Modifier.size(24.dp))
+                                ZenithIcon(if (isWebsite) ZenithIcons.Language else ZenithIcons.Android, null, modifier = Modifier.size(24.dp))
                             }
                         }
                     )
@@ -971,3 +974,43 @@ private fun formatShortDuration(millis: Long): String = when {
 
 
 
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun heatmapShapes(): List<Shape> = listOf(
+    MaterialShapes.Arch.toShape(),
+    MaterialShapes.Arrow.toShape(),
+    MaterialShapes.Boom.toShape(),
+    MaterialShapes.Bun.toShape(),
+    MaterialShapes.Burst.toShape(),
+    MaterialShapes.Circle.toShape(),
+    MaterialShapes.ClamShell.toShape(),
+    MaterialShapes.Clover4Leaf.toShape(),
+    MaterialShapes.Clover8Leaf.toShape(),
+    MaterialShapes.Cookie12Sided.toShape(),
+    MaterialShapes.Cookie4Sided.toShape(),
+    MaterialShapes.Cookie6Sided.toShape(),
+    MaterialShapes.Cookie7Sided.toShape(),
+    MaterialShapes.Cookie9Sided.toShape(),
+    MaterialShapes.Diamond.toShape(),
+    MaterialShapes.Fan.toShape(),
+    MaterialShapes.Flower.toShape(),
+    MaterialShapes.Gem.toShape(),
+    MaterialShapes.Ghostish.toShape(),
+    MaterialShapes.Heart.toShape(),
+    MaterialShapes.Oval.toShape(),
+    MaterialShapes.Pentagon.toShape(),
+    MaterialShapes.Pill.toShape(),
+    MaterialShapes.PixelCircle.toShape(),
+    MaterialShapes.PixelTriangle.toShape(),
+    MaterialShapes.Puffy.toShape(),
+    MaterialShapes.PuffyDiamond.toShape(),
+    MaterialShapes.SemiCircle.toShape(),
+    MaterialShapes.Slanted.toShape(),
+    MaterialShapes.SoftBoom.toShape(),
+    MaterialShapes.SoftBurst.toShape(),
+    MaterialShapes.Square.toShape(),
+    MaterialShapes.Sunny.toShape(),
+    MaterialShapes.Triangle.toShape(),
+    MaterialShapes.VerySunny.toShape()
+)

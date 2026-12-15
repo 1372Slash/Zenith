@@ -68,4 +68,12 @@ interface DailyUsageDao {
 
     @Query("DELETE FROM daily_usage WHERE packageName IN (:packages)")
     suspend fun deleteByPackages(packages: List<String>)
+
+    @Transaction
+    suspend fun replaceUsageForDate(date: String, usages: List<DailyUsageEntity>) {
+        deleteUsageForDate(date)
+        if (usages.isNotEmpty()) {
+            insertAll(usages)
+        }
+    }
 }

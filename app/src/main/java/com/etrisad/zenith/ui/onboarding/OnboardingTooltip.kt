@@ -15,6 +15,7 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -24,9 +25,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -46,6 +44,7 @@ import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
@@ -56,6 +55,8 @@ import com.etrisad.zenith.ui.components.ZenithButton
 import com.etrisad.zenith.ui.components.ZenithButtonSize
 import com.etrisad.zenith.ui.components.ZenithButtonType
 import kotlin.math.roundToInt
+import com.etrisad.zenith.ui.icons.ZenithIcon
+import com.etrisad.zenith.ui.icons.ZenithIcons
 
 enum class TooltipSide { Below, Above }
 
@@ -163,7 +164,7 @@ fun OnboardingTooltip(
         tonalElevation = 3.dp,
         shadowElevation = 6.dp
     ) {
-        Column(modifier = Modifier.padding(20.dp)) {
+        Column(modifier = Modifier.padding(horizontal = 20.dp, vertical = 16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 AnimatedContent(
                     targetState = stepLabel,
@@ -176,15 +177,17 @@ fun OnboardingTooltip(
                     Text(
                         text = label,
                         style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
                 IconButton(
                     onClick = onClose,
-                    modifier = Modifier.size(48.dp)
+                    modifier = Modifier.size(40.dp)
                 ) {
-                    Icon(
-                        imageVector = Icons.Outlined.Close,
+                    ZenithIcon(
+                        symbol = ZenithIcons.Close,
                         contentDescription = closeLabel,
                         modifier = Modifier.size(20.dp)
                     )
@@ -198,7 +201,7 @@ fun OnboardingTooltip(
                     .fillMaxWidth()
                     .height(4.dp)
             )
-            Spacer(Modifier.height(14.dp))
+            Spacer(Modifier.height(12.dp))
 
             AnimatedContent(
                 targetState = StepCopy(title = title, body = body),
@@ -227,38 +230,58 @@ fun OnboardingTooltip(
                 }
             }
 
-            Spacer(Modifier.height(16.dp))
+            Spacer(Modifier.height(14.dp))
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                AnimatedVisibility(
-                    visible = onBack != null,
-                    enter = fadeIn(tween(160)) + expandHorizontally(tween(220)),
-                    exit = fadeOut(tween(120)) + shrinkHorizontally(tween(160))
+                Row(
+                    modifier = Modifier.weight(1f),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
-                    val back = onBack
-                    if (back != null) {
-                        TextButton(
-                            onClick = back,
-                            modifier = Modifier.heightIn(min = 48.dp)
-                        ) { Text(backLabel) }
-                    }
-                }
-                if (onSkip != null) {
-                    TextButton(
-                        onClick = onSkip,
-                        modifier = Modifier.heightIn(min = 48.dp)
+                    AnimatedVisibility(
+                        visible = onBack != null,
+                        enter = fadeIn(tween(160)) + expandHorizontally(tween(220)),
+                        exit = fadeOut(tween(120)) + shrinkHorizontally(tween(160))
                     ) {
-                        Text(skipLabel, style = MaterialTheme.typography.labelMedium)
+                        val back = onBack
+                        if (back != null) {
+                            TextButton(
+                                onClick = back,
+                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
+                                modifier = Modifier.heightIn(min = 44.dp)
+                            ) {
+                                Text(
+                                    text = backLabel,
+                                    maxLines = 1,
+                                    softWrap = false
+                                )
+                            }
+                        }
+                    }
+                    if (onSkip != null) {
+                        TextButton(
+                            onClick = onSkip,
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
+                            modifier = Modifier
+                                .weight(1f, fill = false)
+                                .heightIn(min = 44.dp)
+                        ) {
+                            Text(
+                                text = skipLabel,
+                                style = MaterialTheme.typography.labelMedium,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
                     }
                 }
-                Spacer(Modifier.weight(1f))
                 ZenithButton(
                     onClick = onPrimary,
                     type = ZenithButtonType.Filled,
-                    size = ZenithButtonSize.Large,
+                    size = ZenithButtonSize.Medium,
                     isDisableExpand = true,
                     content = {
                         AnimatedContent(
@@ -269,7 +292,9 @@ fun OnboardingTooltip(
                             Text(
                                 text = label,
                                 style = MaterialTheme.typography.labelLarge,
-                                fontWeight = FontWeight.Bold
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1,
+                                softWrap = false
                             )
                         }
                     }

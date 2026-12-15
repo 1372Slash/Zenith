@@ -4,6 +4,7 @@ import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import androidx.room.Transaction
 import com.etrisad.zenith.data.local.entity.HourlyUsageEntity
 import kotlinx.coroutines.flow.Flow
 
@@ -47,4 +48,12 @@ interface HourlyUsageDao {
 
     @Query("DELETE FROM hourly_usage WHERE packageName IN (:packages)")
     suspend fun deleteByPackages(packages: List<String>)
+
+    @Transaction
+    suspend fun replaceHourlyUsageForDate(date: String, usages: List<HourlyUsageEntity>) {
+        deleteHourlyUsageForDate(date)
+        if (usages.isNotEmpty()) {
+            insertAll(usages)
+        }
+    }
 }

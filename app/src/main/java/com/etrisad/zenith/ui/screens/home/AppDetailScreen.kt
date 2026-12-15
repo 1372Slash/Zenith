@@ -13,10 +13,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.GenericShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.TrendingDown
-import androidx.compose.material.icons.automirrored.outlined.TrendingUp
-import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
@@ -80,6 +76,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.*
+import com.etrisad.zenith.ui.icons.ZenithIcon
+import com.etrisad.zenith.ui.icons.ZenithIcons
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -342,6 +340,7 @@ fun AppDetailScreen(
                             AppCategoryCard(
                                 category = category,
                                 isSuggested = categoryCatalog.isSuggested(packageName, uiState.appName),
+                                sharedOrigin = AppSharedTransition.ORIGIN_APP_DETAIL_CATEGORY,
                                 onClick = { showCategorySheet = true },
                                 onDetailsClick = { onOpenCategoryDetails(category) },
                                 shape = RoundedCornerShape(8.dp)
@@ -682,8 +681,8 @@ fun AppHeader(
                             .background(MaterialTheme.colorScheme.surfaceVariant),
                         contentAlignment = Alignment.Center
                     ) {
-                        Icon(
-                            imageVector = if (isWebsite) Icons.Outlined.Language else Icons.Outlined.Android,
+                        ZenithIcon(
+                            symbol = if (isWebsite) ZenithIcons.Language else ZenithIcons.Android,
                             contentDescription = null,
                             modifier = Modifier.size(48.dp),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = iconAlpha)
@@ -711,8 +710,8 @@ fun AppHeader(
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
                     ) {
-                        Icon(
-                            imageVector = Icons.Outlined.LocalFireDepartment,
+                        ZenithIcon(
+                            symbol = ZenithIcons.LocalFireDepartment,
                             contentDescription = "Streak",
                             modifier = Modifier.size(14.dp),
                             tint = MaterialTheme.colorScheme.onTertiary
@@ -745,14 +744,14 @@ fun AppHeader(
 
                         val progress = if (pauseEndTimestamp == 0L) 1f
                         else (remainingPauseMillis.toFloat() / initialPauseDuration).coerceIn(0f, 1f)
-                        Triple(progress, Icons.Outlined.Pause, MaterialTheme.colorScheme.secondary)
+                        Triple(progress, ZenithIcons.Pause, MaterialTheme.colorScheme.secondary)
                     }
                     else -> {
                         val resetPeriodMillis = (shield?.refreshPeriodMinutes ?: 0) * 60 * 1000L
                         val progress = if (resetPeriodMillis > 0) {
                             (remainingResetMillis.toFloat() / resetPeriodMillis).coerceIn(0f, 1f)
                         } else 1f
-                        Triple(progress, Icons.Outlined.History, MaterialTheme.colorScheme.error)
+                        Triple(progress, ZenithIcons.History, MaterialTheme.colorScheme.error)
                     }
                 }
 
@@ -779,8 +778,8 @@ fun AppHeader(
                                 trackColor = badgeColor.copy(alpha = 0.2f),
                                 strokeCap = StrokeCap.Round
                             )
-                            Icon(
-                                imageVector = badgeIcon,
+                            ZenithIcon(
+                                symbol = badgeIcon,
                                 contentDescription = null,
                                 modifier = Modifier.size(14.dp),
                                 tint = badgeColor
@@ -996,8 +995,8 @@ fun UsageTrendsRow(
                         val isPositiveTrend = if (focusType == FocusType.GOAL) isUp else !isUp
                         val trendColor = if (isPositiveTrend) Color(0xFF4CAF50) else MaterialTheme.colorScheme.error
 
-                        Icon(
-                            imageVector = if (isUp) Icons.AutoMirrored.Outlined.TrendingUp else Icons.AutoMirrored.Outlined.TrendingDown,
+                        ZenithIcon(
+                            symbol = if (isUp) ZenithIcons.TrendingUp else ZenithIcons.TrendingDown,
                             contentDescription = null,
                             modifier = Modifier.size(20.dp),
                             tint = trendColor
@@ -1137,8 +1136,8 @@ fun StreakCard(
                         .background(MaterialTheme.colorScheme.tertiaryContainer),
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(
-                        imageVector = Icons.Outlined.Bolt,
+                    ZenithIcon(
+                        symbol = ZenithIcons.Bolt,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.onTertiaryContainer,
                         modifier = Modifier.size(18.dp)
@@ -1201,8 +1200,8 @@ fun PauseShieldCard(
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(
-                    Icons.Outlined.PauseCircle,
+                ZenithIcon(
+                    ZenithIcons.PauseCircle,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.secondary
                 )
@@ -1222,8 +1221,8 @@ fun PauseShieldCard(
                 }
             }
             IconButton(onClick = onPauseClick) {
-                Icon(
-                    Icons.Outlined.ChevronRight,
+                ZenithIcon(
+                    ZenithIcons.ChevronRight,
                     contentDescription = "Pause",
                     tint = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -1269,8 +1268,8 @@ fun ResumeCard(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Row(modifier = Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        Icons.Outlined.PlayCircle,
+                    ZenithIcon(
+                        ZenithIcons.PlayCircle,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.primary
                     )
@@ -1310,8 +1309,8 @@ fun ResumeCard(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Icon(
-                        Icons.Outlined.Timer,
+                    ZenithIcon(
+                        ZenithIcons.Timer,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.outline,
                         modifier = Modifier.size(16.dp)
@@ -1375,8 +1374,8 @@ fun SecondaryStatsRow(
                 )
                 Spacer(modifier = Modifier.height(4.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        imageVector = Icons.Outlined.Launch,
+                    ZenithIcon(
+                        symbol = ZenithIcons.Launch,
                         contentDescription = null,
                         modifier = Modifier.size(18.dp),
                         tint = MaterialTheme.colorScheme.primary
@@ -1412,8 +1411,8 @@ fun PeakHourCard(
                     .padding(16.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Icon(
-                    imageVector = Icons.Outlined.Timeline,
+                ZenithIcon(
+                    symbol = ZenithIcons.Timeline,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.size(20.dp)
@@ -1493,8 +1492,8 @@ fun HourlyUsageChart(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        imageVector = Icons.Outlined.Schedule,
+                    ZenithIcon(
+                        symbol = ZenithIcons.Schedule,
                         contentDescription = null,
                         tint = accentColor,
                         modifier = Modifier.size(20.dp)
@@ -1639,8 +1638,8 @@ fun BatteryUsageCard(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.weight(1f)
             ) {
-                Icon(
-                    imageVector = Icons.Outlined.BatteryChargingFull,
+                ZenithIcon(
+                    symbol = ZenithIcons.BatteryChargingFull,
                     contentDescription = null,
                     modifier = Modifier.size(24.dp),
                     tint = MaterialTheme.colorScheme.primary
@@ -1673,8 +1672,8 @@ fun BatteryUsageCard(
                     contentColor = MaterialTheme.colorScheme.primary
                 )
             ) {
-                Icon(
-                    imageVector = Icons.Outlined.Refresh,
+                ZenithIcon(
+                    symbol = ZenithIcons.Refresh,
                     contentDescription = "Reset",
                     modifier = Modifier.size(18.dp)
                 )
@@ -1703,8 +1702,8 @@ fun DeleteShieldCard(
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(
-                    Icons.Outlined.Delete,
+                ZenithIcon(
+                    ZenithIcons.Delete,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.error
                 )
@@ -1724,8 +1723,8 @@ fun DeleteShieldCard(
                 }
             }
             IconButton(onClick = onDelete) {
-                Icon(
-                    Icons.Outlined.ChevronRight,
+                ZenithIcon(
+                    ZenithIcons.ChevronRight,
                     contentDescription = "Delete",
                     tint = MaterialTheme.colorScheme.onSurfaceVariant
                 )

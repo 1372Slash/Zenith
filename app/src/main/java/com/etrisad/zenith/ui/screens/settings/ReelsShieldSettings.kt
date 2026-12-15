@@ -9,23 +9,23 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
-import androidx.compose.material.icons.outlined.History
-import androidx.compose.material.icons.outlined.Tune
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
@@ -74,6 +74,8 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
+import com.etrisad.zenith.ui.icons.ZenithIcon
+import com.etrisad.zenith.ui.icons.ZenithIcons
 
 private const val MIN_REELS_LIMIT = 5
 private val MAX_REELS_LIMIT = MAX_REELS_SHIELD_DAILY_LIMIT
@@ -241,8 +243,8 @@ fun ReelsShieldAppsCard(
                             .background(MaterialTheme.colorScheme.primaryContainer),
                         contentAlignment = Alignment.Center
                     ) {
-                        Icon(
-                            imageVector = Icons.Outlined.Tune,
+                        ZenithIcon(
+                            symbol = ZenithIcons.Tune,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.onPrimaryContainer,
                             modifier = Modifier.size(20.dp)
@@ -370,8 +372,8 @@ fun ReelsShieldAppsCard(
                                 }
                             }
                             Spacer(modifier = Modifier.width(2.dp))
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Outlined.KeyboardArrowRight,
+                            ZenithIcon(
+                                symbol = ZenithIcons.KeyboardArrowRight,
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
                             )
@@ -384,21 +386,19 @@ fun ReelsShieldAppsCard(
     }
 }
 
-internal fun reelsGroupShape(index: Int, total: Int): Shape = when {
-    total <= 1 -> RoundedCornerShape(24.dp)
-    index == 0 -> RoundedCornerShape(
-        topStart = 24.dp,
-        topEnd = 24.dp,
-        bottomStart = 8.dp,
-        bottomEnd = 8.dp
-    )
-    index == total - 1 -> RoundedCornerShape(
-        topStart = 8.dp,
-        topEnd = 8.dp,
-        bottomStart = 24.dp,
-        bottomEnd = 24.dp
-    )
-    else -> RoundedCornerShape(8.dp)
+@Composable
+internal fun reelsGroupShape(index: Int, total: Int): Shape {
+    val (tlT, trT, blT, brT) = when {
+        total <= 1 -> listOf(24.dp, 24.dp, 24.dp, 24.dp)
+        index == 0 -> listOf(24.dp, 24.dp, 8.dp, 8.dp)
+        index == total - 1 -> listOf(8.dp, 8.dp, 24.dp, 24.dp)
+        else -> listOf(8.dp, 8.dp, 8.dp, 8.dp)
+    }
+    val tl by animateDpAsState(tlT, animationSpec = tween(260), label = "reelsTl")
+    val tr by animateDpAsState(trT, animationSpec = tween(260), label = "reelsTr")
+    val bl by animateDpAsState(blT, animationSpec = tween(260), label = "reelsBl")
+    val br by animateDpAsState(brT, animationSpec = tween(260), label = "reelsBr")
+    return RoundedCornerShape(topStart = tl, topEnd = tr, bottomStart = bl, bottomEnd = br)
 }
 
 @Composable
@@ -455,6 +455,8 @@ fun ReelsShieldAppLimitSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .imePadding()
+                .verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp)
                 .padding(bottom = 16.dp)
                 .navigationBarsPadding()
@@ -734,8 +736,8 @@ fun ReelsShieldHistoryDetailHeader(
                 .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Icon(
-                imageVector = Icons.Outlined.History,
+            ZenithIcon(
+                symbol = ZenithIcons.History,
                 contentDescription = null,
                 modifier = Modifier.size(16.dp),
                 tint = accentColor

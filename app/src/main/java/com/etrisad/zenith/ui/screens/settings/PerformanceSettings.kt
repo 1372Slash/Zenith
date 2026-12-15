@@ -14,12 +14,10 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.outlined.*
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -28,7 +26,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -55,6 +52,9 @@ import com.etrisad.zenith.service.SharedMonitoringState
 import com.etrisad.zenith.ui.components.BankingWarningBottomSheet
 import com.etrisad.zenith.util.isAccessibilityServiceEnabled
 import kotlinx.coroutines.launch
+import com.etrisad.zenith.ui.icons.MaterialSymbol
+import com.etrisad.zenith.ui.icons.ZenithIcon
+import com.etrisad.zenith.ui.icons.ZenithIcons
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -136,9 +136,9 @@ fun PerformanceSettings(
                 ) {
                     Crossfade(targetState = iconState, animationSpec = spring(0.8f, 400f), label = "profileIcon") { state ->
                         when (state) {
-                            0 -> Icon(Icons.Filled.Check, contentDescription = null, tint = iconTint, modifier = Modifier.size(20.dp))
-                            1 -> Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = iconTint, modifier = Modifier.size(20.dp))
-                            2 -> Icon(Icons.Outlined.Tune, contentDescription = null, tint = iconTint, modifier = Modifier.size(20.dp))
+                            0 -> ZenithIcon(ZenithIcons.Check, contentDescription = null, tint = iconTint, modifier = Modifier.size(20.dp))
+                            1 -> ZenithIcon(ZenithIcons.KeyboardArrowRight, contentDescription = null, tint = iconTint, modifier = Modifier.size(20.dp))
+                            2 -> ZenithIcon(ZenithIcons.Tune, contentDescription = null, tint = iconTint, modifier = Modifier.size(20.dp))
                         }
                     }
                 }
@@ -188,7 +188,7 @@ fun PerformanceSettings(
         description = "Pause monitoring during hours you never use your phone. Works with screen-off to save battery overnight.",
         checked = preferences.disableTrackingAtUnusedHours,
         onCheckedChange = onDisableTrackingAtUnusedHoursChange,
-        icon = Icons.Outlined.Nightlight,
+        icon = ZenithIcons.Nightlight,
         shape = if (preferences.disableTrackingAtUnusedHours) RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
                 else RoundedCornerShape(24.dp)
     )
@@ -456,11 +456,13 @@ fun PerformanceTuningPanel(
     var hasAccessibility by remember { mutableStateOf(isAccessibilityServiceEnabled(context)) }
     var showBankingWarning by remember { mutableStateOf(false) }
 
-    val installedBankingApps = remember {
-        val allInstalled = context.packageManager.getInstalledApplications(0)
-            .map { it.packageName }
-            .toSet()
-        SharedMonitoringState.FINANCIAL_APPS.filter { it in allInstalled }
+    var installedBankingApps by remember { mutableStateOf<List<String>>(emptyList()) }
+    LaunchedEffect(Unit) {
+        installedBankingApps = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            SharedMonitoringState.FINANCIAL_APPS.filter {
+                com.etrisad.zenith.util.InstalledAppsCache.isPackageInstalled(context, it)
+            }
+        }
     }
 
     DisposableEffect(lifecycleOwner) {
@@ -516,7 +518,7 @@ fun PerformanceTuningPanel(
             showBankingWarning = true
         },
         onInfoClick = { showBankingWarning = true },
-        icon = Icons.Outlined.AccessibilityNew,
+        icon = ZenithIcons.AccessibilityNew,
         position = TuningGroupPosition.Top
     )
     Spacer(modifier = Modifier.height(4.dp))
@@ -525,7 +527,7 @@ fun PerformanceTuningPanel(
         description = "Require Accessibility Service to be granted for permission checks",
         checked = preferences.accessibilityRequired,
         onCheckedChange = onAccessibilityRequiredChange,
-        icon = Icons.Outlined.Lock,
+        icon = ZenithIcons.Lock,
         shape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
     )
     Spacer(modifier = Modifier.height(4.dp))
@@ -538,7 +540,7 @@ fun PerformanceTuningPanel(
                 preferencesRepository?.setAccessibilityActiveNotificationEnabled(checked)
             }
         },
-        icon = Icons.Outlined.WarningAmber,
+        icon = ZenithIcons.WarningAmber,
         shape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
     )
     Spacer(modifier = Modifier.height(16.dp))
@@ -586,8 +588,8 @@ fun PerformanceTuningPanel(
                     .background(MaterialTheme.colorScheme.primaryContainer, CircleShape),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(
-                    Icons.Outlined.Tune, contentDescription = null,
+                ZenithIcon(
+                    ZenithIcons.Tune, contentDescription = null,
                     tint = MaterialTheme.colorScheme.onPrimaryContainer,
                     modifier = Modifier.size(20.dp)
                 )
@@ -606,8 +608,8 @@ fun PerformanceTuningPanel(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
-            Icon(
-                Icons.Outlined.ExpandMore,
+            ZenithIcon(
+                ZenithIcons.ExpandMore,
                 contentDescription = if (tuningExpanded) "Collapse" else "Expand",
                 modifier = Modifier.rotate(tuningChevronRotation),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant
@@ -628,13 +630,13 @@ fun PerformanceTuningPanel(
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
-                    GroupHeader("Check Interval", Icons.Outlined.Timer)
+                    GroupHeader("Check Interval", ZenithIcons.Timer)
                     Spacer(modifier = Modifier.height(8.dp))
                     SliderItem("Overlay Active", "How often to check when overlay is visible",
-                        a11yActive / 1000f, 30f..600f, "s", Icons.Outlined.Visibility,
+                        a11yActive / 1000f, 30f..600f, "s", ZenithIcons.Visibility,
                         onChange = { a11yActive = (it * 1000).toLong(); autoSwitch() })
                     SliderItem("Overlay Hidden", "How often to check when overlay is hidden",
-                        a11yInactive / 1000f, 1f..10f, "s", Icons.Outlined.VisibilityOff, 9,
+                        a11yInactive / 1000f, 1f..10f, "s", ZenithIcons.VisibilityOff, 9,
                         onChange = { a11yInactive = (it * 1000).toLong(); autoSwitch() })
                 }
             }
@@ -646,13 +648,13 @@ fun PerformanceTuningPanel(
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
-                    GroupHeader("Power Saving", Icons.Outlined.BatteryChargingFull)
+                    GroupHeader("Power Saving", ZenithIcons.BatteryChargingFull)
                     Spacer(modifier = Modifier.height(8.dp))
                     SliderItem("Screen Off", "How often to check when screen is off",
-                        screenOff / 60000f, 1f..30f, "min", Icons.Outlined.ScreenLockPortrait, 29,
+                        screenOff / 60000f, 1f..30f, "min", ZenithIcons.ScreenLockPortrait, 29,
                         onChange = { screenOff = (it * 60000).toLong(); autoSwitch() })
                     SliderItem("Battery Saver", "How often to check during power saving",
-                        powerSave / 60000f, 1f..30f, "min", Icons.Outlined.BatteryStd, 29,
+                        powerSave / 60000f, 1f..30f, "min", ZenithIcons.BatteryStd, 29,
                         onChange = { powerSave = (it * 60000).toLong(); autoSwitch() })
                 }
             }
@@ -664,13 +666,13 @@ fun PerformanceTuningPanel(
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
-                    GroupHeader("Data Refresh", Icons.Outlined.Storage)
+                    GroupHeader("Data Refresh", ZenithIcons.Storage)
                     Spacer(modifier = Modifier.height(8.dp))
                     SliderItem("Usage Stats", "Refresh app usage from system",
-                        usageCache / 60000f, 0.17f..60f, "min", Icons.Outlined.Refresh,
+                        usageCache / 60000f, 0.17f..60f, "min", ZenithIcons.Refresh,
                         onChange = { usageCache = (it * 60000).toLong(); autoSwitch() })
                     SliderItem("App List", "Refresh list of installed apps",
-                        launcherCache / 60000f, 5f..240f, "min", Icons.Outlined.Apps,
+                        launcherCache / 60000f, 5f..240f, "min", ZenithIcons.Apps,
                         onChange = { launcherCache = (it * 60000).toLong(); autoSwitch() })
                 }
             }
@@ -682,13 +684,13 @@ fun PerformanceTuningPanel(
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
-                    GroupHeader("Storage", Icons.Outlined.Save)
+                    GroupHeader("Storage", ZenithIcons.Save)
                     Spacer(modifier = Modifier.height(8.dp))
                     SliderItem("Save Data", "Write usage data to storage",
-                        dbWrite / 60000f, 1f..30f, "min", Icons.Outlined.Storage, 29,
+                        dbWrite / 60000f, 1f..30f, "min", ZenithIcons.Storage, 29,
                         onChange = { dbWrite = (it * 60000).toLong(); autoSwitch() })
                     SliderItem("Save Data (Near)", "More frequent saves near daily limit",
-                        dbWriteNear / 60000f, 0.5f..10f, "min", Icons.Outlined.TimerOff,
+                        dbWriteNear / 60000f, 0.5f..10f, "min", ZenithIcons.TimerOff,
                         onChange = { dbWriteNear = (it * 60000).toLong(); autoSwitch() })
                 }
             }
@@ -719,7 +721,7 @@ fun PerformanceTuningPanel(
                     .background(MaterialTheme.colorScheme.primaryContainer),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(Icons.Outlined.Timer, contentDescription = null,
+                ZenithIcon(ZenithIcons.Timer, contentDescription = null,
                     tint = MaterialTheme.colorScheme.onPrimaryContainer)
             }
             Spacer(modifier = Modifier.width(16.dp))
@@ -731,8 +733,8 @@ fun PerformanceTuningPanel(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 2)
             }
-            Icon(
-                Icons.Outlined.ExpandMore,
+            ZenithIcon(
+                ZenithIcons.ExpandMore,
                 contentDescription = if (delayExpanded) "Collapse" else "Expand",
                 modifier = Modifier.rotate(delayChevronRotation),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant
@@ -752,10 +754,10 @@ fun PerformanceTuningPanel(
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
-                    GroupHeader("Power & Overlay", Icons.Outlined.BatteryChargingFull)
+                    GroupHeader("Power & Overlay", ZenithIcons.BatteryChargingFull)
                     Spacer(modifier = Modifier.height(8.dp))
-                    DelaySliderItem(label = "Power Save Mode", description = "Checks less often when your battery is low", icon = Icons.Outlined.BatteryChargingFull, value = delayPowerSave, onValueChange = { v -> delayPowerSave = v; autoSwitch() }, onReset = { delayPowerSave = 5000L; autoSwitch() }, range = 500f..15000f)
-                    DelaySliderItem(label = "Overlay Showing", description = "How often it checks while the overlay is visible", icon = Icons.Outlined.Visibility, value = delayOverlayShowing, onValueChange = { v -> delayOverlayShowing = v; autoSwitch() }, onReset = { delayOverlayShowing = 8000L; autoSwitch() }, range = 500f..15000f)
+                    DelaySliderItem(label = "Power Save Mode", description = "Checks less often when your battery is low", icon = ZenithIcons.BatteryChargingFull, value = delayPowerSave, onValueChange = { v -> delayPowerSave = v; autoSwitch() }, onReset = { delayPowerSave = 5000L; autoSwitch() }, range = 500f..15000f)
+                    DelaySliderItem(label = "Overlay Showing", description = "How often it checks while the overlay is visible", icon = ZenithIcons.Visibility, value = delayOverlayShowing, onValueChange = { v -> delayOverlayShowing = v; autoSwitch() }, onReset = { delayOverlayShowing = 8000L; autoSwitch() }, range = 500f..15000f)
                 }
             }
 
@@ -766,11 +768,11 @@ fun PerformanceTuningPanel(
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
-                    GroupHeader("Goal Shield", Icons.Outlined.Flag)
+                    GroupHeader("Goal Shield", ZenithIcons.Flag)
                     Spacer(modifier = Modifier.height(8.dp))
-                    DelaySliderItem(label = "Near (<1m)", description = "Time is almost up, check more often", icon = Icons.Outlined.Flag, value = delayGoalNear, onValueChange = { v -> delayGoalNear = v; autoSwitch() }, onReset = { delayGoalNear = 600L; autoSwitch() }, range = 100f..10000f)
-                    DelaySliderItem(label = "Mid (<5m)", description = "A few minutes left, moderate checking", icon = Icons.Outlined.Flag, value = delayGoalMid, onValueChange = { v -> delayGoalMid = v; autoSwitch() }, onReset = { delayGoalMid = 1200L; autoSwitch() }, range = 100f..10000f)
-                    DelaySliderItem(label = "Far (>5m)", description = "Plenty of time left, can take it easy", icon = Icons.Outlined.Flag, value = delayGoalFar, onValueChange = { v -> delayGoalFar = v; autoSwitch() }, onReset = { delayGoalFar = 1800L; autoSwitch() }, range = 100f..10000f)
+                    DelaySliderItem(label = "Near (<1m)", description = "Time is almost up, check more often", icon = ZenithIcons.Flag, value = delayGoalNear, onValueChange = { v -> delayGoalNear = v; autoSwitch() }, onReset = { delayGoalNear = 600L; autoSwitch() }, range = 100f..10000f)
+                    DelaySliderItem(label = "Mid (<5m)", description = "A few minutes left, moderate checking", icon = ZenithIcons.Flag, value = delayGoalMid, onValueChange = { v -> delayGoalMid = v; autoSwitch() }, onReset = { delayGoalMid = 1200L; autoSwitch() }, range = 100f..10000f)
+                    DelaySliderItem(label = "Far (>5m)", description = "Plenty of time left, can take it easy", icon = ZenithIcons.Flag, value = delayGoalFar, onValueChange = { v -> delayGoalFar = v; autoSwitch() }, onReset = { delayGoalFar = 1800L; autoSwitch() }, range = 100f..10000f)
                 }
             }
 
@@ -781,12 +783,12 @@ fun PerformanceTuningPanel(
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
-                    GroupHeader("Regular Shield", Icons.Outlined.Security)
+                    GroupHeader("Regular Shield", ZenithIcons.Security)
                     Spacer(modifier = Modifier.height(8.dp))
-                    DelaySliderItem(label = "Near (<1m)", description = "Almost done, keep a close eye", icon = Icons.Outlined.Security, value = delayShieldNear, onValueChange = { v -> delayShieldNear = v; autoSwitch() }, onReset = { delayShieldNear = 600L; autoSwitch() }, range = 100f..10000f)
-                    DelaySliderItem(label = "Mid (>1m)", description = "Still going, check at a normal pace", icon = Icons.Outlined.Security, value = delayShieldMid, onValueChange = { v -> delayShieldMid = v; autoSwitch() }, onReset = { delayShieldMid = 1500L; autoSwitch() }, range = 100f..10000f)
-                    DelaySliderItem(label = "Far (>10m)", description = "Long session ahead, no rush to check", icon = Icons.Outlined.Security, value = delayShieldFar, onValueChange = { v -> delayShieldFar = v; autoSwitch() }, onReset = { delayShieldFar = 3000L; autoSwitch() }, range = 100f..15000f)
-                    DelaySliderItem(label = "Very Far (>1h)", description = "Hours left, barely needs checking", icon = Icons.Outlined.Security, value = delayShieldVeryFar, onValueChange = { v -> delayShieldVeryFar = v; autoSwitch() }, onReset = { delayShieldVeryFar = 5000L; autoSwitch() }, range = 100f..15000f)
+                    DelaySliderItem(label = "Near (<1m)", description = "Almost done, keep a close eye", icon = ZenithIcons.Security, value = delayShieldNear, onValueChange = { v -> delayShieldNear = v; autoSwitch() }, onReset = { delayShieldNear = 600L; autoSwitch() }, range = 100f..10000f)
+                    DelaySliderItem(label = "Mid (>1m)", description = "Still going, check at a normal pace", icon = ZenithIcons.Security, value = delayShieldMid, onValueChange = { v -> delayShieldMid = v; autoSwitch() }, onReset = { delayShieldMid = 1500L; autoSwitch() }, range = 100f..10000f)
+                    DelaySliderItem(label = "Far (>10m)", description = "Long session ahead, no rush to check", icon = ZenithIcons.Security, value = delayShieldFar, onValueChange = { v -> delayShieldFar = v; autoSwitch() }, onReset = { delayShieldFar = 3000L; autoSwitch() }, range = 100f..15000f)
+                    DelaySliderItem(label = "Very Far (>1h)", description = "Hours left, barely needs checking", icon = ZenithIcons.Security, value = delayShieldVeryFar, onValueChange = { v -> delayShieldVeryFar = v; autoSwitch() }, onReset = { delayShieldVeryFar = 5000L; autoSwitch() }, range = 100f..15000f)
                 }
             }
 
@@ -797,9 +799,9 @@ fun PerformanceTuningPanel(
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
-                    GroupHeader("Default", Icons.Outlined.TouchApp)
+                    GroupHeader("Default", ZenithIcons.TouchApp)
                     Spacer(modifier = Modifier.height(8.dp))
-                    DelaySliderItem(label = "Default Interval", description = "Used when nothing else is active", icon = Icons.Outlined.TouchApp, value = delayDefault, onValueChange = { v -> delayDefault = v; autoSwitch() }, onReset = { delayDefault = 1200L; autoSwitch() }, range = 100f..10000f)
+                    DelaySliderItem(label = "Default Interval", description = "Used when nothing else is active", icon = ZenithIcons.TouchApp, value = delayDefault, onValueChange = { v -> delayDefault = v; autoSwitch() }, onReset = { delayDefault = 1200L; autoSwitch() }, range = 100f..10000f)
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.End
@@ -815,7 +817,7 @@ fun PerformanceTuningPanel(
                             contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
                             modifier = Modifier.height(32.dp)
                         ) {
-                            Icon(Icons.Outlined.RestartAlt, contentDescription = null, modifier = Modifier.size(16.dp))
+                            ZenithIcon(ZenithIcons.RestartAlt, contentDescription = null, modifier = Modifier.size(16.dp))
                             Spacer(Modifier.width(4.dp))
                             Text("Reset All", style = MaterialTheme.typography.labelMedium)
                         }
@@ -830,7 +832,7 @@ fun PerformanceTuningPanel(
 fun DelaySliderItem(
     label: String,
     description: String,
-    icon: ImageVector,
+    icon: MaterialSymbol,
     value: Long,
     onValueChange: (Long) -> Unit,
     onReset: () -> Unit,
@@ -853,7 +855,7 @@ fun DelaySliderItem(
 
     Column(modifier = Modifier.padding(vertical = 6.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-            Icon(icon, contentDescription = null,
+            ZenithIcon(icon, contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(20.dp))
             Spacer(modifier = Modifier.width(12.dp))
@@ -866,8 +868,8 @@ fun DelaySliderItem(
                         onClick = onReset,
                         modifier = Modifier.size(16.dp)
                     ) {
-                        Icon(
-                            imageVector = Icons.Outlined.RestartAlt,
+                        ZenithIcon(
+                            symbol = ZenithIcons.RestartAlt,
                             contentDescription = "Reset",
                             tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.6f),
                             modifier = Modifier.size(12.dp)
@@ -903,9 +905,9 @@ fun DelaySliderItem(
 }
 
 @Composable
-private fun GroupHeader(text: String, icon: ImageVector) {
+private fun GroupHeader(text: String, icon: MaterialSymbol) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Icon(icon, contentDescription = null,
+        ZenithIcon(icon, contentDescription = null,
             tint = MaterialTheme.colorScheme.primary,
             modifier = Modifier.size(18.dp))
         Spacer(modifier = Modifier.width(8.dp))
@@ -950,6 +952,7 @@ private fun BatteryWarningBottomSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
                 .padding(24.dp)
                 .navigationBarsPadding(),
             horizontalAlignment = Alignment.CenterHorizontally
@@ -966,8 +969,8 @@ private fun BatteryWarningBottomSheet(
                 color = MaterialTheme.colorScheme.errorContainer
             ) {
                 Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        imageVector = Icons.Outlined.WarningAmber,
+                    ZenithIcon(
+                        symbol = ZenithIcons.WarningAmber,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.error,
                         modifier = Modifier.size(32.dp)
@@ -1054,7 +1057,7 @@ private fun SliderItem(
     value: Float,
     range: ClosedFloatingPointRange<Float>,
     unit: String,
-    icon: ImageVector,
+    icon: MaterialSymbol,
     steps: Int = 0,
     onChange: (Float) -> Unit,
 ) {
@@ -1075,7 +1078,7 @@ private fun SliderItem(
 
     Column(modifier = Modifier.padding(vertical = 6.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-            Icon(icon, contentDescription = null,
+            ZenithIcon(icon, contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(20.dp))
             Spacer(modifier = Modifier.width(12.dp))
@@ -1141,7 +1144,7 @@ private fun TuningPermissionItemRow(
     description: String,
     isGranted: Boolean,
     onClick: () -> Unit,
-    icon: ImageVector,
+    icon: MaterialSymbol,
     position: TuningGroupPosition = TuningGroupPosition.Middle,
     onInfoClick: (() -> Unit)? = null
 ) {
@@ -1183,7 +1186,7 @@ private fun TuningPermissionItemRow(
                     ),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(
+                ZenithIcon(
                     icon,
                     contentDescription = null,
                     modifier = Modifier.size(20.dp),
@@ -1214,8 +1217,8 @@ private fun TuningPermissionItemRow(
             Spacer(modifier = Modifier.width(16.dp))
 
             if (isGranted) {
-                Icon(
-                    Icons.Outlined.CheckCircle,
+                ZenithIcon(
+                    ZenithIcons.CheckCircle,
                     "Granted",
                     tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.size(24.dp)
@@ -1227,8 +1230,8 @@ private fun TuningPermissionItemRow(
                             onClick = onInfoClick,
                             modifier = Modifier.size(24.dp)
                         ) {
-                            Icon(
-                                Icons.Outlined.Info,
+                            ZenithIcon(
+                                ZenithIcons.Info,
                                 contentDescription = "Info",
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.size(18.dp)

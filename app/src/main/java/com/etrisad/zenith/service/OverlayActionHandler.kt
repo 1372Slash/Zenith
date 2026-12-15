@@ -44,6 +44,7 @@ class OverlayActionHandler(
     private val getTotalUsageToday: (String) -> Long,
     private val getTotalGlobalUsageToday: () -> Long,
     private val preferencesRepository: UserPreferencesRepository? = null,
+    private val isInteractiveCheck: (() -> Boolean)? = null,
 ) {
     private val allowedApps get() = shieldRepository.allowedApps
     private val mindfulGatewayStates get() = shieldRepository.mindfulGatewayStates
@@ -167,9 +168,7 @@ class OverlayActionHandler(
             val domain = WebsiteRepository.extractDomainFromPackageName(packageName)
             return WebsiteRepository.getDisplayName(domain, domain)
         }
-        return try {
-            packageManager.getApplicationLabel(packageManager.getApplicationInfo(packageName, 0)).toString()
-        } catch (_: Exception) { packageName }
+        return com.etrisad.zenith.util.InstalledAppsCache.getAppLabel(packageManager, packageName)
     }
 
     fun showShieldOverlay(
@@ -182,7 +181,8 @@ class OverlayActionHandler(
         updateShieldCache: (ShieldEntity?) -> Unit,
         getTotalUsageTodayFn: () -> Long,
     ) {
-        if (!AppStateHolder.isScreenOn.value) {
+        val screenActive = AppStateHolder.isScreenOn.value || (isInteractiveCheck?.invoke() == true)
+        if (!screenActive) {
             return
         }
         if (shield.type == FocusType.GOAL && !shield.isGoalOverlayEnabled) {
@@ -719,7 +719,8 @@ class OverlayActionHandler(
         recheckSchedules: (String) -> Unit = {},
         onAllowUseExtra: ((minutes: Int) -> Unit)? = null,
     ) {
-        if (!AppStateHolder.isScreenOn.value) {
+        val screenActive = AppStateHolder.isScreenOn.value || (isInteractiveCheck?.invoke() == true)
+        if (!screenActive) {
             return
         }
         scope.launch(Dispatchers.Main) {
@@ -779,7 +780,8 @@ class OverlayActionHandler(
     }
 
     fun showBedtimeOverlay(packageName: String) {
-        if (!AppStateHolder.isScreenOn.value) {
+        val screenActive = AppStateHolder.isScreenOn.value || (isInteractiveCheck?.invoke() == true)
+        if (!screenActive) {
             return
         }
         scope.launch(Dispatchers.Main) {
@@ -810,7 +812,8 @@ class OverlayActionHandler(
         recheckSchedules: (String) -> Unit,
         onAllowUseExtra: ((minutes: Int) -> Unit)? = null,
     ) {
-        if (!AppStateHolder.isScreenOn.value) {
+        val screenActive = AppStateHolder.isScreenOn.value || (isInteractiveCheck?.invoke() == true)
+        if (!screenActive) {
             return
         }
         scope.launch(Dispatchers.Main) {
@@ -859,13 +862,23 @@ class OverlayActionHandler(
     }
 
     fun shouldBypassBlocking(packageName: String): Boolean {
-        if (packageName == contextPkg) return true
         if (SharedMonitoringState.isPrivatePackage(packageName)) return true
 
         if (SharedMonitoringState.isPomodoroActive && !SharedMonitoringState.isPomodoroRelaxedMode) {
+            val strictLockActive = SharedMonitoringState.isPomodoroStrictLockMode &&
+                !SharedMonitoringState.isPomodoroBreakActive &&
+                !SharedMonitoringState.isPomodoroPaused
             if (packageName in SharedMonitoringState.CRITICAL_SYSTEM_PACKAGES) return true
-            if (SharedMonitoringState.isBlockingExempt(packageName)) return true
             if (isKeyboardApp(packageName)) return true
+            if (packageName.contains("dialer", ignoreCase = true) ||
+                packageName.contains("telecom", ignoreCase = true) ||
+                packageName.contains("incallui", ignoreCase = true)) return true
+            if (strictLockActive) {
+                if (packageName == contextPkg && SharedMonitoringState.strictLockAllowZenith) return true
+                return packageName in SharedMonitoringState.pomodoroAllowedPackages
+            }
+            if (packageName == contextPkg) return true
+            if (SharedMonitoringState.isBlockingExempt(packageName)) return true
             if (SharedMonitoringState.launcherPackages.contains(packageName) ||
                 SharedMonitoringState.defaultLauncherPackage == packageName ||
                 packageName.contains("launcher", ignoreCase = true) ||
@@ -897,6 +910,8 @@ class OverlayActionHandler(
                 packageName !in SharedMonitoringState.restrictedPackages
             } else false
         }
+
+        if (packageName == contextPkg) return true
 
         if (SharedMonitoringState.isGracePeriodActive) return true
 
@@ -1022,6 +1037,24 @@ class OverlayActionHandler(
         if (shouldBypassBlocking(packageName)) return false
 
         if (SharedMonitoringState.isPomodoroActive && !SharedMonitoringState.isPomodoroRelaxedMode) {
+            val strictLockActive = SharedMonitoringState.isPomodoroStrictLockMode &&
+                !SharedMonitoringState.isPomodoroBreakActive &&
+                !SharedMonitoringState.isPomodoroPaused
+            if (strictLockActive && packageName !in SharedMonitoringState.pomodoroAllowedPackages) {
+                val endTs = SharedMonitoringState.pomodoroSessionEndTimestamp
+                if (endTs > System.currentTimeMillis()) {
+                    scope.launch(Dispatchers.Main) {
+                        overlayManager.showStrictPhoneLockOverlay(
+                            packageName = packageName,
+                            sessionEndTimestamp = endTs,
+                            allowedPackages = SharedMonitoringState.pomodoroAllowedPackages,
+                            onLaunchAllowedApp = {},
+                            onTimerFinished = {}
+                        )
+                    }
+                    return true
+                }
+            }
             if (packageName !in SharedMonitoringState.pomodoroAllowedPackages) {
                 showPomodoroPuzzle(packageName, isBlocked = true)
                 return true
@@ -1035,10 +1068,34 @@ class OverlayActionHandler(
 
         if (SharedMonitoringState.isGracePeriodActive) return false
 
+        val prefs = SharedMonitoringState.currentPreferences ?: return false
+
+        if (prefs.blockAppsOnTargetReached && prefs.screenTimeTargetMinutes > 0 &&
+            packageName !in SharedMonitoringState.excludedFromTrackingPackages &&
+            !SharedMonitoringState.isPrivatePackage(packageName) &&
+            !SharedMonitoringState.isBlockingExempt(packageName)
+        ) {
+            val targetMs = prefs.screenTimeTargetMinutes * 60_000L
+            val totalGlobalUsageToday = getTotalGlobalUsageToday()
+            if (totalGlobalUsageToday >= targetMs) {
+                val dailyLimitSchedule = ScheduleEntity(
+                    id = -999L,
+                    name = "Daily Screen Time Limit",
+                    packageNames = listOf(packageName),
+                    startTime = "00:00",
+                    endTime = "23:59",
+                    mode = ScheduleMode.BLOCK,
+                    isActive = true,
+                    emergencyUseCount = 0,
+                    maxEmergencyUses = 0
+                )
+                showScheduleOverlay(packageName, dailyLimitSchedule, totalGlobalUsageToday, updateShieldCache, recheckSchedules)
+                return true
+            }
+        }
+
         val allowedUntil = allowedApps[packageName] ?: 0L
         if (System.currentTimeMillis() < allowedUntil) return false
-
-        val prefs = SharedMonitoringState.currentPreferences ?: return false
 
         if (SharedMonitoringState.isBedtimeActive) {
             if (packageName !in SharedMonitoringState.bedtimeWhitelistedPackages) {

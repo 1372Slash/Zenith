@@ -8,8 +8,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.foundation.pager.rememberPagerState
@@ -19,7 +17,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -34,6 +31,9 @@ import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Locale
+import com.etrisad.zenith.ui.icons.MaterialSymbol
+import com.etrisad.zenith.ui.icons.ZenithIcon
+import com.etrisad.zenith.ui.icons.ZenithIcons
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -80,8 +80,8 @@ fun RestoreConfirmationBottomSheet(
                     color = MaterialTheme.colorScheme.errorContainer
                 ) {
                     Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            imageVector = Icons.Outlined.WarningAmber,
+                        ZenithIcon(
+                            symbol = ZenithIcons.WarningAmber,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.error,
                             modifier = Modifier.size(32.dp)
@@ -125,7 +125,7 @@ fun RestoreConfirmationBottomSheet(
                         Spacer(modifier = Modifier.height(12.dp))
                         
                         BackupDetailItem(
-                            icon = Icons.Outlined.Storage,
+                            icon = ZenithIcons.Storage,
                             label = "Database",
                             status = if (metadata.hasDatabase) "Available" else "Not found",
                             isAvailable = metadata.hasDatabase
@@ -134,7 +134,7 @@ fun RestoreConfirmationBottomSheet(
                         Spacer(modifier = Modifier.height(8.dp))
                         
                         BackupDetailItem(
-                            icon = Icons.Outlined.Settings,
+                            icon = ZenithIcons.Settings,
                             label = "User Preferences",
                             status = if (metadata.hasPreferences) "Available" else "Not found",
                             isAvailable = metadata.hasPreferences
@@ -143,7 +143,7 @@ fun RestoreConfirmationBottomSheet(
                         if (metadata.latestUsageDate != null && metadata.latestUsageMillis != null) {
                             Spacer(modifier = Modifier.height(8.dp))
                             BackupDetailItem(
-                                icon = Icons.Outlined.History,
+                                icon = ZenithIcons.History,
                                 label = "Latest Record",
                                 status = "${metadata.latestUsageDate} - ${formatDuration(metadata.latestUsageMillis)}",
                                 isAvailable = true
@@ -536,7 +536,7 @@ private fun PiechartDetail(preferences: UserPreferences, metadata: BackupUtils.B
                                 modifier = Modifier.fillMaxSize(),
                                 error = {
                                     val isWebsite = pkg.startsWith("zenith-web:")
-                                    Icon(if (isWebsite) Icons.Outlined.Language else Icons.Outlined.Android, null, modifier = Modifier.size(14.dp), tint = MaterialTheme.colorScheme.outline)
+                                    ZenithIcon(if (isWebsite) ZenithIcons.Language else ZenithIcons.Android, null, modifier = Modifier.size(14.dp), tint = MaterialTheme.colorScheme.outline)
                                 }
                             )
                         }
@@ -583,8 +583,8 @@ fun HourlyStatsContent(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(
-                    imageVector = Icons.Outlined.Schedule,
+                ZenithIcon(
+                    symbol = ZenithIcons.Schedule,
                     contentDescription = null,
                     tint = accentColor,
                     modifier = Modifier.size(20.dp)
@@ -780,17 +780,17 @@ fun ZenithDashboard(
             modifier = Modifier.weight(1f),
             verticalArrangement = Arrangement.Center
         ) {
-            CategorySmallPreview(icon = Icons.Outlined.Shield, label = "Shield", value = formatDuration(shieldUsage), color = MaterialTheme.colorScheme.primary)
+            CategorySmallPreview(icon = ZenithIcons.Shield, label = "Shield", value = formatDuration(shieldUsage), color = MaterialTheme.colorScheme.primary)
             Spacer(modifier = Modifier.height(8.dp))
-            CategorySmallPreview(icon = Icons.Outlined.TrackChanges, label = "Goal", value = formatDuration(goalUsage), color = MaterialTheme.colorScheme.tertiary)
+            CategorySmallPreview(icon = ZenithIcons.TrackChanges, label = "Goal", value = formatDuration(goalUsage), color = MaterialTheme.colorScheme.tertiary)
             Spacer(modifier = Modifier.height(8.dp))
-            CategorySmallPreview(icon = Icons.Outlined.Android, label = "Other", value = formatDuration(otherUsage), color = MaterialTheme.colorScheme.secondary)
+            CategorySmallPreview(icon = ZenithIcons.Android, label = "Other", value = formatDuration(otherUsage), color = MaterialTheme.colorScheme.secondary)
         }
     }
 }
 
 @Composable
-private fun CategorySmallPreview(icon: ImageVector, label: String, value: String, color: Color) {
+private fun CategorySmallPreview(icon: MaterialSymbol, label: String, value: String, color: Color) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Box(modifier = Modifier.size(8.dp).clip(CircleShape).background(color))
         Spacer(modifier = Modifier.width(8.dp))
@@ -803,14 +803,14 @@ private fun CategorySmallPreview(icon: ImageVector, label: String, value: String
 
 @Composable
 private fun BackupDetailItem(
-    icon: ImageVector,
+    icon: MaterialSymbol,
     label: String,
     status: String,
     isAvailable: Boolean
 ) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Icon(
-            imageVector = icon,
+        ZenithIcon(
+            symbol = icon,
             contentDescription = null,
             modifier = Modifier.size(20.dp),
             tint = if (isAvailable) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)

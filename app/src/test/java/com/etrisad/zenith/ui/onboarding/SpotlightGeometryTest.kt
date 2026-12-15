@@ -96,4 +96,34 @@ class SpotlightGeometryTest {
         assertTrue(hole.rect.height >= 64f)
         assertEquals(200f, hole.center.x, 0.01f)
     }
+
+    @Test
+    fun `hole stays below top system inset and above bottom inset`() {
+        val insets = GuideInsets(left = 0, top = 48, right = 0, bottom = 32)
+        val underStatusBar = Rect(left = 16f, top = 10f, right = 384f, bottom = 90f)
+        val hole = underStatusBar.toSpotlightGeometry(
+            density = density,
+            container = viewport,
+            insets = insets
+        )
+
+        assertTrue(hole.rect.top >= insets.top + 8f)
+        assertTrue(hole.rect.bottom <= viewport.height - insets.bottom - 8f)
+    }
+
+    @Test
+    fun `tall target leaves reserved vertical room for tooltip`() {
+        val insets = GuideInsets(left = 0, top = 48, right = 0, bottom = 24)
+        val tallTarget = Rect(left = 16f, top = 120f, right = 384f, bottom = 760f)
+        val reserve = 280f
+        val hole = tallTarget.toSpotlightGeometry(
+            density = density,
+            container = viewport,
+            insets = insets,
+            minTooltipReservePx = reserve
+        )
+
+        val usableHeight = viewport.height - insets.top - insets.bottom - 16f
+        assertTrue(hole.rect.height <= usableHeight - reserve + 0.5f)
+    }
 }

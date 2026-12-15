@@ -6,14 +6,13 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -24,7 +23,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -36,6 +34,9 @@ import androidx.compose.ui.unit.dp
 import com.etrisad.zenith.ui.theme.ZenithTheme
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import com.etrisad.zenith.ui.icons.MaterialSymbol
+import com.etrisad.zenith.ui.icons.ZenithIcon
+import com.etrisad.zenith.ui.icons.ZenithIcons
 
 enum class ZenithButtonType {
     Filled, Tonal, Elevated, Outlined, Text, Hold
@@ -47,7 +48,7 @@ enum class ZenithButtonSize {
 
 data class ZenithToggleOption(
     val text: String? = null,
-    val icon: ImageVector? = null,
+    val icon: MaterialSymbol? = null,
     val weight: Float = 1f,
     val type: ZenithButtonType? = null,
     val selectedType: ZenithButtonType? = null,
@@ -68,7 +69,7 @@ fun ZenithButton(
     type: ZenithButtonType = ZenithButtonType.Filled,
     size: ZenithButtonSize = ZenithButtonSize.ExtraLarge,
     text: String? = null,
-    icon: ImageVector? = null,
+    icon: MaterialSymbol? = null,
     enabled: Boolean = true,
     onDisabledClick: (() -> Unit)? = null,
     isLoading: Boolean = false,
@@ -138,7 +139,7 @@ fun RowScope.ZenithButtonWeighted(
     type: ZenithButtonType = ZenithButtonType.Filled,
     size: ZenithButtonSize = ZenithButtonSize.ExtraLarge,
     text: String? = null,
-    icon: ImageVector? = null,
+    icon: MaterialSymbol? = null,
     enabled: Boolean = true,
     onDisabledClick: (() -> Unit)? = null,
     isLoading: Boolean = false,
@@ -231,7 +232,7 @@ private fun ZenithButtonCore(
     type: ZenithButtonType,
     size: ZenithButtonSize,
     text: String?,
-    icon: ImageVector?,
+    icon: MaterialSymbol?,
     enabled: Boolean,
     onDisabledClick: (() -> Unit)? = null,
     isLoading: Boolean,
@@ -524,10 +525,11 @@ private fun ZenithButtonCore(
                                 exit = fadeOut() + shrinkHorizontally()
                             ) {
                                 icon?.let {
-                                    Icon(
-                                        imageVector = it,
+                                    ZenithIcon(
+                                        symbol = it,
                                         contentDescription = null,
-                                        modifier = Modifier.size(resIconS)
+                                        modifier = Modifier.size(resIconS),
+                                        filled = selected
                                     )
                                 }
                             }
@@ -630,7 +632,7 @@ fun ZenithToggleButtonGroup(
                 text = if (showTextSelected) {
                     if (isSelected || isPressed || isTapped) option.text else null
                 } else option.text,
-                icon = if (isSelected && isMultiSelect && isShowingCheck && option.icon == null) Icons.Default.Check else option.icon,
+                icon = if (isSelected && isMultiSelect && isShowingCheck && option.icon == null) ZenithIcons.Check else option.icon,
                 isLoading = option.isLoading,
                 loadingProgress = option.loadingProgress,
                 backgroundProgress = option.backgroundProgress,
@@ -642,6 +644,111 @@ fun ZenithToggleButtonGroup(
                 contentScaleEnabled = isScalingEnabled,
                 shape = RoundedCornerShape(topStart = startR, bottomStart = startR, topEnd = endR, bottomEnd = endR)
             )
+        }
+    }
+}
+
+@Composable
+fun ZenithScrollableToggleGroup(
+    options: List<ZenithToggleOption>,
+    selectedIndex: Int,
+    onSelect: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+    size: ZenithButtonSize = ZenithButtonSize.Medium,
+    isInsideContainer: Boolean = false,
+    spacing: Dp = 4.dp
+) {
+    val resH = when (size) {
+        ZenithButtonSize.Small -> 32.dp
+        ZenithButtonSize.Medium -> 40.dp
+        ZenithButtonSize.Large -> 48.dp
+        ZenithButtonSize.ExtraLarge -> 56.dp
+    }
+
+    val pushTravel = 2.dp
+    val scrollState = rememberScrollState()
+    val density = LocalDensity.current
+    val scope = rememberCoroutineScope()
+    val sources = remember(options.size) { List(options.size) { MutableInteractionSource() } }
+    val presses = sources.map { it.collectIsPressedAsState() }
+    val taps = remember(options.size) { List(options.size) { mutableStateOf(false) } }
+
+    val pushes = options.indices.map { index ->
+        val active = index == selectedIndex || presses[index].value || taps[index].value
+        animateFloatAsState(
+            targetValue = if (active) 1f else 0f,
+            animationSpec = spring(
+                dampingRatio = Spring.DampingRatioLowBouncy,
+                stiffness = Spring.StiffnessMediumLow
+            ),
+            label = "push_$index"
+        ).value.coerceIn(0f, 1f)
+    }
+    val lift = with(density) { (pushTravel * (pushes.maxOrNull() ?: 0f)).toPx() }
+
+    Row(
+        modifier = modifier.horizontalScroll(scrollState),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Row(
+            modifier = Modifier.graphicsLayer { translationX = -lift },
+            horizontalArrangement = Arrangement.spacedBy(spacing),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            options.forEachIndexed { index, option ->
+                val isSelected = index == selectedIndex
+                val interactionSource = sources[index]
+                val push = pushes[index]
+                val active = push > 0.001f || isSelected
+                val corner by animateDpAsState(
+                    targetValue = if (active) resH / 2 else resH * 0.25f,
+                    animationSpec = spring(
+                        dampingRatio = Spring.DampingRatioNoBouncy,
+                        stiffness = Spring.StiffnessMediumLow
+                    ),
+                    label = "corner_$index"
+                )
+
+                val unselectedBg = if (isInsideContainer) {
+                    MaterialTheme.colorScheme.surface
+                } else {
+                    MaterialTheme.colorScheme.surfaceContainerLow
+                }
+                val unselectedContent = if (isInsideContainer) {
+                    MaterialTheme.colorScheme.onSurface
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                }
+
+                ZenithButton(
+                    onClick = {
+                        taps[index].value = true
+                        scope.launch {
+                            delay(100)
+                            taps[index].value = false
+                        }
+                        onSelect(index)
+                    },
+                    modifier = Modifier.padding(horizontal = pushTravel * push),
+                    type = if (isSelected) {
+                        option.selectedType ?: ZenithButtonType.Filled
+                    } else {
+                        option.type ?: ZenithButtonType.Tonal
+                    },
+                    size = size,
+                    text = option.text,
+                    icon = option.icon,
+                    isLoading = option.isLoading,
+                    loadingProgress = option.loadingProgress,
+                    backgroundProgress = option.backgroundProgress,
+                    containerColor = option.containerColor ?: if (isSelected) null else unselectedBg,
+                    contentColor = option.contentColor ?: if (isSelected) null else unselectedContent,
+                    enabled = option.enabled,
+                    selected = isSelected,
+                    interactionSource = interactionSource,
+                    shape = RoundedCornerShape(corner)
+                )
+            }
         }
     }
 }
@@ -713,9 +820,9 @@ fun ZenithButtonGallery() {
 
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("With Icons", style = MaterialTheme.typography.titleMedium)
-                ZenithButton(onClick = {}, icon = Icons.Default.Add, text = "Add Item", fillMaxWidth = true)
-                ZenithButton(onClick = {}, icon = Icons.Default.Settings, text = "Settings", type = ZenithButtonType.Outlined, fillMaxWidth = true)
-                ZenithButton(onClick = {}, icon = Icons.Default.Delete, type = ZenithButtonType.Tonal, contentColor = MaterialTheme.colorScheme.error)
+                ZenithButton(onClick = {}, icon = ZenithIcons.Add, text = "Add Item", fillMaxWidth = true)
+                ZenithButton(onClick = {}, icon = ZenithIcons.Settings, text = "Settings", type = ZenithButtonType.Outlined, fillMaxWidth = true)
+                ZenithButton(onClick = {}, icon = ZenithIcons.Delete, type = ZenithButtonType.Tonal, contentColor = MaterialTheme.colorScheme.error)
             }
 
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {

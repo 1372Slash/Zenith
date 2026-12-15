@@ -9,12 +9,20 @@ import java.util.Calendar
 
 object AlarmTasksSchedulingHelper {
     fun scheduleMidnightResetTask(context: Context, dayStartHour: Int = 0, dayStartMinute: Int = 0) {
+        val now = System.currentTimeMillis()
         val cal = Calendar.getInstance().apply {
-            add(Calendar.DATE, 1)
+            timeInMillis = now
             set(Calendar.HOUR_OF_DAY, dayStartHour)
             set(Calendar.MINUTE, dayStartMinute)
             set(Calendar.SECOND, 3)
             set(Calendar.MILLISECOND, 0)
+            if (timeInMillis <= now + 1000L) {
+                add(Calendar.DATE, 1)
+                set(Calendar.HOUR_OF_DAY, dayStartHour)
+                set(Calendar.MINUTE, dayStartMinute)
+                set(Calendar.SECOND, 3)
+                set(Calendar.MILLISECOND, 0)
+            }
         }
 
         val intent = Intent(context, MidnightResetReceiver::class.java).apply {
@@ -29,7 +37,7 @@ object AlarmTasksSchedulingHelper {
         val triggerAtMillis = cal.timeInMillis
         try {
             alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAtMillis, pendingIntent)
-        } catch (e: Exception) {
+        } catch (_: Exception) {
             alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAtMillis, pendingIntent)
         }
     }

@@ -15,15 +15,17 @@ class ZenithHeartbeatReceiver : BroadcastReceiver() {
 
         val action = intent.action ?: return
         
-        val validActions = setOf(
-            "com.etrisad.zenith.action.HEARTBEAT",
-            "com.etrisad.zenith.action.REFRESH_SERVICES",
-            "com.etrisad.zenith.action.SCREEN_OFF_GOAL_CHECK",
-            "com.etrisad.zenith.action.TEST_GOAL_CALLER",
-            "com.etrisad.zenith.action.TEST_GOAL_CALLER_FIRE",
-            Intent.ACTION_BOOT_COMPLETED,
-            Intent.ACTION_MY_PACKAGE_REPLACED
-        )
+        val validActions = buildSet {
+            add("com.etrisad.zenith.action.HEARTBEAT")
+            add("com.etrisad.zenith.action.REFRESH_SERVICES")
+            add("com.etrisad.zenith.action.SCREEN_OFF_GOAL_CHECK")
+            add(Intent.ACTION_BOOT_COMPLETED)
+            add(Intent.ACTION_MY_PACKAGE_REPLACED)
+            if (com.etrisad.zenith.BuildConfig.DEBUG) {
+                add("com.etrisad.zenith.action.TEST_GOAL_CALLER")
+                add("com.etrisad.zenith.action.TEST_GOAL_CALLER_FIRE")
+            }
+        }
 
         if (action in validActions) {
             val needsGate = action == Intent.ACTION_BOOT_COMPLETED ||
@@ -33,7 +35,9 @@ class ZenithHeartbeatReceiver : BroadcastReceiver() {
                 val pending = goAsync()
                 CoroutineScope(Dispatchers.IO).launch {
                     try {
-                        val prefsRepo = com.etrisad.zenith.data.preferences.UserPreferencesRepository(context.applicationContext)
+                        val appContext = context.applicationContext
+                        val prefsRepo = (appContext as? com.etrisad.zenith.ZenithApplication)?.userPreferencesRepository
+                            ?: com.etrisad.zenith.data.preferences.UserPreferencesRepository(appContext)
                         val prefs = withTimeoutOrNull(3000) {
                             prefsRepo.userPreferencesFlow.first()
                         }

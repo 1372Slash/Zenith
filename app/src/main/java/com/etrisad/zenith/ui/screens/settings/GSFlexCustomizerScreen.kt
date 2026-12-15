@@ -7,12 +7,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.outlined.Check
-import androidx.compose.material.icons.outlined.ContentCopy
-import androidx.compose.material.icons.outlined.SettingsSuggest
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -24,19 +18,25 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.etrisad.zenith.data.preferences.GSFlexPreset
 import com.etrisad.zenith.data.preferences.UserPreferencesRepository
+import com.etrisad.zenith.ui.components.SharedScreenContainer
 import com.etrisad.zenith.ui.components.ZenithToggleButtonGroup
 import com.etrisad.zenith.ui.components.ZenithToggleOption
 import com.etrisad.zenith.ui.components.ZenithButtonSize
+import com.etrisad.zenith.ui.components.settingsSubScreenContainerSharedKey
+import com.etrisad.zenith.ui.components.sharedSkipToLookaheadSize
 import com.etrisad.zenith.ui.theme.FontAxes
 import com.etrisad.zenith.ui.theme.VariableFontFactory
 import kotlinx.coroutines.launch
+import com.etrisad.zenith.ui.icons.ZenithIcon
+import com.etrisad.zenith.ui.icons.ZenithIcons
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun GSFlexCustomizerScreen(
     repository: UserPreferencesRepository,
     onBack: () -> Unit,
-    innerPadding: PaddingValues
+    innerPadding: PaddingValues,
+    sharedOrigin: String? = null
 ) {
     val preferences by repository.userPreferencesFlow.collectAsState(initial = com.etrisad.zenith.data.preferences.UserPreferences())
     val scope = rememberCoroutineScope()
@@ -49,10 +49,15 @@ fun GSFlexCustomizerScreen(
 
     val previewTypography = VariableFontFactory.createTypography(tempSettings)
 
-    Box(modifier = Modifier.fillMaxSize()) {
+    val sharedKey = remember(sharedOrigin) {
+        settingsSubScreenContainerSharedKey("gs_flex_customizer", sharedOrigin)
+    }
+
+    SharedScreenContainer(key = sharedKey) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
+                .sharedSkipToLookaheadSize()
                 .padding(top = innerPadding.calculateTopPadding())
                 .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(24.dp)
@@ -152,8 +157,8 @@ fun GSFlexCustomizerScreen(
                                     },
                                     label = "switch_icon_anim"
                                 ) { targetChecked ->
-                                    Icon(
-                                        imageVector = if (targetChecked) Icons.Filled.Check else Icons.Filled.Close,
+                                    ZenithIcon(
+                                        symbol = if (targetChecked) ZenithIcons.Check else ZenithIcons.Close,
                                         contentDescription = null,
                                         modifier = Modifier.size(if (targetChecked) 18.dp else 16.dp),
                                         tint = iconColor
@@ -184,13 +189,13 @@ fun GSFlexCustomizerScreen(
                             contentColor = MaterialTheme.colorScheme.onSecondaryContainer
                         )
                     ) {
-                        Icon(Icons.Outlined.ContentCopy, null, modifier = Modifier.size(18.dp))
+                        ZenithIcon(ZenithIcons.ContentCopy, null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(8.dp))
                         Text("Copy from Current Preset")
                     }
 
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Outlined.SettingsSuggest, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
+                        ZenithIcon(ZenithIcons.SettingsSuggest, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
                         Spacer(Modifier.width(8.dp))
                         Text("Fine-tune Axes per Level", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                     }
@@ -232,7 +237,7 @@ fun GSFlexCustomizerScreen(
                     bottom = innerPadding.calculateBottomPadding() + 24.dp,
                     end = 24.dp
                 ),
-            icon = { Icon(Icons.Outlined.Check, null) },
+            icon = { ZenithIcon(ZenithIcons.Check, null) },
             text = { Text("Apply Settings") },
             containerColor = MaterialTheme.colorScheme.primary,
             contentColor = MaterialTheme.colorScheme.onPrimary

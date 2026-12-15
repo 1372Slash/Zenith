@@ -3,7 +3,6 @@ package com.etrisad.zenith.data.local.database
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
-import java.util.concurrent.CopyOnWriteArrayList
 
 data class UsageGraphLogEntry(
     val timestamp: Long = System.currentTimeMillis(),
@@ -21,7 +20,8 @@ data class UsageGraphLogEntry(
 
 object UsageGraphLogBuffer {
     private const val MAX_ENTRIES = 500
-    private val entries = CopyOnWriteArrayList<UsageGraphLogEntry>()
+    private val lock = Any()
+    private val entries = ArrayDeque<UsageGraphLogEntry>(32)
 
     fun d(tag: String, message: String) {
         add(UsageGraphLogEntry(level = UsageGraphLogEntry.Level.D, tag = tag, message = message))
@@ -36,32 +36,45 @@ object UsageGraphLogBuffer {
     }
 
     private fun add(entry: UsageGraphLogEntry) {
-        entries.add(entry)
-        if (entries.size > MAX_ENTRIES) {
-            val toRemove = entries.size - MAX_ENTRIES
-            repeat(toRemove) { entries.removeAt(0) }
+        synchronized(lock) {
+            if (entries.size >= MAX_ENTRIES) {
+                entries.removeFirst()
+            }
+            entries.addLast(entry)
         }
     }
 
-    fun getAll(): List<UsageGraphLogEntry> = entries.toList()
+    fun getAll(): List<UsageGraphLogEntry> = synchronized(lock) { entries.toList() }
 
     fun getFiltered(tag: String? = null, level: UsageGraphLogEntry.Level? = null): List<UsageGraphLogEntry> {
-        return entries.filter { e ->
-            (tag == null || e.tag == tag) && (level == null || e.level == level)
+        return synchronized(lock) {
+            entries.filter { e ->
+                (tag == null || e.tag == tag) && (level == null || e.level == level)
+            }
         }
     }
 
-    fun clear() = entries.clear()
+    fun clear() = synchronized(lock) { entries.clear() }
+
+    fun trimTo(maxKeep: Int = 100) {
+        synchronized(lock) {
+            val target = maxKeep.coerceAtLeast(0)
+            while (entries.size > target) {
+                entries.removeFirst()
+            }
+        }
+    }
 
     fun copyAll(): String {
+        val snapshot = getAll()
         val sb = StringBuilder()
         sb.appendLine("=== Zenith Usage Graph Log Dump ===")
         sb.appendLine("Date: ${SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.getDefault()).format(Date())}")
-        sb.appendLine("Entries: ${entries.size}")
+        sb.appendLine("Entries: ${snapshot.size}")
         sb.appendLine("Legend: <date>:t=<shown bar total>,db=<database TOTAL or ->,sys=<system TOTAL or ->")
         sb.appendLine("        ,ZERO_BUT_SYS marks a bar showing 0 while system usage has data for that day")
         sb.appendLine("===================================")
-        entries.forEach { sb.appendLine(it.format()) }
+        snapshot.forEach { sb.appendLine(it.format()) }
         return sb.toString()
     }
 }

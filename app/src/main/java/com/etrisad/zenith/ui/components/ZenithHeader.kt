@@ -6,11 +6,10 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.outlined.Info
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.BiasAlignment
@@ -28,6 +27,8 @@ import com.etrisad.zenith.ui.navigation.Screen
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
+import com.etrisad.zenith.ui.icons.ZenithIcon
+import com.etrisad.zenith.ui.icons.ZenithIcons
 
 private class SmoothedHeaderValues(
     val alpha: State<Float>,
@@ -67,33 +68,37 @@ fun ZenithHeader(
     overMedia: Boolean = false,
     actions: @Composable RowScope.() -> Unit = {}
 ) {
+    var showBetaTranslationSheet by remember { mutableStateOf(false) }
     val isHome = currentRoute == Screen.Home.route
     val isDeepScreen =
-        currentRoute == Screen.UsageStats.route || 
-        currentRoute == Screen.Bedtime.route ||
-        currentRoute == Screen.GracePeriod.route ||
-        currentRoute == Screen.EyeCare.route ||
-        currentRoute == Screen.ReelsShield.route ||
-        currentRoute == Screen.RedirectShield.route ||
-        currentRoute == Screen.AppCategories.route ||
-        currentRoute == Screen.Lockdown.route ||
-        currentRoute == Screen.TamperProtection.route ||
+        currentRoute?.startsWith("usage_stats") == true ||
+        currentRoute?.startsWith("bedtime") == true ||
+        currentRoute?.startsWith("grace_period") == true ||
+        currentRoute?.startsWith("eye_care") == true ||
+        currentRoute?.startsWith("reels_shield") == true ||
+        currentRoute?.startsWith("redirect_shield") == true ||
+        currentRoute?.startsWith("app_categories") == true ||
+        currentRoute?.startsWith("lockdown") == true ||
+        currentRoute?.startsWith("tamper_protection") == true ||
         currentRoute == Screen.DatabaseDebug.route ||
         currentRoute == Screen.DataRepairment.route ||
         currentRoute == Screen.FontTest.route ||
-        currentRoute == Screen.GSFlexCustomizer.route ||
+        currentRoute?.startsWith("gs_flex_customizer") == true ||
         currentRoute == Screen.SystemUsageDebug.route ||
-        currentRoute == Screen.OverlayAppearance.route ||
-        currentRoute == Screen.Alarm.route ||
-        currentRoute == Screen.Pomodoro.route ||
-        currentRoute == Screen.PausePoint.route ||
-        currentRoute?.startsWith("pause_point_type") == true ||
+        currentRoute == Screen.ScreenTimeDebug.route ||
+        currentRoute?.startsWith("overlay_appearance") == true ||
+        currentRoute?.startsWith("alarm") == true ||
+        currentRoute?.startsWith("pomodoro") == true ||
+        currentRoute?.startsWith("pause_point") == true ||
         currentRoute?.startsWith("settings_category") == true ||
+        currentRoute?.startsWith("language_settings") == true ||
+        currentRoute?.startsWith("translation_") == true ||
         currentRoute?.startsWith("app_detail") == true ||
         currentRoute?.startsWith("category_detail") == true ||
-        currentRoute == Screen.Profile.route ||
-        currentRoute == Screen.Achievements.route ||
-        currentRoute == Screen.Level.route
+        currentRoute?.startsWith("profile") == true ||
+        currentRoute?.startsWith("achievements") == true ||
+        currentRoute == Screen.Level.route ||
+        currentRoute?.startsWith("recap") == true
 
     val sideSlotWidth = 68.dp
 
@@ -101,28 +106,29 @@ fun ZenithHeader(
     val smoothedAlpha = smoothed.alpha
     val smoothedOffset = smoothed.offset
 
+    val topBgAlpha by animateFloatAsState(
+        targetValue = if (overMedia) 0.6f else 1f,
+        animationSpec = tween(durationMillis = 260, easing = FastOutSlowInEasing),
+        label = "HeaderTopBgAlpha"
+    )
+    val midBgAlpha by animateFloatAsState(
+        targetValue = if (overMedia) 0.3f else 0.8f,
+        animationSpec = tween(durationMillis = 260, easing = FastOutSlowInEasing),
+        label = "HeaderMidBgAlpha"
+    )
+
     Box(
         modifier = Modifier
             .fillMaxWidth()
             .graphicsLayer { alpha = smoothedAlpha.value }
             .background(
-                if (overMedia) {
-                    Brush.verticalGradient(
-                        colors = listOf(
-                            MaterialTheme.colorScheme.surface.copy(alpha = 0.6f),
-                            MaterialTheme.colorScheme.surface.copy(alpha = 0.3f),
-                            Color.Transparent
-                        )
+                Brush.verticalGradient(
+                    colors = listOf(
+                        MaterialTheme.colorScheme.surface.copy(alpha = topBgAlpha),
+                        MaterialTheme.colorScheme.surface.copy(alpha = midBgAlpha),
+                        Color.Transparent
                     )
-                } else {
-                    Brush.verticalGradient(
-                        colors = listOf(
-                            MaterialTheme.colorScheme.surface,
-                            MaterialTheme.colorScheme.surface.copy(alpha = 0.8f),
-                            Color.Transparent
-                        )
-                    )
-                }
+                )
             )
     ) {
         CenterAlignedTopAppBar(
@@ -169,27 +175,29 @@ fun ZenithHeader(
                 isHome -> "home_header"
                 currentRoute == Screen.Focus.route -> "Focus"
                 currentRoute == Screen.Settings.route -> "Settings"
-                currentRoute == Screen.UsageStats.route -> "Usage Stats"
-                currentRoute == Screen.Bedtime.route -> "Bedtime"
-                currentRoute == Screen.GracePeriod.route -> "Grace Period"
-                currentRoute == Screen.EyeCare.route -> "Eye Care"
-                currentRoute == Screen.ReelsShield.route -> "Reels Shield"
-                currentRoute == Screen.RedirectShield.route -> "Redirect Shield"
-                currentRoute == Screen.AppCategories.route -> "App Categories"
-                currentRoute == Screen.Lockdown.route -> "Lockdown"
-                currentRoute == Screen.TamperProtection.route -> "Tamper Protection"
+                currentRoute?.startsWith("usage_stats") == true -> "Usage Stats"
+                currentRoute?.startsWith("bedtime") == true -> "Bedtime"
+                currentRoute?.startsWith("grace_period") == true -> "Grace Period"
+                currentRoute?.startsWith("eye_care") == true -> "Eye Care"
+                currentRoute?.startsWith("reels_shield") == true -> "Reels Shield"
+                currentRoute?.startsWith("redirect_shield") == true -> "Redirect Shield"
+                currentRoute?.startsWith("app_categories") == true -> "App Categories"
+                currentRoute?.startsWith("lockdown") == true -> "Lockdown"
+                currentRoute?.startsWith("tamper_protection") == true -> "Tamper Protection"
                 currentRoute == Screen.DatabaseDebug.route -> "Database"
                 currentRoute == Screen.DataRepairment.route -> "Data Repairment"
                 currentRoute == Screen.FontTest.route -> "M3 Expressive Editor"
-                currentRoute == Screen.GSFlexCustomizer.route -> "GS Flex Designer"
+                currentRoute?.startsWith("gs_flex_customizer") == true -> "GS Flex Designer"
                 currentRoute == Screen.SystemUsageDebug.route -> "System Usage Fetch"
-                currentRoute == Screen.OverlayAppearance.route -> "Overlay Appearance"
-                currentRoute == Screen.Alarm.route -> "Alarm"
-                currentRoute == Screen.Pomodoro.route -> "Pomodoro"
-                currentRoute == Screen.PausePoint.route -> "Pause Point"
-        currentRoute == Screen.Profile.route -> "Profile"
-        currentRoute == Screen.Achievements.route -> "Achievements"
-        currentRoute == Screen.Level.route -> "Level"
+                currentRoute == Screen.ScreenTimeDebug.route -> "Usage Diagnostics"
+                currentRoute?.startsWith("overlay_appearance") == true -> "Overlay Appearance"
+                currentRoute?.startsWith("alarm") == true -> "Alarm"
+                currentRoute?.startsWith("pomodoro") == true -> "Pomodoro"
+                currentRoute?.startsWith("pause_point?") == true || currentRoute == "pause_point" -> "Pause Point"
+                currentRoute?.startsWith("profile") == true -> "Profile"
+                currentRoute?.startsWith("achievements") == true -> "Achievements"
+                currentRoute == Screen.Level.route -> "Level"
+                currentRoute?.startsWith("recap") == true -> "Recap"
                 currentRoute?.startsWith("pause_point_type") == true ->
                     pausePointTypeName?.ifEmpty { null } ?: "Pause Point"
                 currentRoute?.startsWith("settings_category") == true -> {
@@ -203,6 +211,9 @@ fun ZenithHeader(
                         else -> raw.replaceFirstChar { if (it.isLowerCase()) it.uppercase() else it.toString() }
                     }.ifEmpty { "Settings" }
                 }
+                currentRoute?.startsWith("language_settings") == true -> "Language"
+                currentRoute?.startsWith("translation_languages") == true -> "Translations"
+                currentRoute?.startsWith("translation_strings") == true -> "Strings"
                 currentRoute?.startsWith("app_detail") == true -> "App Detail"
                 currentRoute?.startsWith("category_detail") == true -> "Category Detail"
                 else -> "Zenith"
@@ -268,20 +279,40 @@ fun ZenithHeader(
                             textAlign = if (isDeepScreen) TextAlign.Start else TextAlign.Center,
                             maxLines = 1
                         )
-                        if (currentRoute == Screen.ReelsShield.route) {
-                            val coroutineScope = rememberCoroutineScope()
-                            val tooltipState = rememberTooltipState(isPersistent = true)
-                            ZenithTooltipBox(
-                                tooltipText = "Beta",
-                                state = tooltipState,
-                                arrowPosition = TooltipArrowPosition.TopCenter
-                            ) {
+                        val isBetaLanguageRoute =
+                            currentRoute?.startsWith("language_settings") == true ||
+                                currentRoute?.startsWith("translation_") == true
+                        if (currentRoute?.startsWith("reels_shield") == true || isBetaLanguageRoute) {
+                            if (currentRoute?.startsWith("reels_shield") == true) {
+                                val coroutineScope = rememberCoroutineScope()
+                                val tooltipState = rememberTooltipState(isPersistent = true)
+                                ZenithTooltipBox(
+                                    tooltipText = "Beta",
+                                    state = tooltipState,
+                                    arrowPosition = TooltipArrowPosition.TopCenter
+                                ) {
+                                    Surface(
+                                        onClick = {
+                                            coroutineScope.launch {
+                                                if (tooltipState.isVisible) tooltipState.dismiss() else tooltipState.show()
+                                            }
+                                        },
+                                        color = MaterialTheme.colorScheme.tertiaryContainer,
+                                        contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+                                        shape = RoundedCornerShape(8.dp)
+                                    ) {
+                                        Text(
+                                            text = "β",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            fontWeight = FontWeight.Bold,
+                                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                                            maxLines = 1
+                                        )
+                                    }
+                                }
+                            } else {
                                 Surface(
-                                    onClick = {
-                                        coroutineScope.launch {
-                                            if (tooltipState.isVisible) tooltipState.dismiss() else tooltipState.show()
-                                        }
-                                    },
+                                    onClick = { showBetaTranslationSheet = true },
                                     color = MaterialTheme.colorScheme.tertiaryContainer,
                                     contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
                                     shape = RoundedCornerShape(8.dp)
@@ -338,8 +369,8 @@ fun ZenithHeader(
                         .clickable(onClick = onBack),
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                    ZenithIcon(
+                        symbol = ZenithIcons.ArrowBack,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(24.dp)
@@ -407,8 +438,8 @@ fun ZenithHeader(
                         .size(48.dp)
                         .clip(CircleShape)
                 ) {
-                    Icon(
-                        imageVector = Icons.Outlined.Info,
+                    ZenithIcon(
+                        symbol = ZenithIcons.Info,
                         contentDescription = "Screen info",
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(24.dp)
@@ -416,6 +447,36 @@ fun ZenithHeader(
                 }
                 }
                 actions()
+            }
+        }
+    }
+
+    if (showBetaTranslationSheet) {
+        val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+        ModalBottomSheet(
+            onDismissRequest = { showBetaTranslationSheet = false },
+            sheetState = sheetState,
+            containerColor = MaterialTheme.colorScheme.surface
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 24.dp, vertical = 16.dp)
+                    .navigationBarsPadding()
+            ) {
+                Text(
+                    text = "Beta",
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.Bold
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    text = "Translating many screens to be translatable takes more time. Please wait, one by one.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(modifier = Modifier.height(24.dp))
             }
         }
     }

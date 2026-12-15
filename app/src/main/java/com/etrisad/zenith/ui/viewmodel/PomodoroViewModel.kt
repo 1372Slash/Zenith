@@ -44,6 +44,7 @@ data class PomodoroUiState(
     val maxSelection: Int = 7,
     val pauseable: Boolean = true,
     val relaxedMode: Boolean = false,
+    val strictLockMode: Boolean = false,
     val presetsJson: String = "{}",
     val installedApps: List<AppInfo> = emptyList(),
     val searchQuery: String = "",
@@ -53,10 +54,13 @@ data class PomodoroUiState(
 )
 
 class PomodoroViewModel(
-    private val context: Context,
+    context: Context,
     private val userPreferencesRepository: UserPreferencesRepository,
     private val shieldRepository: com.etrisad.zenith.data.repository.ShieldRepository
 ) : ViewModel() {
+
+    private val context: Context = context.applicationContext
+    private var allCachedApps: List<AppInfo> = emptyList()
 
     private val _uiState = MutableStateFlow(PomodoroUiState())
     val uiState: StateFlow<PomodoroUiState> = _uiState.asStateFlow()
@@ -98,6 +102,7 @@ class PomodoroViewModel(
                         maxSelection = prefs.pomodoroMaxAllowedApps,
                         pauseable = prefs.pomodoroPauseable,
                         relaxedMode = prefs.pomodoroRelaxedMode,
+                        strictLockMode = prefs.pomodoroStrictLockMode,
                         presetsJson = prefs.pomodoroPresets,
                         remainingBreakMillis = if (isPaused) it.remainingBreakMillis else (prefs.pomodoroBreakEndTimestamp - now).coerceAtLeast(0L),
                         remainingSessionMillis = if (isPaused) it.remainingSessionMillis else (prefs.pomodoroSessionEndTimestamp - now).coerceAtLeast(0L)
@@ -106,6 +111,8 @@ class PomodoroViewModel(
                 SharedMonitoringState.isPomodoroActive = isActive
                 SharedMonitoringState.isPomodoroBlockingActive = isActive && !isPaused && !prefs.pomodoroRelaxedMode
                 SharedMonitoringState.isPomodoroRelaxedMode = isActive && prefs.pomodoroRelaxedMode
+                SharedMonitoringState.isPomodoroStrictLockMode = isActive && prefs.pomodoroStrictLockMode && !prefs.pomodoroRelaxedMode
+                SharedMonitoringState.pomodoroSessionEndTimestamp = if (isActive) prefs.pomodoroSessionEndTimestamp else 0L
                 SharedMonitoringState.isPomodoroBreakActive = isBreak
                 SharedMonitoringState.pomodoroAllowedPackages = prefs.pomodoroAllowedPackages
                 SharedMonitoringState.pomodoroBlockAllowedApps = prefs.pomodoroBlockAllowedApps
@@ -347,6 +354,9 @@ class PomodoroViewModel(
             SharedMonitoringState.isPomodoroActive = true
             SharedMonitoringState.isPomodoroBlockingActive = !prefs.pomodoroRelaxedMode
             SharedMonitoringState.isPomodoroRelaxedMode = prefs.pomodoroRelaxedMode
+            SharedMonitoringState.isPomodoroStrictLockMode = prefs.pomodoroStrictLockMode && !prefs.pomodoroRelaxedMode
+            SharedMonitoringState.strictLockAllowZenith = false
+            SharedMonitoringState.pomodoroSessionEndTimestamp = sessionEnd
             SharedMonitoringState.isPomodoroBreakActive = false
             SharedMonitoringState.isPomodoroPaused = false
             SharedMonitoringState.pomodoroPauseTimestamp = 0L
@@ -366,6 +376,8 @@ class PomodoroViewModel(
             SharedMonitoringState.isPomodoroActive = false
             SharedMonitoringState.isPomodoroBlockingActive = false
             SharedMonitoringState.isPomodoroRelaxedMode = false
+            SharedMonitoringState.isPomodoroStrictLockMode = false
+            SharedMonitoringState.pomodoroSessionEndTimestamp = 0L
             SharedMonitoringState.isPomodoroBreakActive = false
             SharedMonitoringState.isPomodoroPaused = false
             SharedMonitoringState.pomodoroPauseTimestamp = 0L
@@ -427,8 +439,18 @@ class PomodoroViewModel(
             userPreferencesRepository.setPomodoroRelaxedMode(enabled)
             if (_uiState.value.isSessionActive) {
                 SharedMonitoringState.isPomodoroRelaxedMode = enabled
+                SharedMonitoringState.isPomodoroStrictLockMode = !enabled && _uiState.value.strictLockMode
                 SharedMonitoringState.isPomodoroBlockingActive =
                     !enabled && !_uiState.value.isPaused
+            }
+        }
+    }
+
+    fun setStrictLockMode(enabled: Boolean) {
+        viewModelScope.launch {
+            userPreferencesRepository.setPomodoroStrictLockMode(enabled)
+            if (_uiState.value.isSessionActive) {
+                SharedMonitoringState.isPomodoroStrictLockMode = enabled && !_uiState.value.relaxedMode
             }
         }
     }
@@ -483,7 +505,19 @@ class PomodoroViewModel(
 
     fun onSearchQueryChange(query: String) {
         _uiState.update { it.copy(searchQuery = query) }
-        loadInstalledApps()
+        if (allCachedApps.isEmpty()) {
+            loadInstalledApps()
+        } else {
+            val filtered = if (query.isBlank()) {
+                allCachedApps
+            } else {
+                allCachedApps.filter {
+                    it.appName.contains(query, ignoreCase = true) ||
+                        it.packageName.contains(query, ignoreCase = true)
+                }
+            }
+            _uiState.update { it.copy(installedApps = filtered) }
+        }
     }
 
     data class PomodoroDayStat(
@@ -615,52 +649,38 @@ class PomodoroViewModel(
             _uiState.update { it.copy(isLoadingApps = true) }
             try {
                 val query = _uiState.value.searchQuery
-                val apps = withContext(Dispatchers.IO) {
-                    val pm = context.packageManager
-                    val installedApps = try {
-                        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
-                            pm.getInstalledApplications(PackageManager.ApplicationInfoFlags.of(0L))
-                        } else {
-                            @Suppress("DEPRECATION")
-                            pm.getInstalledApplications(0)
-                        }
-                    } catch (e: Exception) {
-                        emptyList()
-                    }
-
-                    installedApps
+                val allApps = withContext(Dispatchers.IO) {
+                    com.etrisad.zenith.util.InstalledAppsCache.getLaunchableApps(context)
+                        .asSequence()
                         .filter { app ->
                             val pkg = app.packageName
-                            val hasLauncher = pm.getLaunchIntentForPackage(pkg) != null
-                            if (!hasLauncher) return@filter false
-                            val isSystemFlag = (app.flags and (ApplicationInfo.FLAG_SYSTEM or ApplicationInfo.FLAG_UPDATED_SYSTEM_APP)) != 0
                             val isCoreComponent = pkg == "android" ||
-                                    pkg.startsWith("com.android.settings") ||
-                                    pkg.startsWith("com.android.systemui") ||
-                                    pkg.startsWith("com.android.shell") ||
-                                    pkg.startsWith("com.android.phone") ||
-                                    pkg.startsWith("com.android.angle") ||
-                                    pkg.startsWith("com.android.providers") ||
-                                    pkg.startsWith("com.google.android.angle") ||
-                                    pkg.startsWith("com.google.android.setupwizard") ||
-                                    pkg.contains("restore") ||
-                                    pkg.contains("overlay") ||
-                                    pkg.contains("documentsui")
-                            !(isSystemFlag && isCoreComponent)
+                                pkg.startsWith("com.android.settings") ||
+                                pkg.startsWith("com.android.systemui") ||
+                                pkg.startsWith("com.android.shell") ||
+                                pkg.startsWith("com.android.phone") ||
+                                pkg.startsWith("com.android.angle") ||
+                                pkg.startsWith("com.android.providers") ||
+                                pkg.startsWith("com.google.android.angle") ||
+                                pkg.startsWith("com.google.android.setupwizard") ||
+                                pkg.contains("restore") ||
+                                pkg.contains("overlay") ||
+                                pkg.contains("documentsui")
+                            !(app.isSystemApp && isCoreComponent)
                         }
-                        .filter { it.packageName != context.packageName }
-                        .map {
-                            AppInfo(
-                                packageName = it.packageName,
-                                appName = pm.getApplicationLabel(it).toString()
-                            )
-                        }
-                        .sortedBy { it.appName.lowercase() }
-                        .filter {
-                            query.isBlank() || it.appName.contains(query, ignoreCase = true) || it.packageName.contains(query, ignoreCase = true)
-                        }
+                        .map { AppInfo(packageName = it.packageName, appName = it.label) }
+                        .toList()
                 }
-                _uiState.update { it.copy(installedApps = apps, isLoadingApps = false) }
+                allCachedApps = allApps
+                val filtered = if (query.isBlank()) {
+                    allApps
+                } else {
+                    allApps.filter {
+                        it.appName.contains(query, ignoreCase = true) ||
+                            it.packageName.contains(query, ignoreCase = true)
+                    }
+                }
+                _uiState.update { it.copy(installedApps = filtered, isLoadingApps = false) }
             } catch (e: Exception) {
                 _uiState.update { it.copy(isLoadingApps = false) }
             }

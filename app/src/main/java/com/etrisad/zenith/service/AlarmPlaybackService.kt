@@ -7,6 +7,7 @@ import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.media.AudioAttributes
+import android.media.AudioFocusRequest
 import android.media.AudioManager
 import android.media.MediaPlayer
 import android.os.Binder
@@ -15,10 +16,15 @@ import android.os.IBinder
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
+import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.net.toUri
 import com.etrisad.zenith.R
 import com.etrisad.zenith.ZenithApplication
+import com.etrisad.zenith.service.neuro.LoomingHapticsEngine
+import com.etrisad.zenith.service.neuro.SentinelAudioMode
+import com.etrisad.zenith.service.neuro.SentinelAudioSynthesizer
+import com.etrisad.zenith.service.neuro.SentinelVoiceEscalator
 import com.etrisad.zenith.util.AlarmChainHelper
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -42,6 +48,15 @@ class AlarmPlaybackService : Service() {
     private var ttsRetryCount = 0
     private var vibrator: Vibrator? = null
     private var originalAlarmVolume = -1
+
+    private var sentinelSynthesizer: SentinelAudioSynthesizer? = null
+    private var sentinelVoiceEscalator: SentinelVoiceEscalator? = null
+    private var loomingHaptics: LoomingHapticsEngine? = null
+    private var audioFocusRequest: AudioFocusRequest? = null
+    private var isPreWakePrimer = false
+    private var hasCrossfadedToMelodic = false
+    private var lastStartedAlarmVolume = 1.0f
+    private var lastStartedVibrateEnabled = true
 
     @Volatile
     private var isAlarmActive = false
@@ -82,12 +97,18 @@ class AlarmPlaybackService : Service() {
         alarmTime = newAlarmTime
         alarmId = intent.getLongExtra(EXTRA_ALARM_ID, 0L)
         testAlarmJson = intent.getStringExtra(EXTRA_TEST_ALARM_JSON)
+        isPreWakePrimer = intent.getBooleanExtra(EXTRA_IS_PRE_WAKE_PRIMER, false)
+        hasCrossfadedToMelodic = false
 
         startForeground(NOTIFICATION_ID, buildForegroundNotification(alarmTime, alarmId))
 
         isAlarmActive = true
         _isPlaying.value = true
         autoStopJob?.cancel()
+        if (isPreWakePrimer) {
+            playPreWakePrimer()
+            return START_NOT_STICKY
+        }
         autoStopJob = serviceScope.launch {
             delay(PLAYBACK_AUTO_STOP_MS)
             if (isAlarmActive) {
@@ -101,15 +122,18 @@ class AlarmPlaybackService : Service() {
                 val alarms = app.userPreferencesRepository.parseAlarms(prefs.alarmsJson)
                 val testOverride = resolveTestAlarm()
                 val alarm = testOverride ?: AlarmChainHelper.findAlarm(alarms, alarmId, alarmTime)
-                if (testOverride == null) {
-                    forceAlarmVolume(preventVolumeDrop = alarm?.preventVolumeDrop ?: false)
-                }
+                forceAlarmVolume(
+                    preventVolumeDrop = if (testOverride == null) (alarm?.preventVolumeDrop ?: false) else false,
+                    isTestMode = testOverride != null
+                )
             } catch (_: Exception) {
-                if (resolveTestAlarm() == null) {
-                    forceAlarmVolume(preventVolumeDrop = false)
-                }
+                forceAlarmVolume(
+                    preventVolumeDrop = false,
+                    isTestMode = resolveTestAlarm() != null
+                )
             }
         }
+        requestAlarmAudioFocus()
         playAlarmSound()
 
         return START_NOT_STICKY
@@ -176,10 +200,32 @@ class AlarmPlaybackService : Service() {
                 val vibrateEnabled = currentAlarm?.vibrateEnabled ?: true
 
 
-                val soundOff = !prefs.alarmSoundEnabled || currentAlarm?.soundEnabled == false
+                val soundOff = if (testOverride != null) {
+                    currentAlarm?.soundEnabled == false
+                } else {
+                    !prefs.alarmSoundEnabled || currentAlarm?.soundEnabled == false
+                }
                 val ttsEnabled = currentAlarm?.ttsEnabled ?: false
                 val ttsPhrase = currentAlarm?.ttsCustomPhrase
                 val ttsLanguage = currentAlarm?.ttsLanguage
+                val neuro = currentAlarm?.neuroWakeConfig
+
+                if (neuro != null && neuro.enabled && neuro.sentinelAudioEnabled && !soundOff) {
+                    withContext(Dispatchers.Main) {
+                        if (gen != playbackGeneration || !isAlarmActive) return@withContext
+                        startSentinelPlayback(
+                            neuro = neuro,
+                            alarmVolumeLevel = alarmVolumeLevel,
+                            gradualVolume = gradualVolume,
+                            gradualVolumeDuration = gradualVolumeDuration,
+                            vibrateEnabled = vibrateEnabled,
+                            isTestMode = testOverride != null,
+                            generation = gen
+                        )
+                    }
+                    return@launch
+                }
+
                 if (soundOff) {
                     withContext(Dispatchers.Main) {
                         if (gen != playbackGeneration || !isAlarmActive) return@withContext
@@ -189,7 +235,21 @@ class AlarmPlaybackService : Service() {
                     return@launch
                 }
 
+                val effectiveSounds = currentAlarm?.effectiveSoundList.orEmpty()
+                val pickResult = com.etrisad.zenith.data.model.AlarmSoundRotator.pickNext(
+                    soundList = effectiveSounds,
+                    playedSoundIds = currentAlarm?.playedSoundIds.orEmpty()
+                )
+                if (pickResult != null && testOverride == null && currentAlarm != null && effectiveSounds.size > 1) {
+                    try {
+                        app.userPreferencesRepository.updateAlarm(
+                            currentAlarm.copy(playedSoundIds = pickResult.updatedPlayedIds)
+                        )
+                    } catch (_: Exception) { }
+                }
                 val soundUri = when {
+                    pickResult != null -> pickResult.picked.uri?.toUri()
+                        ?: android.media.RingtoneManager.getDefaultUri(android.media.RingtoneManager.TYPE_ALARM)
                     currentAlarm?.soundUri != null -> currentAlarm.soundUri!!.toUri()
                     prefs.alarmSoundUri != null -> prefs.alarmSoundUri!!.toUri()
                     else -> android.media.RingtoneManager.getDefaultUri(android.media.RingtoneManager.TYPE_ALARM)
@@ -238,7 +298,30 @@ class AlarmPlaybackService : Service() {
                                     else gradualVolumeDuration,
                                     alarmVolumeLevel
                                 )
-                                if (ttsEnabled) speakAlarmTime(ttsPhrase, ttsLanguage, talkAfterSeconds = ttsTalkAfter, repeatCount = ttsRepeat, intervalSeconds = ttsInterval, musicVolume = alarmVolumeLevel, generation = gen)
+                                if (neuro != null && neuro.enabled && neuro.sentinelVoiceEnabled) {
+                                    val voice = SentinelVoiceEscalator(
+                                        context = this@AlarmPlaybackService,
+                                        scope = serviceScope,
+                                        onDuckAudio = { ducked ->
+                                            val v = if (ducked) (alarmVolumeLevel * 0.25f).coerceIn(0.05f, 1f) else alarmVolumeLevel
+                                            try { mediaPlayer?.setVolume(v, v) } catch (_: Exception) { }
+                                            if (ducked && isAlarmActive) {
+                                                _sentinelPhase.value = SentinelPhase.SENTINEL_VOICE
+                                            } else if (!ducked && isAlarmActive && _sentinelPhase.value == SentinelPhase.SENTINEL_VOICE) {
+                                                _sentinelPhase.value = SentinelPhase.INACTIVE
+                                            }
+                                        }
+                                    )
+                                    sentinelVoiceEscalator = voice
+                                    voice.start(
+                                        userName = neuro.userDisplayName,
+                                        alarmTime = alarmTime,
+                                        initialDelaySeconds = if (testOverride != null) 4 else neuro.voiceEscalationDelaySeconds,
+                                        repeatIntervalSeconds = if (testOverride != null) 9 else 14
+                                    )
+                                } else if (ttsEnabled) {
+                                    speakAlarmTime(ttsPhrase, ttsLanguage, talkAfterSeconds = ttsTalkAfter, repeatCount = ttsRepeat, intervalSeconds = ttsInterval, musicVolume = alarmVolumeLevel, generation = gen)
+                                }
                             }
                             prepareAsync()
                         }
@@ -372,7 +455,36 @@ class AlarmPlaybackService : Service() {
         } catch (_: Exception) {}
     }
 
-    private fun forceAlarmVolume(preventVolumeDrop: Boolean = false) {
+    private fun requestAlarmAudioFocus() {
+        try {
+            val am = getSystemService(Context.AUDIO_SERVICE) as AudioManager
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                val req = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_EXCLUSIVE)
+                    .setAudioAttributes(
+                        AudioAttributes.Builder()
+                            .setUsage(AudioAttributes.USAGE_ALARM)
+                            .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                            .build()
+                    )
+                    .setAcceptsDelayedFocusGain(false)
+                    .build()
+                audioFocusRequest = req
+                am.requestAudioFocus(req)
+            }
+        } catch (_: Exception) { }
+    }
+
+    private fun abandonAlarmAudioFocus() {
+        try {
+            val am = getSystemService(Context.AUDIO_SERVICE) as AudioManager
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                audioFocusRequest?.let { am.abandonAudioFocusRequest(it) }
+            }
+            audioFocusRequest = null
+        } catch (_: Exception) { }
+    }
+
+    private fun forceAlarmVolume(preventVolumeDrop: Boolean = false, isTestMode: Boolean = false) {
         try {
             val audioManager = getSystemService(Context.AUDIO_SERVICE) as AudioManager
             val maxVol = audioManager.getStreamMaxVolume(AudioManager.STREAM_ALARM)
@@ -380,10 +492,17 @@ class AlarmPlaybackService : Service() {
             if (originalAlarmVolume < 0) originalAlarmVolume = currentVol
             if (preventVolumeDrop) {
                 audioManager.setStreamVolume(AudioManager.STREAM_ALARM, maxVol, 0)
+            } else if (isTestMode) {
+                // In test mode, only raise volume if muted/barely audible so the user always hears the test
+                val minTestVol = (maxVol / 2).coerceAtLeast(1)
+                if (currentVol < minTestVol) {
+                    audioManager.setStreamVolume(AudioManager.STREAM_ALARM, minTestVol, 0)
+                }
             } else if (currentVol < maxVol / 2) {
-                audioManager.setStreamVolume(AudioManager.STREAM_ALARM, maxVol / 2, 0)
+                audioManager.setStreamVolume(AudioManager.STREAM_ALARM, (maxVol / 2).coerceAtLeast(1), 0)
             }
         } catch (e: Exception) {
+            Log.w("AlarmPlaybackService", "Unable to adjust alarm stream volume", e)
         }
     }
 
@@ -398,36 +517,226 @@ class AlarmPlaybackService : Service() {
         } catch (_: Exception) { }
     }
 
+    private fun playPreWakePrimer() {
+        stopSentinelEngines()
+        _sentinelPhase.value = SentinelPhase.PRE_WAKE_PRIMER
+        val synth = SentinelAudioSynthesizer(serviceScope)
+        sentinelSynthesizer = synth
+        val haptics = LoomingHapticsEngine(this)
+        loomingHaptics = haptics
+        haptics.triggerBreathCue(isInhale = true)
+        synth.start(
+            mode = SentinelAudioMode.PRE_WAKE_PRIMER,
+            volume = 0.45f,
+            onPrimerCompleted = {
+                serviceScope.launch(Dispatchers.Main) {
+                    if (isPreWakePrimer) stopPlayback()
+                }
+            },
+            onAudioError = {
+                serviceScope.launch(Dispatchers.Main) {
+                    if (isPreWakePrimer) stopPlayback()
+                }
+            }
+        )
+    }
+
+    private fun startSentinelPlayback(
+        neuro: com.etrisad.zenith.data.model.NeuroWakeConfig,
+        alarmVolumeLevel: Float,
+        gradualVolume: Boolean,
+        gradualVolumeDuration: Int,
+        vibrateEnabled: Boolean,
+        isTestMode: Boolean,
+        generation: Int
+    ) {
+        stopSentinelEngines()
+        try { mediaPlayer?.stop() } catch (_: Exception) { }
+        try { mediaPlayer?.release() } catch (_: Exception) { }
+        mediaPlayer = null
+        stopVibration()
+
+        lastStartedAlarmVolume = alarmVolumeLevel
+        lastStartedVibrateEnabled = vibrateEnabled
+        _sentinelPhase.value = SentinelPhase.GATEBREAKER_520HZ
+
+        val haptics = LoomingHapticsEngine(this)
+        loomingHaptics = haptics
+
+        val synth = SentinelAudioSynthesizer(serviceScope)
+        sentinelSynthesizer = synth
+        val rampSec = if (gradualVolume) {
+            if (isTestMode) gradualVolumeDuration.coerceAtMost(5) else gradualVolumeDuration
+        } else 0
+
+        synth.start(
+            mode = SentinelAudioMode.GATEBREAKER_520HZ,
+            volume = alarmVolumeLevel.coerceIn(0.30f, 0.95f),
+            gradualRampSeconds = rampSec,
+            onPulseFired = { isDeviant, _ ->
+                if (vibrateEnabled && isAlarmActive) {
+                    haptics.triggerLoomingPulse(isDeviant)
+                }
+            },
+            onAudioError = { err ->
+                Log.e("AlarmPlaybackService", "Sentinel AudioTrack failed, falling back to MediaPlayer", err)
+                serviceScope.launch(Dispatchers.Main) {
+                    if (generation != playbackGeneration || !isAlarmActive) return@launch
+                    _sentinelPhase.value = SentinelPhase.FALLBACK_STANDARD
+                    startFallbackDefaultAlarm(alarmVolumeLevel, vibrateEnabled)
+                }
+            }
+        )
+
+        if (neuro.sentinelVoiceEnabled) {
+            val voice = SentinelVoiceEscalator(
+                context = this,
+                scope = serviceScope,
+                onDuckAudio = { ducked ->
+                    synth.setDucking(ducked)
+                    if (ducked && isAlarmActive && !hasCrossfadedToMelodic) {
+                        _sentinelPhase.value = SentinelPhase.SENTINEL_VOICE
+                    } else if (!ducked && isAlarmActive && !hasCrossfadedToMelodic &&
+                        _sentinelPhase.value == SentinelPhase.SENTINEL_VOICE
+                    ) {
+                        _sentinelPhase.value = SentinelPhase.GATEBREAKER_520HZ
+                    }
+                }
+            )
+            sentinelVoiceEscalator = voice
+            val delaySec = if (isTestMode) 4 else neuro.voiceEscalationDelaySeconds
+            voice.start(
+                userName = neuro.userDisplayName,
+                alarmTime = alarmTime,
+                initialDelaySeconds = delaySec,
+                repeatIntervalSeconds = if (isTestMode) 9 else 14
+            )
+        }
+    }
+
+    private fun startFallbackDefaultAlarm(volume: Float, vibrateEnabled: Boolean) {
+        try {
+            val fallbackUri = android.media.RingtoneManager.getDefaultUri(android.media.RingtoneManager.TYPE_ALARM)
+                ?: android.media.RingtoneManager.getDefaultUri(android.media.RingtoneManager.TYPE_NOTIFICATION)
+                ?: return
+            val mp = MediaPlayer().apply {
+                setDataSource(this@AlarmPlaybackService, fallbackUri)
+                setAudioAttributes(
+                    AudioAttributes.Builder()
+                        .setUsage(AudioAttributes.USAGE_ALARM)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                        .build()
+                )
+                isLooping = true
+                setVolume(volume, volume)
+                setOnPreparedListener {
+                    if (isAlarmActive) {
+                        it.start()
+                        if (vibrateEnabled) startVibration()
+                    }
+                }
+                prepareAsync()
+            }
+            mediaPlayer = mp
+        } catch (e: Exception) {
+            Log.e("AlarmPlaybackService", "Fallback MediaPlayer failed", e)
+            if (vibrateEnabled) startVibration()
+        }
+    }
+
+    /** Called by AlarmOverlayActivity when IMU detects phone pickup or user opens Neuro-Wake Gate. */
+    fun onUserPickedUpPhone() {
+        if (!isAlarmActive || hasCrossfadedToMelodic) return
+        hasCrossfadedToMelodic = true
+        sentinelVoiceEscalator?.stop()
+        sentinelVoiceEscalator = null
+        sentinelSynthesizer?.transitionToMelodicClearer()
+        if (sentinelSynthesizer != null) {
+            _sentinelPhase.value = SentinelPhase.MELODIC_CLEARER
+        }
+    }
+
+    /** Called when user recovers upright posture or responds sharply after an inertia spike. */
+    fun onNeuroRecovered() {
+        if (!isAlarmActive || hasCrossfadedToMelodic) return
+        hasCrossfadedToMelodic = true
+        sentinelSynthesizer?.transitionToMelodicClearer()
+        if (sentinelSynthesizer != null) {
+            _sentinelPhase.value = SentinelPhase.MELODIC_CLEARER
+        }
+    }
+
+    /** Called when AdaptivePvtEngine detects sleep inertia lapses or phone drops flat during gate. */
+    fun onNeuroInertiaOrPostureRelapse() {
+        if (!isAlarmActive) return
+        hasCrossfadedToMelodic = false
+        sentinelSynthesizer?.reEscalateToGatebreaker()
+        if (sentinelSynthesizer != null) {
+            _sentinelPhase.value = SentinelPhase.GATEBREAKER_520HZ
+        }
+        loomingHaptics?.triggerLoomingPulse(isDeviant = true)
+    }
+
+    /** Fires paced Locus Coeruleus energizing breath haptics. */
+    fun triggerBreathHaptic(isInhale: Boolean) {
+        if (loomingHaptics == null) loomingHaptics = LoomingHapticsEngine(this)
+        loomingHaptics?.triggerBreathCue(isInhale)
+    }
+
+    /** Temporarily ducks alarm playback deeply while microphone listens for Speak Aloud / Breath. */
+    fun setExternalDucking(ducked: Boolean) {
+        sentinelSynthesizer?.setDucking(ducked = ducked, deepMicDuck = true)
+        val vol = if (ducked) 0.04f else lastStartedAlarmVolume
+        try { mediaPlayer?.setVolume(vol, vol) } catch (_: Exception) { }
+    }
+
+    private fun stopSentinelEngines() {
+        _sentinelPhase.value = SentinelPhase.INACTIVE
+        try { sentinelVoiceEscalator?.stop() } catch (_: Exception) { }
+        sentinelVoiceEscalator = null
+        try { sentinelSynthesizer?.stop() } catch (_: Exception) { }
+        sentinelSynthesizer = null
+        try { loomingHaptics?.cancel() } catch (_: Exception) { }
+        loomingHaptics = null
+    }
+
     fun stopPlayback() {
         isAlarmActive = false
+        isPreWakePrimer = false
+        hasCrossfadedToMelodic = false
         _isPlaying.value = false
         autoStopJob?.cancel(); autoStopJob = null
         playbackJob?.cancel(); playbackJob = null
         ttsLoopJob?.cancel(); ttsLoopJob = null
         gradualVolumeJob?.cancel(); gradualVolumeJob = null
+        stopSentinelEngines()
         try { mediaPlayer?.stop() } catch (_: Exception) { }
         try { mediaPlayer?.release() } catch (_: Exception) { }
         mediaPlayer = null
         tts?.stop(); tts?.shutdown(); tts = null
         stopVibration()
         restoreAlarmVolume()
+        abandonAlarmAudioFocus()
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()
     }
 
     override fun onDestroy() {
         isAlarmActive = false
+        isPreWakePrimer = false
         _isPlaying.value = false
         autoStopJob?.cancel()
         playbackJob?.cancel()
         ttsLoopJob?.cancel()
         gradualVolumeJob?.cancel()
+        stopSentinelEngines()
         try { mediaPlayer?.stop() } catch (_: Exception) { }
         try { mediaPlayer?.release() } catch (_: Exception) { }
         mediaPlayer = null
         tts?.stop(); tts?.shutdown(); tts = null
         stopVibration()
         restoreAlarmVolume()
+        abandonAlarmAudioFocus()
         serviceScope.cancel()
         super.onDestroy()
     }
@@ -436,12 +745,25 @@ class AlarmPlaybackService : Service() {
         const val EXTRA_ALARM_TIME = "extra_alarm_time"
         const val EXTRA_TEST_ALARM_JSON = "extra_test_alarm_json"
         const val EXTRA_ALARM_ID = "alarm_id"
+        const val EXTRA_IS_PRE_WAKE_PRIMER = "extra_is_pre_wake_primer"
         const val PLAYBACK_AUTO_STOP_MS = 10 * 60 * 1000L
         const val MAX_TTS_SPEAKS = 60
         private const val NOTIFICATION_ID = 2010
 
         private val _isPlaying = MutableStateFlow(false)
         val isPlaying: StateFlow<Boolean> = _isPlaying
+
+        enum class SentinelPhase {
+            INACTIVE,
+            PRE_WAKE_PRIMER,
+            GATEBREAKER_520HZ,
+            SENTINEL_VOICE,
+            MELODIC_CLEARER,
+            FALLBACK_STANDARD
+        }
+
+        private val _sentinelPhase = MutableStateFlow(SentinelPhase.INACTIVE)
+        val sentinelPhase: StateFlow<SentinelPhase> = _sentinelPhase
 
         fun start(context: Context, alarmTime: String, alarmId: Long = 0L) {
             val intent = Intent(context, AlarmPlaybackService::class.java).apply {
@@ -458,6 +780,18 @@ class AlarmPlaybackService : Service() {
             val intent = Intent(context, AlarmPlaybackService::class.java).apply {
                 putExtra(EXTRA_ALARM_TIME, alarmTime)
                 putExtra(EXTRA_TEST_ALARM_JSON, alarmJson)
+            }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                context.startForegroundService(intent)
+            } else {
+                context.startService(intent)
+            }
+        }
+        fun startPreWakePrimer(context: Context, alarmTime: String, alarmId: Long = 0L) {
+            val intent = Intent(context, AlarmPlaybackService::class.java).apply {
+                putExtra(EXTRA_ALARM_TIME, alarmTime)
+                putExtra(EXTRA_IS_PRE_WAKE_PRIMER, true)
+                if (alarmId > 0L) putExtra(EXTRA_ALARM_ID, alarmId)
             }
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 context.startForegroundService(intent)
