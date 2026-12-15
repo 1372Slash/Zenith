@@ -835,7 +835,6 @@ fun HomeScreenContent(
 
     if (customizeState.menuOpen) {
         HomeCustomizeMenuSheet(
-            expressiveColors = preferences.expressiveColors,
             onDismiss = { customizeState.menuOpen = false },
             onEditTarget = {
                 customizeState.menuOpen = false

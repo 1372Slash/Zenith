@@ -91,6 +91,7 @@ import com.etrisad.zenith.ui.components.ZenithButtonSize
 import com.etrisad.zenith.ui.components.ZenithButtonType
 import com.etrisad.zenith.ui.components.appSharedBounds
 import com.etrisad.zenith.ui.components.quickActionTileSharedKey
+import com.etrisad.zenith.ui.components.focus.CardGroup
 import com.etrisad.zenith.ui.navigation.Screen
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -578,7 +579,6 @@ internal fun QuickActionDragLayer(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun HomeCustomizeMenuSheet(
-    expressiveColors: Boolean,
     onDismiss: () -> Unit,
     onEditTarget: () -> Unit,
     onEditQuickActions: () -> Unit
@@ -595,32 +595,41 @@ internal fun HomeCustomizeMenuSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = if (expressiveColors) {
-            MaterialTheme.colorScheme.surfaceContainerHighest
-        } else {
-            MaterialTheme.colorScheme.surface
-        }
+        containerColor = MaterialTheme.colorScheme.surface
     ) {
-        Column(modifier = Modifier.fillMaxWidth().padding(bottom = 32.dp)) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp)
+                .padding(bottom = 32.dp)
+        ) {
             Text(
                 text = strings.t(StringKey.Home.customizeHome),
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp)
+                modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp)
             )
             Spacer(modifier = Modifier.height(8.dp))
-            HomeCustomizeMenuItem(
-                icon = ZenithIcons.Tune,
-                title = strings.t(StringKey.Home.dailyTargetTitle),
-                subtitle = strings.t(StringKey.Home.dailyTargetChangeDesc),
-                onClick = { hideThen(onEditTarget) }
-            )
-            HomeCustomizeMenuItem(
-                icon = ZenithIcons.SwapVert,
-                title = strings.t(StringKey.Home.editQuickActions),
-                subtitle = strings.t(StringKey.Home.editQuickActionsDesc),
-                onClick = { hideThen(onEditQuickActions) }
-            )
+            val topShape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
+            val bottomShape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 28.dp, bottomEnd = 28.dp)
+            val containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+            CardGroup(shape = topShape, containerColor = containerColor) {
+                HomeCustomizeMenuItem(
+                    icon = ZenithIcons.Tune,
+                    title = strings.t(StringKey.Home.dailyTargetTitle),
+                    subtitle = strings.t(StringKey.Home.dailyTargetChangeDesc),
+                    onClick = { hideThen(onEditTarget) }
+                )
+            }
+            Spacer(modifier = Modifier.height(4.dp))
+            CardGroup(shape = bottomShape, containerColor = containerColor) {
+                HomeCustomizeMenuItem(
+                    icon = ZenithIcons.SwapVert,
+                    title = strings.t(StringKey.Home.editQuickActions),
+                    subtitle = strings.t(StringKey.Home.editQuickActionsDesc),
+                    onClick = { hideThen(onEditQuickActions) }
+                )
+            }
         }
     }
 }
@@ -636,29 +645,29 @@ private fun HomeCustomizeMenuItem(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
-            .padding(horizontal = 20.dp, vertical = 14.dp),
+            .padding(16.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(
             modifier = Modifier
                 .size(40.dp)
                 .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)),
+                .background(MaterialTheme.colorScheme.primaryContainer),
             contentAlignment = Alignment.Center
         ) {
             ZenithIcon(
                 symbol = icon,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
+                tint = MaterialTheme.colorScheme.onPrimaryContainer,
                 modifier = Modifier.size(20.dp)
             )
         }
-        Spacer(modifier = Modifier.width(14.dp))
+        Spacer(modifier = Modifier.width(16.dp))
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = title,
-                style = MaterialTheme.typography.bodyLarge,
-                fontWeight = FontWeight.SemiBold,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface
             )
             Text(

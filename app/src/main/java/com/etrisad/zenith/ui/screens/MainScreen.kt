@@ -499,6 +499,9 @@ fun MainScreen(
     val updateManager = remember { GitHubUpdateManager(context) }
     var latestRelease by remember { mutableStateOf<GitHubRelease?>(null) }
     var showUpdateSheet by remember { mutableStateOf(false) }
+    var whatsNewRelease by remember { mutableStateOf<GitHubRelease?>(null) }
+    var showWhatsNewSheet by remember { mutableStateOf(false) }
+    var whatsNewChecked by remember { mutableStateOf(false) }
     var showNotifCenter by remember { mutableStateOf(false) }
 
     val guideTargets = remember { OnboardingTargetRegistry() }
@@ -541,7 +544,7 @@ fun MainScreen(
     var showGuidedPathHub by remember { mutableStateOf(false) }
     val guideModalsVisible =
         showPermissionSheet || showOnboardingStatsSheet || showOnboardingUpdateSheet ||
-            showFeatureInfoSheet || showUpdateSheet
+            showFeatureInfoSheet || showUpdateSheet || showWhatsNewSheet
     val guideFirstRunEligible =
         GUIDED_PATH_ENABLED &&
             preferences.onboardingStatsCompleted &&
@@ -581,6 +584,45 @@ fun MainScreen(
         focusUiState.activeGoals.size,
         focusUiState.activeSchedules.size
     )
+
+    LaunchedEffect(
+        whatsNewChecked,
+        preferences.onboardingStatsCompleted,
+        preferences.onboardingUpdateCompleted,
+        preferences.lastSeenVersionCode,
+        showPermissionSheet,
+        showOnboardingStatsSheet,
+        showOnboardingUpdateSheet,
+        showUpdateSheet,
+        showFeatureInfoSheet,
+        showWhatsNewSheet
+    ) {
+        if (whatsNewChecked || showWhatsNewSheet) return@LaunchedEffect
+        val currentVersionCode = com.etrisad.zenith.BuildConfig.VERSION_CODE
+        val lastSeen = preferences.lastSeenVersionCode
+        if (lastSeen == currentVersionCode) {
+            whatsNewChecked = true
+            return@LaunchedEffect
+        }
+        if (showPermissionSheet || showOnboardingStatsSheet || showOnboardingUpdateSheet ||
+            showUpdateSheet || showFeatureInfoSheet
+        ) return@LaunchedEffect
+        val onboardingDone = preferences.onboardingStatsCompleted &&
+            (!com.etrisad.zenith.BuildConfig.SHOW_UPDATES || preferences.onboardingUpdateCompleted)
+        if (!onboardingDone) return@LaunchedEffect
+        if (lastSeen >= currentVersionCode || lastSeen == 0) {
+            // Fresh install or downgrade: remember current version without showing the sheet.
+            whatsNewChecked = true
+            userPreferencesRepository.setLastSeenVersionCode(currentVersionCode)
+            return@LaunchedEffect
+        }
+        val release = updateManager.fetchReleaseForVersion(com.etrisad.zenith.BuildConfig.VERSION_NAME)
+        whatsNewChecked = true
+        if (release != null) {
+            whatsNewRelease = release
+            showWhatsNewSheet = true
+        }
+    }
 
     LaunchedEffect(preferences.checkUpdateOnStart) {
         if (com.etrisad.zenith.BuildConfig.SHOW_UPDATES && preferences.checkUpdateOnStart) {
@@ -1282,6 +1324,28 @@ fun MainScreen(
                     showTimeSelection = false
                 )
             }
+    if (showWhatsNewSheet && whatsNewRelease != null) {
+        val isDark = when (preferences.themeConfig) {
+            ThemeConfig.FOLLOW_SYSTEM -> isSystemInDarkTheme()
+            ThemeConfig.LIGHT -> false
+            ThemeConfig.DARK -> true
+        }
+        UpdateBottomSheet(
+            release = whatsNewRelease!!,
+            useExpressiveColors = preferences.expressiveColors,
+            isDark = isDark,
+            isWhatsNew = true,
+            onDismiss = {
+                showWhatsNewSheet = false
+                scope.launch {
+                    userPreferencesRepository.setLastSeenVersionCode(
+                        com.etrisad.zenith.BuildConfig.VERSION_CODE
+                    )
+                }
+            },
+            onUpdate = {}
+        )
+    }
     if (showUpdateSheet && latestRelease != null) {
         val isDark = when (preferences.themeConfig) {
             ThemeConfig.FOLLOW_SYSTEM -> isSystemInDarkTheme()
