@@ -74,6 +74,7 @@ class AppUsageMonitorService : Service() {
         isLauncherPackage = { pkg -> isHomeLauncherPackage(pkg) }
     )
     private var launcherRecheckJob: kotlinx.coroutines.Job? = null
+    private var postCloseRecheckJob: kotlinx.coroutines.Job? = null
     @Volatile
     private var lastForegroundApp: String? = null
     private var cachedForegroundApp: String? = null
@@ -200,9 +201,11 @@ class AppUsageMonitorService : Service() {
                     monitoringJob?.cancel()
                     foregroundAppJob?.cancel()
                     launcherRecheckJob?.cancel()
+                    postCloseRecheckJob?.cancel()
                     monitoringJob = null
                     foregroundAppJob = null
                     launcherRecheckJob = null
+                    postCloseRecheckJob = null
                     monitoringLoopActive = false
                     foregroundTracker.reset()
                     overlayActionHandler.cancelPendingTimers()
@@ -1290,14 +1293,32 @@ class AppUsageMonitorService : Service() {
                 }
             }
             if (!ZenithService.isServiceRunning) {
-                overlayManager.checkAndHide(currentApp)
+                overlayManager.checkAndHide(
+                    newPackage = currentApp,
+                    isTargetStillVisible = { target ->
+                        MultiWindowPackageResolver.isTargetStillVisible(
+                            targetPackage = target,
+                            visiblePackages = foregroundTracker.activePackages(),
+                            lastBrowserPackage = WebsiteStateHolder.lastBrowserPackage
+                        )
+                    }
+                )
             }
             sessionUsageOverlayManager.updateForegroundApp(currentApp)
             return
         }
 
         if (!ZenithService.isServiceRunning) {
-            overlayManager.checkAndHide(currentApp)
+            overlayManager.checkAndHide(
+                newPackage = currentApp,
+                isTargetStillVisible = { target ->
+                    MultiWindowPackageResolver.isTargetStillVisible(
+                        targetPackage = target,
+                        visiblePackages = foregroundTracker.activePackages(),
+                        lastBrowserPackage = WebsiteStateHolder.lastBrowserPackage
+                    )
+                }
+            )
         }
         if (InterceptOverlayManager.isShowing) {
             lastForegroundApp = currentApp
@@ -2421,6 +2442,13 @@ class AppUsageMonitorService : Service() {
 
 
     private fun goToHomeScreen() {
+        val closedTarget = InterceptOverlayManager.lastClosedPackage?.let { closed ->
+            if (WebsiteRepository.isWebsitePackageName(closed)) {
+                WebsiteStateHolder.lastBrowserPackage ?: lastForegroundApp
+            } else {
+                closed
+            }
+        } ?: lastForegroundApp
         lastForegroundApp = null
         cachedForegroundApp = null
         cachedForegroundAppTime = 0L
@@ -2429,6 +2457,34 @@ class AppUsageMonitorService : Service() {
         intent.addCategory(Intent.CATEGORY_HOME)
         intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK
         startActivity(intent)
+        if (!ZenithService.isServiceRunning &&
+            closedTarget != null &&
+            !isHomeLauncherPackage(closedTarget) &&
+            closedTarget != packageName
+        ) {
+            schedulePostCloseMultiWindowRecheck(closedTarget)
+        }
+    }
+
+    private fun schedulePostCloseMultiWindowRecheck(closedPackage: String) {
+        postCloseRecheckJob?.cancel()
+        postCloseRecheckJob = serviceScope.launch {
+            delay(2_150L)
+            if (!isScreenOn || ZenithService.isServiceRunning || InterceptOverlayManager.isShowing) {
+                return@launch
+            }
+            val activePkgs = foregroundTracker.queryActivePackages(usageStatsManager)
+            if (closedPackage in activePkgs && isBlockingCandidate(closedPackage)) {
+                InterceptOverlayManager.lastClosedTime = 0L
+                InterceptOverlayManager.lastClosedPackage = null
+                InterceptOverlayManager.lastKickTime = 0L
+                InterceptOverlayManager.lastKickedPackage = null
+                cachedForegroundApp = closedPackage
+                cachedForegroundAppTime = System.currentTimeMillis()
+                lastForegroundApp = closedPackage
+                monitoringTick(closedPackage)
+            }
+        }
     }
 
     private fun updateBedtimeStatus(prefs: UserPreferences) {
@@ -2665,6 +2721,63 @@ class AppUsageMonitorService : Service() {
         }
     }
 
+    private fun isBlockingCandidate(pkg: String): Boolean {
+        if (pkg.isEmpty() || pkg == packageName) return false
+        if (shouldBypassBlocking(pkg)) return false
+        val now = System.currentTimeMillis()
+        val allowedUntil = allowedApps[pkg] ?: 0L
+        val prefs = SharedMonitoringState.currentPreferences
+
+        val isBedtimeBlocking = SharedMonitoringState.isBedtimeActive ||
+            (SharedMonitoringState.isWindDownActive && prefs?.bedtimeWindDownEnabled == true)
+        if (isBedtimeBlocking && pkg !in SharedMonitoringState.bedtimeWhitelistedPackages) return true
+
+        if (SharedMonitoringState.isPomodoroActive &&
+            !SharedMonitoringState.isPomodoroBreakActive &&
+            !SharedMonitoringState.isPomodoroPaused
+        ) {
+            val allowedInPomodoro = pkg in SharedMonitoringState.pomodoroAllowedPackages &&
+                !SharedMonitoringState.pomodoroBlockAllowedApps
+            if (!allowedInPomodoro) return true
+        }
+
+        if (prefs != null && prefs.blockAppsOnTargetReached && prefs.screenTimeTargetMinutes > 0) {
+            return true
+        }
+
+        if (now < allowedUntil) return false
+
+        val nowZdt = Instant.ofEpochMilli(now).atZone(systemZone)
+        val today = if (nowZdt.dayOfWeek == java.time.DayOfWeek.SUNDAY) 1 else nowZdt.dayOfWeek.value + 1
+        val minuteOfDay = nowZdt.hour * 60 + nowZdt.minute
+        if (MultiWindowPackageResolver.isAnyParsedScheduleActiveFor(
+                packageName = pkg,
+                schedules = SharedMonitoringState.parsedSchedulesCache,
+                dayOfWeek = today,
+                minuteOfDay = minuteOfDay
+            )
+        ) {
+            return true
+        }
+
+        val shield = SharedMonitoringState.allShieldsCache[pkg]
+        if (shield != null && !isPaused(shield) && today in shield.activeDays) {
+            if (shield.type == FocusType.GOAL) {
+                if (shield.isGoalOverlayEnabled && !SharedMonitoringState.notifiedGoals.contains(pkg)) {
+                    return true
+                }
+            } else {
+                return true
+            }
+        }
+
+        if (prefs != null && SharedMonitoringState.appliesMindfulGateway(pkg, prefs.mindfulGatewayEnabled, false)) {
+            return true
+        }
+
+        return false
+    }
+
     private fun getForegroundApp(forceFresh: Boolean = false): String? {
         val time = System.currentTimeMillis()
         val shieldForCached = cachedForegroundApp?.let { SharedMonitoringState.allShieldsCache[it] }
@@ -2675,7 +2788,12 @@ class AppUsageMonitorService : Service() {
             return cachedForegroundApp
         }
 
-        val foundPackage = foregroundTracker.query(usageStatsManager, time)
+        val activePackages = foregroundTracker.queryActivePackages(usageStatsManager, time)
+        val foundPackage = MultiWindowPackageResolver.selectBlockingCandidate(
+            focusedPackage = activePackages.firstOrNull(),
+            visiblePackages = activePackages,
+            isBlockingCandidate = ::isBlockingCandidate
+        )
         val result = foundPackage ?: lastForegroundApp
         cachedForegroundApp = result
         cachedForegroundAppTime = time
@@ -2823,6 +2941,7 @@ class AppUsageMonitorService : Service() {
         monitoringLoopActive = false
         try {
             launcherRecheckJob?.cancel()
+            postCloseRecheckJob?.cancel()
             overlayManager.hideOverlay(recordCooldown = false)
             overlayManager.destroy()
             sessionUsageOverlayManager.destroy()
