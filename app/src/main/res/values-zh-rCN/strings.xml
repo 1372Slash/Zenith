@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="onboarding_skip_chapter">跳过本章</string>
+    <string name="onboarding_close">关闭</string>
+    <string name="onboarding_path_card_title">初来乍到？从这里开始</string>
+    <string name="onboarding_next_chapter">下一章</string>
+    <string name="onboarding_path_explore">我想要自己探索</string>
+    <string name="onboarding_badge_earned">获得徽章 · %1$s</string>
+    <string name="onboarding_mastery_title">Zenith 大师</string>
+    <string name="onboarding_hub_chapter_summary">%1$s · %2$s</string>
+    <string name="onboarding_hub_status_completed">已完成</string>
+    <string name="onboarding_hub_status_start">开始</string>
+    <string name="onboarding_quest_done">已经做到了——太棒了.</string>
+</resources>
