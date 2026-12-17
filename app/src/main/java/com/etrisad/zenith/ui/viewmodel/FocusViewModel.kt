@@ -88,7 +88,19 @@ class FocusViewModel(
 
     companion object {
         private val websiteProbeClient: okhttp3.OkHttpClient by lazy {
+            val safeDns = object : okhttp3.Dns {
+                override fun lookup(hostname: String): List<java.net.InetAddress> {
+                    return try {
+                        okhttp3.Dns.SYSTEM.lookup(hostname)
+                    } catch (e: SecurityException) {
+                        throw java.net.UnknownHostException("Network permission denied for $hostname").apply {
+                            initCause(e)
+                        }
+                    }
+                }
+            }
             okhttp3.OkHttpClient.Builder()
+                .dns(safeDns)
                 .connectTimeout(3, java.util.concurrent.TimeUnit.SECONDS)
                 .readTimeout(3, java.util.concurrent.TimeUnit.SECONDS)
                 .followRedirects(true)

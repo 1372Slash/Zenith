@@ -18,7 +18,19 @@ import java.util.concurrent.TimeUnit
 data class FaviconData(val domain: String)
 
 internal val sharedFaviconHttpClient: OkHttpClient by lazy {
+    val safeDns = object : okhttp3.Dns {
+        override fun lookup(hostname: String): List<java.net.InetAddress> {
+            return try {
+                okhttp3.Dns.SYSTEM.lookup(hostname)
+            } catch (e: SecurityException) {
+                throw java.net.UnknownHostException("Network permission denied for $hostname").apply {
+                    initCause(e)
+                }
+            }
+        }
+    }
     OkHttpClient.Builder()
+        .dns(safeDns)
         .connectTimeout(5, TimeUnit.SECONDS)
         .readTimeout(5, TimeUnit.SECONDS)
         .followRedirects(true)

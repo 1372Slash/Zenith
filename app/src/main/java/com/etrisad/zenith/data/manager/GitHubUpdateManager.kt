@@ -1,34 +1,74 @@
 package com.etrisad.zenith.data.manager
 
+import android.Manifest
 import android.content.Context
+import android.content.pm.PackageManager
+import androidx.core.content.ContextCompat
 import com.etrisad.zenith.BuildConfig
 import com.etrisad.zenith.data.remote.GitHubService
 import com.etrisad.zenith.data.remote.model.GitHubRelease
 import com.squareup.moshi.Moshi
 import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
+import okhttp3.Dns
 import okhttp3.OkHttpClient
 import retrofit2.Retrofit
 import retrofit2.converter.moshi.MoshiConverterFactory
+import java.net.UnknownHostException
 
 class GitHubUpdateManager(private val context: Context) {
 
-    private val moshi = Moshi.Builder()
-        .add(KotlinJsonAdapterFactory())
-        .build()
+    private val moshi by lazy {
+        Moshi.Builder()
+            .add(KotlinJsonAdapterFactory())
+            .build()
+    }
 
-    private val retrofit = Retrofit.Builder()
-        .baseUrl("https://api.github.com/")
-        .client(OkHttpClient.Builder().build())
-        .addConverterFactory(MoshiConverterFactory.create(moshi))
-        .build()
+    private val retrofit by lazy {
+        val safeDns = object : Dns {
+            override fun lookup(hostname: String): List<java.net.InetAddress> {
+                return try {
+                    Dns.SYSTEM.lookup(hostname)
+                } catch (e: SecurityException) {
+                    throw UnknownHostException("Network permission denied for $hostname").apply {
+                        initCause(e)
+                    }
+                }
+            }
+        }
+        Retrofit.Builder()
+            .baseUrl("https://api.github.com/")
+            .client(OkHttpClient.Builder().dns(safeDns).build())
+            .addConverterFactory(MoshiConverterFactory.create(moshi))
+            .build()
+    }
 
-    private val service = retrofit.create(GitHubService::class.java)
+    private val service by lazy {
+        retrofit.create(GitHubService::class.java)
+    }
 
-    private val listAdapter = moshi.adapter<List<GitHubRelease>>(
-        com.squareup.moshi.Types.newParameterizedType(List::class.java, GitHubRelease::class.java)
-    )
+    private val listAdapter by lazy {
+        moshi.adapter<List<GitHubRelease>>(
+            com.squareup.moshi.Types.newParameterizedType(List::class.java, GitHubRelease::class.java)
+        )
+    }
+
+    private fun hasInternetPermission(): Boolean {
+        return try {
+            ContextCompat.checkSelfPermission(
+                context,
+                Manifest.permission.INTERNET
+            ) == PackageManager.PERMISSION_GRANTED
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    private fun canUseNetwork(): Boolean {
+        return BuildConfig.SHOW_UPDATES && hasInternetPermission()
+    }
 
     suspend fun fetchLatestRelease(): GitHubRelease? {
+        if (!canUseNetwork()) return null
         return try {
             val response = service.getLatestRelease()
             if (response.isSuccessful) response.body() else null
@@ -40,21 +80,23 @@ class GitHubUpdateManager(private val context: Context) {
     suspend fun fetchAllReleases(): List<GitHubRelease>? {
         val cacheFile = java.io.File(context.cacheDir, "changelog_cache.json")
 
-        try {
-            val response = service.getAllReleases()
-            if (response.isSuccessful) {
-                val body = response.body()
-                if (!body.isNullOrEmpty()) {
-                    kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                        try {
-                            cacheFile.writeText(listAdapter.toJson(body))
-                        } catch (_: Exception) {
+        if (canUseNetwork()) {
+            try {
+                val response = service.getAllReleases()
+                if (response.isSuccessful) {
+                    val body = response.body()
+                    if (!body.isNullOrEmpty()) {
+                        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                            try {
+                                cacheFile.writeText(listAdapter.toJson(body))
+                            } catch (_: Exception) {
+                            }
                         }
+                        return body
                     }
-                    return body
                 }
+            } catch (_: Exception) {
             }
-        } catch (_: Exception) {
         }
 
         return kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
@@ -85,6 +127,8 @@ class GitHubUpdateManager(private val context: Context) {
     }
 
     suspend fun checkForUpdates(): UpdateResult {
+        if (!BuildConfig.SHOW_UPDATES) return UpdateResult.NoUpdate
+        if (!hasInternetPermission()) return UpdateResult.Error("Internet permission not granted")
         return try {
             val response = service.getLatestRelease()
             if (response.isSuccessful) {

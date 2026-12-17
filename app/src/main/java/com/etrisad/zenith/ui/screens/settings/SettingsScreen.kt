@@ -82,7 +82,7 @@ fun SettingsScreen(
     )
 
     LaunchedEffect(Unit) {
-        if (preferences.checkUpdateOnStart) {
+        if (BuildConfig.SHOW_UPDATES && preferences.checkUpdateOnStart) {
             coroutineScope.launch {
                 when (val result = updateManager.checkForUpdates()) {
                     is GitHubUpdateManager.UpdateResult.NewUpdate -> {
@@ -95,7 +95,7 @@ fun SettingsScreen(
     }
 
     val onCheckForUpdate: () -> Unit = {
-        if (!checkingForUpdate) {
+        if (BuildConfig.SHOW_UPDATES && !checkingForUpdate) {
             coroutineScope.launch {
                 checkingForUpdate = true
                 when (val result = updateManager.checkForUpdates()) {
@@ -120,13 +120,15 @@ fun SettingsScreen(
     }
 
     val onViewChangelog: () -> Unit = {
-        coroutineScope.launch {
-            val releases = updateManager.fetchAllReleases()
-            if (releases != null) {
-                allReleases = releases
-                showChangelogSheet = true
-            } else {
-                Toast.makeText(context, strings.t(com.etrisad.zenith.i18n.StringKey.Hub.changelogFailed), Toast.LENGTH_SHORT).show()
+        if (BuildConfig.SHOW_UPDATES) {
+            coroutineScope.launch {
+                val releases = updateManager.fetchAllReleases()
+                if (releases != null) {
+                    allReleases = releases
+                    showChangelogSheet = true
+                } else {
+                    Toast.makeText(context, strings.t(com.etrisad.zenith.i18n.StringKey.Hub.changelogFailed), Toast.LENGTH_SHORT).show()
+                }
             }
         }
     }
