@@ -229,6 +229,10 @@ fun ReelsShieldScreen(
                             if (enabled) {
                                 coroutineScope.launch {
                                     preferencesRepository.setReelsShieldEnabled(true)
+                                    com.etrisad.zenith.service.AppUsageMonitorService.startMonitorService(
+                                        context,
+                                        fromForeground = true
+                                    )
                                 }
                             }
                         }

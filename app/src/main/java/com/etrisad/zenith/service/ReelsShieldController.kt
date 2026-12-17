@@ -380,6 +380,7 @@ class ReelsShieldController(
                     OverlayLogBuffer.d("ReelsShield", "surface tab off: $pkg")
                 }
                 if (surfaceActive && surfacePackage == pkg) {
+                    reelCountTracker.onLeftViewer(pkg)
                     deactivateSurface("other tab selected", flush = true)
                 }
             }

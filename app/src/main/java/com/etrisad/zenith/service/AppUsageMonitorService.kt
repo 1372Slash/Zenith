@@ -276,7 +276,7 @@ class AppUsageMonitorService : Service() {
                 serviceScope.launch { sendTestGoalCallerNotification() }
             }
         }
-        return if (hasActiveMonitoringWork()) START_STICKY else START_NOT_STICKY
+        return if (SharedMonitoringState.currentPreferences == null || hasActiveMonitoringWork()) START_STICKY else START_NOT_STICKY
     }
 
     private fun hasActiveMonitoringWork(): Boolean {
@@ -290,6 +290,7 @@ class AppUsageMonitorService : Service() {
             if (prefs.eyeCareEnabled) return true
             if (prefs.usageGlimpseEnabled) return true
             if (prefs.alarmMasterEnabled) return true
+            if (prefs.reelsShieldEnabled) return true
             if (prefs.pomodoroEnabled &&
                 prefs.pomodoroSessionEndTimestamp > System.currentTimeMillis()
             ) return true
@@ -298,7 +299,7 @@ class AppUsageMonitorService : Service() {
     }
 
     private fun stopSelfIfIdle() {
-        if (!hasActiveMonitoringWork() && !isScreenOn) {
+        if (SharedMonitoringState.currentPreferences != null && !hasActiveMonitoringWork() && !isScreenOn) {
             try { cancelHeartbeatAlarm() } catch (_: Exception) {}
             try { stopSelf() } catch (_: Exception) {}
         }
@@ -567,6 +568,7 @@ class AppUsageMonitorService : Service() {
 
         serviceScope.launch {
             val initPrefs = preferencesRepository.userPreferencesFlow.first()
+            SharedMonitoringState.currentPreferences = initPrefs
             SharedMonitoringState.cachedDayStartHour = initPrefs.dayStartHour
             SharedMonitoringState.cachedDayStartMinute = initPrefs.dayStartMinute
             lastCheckedDayStart = com.etrisad.zenith.util.DateTimeUtils.getDayStartTime(System.currentTimeMillis(), initPrefs.dayStartHour, initPrefs.dayStartMinute)

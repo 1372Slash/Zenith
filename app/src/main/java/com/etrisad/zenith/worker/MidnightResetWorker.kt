@@ -81,7 +81,8 @@ class MidnightResetWorker(context: Context, params: WorkerParameters) : Coroutin
         }
 
         val needsService = hasShieldsOrSchedules || prefs.alarmMasterEnabled || prefs.bedtimeEnabled ||
-            prefs.eyeCareEnabled || prefs.usageGlimpseEnabled || prefs.pomodoroEnabled
+            prefs.eyeCareEnabled || prefs.usageGlimpseEnabled || prefs.pomodoroEnabled ||
+            prefs.reelsShieldEnabled
         if (needsService) {
             AppUsageMonitorService.startMonitorService(
                 applicationContext,

@@ -26,7 +26,8 @@ class BootCompletedReceiver : BroadcastReceiver() {
                 if (!com.etrisad.zenith.crash.SafeMode.isEnabled(context)) {
                     val needsService = prefs.alarmMasterEnabled ||
                         prefs.bedtimeEnabled || prefs.eyeCareEnabled ||
-                        prefs.usageGlimpseEnabled || prefs.pomodoroEnabled
+                        prefs.usageGlimpseEnabled || prefs.pomodoroEnabled ||
+                        prefs.reelsShieldEnabled
                     if (needsService) {
                         try {
                             com.etrisad.zenith.service.AppUsageMonitorService.startMonitorService(
