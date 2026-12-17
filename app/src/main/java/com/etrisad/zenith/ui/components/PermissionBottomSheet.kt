@@ -96,6 +96,13 @@ fun PermissionBottomSheet(
         )
     }
     var cameraAsked by remember { mutableStateOf(false) }
+    var hasMicrophone by remember {
+        mutableStateOf(
+            ContextCompat.checkSelfPermission(context, android.Manifest.permission.RECORD_AUDIO) ==
+                PackageManager.PERMISSION_GRANTED
+        )
+    }
+    var microphoneAsked by remember { mutableStateOf(false) }
     var isBatteryOptimized by remember { mutableStateOf(!isIgnoringBatteryOptimizations(context)) }
     var canExactAlarm by remember { mutableStateOf(canScheduleExactAlarms(context)) }
     
@@ -171,6 +178,14 @@ fun PermissionBottomSheet(
             }
         }
     }
+    val microphonePermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission(),
+        onResult = { isGranted ->
+            hasMicrophone = isGranted
+            if (!isGranted) microphoneAsked = true
+        }
+    )
+
     val cameraPermanentlyDenied = !hasCamera && cameraAsked &&
         (context as? Activity)?.let {
             !ActivityCompat.shouldShowRequestPermissionRationale(it, android.Manifest.permission.CAMERA)
@@ -186,6 +201,32 @@ fun PermissionBottomSheet(
         } else {
             cameraAsked = true
             cameraPermissionLauncher.launch(android.Manifest.permission.CAMERA)
+        }
+    }
+
+    val microphonePermanentlyDenied = !hasMicrophone && microphoneAsked &&
+        (context as? Activity)?.let {
+            !ActivityCompat.shouldShowRequestPermissionRationale(it, android.Manifest.permission.RECORD_AUDIO)
+        } == true
+
+    fun openMicrophonePermission() {
+        if (microphonePermanentlyDenied) {
+            val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                data = Uri.fromParts("package", context.packageName, null)
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            context.startActivity(intent)
+        } else {
+            try {
+                microphoneAsked = true
+                microphonePermissionLauncher.launch(android.Manifest.permission.RECORD_AUDIO)
+            } catch (_: Exception) {
+                val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                    data = Uri.fromParts("package", context.packageName, null)
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                }
+                context.startActivity(intent)
+            }
         }
     }
 
@@ -237,6 +278,10 @@ fun PermissionBottomSheet(
                 hasCamera = ContextCompat.checkSelfPermission(
                     context,
                     android.Manifest.permission.CAMERA
+                ) == PackageManager.PERMISSION_GRANTED
+                hasMicrophone = ContextCompat.checkSelfPermission(
+                    context,
+                    android.Manifest.permission.RECORD_AUDIO
                 ) == PackageManager.PERMISSION_GRANTED
                 isBatteryOptimized = !isIgnoringBatteryOptimizations(context)
                 canExactAlarm = canScheduleExactAlarms(context)
@@ -474,6 +519,19 @@ fun PermissionBottomSheet(
                         isGranted = !hasNfcSupport || hasNfcEnabled,
                         onClick = { if (hasNfcSupport) openNfcSettings(context) },
                         icon = ZenithIcons.Nfc,
+                        position = GroupPosition.Middle,
+                        isInsideCollapse = true
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    PermissionItemRow(
+                        title = "Microphone",
+                        description = if (microphonePermanentlyDenied)
+                            "Denied. Open Settings to enable for Neuro-Wake voice & breath checks"
+                        else
+                            "Only needed for offline Neuro-Wake voice & breath checks",
+                        isGranted = hasMicrophone,
+                        onClick = { openMicrophonePermission() },
+                        icon = ZenithIcons.Mic,
                         position = GroupPosition.Bottom,
                         isInsideCollapse = true
                     )

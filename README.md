@@ -163,6 +163,7 @@ These are optional, but they make Zenith much more reliable and powerful.
 16. **Calendar Access (`READ_CALENDAR`)**: Enables the "Show Current Event" feature, which displays your current calendar event (title, description, and progress) during the app-opening delay in the intercept overlay.
 17. **Camera (`CAMERA`)**: Only needed if you use QR Scan tasks in Pause Point, so you can scan one of your saved QR codes to continue. You can grant it from Settings > Features > Pause Point > QR Scan, or from the permission sheet under Optional Service.
 18. **NFC (`NFC`)**: Only needed if you use NFC Scan tasks in Pause Point, so you can tap one of your registered NFC tags to continue. Turn on NFC in Android Settings, register tags from Settings > Features > Pause Point > NFC Scan, or check status from the permission sheet under Optional Service.
+19. **Microphone (`RECORD_AUDIO`)**: Only needed if you enable offline voice (*Speak Aloud*) or microphone breath verification (*Mic Breath Verification*) in Sentinel Neuro-Wake. Audio is analyzed locally in real time and is never recorded, saved, or uploaded. You can grant it from Alarm Settings > Sentinel Neuro-Wake, or from the permission sheet under Optional Service.
 
 ## Contributing
 
