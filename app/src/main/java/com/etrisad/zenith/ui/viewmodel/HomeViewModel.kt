@@ -991,6 +991,10 @@ class HomeViewModel(
 
         val dateFormat = usageHistoryManager.getDateFormat()
 
+        val todayDateStr = dateFormat.format(Date(todayStart))
+        val hasAnyDevOverride = com.etrisad.zenith.util.DevUsageOverrideStore.hasAnyAppOverride(todayDateStr)
+        val todayTotalCap = if (hasAnyDevOverride) 86_400_000L else timeSinceMidnight
+
         val todayDetailed = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
             ScreenUsageHelper.fetchDetailedUsageToday(
                 usm,
@@ -1002,8 +1006,13 @@ class HomeViewModel(
         DbLogBuffer.d("ZenithDB", "REFRESH[$refreshId]: todayDetailed apps=${todayDetailed.appUsageMap.size} hourlyKeys=${todayDetailed.hourlyUsageMap.size}")
         val filteredTodayUsage = todayDetailed.appUsageMap.filter { (pkg, usage) ->
             usage > 0L && UsagePackageFilter.isTrackableUserApp(this@HomeViewModel.context, pkg, excludePackages, packageSnapshot)
-        }.mapValues { (_, usage) ->
-            usage.coerceAtMost(timeSinceMidnight)
+        }.mapValues { (pkg, usage) ->
+            val cap = if (com.etrisad.zenith.util.DevUsageOverrideStore.hasAppOverride(pkg, todayDateStr)) {
+                86_400_000L
+            } else {
+                timeSinceMidnight
+            }
+            usage.coerceAtMost(cap)
         }
 
         val appTotals = mutableMapOf<String, Long>()
@@ -1093,7 +1102,7 @@ class HomeViewModel(
             }
         }
 
-        val totalToday = filteredTodayUsage.values.sum().coerceAtMost(timeSinceMidnight)
+        val totalToday = filteredTodayUsage.values.sum().coerceAtMost(todayTotalCap)
 
         val missingPkgs = appTotals.keys.filter { !appInfoCache.containsKey(it) }
         if (missingPkgs.isNotEmpty()) {
@@ -1156,7 +1165,6 @@ class HomeViewModel(
             it.packageName !in TOTAL_SUMMARY_PACKAGES && it.packageName in excludePackages
         }
 
-        val todayDateStr = dateFormat.format(Date(todayStart))
         val liveShields = allShields.map { shield ->
             val usage = if (com.etrisad.zenith.data.website.WebsiteRepository.isWebsitePackageName(shield.packageName)) {
                 val domain = com.etrisad.zenith.data.website.WebsiteRepository.extractDomainFromPackageName(shield.packageName)
@@ -1168,7 +1176,8 @@ class HomeViewModel(
             }
             val limitMillis = shield.timeLimitMinutes * 60 * 1000L
             val liveRemaining = (limitMillis - usage).coerceAtLeast(0L)
-            val finalRemaining = if (shield.remainingTimeMillis > 0 && liveRemaining > shield.remainingTimeMillis) {
+            val hasDevOverrideForPkg = com.etrisad.zenith.util.DevUsageOverrideStore.hasAppOverride(shield.packageName, todayDateStr)
+            val finalRemaining = if (!hasDevOverrideForPkg && shield.remainingTimeMillis > 0 && liveRemaining > shield.remainingTimeMillis) {
                 shield.remainingTimeMillis
             } else {
                 liveRemaining
@@ -1177,7 +1186,7 @@ class HomeViewModel(
         }
         DbLogBuffer.d("ZenithDB", "REFRESH[$refreshId]: STEP_SHIELDS_DONE shieldsSize=${liveShields.size}")
 
-        val actualTodayTotal = totalToday.coerceAtMost(timeSinceMidnight)
+        val actualTodayTotal = totalToday.coerceAtMost(todayTotalCap)
         val selectedDayTotal = if (isSelectedToday) {
             actualTodayTotal
         } else {
@@ -1491,8 +1500,11 @@ class HomeViewModel(
                                 withContext(Dispatchers.IO) { shieldRepository.getHourlyUsageForDateSync(todayStrForDetail) }
                                     .filter { it.packageName == packageName }
                             } else null
-                            val todayU = detailed?.appUsageMap?.get(packageName)
-                                ?: historyDB.find { it.date == todayStrForDetail }?.usageTimeMillis ?: 0L
+                            val todayU = if (detailed != null) {
+                                detailed.appUsageMap[packageName] ?: 0L
+                            } else {
+                                historyDB.find { it.date == todayStrForDetail }?.usageTimeMillis ?: 0L
+                            }
                             val sessions = detailed?.sessionCounts?.get(packageName) ?: 0
                             val hourlyU = MutableList(24) { h ->
                                 detailed?.hourlyUsageMap?.get(h)?.get(packageName)

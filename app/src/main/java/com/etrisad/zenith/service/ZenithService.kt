@@ -1600,8 +1600,14 @@ class ZenithService : AccessibilityService() {
             }
         }
 
+        val todayDateStr = com.etrisad.zenith.util.DateTimeUtils.getDayStartDateString(
+            currentTime,
+            SharedMonitoringState.cachedDayStartHour,
+            SharedMonitoringState.cachedDayStartMinute
+        )
         val elapsedToday = (currentTime - SharedMonitoringState.getStartOfDay()).coerceAtLeast(0L)
-        cachedTotalGlobalUsage = totalToday.coerceAtMost(elapsedToday)
+        val globalCap = if (com.etrisad.zenith.util.DevUsageOverrideStore.hasAnyAppOverride(todayDateStr)) 86_400_000L else elapsedToday
+        cachedTotalGlobalUsage = totalToday.coerceAtMost(globalCap)
         lastGlobalUsageCacheTime = currentTime
         return cachedTotalGlobalUsage
     }
@@ -1654,8 +1660,14 @@ class ZenithService : AccessibilityService() {
             val todayStart = SharedMonitoringState.getStartOfDay()
             val timeSinceMidnight = currentTime - todayStart
 
+            val todayDateStr = com.etrisad.zenith.util.DateTimeUtils.getDayStartDateString(
+                currentTime,
+                SharedMonitoringState.cachedDayStartHour,
+                SharedMonitoringState.cachedDayStartMinute
+            )
             tempMap.forEach { (pkg, time) ->
-                val cappedTime = if (time > timeSinceMidnight) timeSinceMidnight else time
+                val cap = if (com.etrisad.zenith.util.DevUsageOverrideStore.hasAppOverride(pkg, todayDateStr)) 86_400_000L else timeSinceMidnight
+                val cappedTime = if (time > cap) cap else time
                 if (cappedTime > 0) SharedMonitoringState.dailyUsageCache[pkg] = cappedTime
             }
             lastUsageCacheTime = currentTime

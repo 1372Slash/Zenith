@@ -1361,6 +1361,14 @@ class AppUsageMonitorService : Service() {
                 val systemUsage = detailedUsage.appUsageMap[currentApp] ?: 0L
                 val systemGlobal = getFilteredGlobalUsage(detailedUsage.appUsageMap)
 
+                val todayDateStr = com.etrisad.zenith.util.DateTimeUtils.getDayStartDateString(
+                    currentTime,
+                    SharedMonitoringState.cachedDayStartHour,
+                    SharedMonitoringState.cachedDayStartMinute
+                )
+                val appCap = if (com.etrisad.zenith.util.DevUsageOverrideStore.hasAppOverride(currentApp, todayDateStr)) 86_400_000L else timeSinceMidnight
+                val globalCap = if (com.etrisad.zenith.util.DevUsageOverrideStore.hasAnyAppOverride(todayDateStr)) 86_400_000L else timeSinceMidnight
+
                 if (shield.limitPeriod == LimitPeriod.WEEKLY) {
                     val weeklyTotal = withContext(Dispatchers.IO) {
                         shieldRepository.getWeeklyUsageLive(currentApp, systemUsage)
@@ -1368,10 +1376,10 @@ class AppUsageMonitorService : Service() {
                     baseUsageAtSessionStart = weeklyTotal.coerceAtLeast(0L)
                     periodUsageCache[currentApp] = baseUsageAtSessionStart
                 } else {
-                    baseUsageAtSessionStart = systemUsage.coerceAtMost(timeSinceMidnight)
+                    baseUsageAtSessionStart = systemUsage.coerceAtMost(appCap)
                 }
                 cachedTotalUsage = baseUsageAtSessionStart
-                baseGlobalUsageAtSessionStart = systemGlobal.coerceAtMost(timeSinceMidnight)
+                baseGlobalUsageAtSessionStart = systemGlobal.coerceAtMost(globalCap)
                 cachedTotalGlobalUsage = baseGlobalUsageAtSessionStart
             } else {
                 baseUsageAtSessionStart = 0L
@@ -1823,6 +1831,15 @@ class AppUsageMonitorService : Service() {
                     val now = System.currentTimeMillis()
                     val timeSinceMidnight = (now - startOfDay).coerceAtLeast(0L)
 
+                    val todayDateStr = com.etrisad.zenith.util.DateTimeUtils.getDayStartDateString(
+                        now,
+                        SharedMonitoringState.cachedDayStartHour,
+                        SharedMonitoringState.cachedDayStartMinute
+                    )
+                    val hasDevOverride = com.etrisad.zenith.util.DevUsageOverrideStore.hasAppOverride(packageName, todayDateStr)
+                    val appCap = if (hasDevOverride) 86_400_000L else timeSinceMidnight
+                    val globalCap = if (com.etrisad.zenith.util.DevUsageOverrideStore.hasAnyAppOverride(todayDateStr)) 86_400_000L else timeSinceMidnight
+
                     val s = currentShieldCache
                     if (s != null && s.limitPeriod == LimitPeriod.WEEKLY) {
                         val weeklyBase = periodUsageCache[packageName] ?: (baseUsageAtSessionStart + sessionElapsed)
@@ -1830,14 +1847,19 @@ class AppUsageMonitorService : Service() {
                         cachedTotalUsage = weeklyBase
                         periodUsageCache[packageName] = weeklyBase
                     } else {
-                        val systemBase = systemUsage.coerceAtMost(timeSinceMidnight)
-                        if (systemBase > baseUsageAtSessionStart) {
+                        val systemBase = systemUsage.coerceAtMost(appCap)
+                        if (hasDevOverride) {
                             baseUsageAtSessionStart = systemBase
+                            cachedTotalUsage = systemBase
+                        } else {
+                            if (systemBase > baseUsageAtSessionStart) {
+                                baseUsageAtSessionStart = systemBase
+                            }
+                            baseUsageAtSessionStart = cachedTotalUsage.coerceAtLeast(baseUsageAtSessionStart)
+                            cachedTotalUsage = baseUsageAtSessionStart
                         }
-                        baseUsageAtSessionStart = cachedTotalUsage.coerceAtLeast(baseUsageAtSessionStart)
-                        cachedTotalUsage = baseUsageAtSessionStart
                     }
-                    val globalBase = systemGlobal.coerceAtMost(timeSinceMidnight)
+                    val globalBase = systemGlobal.coerceAtMost(globalCap)
                     if (globalBase > baseGlobalUsageAtSessionStart) {
                         baseGlobalUsageAtSessionStart = globalBase
                     }
@@ -2376,10 +2398,16 @@ class AppUsageMonitorService : Service() {
         val timeSinceMidnight = currentTime - startTime
 
         try {
+            val todayDateStr = com.etrisad.zenith.util.DateTimeUtils.getDayStartDateString(
+                currentTime,
+                SharedMonitoringState.cachedDayStartHour,
+                SharedMonitoringState.cachedDayStartMinute
+            )
             val detailedUsage = com.etrisad.zenith.util.ScreenUsageHelper.fetchDetailedUsageToday(usageStatsManager, dayStartHour = SharedMonitoringState.cachedDayStartHour, dayStartMinute = SharedMonitoringState.cachedDayStartMinute)
             SharedMonitoringState.dailyUsageCache.clear()
             detailedUsage.appUsageMap.forEach { (pkg, time) ->
-                val cappedTime = if (time > timeSinceMidnight) timeSinceMidnight else time
+                val cap = if (com.etrisad.zenith.util.DevUsageOverrideStore.hasAppOverride(pkg, todayDateStr)) 86_400_000L else timeSinceMidnight
+                val cappedTime = if (time > cap) cap else time
                 if (cappedTime > 0) SharedMonitoringState.dailyUsageCache[pkg] = cappedTime
             }
         } catch (_: Exception) { }

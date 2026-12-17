@@ -702,13 +702,25 @@ fun DeveloperSettings(
     if (showAppUsageEditSheet && selectedAppInfo != null) {
         val context = LocalContext.current
         val usageStatsManager = context.getSystemService(android.content.Context.USAGE_STATS_SERVICE) as android.app.usage.UsageStatsManager
-        val todayUsage = remember(selectedAppInfo) {
-            ScreenUsageHelper.fetchDetailedUsageToday(usageStatsManager, dayStartHour = com.etrisad.zenith.service.SharedMonitoringState.cachedDayStartHour, dayStartMinute = com.etrisad.zenith.service.SharedMonitoringState.cachedDayStartMinute).appUsageMap[selectedAppInfo!!.packageName] ?: 0L
+        val dayStartHour = preferences.dayStartHour
+        val dayStartMinute = preferences.dayStartMinute
+        val todayDateStr = com.etrisad.zenith.util.DateTimeUtils.getDayStartDateString(
+            System.currentTimeMillis(),
+            dayStartHour,
+            dayStartMinute
+        )
+        val hasOverride = com.etrisad.zenith.util.DevUsageOverrideStore.hasAppOverride(selectedAppInfo!!.packageName, todayDateStr)
+        val todayUsage = remember(selectedAppInfo, showAppUsageEditSheet, hasOverride) {
+            ScreenUsageHelper.fetchDetailedUsageToday(
+                usageStatsManager,
+                dayStartHour = dayStartHour,
+                dayStartMinute = dayStartMinute
+            ).appUsageMap[selectedAppInfo!!.packageName] ?: 0L
         }
 
         EditValueBottomSheet(
             title = "Edit Usage: ${selectedAppInfo!!.appName}",
-            currentValueLabel = "System Recorded",
+            currentValueLabel = if (hasOverride) "Current Usage (Edited)" else "System Recorded",
             currentValue = formatMillis(todayUsage),
             inputValueLabel = "New Usage (minutes)",
             initialValue = (todayUsage / 60000).toString(),
@@ -733,7 +745,7 @@ fun EditValueBottomSheet(
     onDismiss: () -> Unit,
     onConfirm: (String) -> Unit
 ) {
-    var inputValue by remember { mutableStateOf(initialValue) }
+    var inputValue by remember(initialValue) { mutableStateOf(initialValue) }
     val sheetState = rememberModalBottomSheetState()
     val scope = rememberCoroutineScope()
 
@@ -1286,7 +1298,7 @@ private fun TtsTestBottomSheet(
     }
 }
 
-private fun formatMillis(millis: Long): String {
+internal fun formatMillis(millis: Long): String {
     val totalSeconds = millis / 1000
     val hours = totalSeconds / 3600
     val minutes = (totalSeconds % 3600) / 60

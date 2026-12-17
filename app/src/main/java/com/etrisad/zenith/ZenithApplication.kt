@@ -100,6 +100,7 @@ class ZenithApplication : Application(), ImageLoaderFactory {
     override fun onCreate() {
         super.onCreate()
         CrashHandler.install(this)
+        com.etrisad.zenith.util.DevUsageOverrideStore.init(this)
 
         lastUiMode = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
         com.etrisad.zenith.service.AppStateHolder.refreshInteractiveState(this)

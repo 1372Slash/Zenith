@@ -562,14 +562,88 @@ fun SettingsCategoryScreen(
                         },
                         onUpdateGlobalScreenTime = { time ->
                             coroutineScope.launch {
-                                val todayStr = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.getDefault()).format(java.util.Date())
+                                val todayStr = com.etrisad.zenith.util.DateTimeUtils.getDayStartDateString(
+                                    System.currentTimeMillis(),
+                                    preferences.dayStartHour,
+                                    preferences.dayStartMinute
+                                )
                                 preferencesRepository.setLastKnownDailyUsage(time, todayStr)
                             }
                         },
                         onUpdateAppScreenTime = { pkg, time ->
                             coroutineScope.launch {
-                                val todayStr = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.getDefault()).format(java.util.Date())
-                                app.shieldRepository.insertDailyUsage(com.etrisad.zenith.data.local.entity.DailyUsageEntity(packageName = pkg, date = todayStr, usageTimeMillis = time))
+                                val now = System.currentTimeMillis()
+                                val todayStr = com.etrisad.zenith.util.DateTimeUtils.getDayStartDateString(
+                                    now,
+                                    preferences.dayStartHour,
+                                    preferences.dayStartMinute
+                                )
+                                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                                    val usm = context.getSystemService(android.content.Context.USAGE_STATS_SERVICE) as android.app.usage.UsageStatsManager
+                                    val rawSystemUsage = com.etrisad.zenith.util.ScreenUsageHelper.fetchDetailedUsageToday(
+                                        usageStatsManager = usm,
+                                        dayStartHour = preferences.dayStartHour,
+                                        dayStartMinute = preferences.dayStartMinute,
+                                        applyDevOverrides = false
+                                    ).appUsageMap[pkg] ?: 0L
+
+                                    com.etrisad.zenith.util.DevUsageOverrideStore.setAppOverride(
+                                        context = context,
+                                        packageName = pkg,
+                                        dateStr = todayStr,
+                                        targetMillis = time,
+                                        currentSystemMillis = rawSystemUsage
+                                    )
+                                    com.etrisad.zenith.util.ScreenUsageHelper.clearCache()
+                                    SharedMonitoringState.lastKnownPackageUsage.remove(pkg)
+                                    SharedMonitoringState.dailyUsageCache.remove(pkg)
+                                    SharedMonitoringState.lastDailyUsageFetchTime = 0L
+
+                                    val existingShield = app.shieldRepository.getShieldByPackageName(pkg)
+                                    if (existingShield != null) {
+                                        val limitMillis = existingShield.timeLimitMinutes * 60_000L
+                                        val newRemaining = (limitMillis - time).coerceAtLeast(0L)
+                                        if (time < limitMillis) {
+                                            SharedMonitoringState.notifiedGoals.remove(pkg)
+                                        }
+                                        app.shieldRepository.updateShield(
+                                            existingShield.copy(
+                                                remainingTimeMillis = newRemaining
+                                            )
+                                        )
+                                    }
+
+                                    try {
+                                        UsageSyncManager(context, app.shieldRepository, preferencesRepository)
+                                            .syncUsageData(force = true)
+                                    } catch (_: Exception) {
+                                        app.shieldRepository.insertDailyUsage(
+                                            com.etrisad.zenith.data.local.entity.DailyUsageEntity(
+                                                packageName = pkg,
+                                                date = todayStr,
+                                                usageTimeMillis = time
+                                            )
+                                        )
+                                    }
+                                }
+                                try {
+                                    com.etrisad.zenith.service.AppUsageMonitorService.startMonitorService(
+                                        context.applicationContext,
+                                        "com.etrisad.zenith.action.REFRESH_DATA"
+                                    )
+                                    if (com.etrisad.zenith.service.ZenithService.isServiceRunning) {
+                                        context.startService(
+                                            android.content.Intent(context, com.etrisad.zenith.service.ZenithService::class.java).apply {
+                                                action = "com.etrisad.zenith.action.REFRESH_DATA"
+                                            }
+                                        )
+                                    }
+                                } catch (_: Exception) {}
+                                Toast.makeText(
+                                    context,
+                                    "Updated usage to ${formatMillis(time)}",
+                                    Toast.LENGTH_SHORT
+                                ).show()
                             }
                         },
                         onUpdateProfileLevel = { level ->

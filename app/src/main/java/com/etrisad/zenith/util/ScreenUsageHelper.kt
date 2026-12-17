@@ -87,13 +87,29 @@ object ScreenUsageHelper {
         usageStatsManager: UsageStatsManager,
         includeHourly: Boolean = false,
         dayStartHour: Int = 0,
-        dayStartMinute: Int = 0
+        dayStartMinute: Int = 0,
+        applyDevOverrides: Boolean = true
     ): UsageResult {
         val currentTime = System.currentTimeMillis()
         val zoneId = ZoneId.systemDefault()
         val todayStart = DateTimeUtils.getDayStartTime(currentTime, dayStartHour, dayStartMinute)
         val todayDateStr = DateTimeUtils.getDayStartDateString(currentTime, dayStartHour, dayStartMinute)
         val exclusionSig = currentExclusionSignature()
+
+        if (!applyDevOverrides) {
+            val isInteractiveNow = AppStateHolder.isScreenOn.value
+            val rawComputed = fetchUsageForWindow(
+                usageStatsManager = usageStatsManager,
+                windowStart = todayStart,
+                windowEnd = currentTime,
+                includeHourly = includeHourly,
+                isLiveWindow = true,
+                isInteractiveAtEnd = isInteractiveNow,
+                zoneId = zoneId,
+                applyDevOverrides = false
+            )
+            return if (includeHourly) rawComputed else rawComputed.copy(hourlyUsageMap = emptyMap())
+        }
 
         val cached = lastResult
         if (cached != null &&
@@ -124,7 +140,8 @@ object ScreenUsageHelper {
                 includeHourly = true,
                 isLiveWindow = true,
                 isInteractiveAtEnd = isInteractiveNow,
-                zoneId = zoneId
+                zoneId = zoneId,
+                applyDevOverrides = true
             )
 
             lastResult = computed
@@ -145,7 +162,8 @@ object ScreenUsageHelper {
         isInteractiveAtEnd: Boolean? = null,
         lookbackMs: Long = CROSS_DAY_LOOKBACK_MS,
         zoneId: ZoneId = ZoneId.systemDefault(),
-        isExcludedFromGlobalTotal: ((String) -> Boolean)? = null
+        isExcludedFromGlobalTotal: ((String) -> Boolean)? = null,
+        applyDevOverrides: Boolean = true
     ): UsageResult {
         if (windowEnd <= windowStart) {
             return UsageResult(emptyMap(), emptyMap(), emptyMap())
@@ -192,9 +210,30 @@ object ScreenUsageHelper {
             isExcludedFromGlobalTotal = defaultGlobalExclude
         )
 
+        val rawAppUsageMap = calculated.appUsageMap.mapValues { (it.value / 1000L) * 1000L }
+            .filterValues { it > 0L }
+        val windowDateStr = if (isLiveWindow && applyDevOverrides) {
+            Instant.ofEpochMilli(windowStart).atZone(zoneId).toLocalDate().toString()
+        } else {
+            null
+        }
+        val hasOverrides = windowDateStr != null && DevUsageOverrideStore.hasAnyAppOverride(windowDateStr)
+        val finalAppUsageMap = if (hasOverrides) {
+            DevUsageOverrideStore.applyAppOverrides(rawAppUsageMap, windowDateStr!!)
+        } else {
+            rawAppUsageMap
+        }
+        val finalGlobalTotal = if (hasOverrides) {
+            finalAppUsageMap.entries
+                .filter { (pkg, dur) -> dur > 0L && !defaultGlobalExclude(pkg) }
+                .sumOf { it.value }
+                .coerceAtMost(86_400_000L)
+        } else {
+            (calculated.totalGlobalUsage / 1000L) * 1000L
+        }
+
         return UsageResult(
-            appUsageMap = calculated.appUsageMap.mapValues { (it.value / 1000L) * 1000L }
-                .filterValues { it > 0L },
+            appUsageMap = finalAppUsageMap,
             hourlyUsageMap = if (includeHourly) {
                 calculated.hourlyUsageMap.mapValues { (_, pkgMap) ->
                     pkgMap.mapValues { (it.value / 1000L) * 1000L }.filterValues { it > 0L }
@@ -204,8 +243,8 @@ object ScreenUsageHelper {
             },
             sessionCounts = calculated.sessionCounts,
             lastUsedMap = calculated.lastUsedMap,
-            totalGlobalUsage = (calculated.totalGlobalUsage / 1000L) * 1000L,
-            hadRawEvents = calculated.hadRawEvents
+            totalGlobalUsage = finalGlobalTotal,
+            hadRawEvents = calculated.hadRawEvents || hasOverrides
         )
     }
 
@@ -517,7 +556,8 @@ object ScreenUsageHelper {
             windowEnd = currentTime,
             includeHourly = false,
             isLiveWindow = true,
-            isInteractiveAtEnd = AppStateHolder.isScreenOn.value
+            isInteractiveAtEnd = AppStateHolder.isScreenOn.value,
+            applyDevOverrides = false
         ).appUsageMap
     }
 
@@ -610,14 +650,16 @@ object ScreenUsageHelper {
                         sum += time
                     }
                 }
-                return sum.coerceAtMost(elapsedToday)
+                val maxTotal = if (DevUsageOverrideStore.hasAnyAppOverride(todayStr)) 86_400_000L else elapsedToday
+                return sum.coerceAtMost(maxTotal)
             } catch (_: Exception) {
             }
         }
 
         return try {
             val daily = repository.getDailyUsagesForDateSync(todayStr)
-            (computeFilteredDailyTotal(daily, excluded, elapsedToday) ?: 0L).coerceAtMost(elapsedToday)
+            val maxTotal = if (DevUsageOverrideStore.hasAnyAppOverride(todayStr)) 86_400_000L else elapsedToday
+            (computeFilteredDailyTotal(daily, excluded, maxTotal) ?: 0L).coerceAtMost(maxTotal)
         } catch (_: Exception) {
             0L
         }
