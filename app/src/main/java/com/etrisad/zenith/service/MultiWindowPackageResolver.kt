@@ -73,8 +73,10 @@ object MultiWindowPackageResolver {
                     (yesterday in s.activeDays && minuteOfDay < s.endMinutes)
             }
             inWindow && when (s.mode) {
-                ScheduleMode.BLOCK -> packageName in s.packageNames
-                ScheduleMode.ALLOW -> packageName !in s.packageNames
+                ScheduleMode.BLOCK ->
+                    com.etrisad.zenith.data.website.WebsiteRepository.findMatchingWebsitePackage(packageName, s.packageNames) != null
+                ScheduleMode.ALLOW ->
+                    com.etrisad.zenith.data.website.WebsiteRepository.findMatchingWebsitePackage(packageName, s.packageNames) == null
             }
         }
     }

@@ -31,12 +31,52 @@ object WebsiteRepository {
     }
 
     fun extractDomain(url: String): String {
-        return try {
-            val uri = URI(url)
-            (uri.host ?: url).removePrefix("www.")
+        val trimmed = url.trim()
+        if (trimmed.isEmpty()) return ""
+        val normalized = normalizeUrl(trimmed)
+        val rawHost = try {
+            URI(normalized).host
         } catch (_: Exception) {
-            url.removePrefix("www.").removePrefix("https://").removePrefix("http://").split("/").firstOrNull() ?: url
+            null
         }
+        val host = rawHost
+            ?: trimmed
+                .removePrefix("https://")
+                .removePrefix("http://")
+                .substringBefore('/')
+                .substringBefore('?')
+                .substringBefore('#')
+                .substringBefore(':')
+        return host.trim().trimEnd('.').lowercase().removePrefix("www.")
+    }
+
+    /**
+     * Returns true when [visitedDomain] is the same domain as [ruleDomain] or a subdomain of it
+     * (e.g. `m.reddit.com` and `old.reddit.com` match `reddit.com`, while `notreddit.com` does not).
+     */
+    fun domainsMatch(visitedDomain: String, ruleDomain: String): Boolean {
+        val visited = visitedDomain.trim().trimEnd('.').lowercase().removePrefix("www.")
+        val rule = ruleDomain.trim().trimEnd('.').lowercase().removePrefix("www.")
+        if (visited.isEmpty() || rule.isEmpty()) return false
+        return visited == rule || visited.endsWith(".$rule")
+    }
+
+    /**
+     * Finds the matching entry in [entries] for [packageName].
+     * For `zenith-web:` packages, matches exact domain first and then parent domains
+     * (so blocking `zenith-web:reddit.com` also matches `zenith-web:m.reddit.com`).
+     */
+    fun findMatchingWebsitePackage(packageName: String, entries: Collection<String>): String? {
+        if (packageName in entries) return packageName
+        if (!isWebsitePackageName(packageName)) return null
+        val visitedDomain = extractDomainFromPackageName(packageName)
+        if (visitedDomain.isEmpty()) return null
+        for (entry in entries) {
+            if (isWebsitePackageName(entry) && domainsMatch(visitedDomain, extractDomainFromPackageName(entry))) {
+                return entry
+            }
+        }
+        return null
     }
 
     data class SiteIdentifier(val domain: String, val urlIdentifier: String)

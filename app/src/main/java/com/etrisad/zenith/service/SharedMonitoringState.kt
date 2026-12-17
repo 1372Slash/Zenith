@@ -144,11 +144,15 @@ object SharedMonitoringState {
         get() = blockingMode == BlockingMode.BLACKLIST
 
     fun isBlacklisted(packageName: String): Boolean =
-        isBlacklistMode && packageName.isNotEmpty() && packageName in blacklistedPackages
+        isBlacklistMode && packageName.isNotEmpty() &&
+            com.etrisad.zenith.data.website.WebsiteRepository.findMatchingWebsitePackage(packageName, blacklistedPackages) != null
 
     fun isBlockingExempt(packageName: String): Boolean = when (blockingMode) {
-        BlockingMode.WHITELIST -> packageName in whitelistedPackages
-        BlockingMode.BLACKLIST -> packageName !in blacklistedPackages && packageName !in targetedPackages
+        BlockingMode.WHITELIST ->
+            com.etrisad.zenith.data.website.WebsiteRepository.findMatchingWebsitePackage(packageName, whitelistedPackages) != null
+        BlockingMode.BLACKLIST ->
+            com.etrisad.zenith.data.website.WebsiteRepository.findMatchingWebsitePackage(packageName, blacklistedPackages) == null &&
+                com.etrisad.zenith.data.website.WebsiteRepository.findMatchingWebsitePackage(packageName, targetedPackages) == null
     }
 
     fun appliesMindfulGateway(packageName: String, gatewayEnabled: Boolean, bypassed: Boolean): Boolean =

@@ -883,7 +883,7 @@ class OverlayActionHandler(
                 SharedMonitoringState.defaultLauncherPackage == packageName ||
                 packageName.contains("launcher", ignoreCase = true) ||
                 packageName.contains("home", ignoreCase = true)) return true
-            if (packageName in SharedMonitoringState.restrictedPackages) return false
+            if (WebsiteRepository.findMatchingWebsitePackage(packageName, SharedMonitoringState.restrictedPackages) != null) return false
             if (SharedMonitoringState.isBlacklistMode) return false
             if (SharedMonitoringState.isPomodoroPaused) {
                 if (packageName in SharedMonitoringState.pomodoroAllowedPackages) return true
@@ -930,7 +930,7 @@ class OverlayActionHandler(
             packageName.contains("launcher", ignoreCase = true) ||
             packageName.contains("home", ignoreCase = true)) return true
 
-        if (packageName in SharedMonitoringState.restrictedPackages) return false
+        if (WebsiteRepository.findMatchingWebsitePackage(packageName, SharedMonitoringState.restrictedPackages) != null) return false
 
         if (SharedMonitoringState.isBlacklistMode) return false
 
@@ -1094,8 +1094,15 @@ class OverlayActionHandler(
             }
         }
 
-        val allowedUntil = allowedApps[packageName] ?: 0L
-        if (System.currentTimeMillis() < allowedUntil) return false
+        val nowForAllow = System.currentTimeMillis()
+        val exactAllowedUntil = allowedApps[packageName] ?: 0L
+        if (nowForAllow < exactAllowedUntil) return false
+        if (WebsiteRepository.isWebsitePackageName(packageName)) {
+            val matchedAllowedKey = WebsiteRepository.findMatchingWebsitePackage(packageName, allowedApps.keys)
+            if (matchedAllowedKey != null && nowForAllow < (allowedApps[matchedAllowedKey] ?: 0L)) {
+                return false
+            }
+        }
 
         if (SharedMonitoringState.isBedtimeActive) {
             if (packageName !in SharedMonitoringState.bedtimeWhitelistedPackages) {
@@ -1145,14 +1152,16 @@ class OverlayActionHandler(
                 if (!shouldFireSchedule(originalSchedule)) continue
                 when (ps.mode) {
                     ScheduleMode.BLOCK -> {
-                        if (packageName in ps.packageNames) {
+                        val matchedPkg = WebsiteRepository.findMatchingWebsitePackage(packageName, ps.packageNames)
+                        if (matchedPkg != null) {
                             val totalGlobalUsageToday = getTotalGlobalUsageToday()
-                            showScheduleOverlay(packageName, originalSchedule, totalGlobalUsageToday, updateShieldCache, recheckSchedules)
+                            showScheduleOverlay(matchedPkg, originalSchedule, totalGlobalUsageToday, updateShieldCache, recheckSchedules)
                             return true
                         }
                     }
                     ScheduleMode.ALLOW -> {
-                        if (packageName !in ps.packageNames) {
+                        val isAllowedBySchedule = WebsiteRepository.findMatchingWebsitePackage(packageName, ps.packageNames) != null
+                        if (!isAllowedBySchedule) {
                             val totalGlobalUsageToday = getTotalGlobalUsageToday()
                             showScheduleOverlay(packageName, originalSchedule, totalGlobalUsageToday, updateShieldCache, recheckSchedules)
                             return true
