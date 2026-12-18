@@ -140,6 +140,17 @@
     <string name="onboarding_step_appearance_body">Тема, динамический цвет, выразительные цвета, шрифты, плавающая панель вкладок и внешний вид наложения — все это находится здесь.</string>
     <string name="onboarding_step_data_title">Держите это в безопасности</string>
     <string name="onboarding_step_data_body">Автоматическое и ручное резервное копирование, восстановление, интеллектуальное восстановление, профили конфиденциальности и производительности. Поставь резервную копию и забудь.</string>
+    <string name="liquid_glass_title">Жидкое стекло</string>
+    <string name="liquid_glass_subtitle">Полупрозрачные преломляющие поверхности на карточках и оверлеях (улучшено для Android 13+)</string>
+    <string name="liquid_glass_refraction_title">Сила преломления стекла</string>
+    <string name="liquid_glass_refraction_desc">Настройка изгиба стеклянной фаски и дисперсии по краям</string>
+    <string name="settings_theme_mode">Тема оформления</string>
+    <string name="settings_theme_system">Системная</string>
+    <string name="settings_theme_light">Светлая</string>
+    <string name="settings_theme_dark">Тёмная</string>
+    <string name="settings_font_style">Стиль шрифта</string>
+    <string name="settings_customize_gs_flex">Настроить вариации GS Flex</string>
+    <string name="long_term_other_apps">Другие приложения</string>
     <!-- In-app UI strings (Weblate / Android XML) -->
     <string name="i18n_hub_categories">Категории</string>
     <string name="i18n_hub_features">Функции</string>
