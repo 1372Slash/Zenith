@@ -3162,34 +3162,51 @@ data class UserPreferences(
             typingVariants = pausePointTypingVariants
         )
 
-    fun isInLockdown(): Boolean {
+    fun isInLockdown(): Boolean = isInLockdownAt(Calendar.getInstance())
+
+    internal fun isInLockdownAt(cal: Calendar): Boolean {
         if (!lockdownEnabled) return false
-        val cal = Calendar.getInstance()
         val dayOfWeek = cal.get(Calendar.DAY_OF_WEEK)
+        val yesterday = (cal.clone() as Calendar).apply { add(Calendar.DATE, -1) }
+        val yesterdayDayOfWeek = yesterday.get(Calendar.DAY_OF_WEEK)
         val nowMinutes = cal.get(Calendar.HOUR_OF_DAY) * 60 + cal.get(Calendar.MINUTE)
         val startParts = lockdownStartTime.split(":")
         val endParts = lockdownEndTime.split(":")
         val startMinutes = try { startParts[0].toInt() * 60 + startParts[1].toInt() } catch (_: Exception) { 22 * 60 }
         val endMinutes = try { endParts[0].toInt() * 60 + endParts[1].toInt() } catch (_: Exception) { 7 * 60 }
-        return if (endMinutes > startMinutes) {
-            if (dayOfWeek !in lockdownDays) return false
-            nowMinutes in startMinutes until endMinutes
-        } else {
-            if (nowMinutes >= startMinutes) {
-                dayOfWeek in lockdownDays
-            } else if (nowMinutes < endMinutes) {
-                val yesterday = cal.clone() as Calendar
-                yesterday.add(Calendar.DATE, -1)
-                yesterday.get(Calendar.DAY_OF_WEEK) in lockdownDays
-            } else {
-                false
-            }
-        }
+        return isLockdownWindowActive(
+            startMinutes = startMinutes,
+            endMinutes = endMinutes,
+            nowMinutes = nowMinutes,
+            dayOfWeek = dayOfWeek,
+            yesterdayDayOfWeek = yesterdayDayOfWeek,
+            lockdownDays = lockdownDays
+        )
     }
 
     fun buildPerformanceConfig(): PerformanceConfig {
         if (performanceLevel.isPreset()) return performanceLevel.toConfig()
         return performanceConfig
+    }
+}
+
+fun isLockdownWindowActive(
+    startMinutes: Int,
+    endMinutes: Int,
+    nowMinutes: Int,
+    dayOfWeek: Int,
+    yesterdayDayOfWeek: Int,
+    lockdownDays: Set<Int>
+): Boolean {
+    if (lockdownDays.isEmpty() || startMinutes == endMinutes) return false
+    return if (endMinutes > startMinutes) {
+        dayOfWeek in lockdownDays && nowMinutes in startMinutes until endMinutes
+    } else {
+        when {
+            nowMinutes >= startMinutes -> dayOfWeek in lockdownDays
+            nowMinutes < endMinutes -> yesterdayDayOfWeek in lockdownDays
+            else -> false
+        }
     }
 }
 

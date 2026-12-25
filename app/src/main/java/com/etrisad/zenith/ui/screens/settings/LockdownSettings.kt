@@ -25,6 +25,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.etrisad.zenith.data.preferences.UserPreferences
 import com.etrisad.zenith.data.preferences.UserPreferencesRepository
+import com.etrisad.zenith.data.preferences.isLockdownWindowActive
 import com.etrisad.zenith.ui.components.ConfirmBottomSheet
 import com.etrisad.zenith.ui.components.ZenithButton
 import com.etrisad.zenith.ui.components.ZenithButtonSize
@@ -48,6 +49,7 @@ fun LockdownSettings(
     sharedOrigin: String? = null
 ) {
     val coroutineScope = rememberCoroutineScope()
+    val context = androidx.compose.ui.platform.LocalContext.current
     var showStartTimePicker by remember { mutableStateOf(false) }
     var showEndTimePicker by remember { mutableStateOf(false) }
     var showDisableSheet by remember { mutableStateOf(false) }
@@ -110,11 +112,11 @@ fun LockdownSettings(
                 }
             }
 
+            val inLockdownNow = remember(preferences, currentTime) {
+                preferences.isInLockdown()
+            }
+
             if (preferences.lockdownEnabled) {
-                val toastContext = androidx.compose.ui.platform.LocalContext.current
-                val inLockdownNow = remember(preferences, currentTime) {
-                    preferences.isInLockdown()
-                }
                 LockdownStatus(
                     startTimeStr = preferences.lockdownStartTime,
                     endTimeStr = preferences.lockdownEndTime,
@@ -123,82 +125,84 @@ fun LockdownSettings(
                 )
 
                 Spacer(modifier = Modifier.height(16.dp))
+            }
 
-                TimeSelectionRow(
-                    startTime = preferences.lockdownStartTime,
-                    endTime = preferences.lockdownEndTime,
-                    onStartTimeClick = {
-                        if (inLockdownNow) {
-                            android.widget.Toast.makeText(
-                                toastContext,
-                                "Cannot change time during lockdown",
-                                android.widget.Toast.LENGTH_SHORT
-                            ).show()
-                        } else {
-                            showStartTimePicker = true
-                        }
-                    },
-                    onEndTimeClick = {
-                        if (inLockdownNow) {
-                            android.widget.Toast.makeText(
-                                toastContext,
-                                "Cannot change time during lockdown",
-                                android.widget.Toast.LENGTH_SHORT
-                            ).show()
-                        } else {
-                            showEndTimePicker = true
-                        }
+            TimeSelectionRow(
+                startTime = preferences.lockdownStartTime,
+                endTime = preferences.lockdownEndTime,
+                onStartTimeClick = {
+                    if (inLockdownNow) {
+                        android.widget.Toast.makeText(
+                            context,
+                            "Cannot change time during lockdown",
+                            android.widget.Toast.LENGTH_SHORT
+                        ).show()
+                    } else {
+                        showStartTimePicker = true
                     }
-                )
-
-                Spacer(modifier = Modifier.height(4.dp))
-
-                DaysSelectionCard(
-                    selectedDays = preferences.lockdownDays,
-                    onDaysChange = { days ->
-                        if (inLockdownNow) {
-                            android.widget.Toast.makeText(
-                                toastContext,
-                                "Cannot change days during lockdown",
-                                android.widget.Toast.LENGTH_SHORT
-                            ).show()
-                        } else {
-                            coroutineScope.launch {
-                                preferencesRepository.setLockdownDays(days)
-                            }
-                        }
-                    },
-                    containerColor = containerColor,
-                    shape = RoundedCornerShape(8.dp)
-                )
-
-                Spacer(modifier = Modifier.height(4.dp))
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp),
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-                    )
-                ) {
-                    Row(
-                        modifier = Modifier.padding(16.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        ZenithIcon(
-                            ZenithIcons.Info,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(20.dp)
-                        )
-                        Spacer(modifier = Modifier.width(12.dp))
-                        Text(
-                            text = "During lockdown hours, adding, editing, or deleting shields, goals, and schedules is blocked to help you stay focused.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
+                },
+                onEndTimeClick = {
+                    if (inLockdownNow) {
+                        android.widget.Toast.makeText(
+                            context,
+                            "Cannot change time during lockdown",
+                            android.widget.Toast.LENGTH_SHORT
+                        ).show()
+                    } else {
+                        showEndTimePicker = true
                     }
                 }
+            )
 
+            Spacer(modifier = Modifier.height(4.dp))
+
+            DaysSelectionCard(
+                selectedDays = preferences.lockdownDays,
+                onDaysChange = { days ->
+                    if (inLockdownNow) {
+                        android.widget.Toast.makeText(
+                            context,
+                            "Cannot change days during lockdown",
+                            android.widget.Toast.LENGTH_SHORT
+                        ).show()
+                    } else {
+                        coroutineScope.launch {
+                            preferencesRepository.setLockdownDays(days)
+                        }
+                    }
+                },
+                containerColor = containerColor,
+                shape = RoundedCornerShape(8.dp)
+            )
+
+            Spacer(modifier = Modifier.height(4.dp))
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp),
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+                )
+            ) {
+                Row(
+                    modifier = Modifier.padding(16.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    ZenithIcon(
+                        ZenithIcons.Info,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(20.dp)
+                    )
+                    Spacer(modifier = Modifier.width(12.dp))
+                    Text(
+                        text = "During lockdown hours, adding, editing, or deleting shields, goals, and schedules is blocked to help you stay focused.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+
+            if (preferences.lockdownEnabled) {
                 Spacer(modifier = Modifier.height(16.dp))
                 ZenithButton(
                     onClick = {
@@ -240,9 +244,16 @@ fun LockdownSettings(
         TimePickerDialog(
             initialTime = preferences.lockdownStartTime,
             onDismiss = { showStartTimePicker = false },
-            onTimeSelected = {
+            onTimeSelected = { selected ->
                 coroutineScope.launch {
-                    preferencesRepository.setLockdownStartTime(it)
+                    preferencesRepository.setLockdownStartTime(selected)
+                }
+                if (selected == preferences.lockdownEndTime) {
+                    android.widget.Toast.makeText(
+                        context,
+                        "Start and end times match; set a different end time to activate lockdown",
+                        android.widget.Toast.LENGTH_SHORT
+                    ).show()
                 }
                 showStartTimePicker = false
             }
@@ -253,9 +264,16 @@ fun LockdownSettings(
         TimePickerDialog(
             initialTime = preferences.lockdownEndTime,
             onDismiss = { showEndTimePicker = false },
-            onTimeSelected = {
+            onTimeSelected = { selected ->
                 coroutineScope.launch {
-                    preferencesRepository.setLockdownEndTime(it)
+                    preferencesRepository.setLockdownEndTime(selected)
+                }
+                if (selected == preferences.lockdownStartTime) {
+                    android.widget.Toast.makeText(
+                        context,
+                        "Start and end times match; set a different start time to activate lockdown",
+                        android.widget.Toast.LENGTH_SHORT
+                    ).show()
                 }
                 showEndTimePicker = false
             }
@@ -359,6 +377,98 @@ fun LockdownToggleCard(
     }
 }
 
+internal data class LockdownStatusDisplay(
+    val isLockdown: Boolean,
+    val label: String,
+    val remainingText: String,
+    val progress: Float
+)
+
+internal fun computeLockdownStatus(
+    startTime: LocalTime,
+    endTime: LocalTime,
+    currentTime: LocalTime,
+    todayCalDay: Int,
+    yesterdayCalDay: Int,
+    selectedDays: Set<Int>
+): LockdownStatusDisplay {
+    val startMinutes = startTime.hour * 60 + startTime.minute
+    val endMinutes = endTime.hour * 60 + endTime.minute
+    val nowMinutes = currentTime.hour * 60 + currentTime.minute
+
+    if (startMinutes == endMinutes) {
+        return LockdownStatusDisplay(
+            isLockdown = false,
+            label = "Set different times",
+            remainingText = "--",
+            progress = 0f
+        )
+    }
+
+    if (selectedDays.isEmpty()) {
+        return LockdownStatusDisplay(
+            isLockdown = false,
+            label = "No repeat days set",
+            remainingText = "--",
+            progress = 0f
+        )
+    }
+
+    val isLockdown = isLockdownWindowActive(
+        startMinutes = startMinutes,
+        endMinutes = endMinutes,
+        nowMinutes = nowMinutes,
+        dayOfWeek = todayCalDay,
+        yesterdayDayOfWeek = yesterdayCalDay,
+        lockdownDays = selectedDays
+    )
+
+    return if (isLockdown) {
+        val totalMinutes = if (endMinutes > startMinutes) {
+            endMinutes - startMinutes
+        } else {
+            (24 * 60) - (startMinutes - endMinutes)
+        }
+        val elapsedMinutes = if (nowMinutes >= startMinutes) {
+            nowMinutes - startMinutes
+        } else {
+            (24 * 60 - startMinutes) + nowMinutes
+        }
+        val remainingMinutes = (totalMinutes - elapsedMinutes).coerceAtLeast(1)
+        val hours = remainingMinutes / 60
+        val minutes = remainingMinutes % 60
+        LockdownStatusDisplay(
+            isLockdown = true,
+            label = "Lockdown ends in",
+            remainingText = if (hours > 0) "${hours}h ${minutes}m" else "${minutes}m",
+            progress = (elapsedMinutes.toFloat() / totalMinutes.coerceAtLeast(1).toFloat()).coerceIn(0f, 1f)
+        )
+    } else {
+        val minutesToStart = if (nowMinutes < startMinutes && todayCalDay in selectedDays) {
+            startMinutes - nowMinutes
+        } else {
+            val daysAhead = (1..7).firstOrNull { offset ->
+                (((todayCalDay - 1 + offset) % 7) + 1) in selectedDays
+            } ?: 1
+            daysAhead * 24 * 60 + (startMinutes - nowMinutes)
+        }
+        val days = minutesToStart / (24 * 60)
+        val hours = (minutesToStart % (24 * 60)) / 60
+        val minutes = minutesToStart % 60
+        val remainingText = when {
+            days > 0 -> "${days}d ${hours}h"
+            hours > 0 -> "${hours}h ${minutes}m"
+            else -> "${minutes}m"
+        }
+        LockdownStatusDisplay(
+            isLockdown = false,
+            label = "Lockdown starts in",
+            remainingText = remainingText,
+            progress = 1f - (minutesToStart.toFloat() / (24 * 60).toFloat()).coerceIn(0f, 1f)
+        )
+    }
+}
+
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun LockdownStatus(
@@ -378,58 +488,21 @@ fun LockdownStatus(
         c.add(java.util.Calendar.DATE, -1)
         c.get(java.util.Calendar.DAY_OF_WEEK)
     }
-    val inTimeWindow = if (endTime.isAfter(startTime)) {
-        currentTime.isAfter(startTime) && currentTime.isBefore(endTime)
-    } else {
-        currentTime.isAfter(startTime) || currentTime.isBefore(endTime)
-    }
-    val isLockdown = if (endTime.isAfter(startTime)) {
-        todayCalDay in selectedDays && inTimeWindow
-    } else {
-        if (currentTime.isAfter(startTime)) {
-            todayCalDay in selectedDays
-        } else if (currentTime.isBefore(endTime)) {
-            yesterdayCalDay in selectedDays
-        } else {
-            false
-        }
-    }
 
-    val (label, remainingText, progressValue) = remember(currentTime, startTime, endTime, isLockdown) {
-        if (isLockdown) {
-            val totalDuration = if (endTime.isAfter(startTime)) {
-                Duration.between(startTime, endTime)
-            } else {
-                Duration.ofHours(24).minus(Duration.between(endTime, startTime))
-            }
-            val elapsed = if (currentTime.isAfter(startTime)) {
-                Duration.between(startTime, currentTime)
-            } else {
-                Duration.between(startTime, LocalTime.MAX).plus(Duration.between(LocalTime.MIDNIGHT, currentTime))
-            }
-            val remaining = totalDuration.minus(elapsed)
-            val hours = remaining.toHours()
-            val minutes = remaining.toMinutes() % 60
-            Triple(
-                "Lockdown ends in",
-                if (hours > 0) "${hours}h ${minutes}m" else "${minutes}m",
-                (elapsed.toMinutes().toFloat() / totalDuration.toMinutes().toFloat()).coerceIn(0f, 1f)
-            )
-        } else {
-            val timeToStart = if (currentTime.isBefore(startTime)) {
-                Duration.between(currentTime, startTime)
-            } else {
-                Duration.between(currentTime, LocalTime.MAX).plus(Duration.between(LocalTime.MIDNIGHT, startTime))
-            }
-            val hours = timeToStart.toHours()
-            val minutes = timeToStart.toMinutes() % 60
-            Triple(
-                "Lockdown starts in",
-                if (hours > 0) "${hours}h ${minutes}m" else "${minutes}m",
-                1f - (timeToStart.toMinutes().toFloat() / (24 * 60).toFloat()).coerceIn(0f, 1f)
-            )
-        }
+    val status = remember(currentTime, startTime, endTime, todayCalDay, yesterdayCalDay, selectedDays) {
+        computeLockdownStatus(
+            startTime = startTime,
+            endTime = endTime,
+            currentTime = currentTime,
+            todayCalDay = todayCalDay,
+            yesterdayCalDay = yesterdayCalDay,
+            selectedDays = selectedDays
+        )
     }
+    val isLockdown = status.isLockdown
+    val label = status.label
+    val remainingText = status.remainingText
+    val progressValue = status.progress
 
     val animatedProgress by animateFloatAsState(
         targetValue = progressValue,
