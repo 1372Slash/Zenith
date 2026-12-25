@@ -2,7 +2,7 @@ package com.etrisad.zenith.ui.icons
 
 /**
  * Catalog of Material Symbols Rounded icons used across Zenith.
- * Backed by `res/font/material_symbols_rounded_variable.ttf`.
+ * Backed by `res/raw/material_symbols_rounded_variable.ttf`.
  */
 object ZenithIcons {
     val AccessibilityNew = MaterialSymbol("\uE92C") // accessibility_new
