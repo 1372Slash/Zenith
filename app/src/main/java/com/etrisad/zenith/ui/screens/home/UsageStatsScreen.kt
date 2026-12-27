@@ -456,8 +456,9 @@ fun UsageStatsScreen(
                                 tint = hourlyAccentColor
                             )
                             Spacer(modifier = Modifier.width(8.dp))
+                            val is24Hour = com.etrisad.zenith.ui.components.focus.rememberIs24HourFormat()
                             Text(
-                                text = "Apps used at ${String.format("%02d:00", currentTargetHour)}",
+                                text = "Apps used at ${com.etrisad.zenith.util.DateTimeUtils.formatHourLabel(currentTargetHour, is24Hour)}",
                                 style = MaterialTheme.typography.labelMedium,
                                 fontWeight = FontWeight.Bold,
                                 color = hourlyAccentColor,
@@ -1010,7 +1011,8 @@ fun UsageStatsScreen(
             }
 
             item(key = "insight_grid_row2") {
-                val primeWindowStr = remember(uiState.hourlyUsage) {
+                val is24Hour = com.etrisad.zenith.ui.components.focus.rememberIs24HourFormat()
+                val primeWindowStr = remember(uiState.hourlyUsage, is24Hour) {
                     val totals = LongArray(24)
                     uiState.hourlyUsage.forEach { hourInfo ->
                         if (hourInfo.hour in 0..23) {
@@ -1028,9 +1030,7 @@ fun UsageStatsScreen(
                     }
                     if (bestWindowStart != -1 && maxWindowSum > 0L) {
                         val locale = java.util.Locale.getDefault()
-                        val startStr = String.format(locale, "%02d:00", bestWindowStart)
-                        val endStr = String.format(locale, "%02d:00", bestWindowStart + 3)
-                        "$startStr - $endStr"
+                        com.etrisad.zenith.util.DateTimeUtils.formatHourRange(bestWindowStart, bestWindowStart + 3, is24Hour, locale)
                     } else {
                         "—"
                     }
@@ -2250,10 +2250,11 @@ fun HourlyStatsContent(
                 label = "SelectedHourText"
             ) { hour ->
                 if (hour != null) {
+                    val is24Hour = com.etrisad.zenith.ui.components.focus.rememberIs24HourFormat()
                     val usage = hourlyUsage.find { it.hour == hour }?.usageTimeMillis ?: 0L
                     Column(horizontalAlignment = Alignment.End) {
                         Text(
-                            text = String.format("%02d:00 - %02d:00", hour, (hour + 1) % 24),
+                            text = com.etrisad.zenith.util.DateTimeUtils.formatHourRange(hour, (hour + 1) % 24, is24Hour),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             fontWeight = FontWeight.SemiBold
@@ -2349,9 +2350,10 @@ fun HourlyStatsContent(
 
         Spacer(modifier = Modifier.height(8.dp))
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text("00:00", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text("12:00", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text("23:59", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            val is24Hour = com.etrisad.zenith.ui.components.focus.rememberIs24HourFormat()
+            Text(com.etrisad.zenith.util.DateTimeUtils.formatHourLabel(0, is24Hour), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(com.etrisad.zenith.util.DateTimeUtils.formatHourLabel(12, is24Hour), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(com.etrisad.zenith.util.DateTimeUtils.formatClockTime(23, 59, is24Hour), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
@@ -3165,8 +3167,9 @@ fun PeakHourInsightItem(
                     )
                 },
                 supportingContent = {
+                    val is24Hour = com.etrisad.zenith.ui.components.focus.rememberIs24HourFormat()
                     Text(
-                        text = peakHour?.let { String.format(locale, "%02d:00 · %s", it, formatDuration(peakTime)) } ?: "No hourly data",
+                        text = peakHour?.let { "${com.etrisad.zenith.util.DateTimeUtils.formatHourLabel(it, is24Hour, locale)} · ${formatDuration(peakTime)}" } ?: "No hourly data",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -3189,9 +3192,10 @@ fun PeakHourInsightItem(
                 },
                 trailingContent = {
                     if (peakHour != null) {
+                        val is24Hour = com.etrisad.zenith.ui.components.focus.rememberIs24HourFormat()
                         SuggestionChip(
                             onClick = { },
-                            label = { Text(String.format(locale, "%02d:00", peakHour)) },
+                            label = { Text(com.etrisad.zenith.util.DateTimeUtils.formatHourLabel(peakHour, is24Hour, locale)) },
                             colors = SuggestionChipDefaults.suggestionChipColors(
                                 containerColor = MaterialTheme.colorScheme.primaryContainer,
                                 labelColor = MaterialTheme.colorScheme.onPrimaryContainer
@@ -3208,8 +3212,11 @@ fun PeakHourInsightItem(
                 enter = expandVertically(animationSpec = spring(stiffness = Spring.StiffnessLow)) + fadeIn(),
                 exit = shrinkVertically(animationSpec = spring(stiffness = Spring.StiffnessLow)) + fadeOut()
             ) {
+                val is24Hour = com.etrisad.zenith.ui.components.focus.rememberIs24HourFormat()
                 val details = if (peakHour != null) {
-                    "Your screen time peaks between ${String.format(locale, "%02d:00", peakHour)} and ${String.format(locale, "%02d:59", peakHour)}, with ${formatDuration(peakTime)} spent during this hour."
+                    val startLabel = com.etrisad.zenith.util.DateTimeUtils.formatClockTime(peakHour, 0, is24Hour, locale)
+                    val endLabel = com.etrisad.zenith.util.DateTimeUtils.formatClockTime(peakHour, 59, is24Hour, locale)
+                    "Your screen time peaks between $startLabel and $endLabel, with ${formatDuration(peakTime)} spent during this hour."
                 } else {
                     "Continue using apps to discover your peak usage hour."
                 }

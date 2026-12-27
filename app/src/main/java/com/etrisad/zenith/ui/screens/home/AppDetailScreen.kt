@@ -1244,14 +1244,10 @@ fun ResumeCard(
         else (pauseEndTimestamp - nowMillis).coerceAtLeast(0L)
     }
 
-    val resumeTimeStr = remember(pauseEndTimestamp) {
+    val is24Hour = com.etrisad.zenith.ui.components.focus.rememberIs24HourFormat()
+    val resumeTimeStr = remember(pauseEndTimestamp, is24Hour) {
         if (pauseEndTimestamp == 0L) "Manually"
-        else {
-            val instant = java.time.Instant.ofEpochMilli(pauseEndTimestamp)
-            val formatter = java.time.format.DateTimeFormatter.ofPattern("HH:mm")
-                .withZone(java.time.ZoneId.systemDefault())
-            formatter.format(instant)
-        }
+        else com.etrisad.zenith.util.DateTimeUtils.formatClockTimeMillis(pauseEndTimestamp, is24Hour)
     }
 
     Card(
@@ -1517,10 +1513,11 @@ fun HourlyUsageChart(
                     label = "SelectedHourText"
                 ) { hour ->
                     if (hour != null) {
+                        val is24Hour = com.etrisad.zenith.ui.components.focus.rememberIs24HourFormat()
                         val usage = hourlyUsage.getOrNull(hour) ?: 0L
                         Column(horizontalAlignment = Alignment.End) {
                             Text(
-                                text = String.format("%02d:00 - %02d:00", hour, (hour + 1) % 24),
+                                text = com.etrisad.zenith.util.DateTimeUtils.formatHourRange(hour, (hour + 1) % 24, is24Hour),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 fontWeight = FontWeight.SemiBold
@@ -1597,9 +1594,10 @@ fun HourlyUsageChart(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Text("00:00", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text("12:00", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text("23:59", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                val is24Hour = com.etrisad.zenith.ui.components.focus.rememberIs24HourFormat()
+                Text(com.etrisad.zenith.util.DateTimeUtils.formatHourLabel(0, is24Hour), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(com.etrisad.zenith.util.DateTimeUtils.formatHourLabel(12, is24Hour), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(com.etrisad.zenith.util.DateTimeUtils.formatClockTime(23, 59, is24Hour), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }
@@ -1612,12 +1610,10 @@ fun BatteryUsageCard(
     onReset: () -> Unit,
     shape: Shape = RoundedCornerShape(8.dp)
 ) {
-    val lastResetText = remember(lastResetTimestamp) {
+    val is24Hour = com.etrisad.zenith.ui.components.focus.rememberIs24HourFormat()
+    val lastResetText = remember(lastResetTimestamp, is24Hour) {
         if (lastResetTimestamp <= 0L) "Never"
-        else {
-            val sdf = java.text.SimpleDateFormat("MMM d, HH:mm", java.util.Locale.getDefault())
-            sdf.format(java.util.Date(lastResetTimestamp))
-        }
+        else com.etrisad.zenith.util.DateTimeUtils.formatDateTimeMillis(lastResetTimestamp, is24Hour)
     }
 
     Card(

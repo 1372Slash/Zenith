@@ -694,8 +694,11 @@ fun ActiveScheduleCard(
                         else -> "Inactive"
                     }
                     Column {
+                        val is24Hour = rememberIs24HourFormat()
+                        val displayStart = com.etrisad.zenith.util.DateTimeUtils.formatClockTimeString(schedule.startTime, is24Hour)
+                        val displayEnd = com.etrisad.zenith.util.DateTimeUtils.formatClockTimeString(schedule.endTime, is24Hour)
                         Text(
-                            text = "${schedule.startTime} - ${schedule.endTime} • $modeText • $statusText • ${schedule.packageNames.size} apps",
+                            text = "$displayStart - $displayEnd • $modeText • $statusText • ${schedule.packageNames.size} apps",
                             style = MaterialTheme.typography.bodySmall,
                             color = if (isEnforcingNow) {
                                 if (isSelected) contentColor else MaterialTheme.colorScheme.primary

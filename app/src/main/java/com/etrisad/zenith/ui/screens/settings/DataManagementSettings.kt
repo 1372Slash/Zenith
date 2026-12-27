@@ -148,10 +148,12 @@ fun AutoBackupSettings(
         }
     }
 
-    val lastBackupText = remember(lastBackupTimestamp) {
+    val is24Hour = com.etrisad.zenith.ui.components.focus.rememberIs24HourFormat()
+    val lastBackupText = remember(lastBackupTimestamp, is24Hour) {
         if (lastBackupTimestamp == 0L) "Never"
         else {
-            val formatter = DateTimeFormatter.ofPattern("MMM d, yyyy HH:mm")
+            val pattern = if (is24Hour) "MMM d, yyyy HH:mm" else "MMM d, yyyy h:mm a"
+            val formatter = DateTimeFormatter.ofPattern(pattern)
                 .withLocale(Locale.getDefault())
                 .withZone(ZoneId.systemDefault())
             formatter.format(Instant.ofEpochMilli(lastBackupTimestamp))

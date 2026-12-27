@@ -73,9 +73,11 @@ fun BedtimeOverlayContent(
         }
     }
 
+    val is24Hour = com.etrisad.zenith.ui.components.focus.rememberIs24HourFormat()
     val bedtimeUiState by produceState(
         initialValue = Triple(0f, "0m", ""),
-        key1 = userPreferences
+        key1 = userPreferences,
+        key2 = is24Hour
     ) {
         val cal = Calendar.getInstance()
         while (true) {
@@ -109,8 +111,12 @@ fun BedtimeOverlayContent(
             val m = remaining % 60
             
             val formattedTime = if (h > 0) "${h}h ${m}m" else "${m}m"
+            val formattedEndTime = com.etrisad.zenith.util.DateTimeUtils.formatClockTimeString(
+                userPreferences.bedtimeEndTime,
+                is24Hour
+            )
             
-            value = Triple(progress, formattedTime, userPreferences.bedtimeEndTime)
+            value = Triple(progress, formattedTime, formattedEndTime)
             delay(60_000L)
         }
     }

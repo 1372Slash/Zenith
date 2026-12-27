@@ -496,7 +496,7 @@ fun PortraitScheduleLayout(
                 ZenithIcon(ZenithIcons.Timer, null, modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 Spacer(modifier = Modifier.width(4.dp))
                 Text(
-                    text = "${schedule.startTime} - ${schedule.endTime}",
+                    text = "${com.etrisad.zenith.util.DateTimeUtils.formatClockTimeString(schedule.startTime, com.etrisad.zenith.ui.components.focus.rememberIs24HourFormat())} - ${com.etrisad.zenith.util.DateTimeUtils.formatClockTimeString(schedule.endTime, com.etrisad.zenith.ui.components.focus.rememberIs24HourFormat())}",
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.Bold
                 )
@@ -701,7 +701,7 @@ fun LandscapeScheduleLayout(
                     ZenithIcon(ZenithIcons.Timer, null, modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                     Spacer(modifier = Modifier.width(4.dp))
                     Text(
-                        text = "${schedule.startTime} - ${schedule.endTime}",
+                        text = "${com.etrisad.zenith.util.DateTimeUtils.formatClockTimeString(schedule.startTime, com.etrisad.zenith.ui.components.focus.rememberIs24HourFormat())} - ${com.etrisad.zenith.util.DateTimeUtils.formatClockTimeString(schedule.endTime, com.etrisad.zenith.ui.components.focus.rememberIs24HourFormat())}",
                         style = MaterialTheme.typography.bodySmall,
                         fontWeight = FontWeight.Bold
                     )
@@ -845,7 +845,7 @@ private fun ScheduleFullScreenProgress(
         }
 
         Text(
-            text = "${schedule.startTime} - ${schedule.endTime}",
+            text = "${com.etrisad.zenith.util.DateTimeUtils.formatClockTimeString(schedule.startTime, com.etrisad.zenith.ui.components.focus.rememberIs24HourFormat())} - ${com.etrisad.zenith.util.DateTimeUtils.formatClockTimeString(schedule.endTime, com.etrisad.zenith.ui.components.focus.rememberIs24HourFormat())}",
             style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             fontWeight = FontWeight.SemiBold
@@ -897,7 +897,7 @@ private fun ScheduleFullScreenProgressMini(
         }
 
         Text(
-            text = "${schedule.startTime} - ${schedule.endTime}",
+            text = "${com.etrisad.zenith.util.DateTimeUtils.formatClockTimeString(schedule.startTime, com.etrisad.zenith.ui.components.focus.rememberIs24HourFormat())} - ${com.etrisad.zenith.util.DateTimeUtils.formatClockTimeString(schedule.endTime, com.etrisad.zenith.ui.components.focus.rememberIs24HourFormat())}",
             style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             fontWeight = FontWeight.SemiBold

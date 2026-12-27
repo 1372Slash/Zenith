@@ -197,6 +197,7 @@ private fun AlarmSettingsSheetContent(
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
     val durationScale = LocalAnimationDurationScale.current
+    val is24Hour = rememberIs24HourFormat()
     var currentTimeText by remember { mutableStateOf(alarmTimeText) }
     var currentSecond by remember { mutableIntStateOf(initialAlarmSecond) }
     LaunchedEffect(alarmTimeText) {
@@ -664,9 +665,9 @@ private fun AlarmSettingsSheetContent(
                                             countdownHours, countdownMinutes, countdownSeconds, liveNow
                                         )
                                         val targetLabel = if (ts > 0) {
-                                            String.format(java.util.Locale.US, "%02d:%02d:%02d", th, tm, ts)
+                                            com.etrisad.zenith.util.DateTimeUtils.formatClockTimeWithSeconds(th, tm, ts, is24Hour)
                                         } else {
-                                            String.format(java.util.Locale.US, "%02d:%02d", th, tm)
+                                            com.etrisad.zenith.util.DateTimeUtils.formatClockTime(th, tm, is24Hour)
                                         }
                                         "in ${parts.joinToString(" ")} • $targetLabel"
                                     } else {
@@ -721,12 +722,20 @@ private fun AlarmSettingsSheetContent(
                                     label = "AlarmTimeModeContent"
                                 ) { mode ->
                                     if (mode == AlarmTimeInputMode.CLOCK) {
+                                        val clockDisplay = currentTimeText?.let { raw ->
+                                            val parts = raw.split(":")
+                                            val h = parts.getOrNull(0)?.toIntOrNull()
+                                            val m = parts.getOrNull(1)?.toIntOrNull()
+                                            if (h != null && m != null) {
+                                                if (currentSecond > 0) {
+                                                    com.etrisad.zenith.util.DateTimeUtils.formatClockTimeWithSeconds(h, m, currentSecond, is24Hour)
+                                                } else {
+                                                    com.etrisad.zenith.util.DateTimeUtils.formatClockTime(h, m, is24Hour)
+                                                }
+                                            } else raw
+                                        } ?: "--:--"
                                         Text(
-                                            text = if (currentSecond > 0 && currentTimeText != null) {
-                                                String.format(java.util.Locale.US, "%s:%02d", currentTimeText, currentSecond)
-                                            } else {
-                                                currentTimeText ?: "--:--"
-                                            },
+                                            text = clockDisplay,
                                             style = MaterialTheme.typography.displayLarge.copy(
                                                 fontSize = 28.sp,
                                                 fontWeight = FontWeight.Bold
@@ -827,7 +836,7 @@ private fun AlarmSettingsSheetContent(
                                 modifier = Modifier.height(32.dp),
                                 options = clockSuggestions.map { suggestion ->
                                     ZenithToggleOption(
-                                        text = suggestion.label,
+                                        text = com.etrisad.zenith.util.DateTimeUtils.formatClockTime(suggestion.hour, suggestion.minute, is24Hour),
                                         icon = suggestionIconForReason(suggestion.reason, isCountdown = false)
                                     )
                                 },

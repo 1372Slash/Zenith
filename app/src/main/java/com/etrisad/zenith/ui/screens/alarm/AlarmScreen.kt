@@ -1022,8 +1022,9 @@ private fun AlarmListItem(
                         }
                     }
                 }
+                val is24Hour = com.etrisad.zenith.ui.components.focus.rememberIs24HourFormat()
                 Text(
-                    text = String.format("%02d:%02d", alarm.hour, alarm.minute),
+                    text = com.etrisad.zenith.util.DateTimeUtils.formatClockTime(alarm.hour, alarm.minute, is24Hour),
                     style = MaterialTheme.typography.headlineLarge,
                     fontWeight = FontWeight.Black,
                     color = if (isHighlighted) MaterialTheme.colorScheme.onPrimaryContainer

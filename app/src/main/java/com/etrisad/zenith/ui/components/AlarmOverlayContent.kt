@@ -151,7 +151,8 @@ fun AlarmOverlayContent(
         }
     }
 
-    val timeInfo = remember(currentTimeMillis, alarmTime) {
+    val is24Hour = com.etrisad.zenith.ui.components.focus.rememberIs24HourFormat()
+    val timeInfo = remember(currentTimeMillis, alarmTime, is24Hour) {
         val alarmCal = java.util.Calendar.getInstance().apply {
             val parts = alarmTime.split(":")
             set(java.util.Calendar.HOUR_OF_DAY, parts[0].toInt())
@@ -171,8 +172,13 @@ fun AlarmOverlayContent(
             if (absMin < 60) "$sign ${absMin}m"
             else "$sign ${diffHours}h ${remainMinutes}m"
         }
-        val currentFormatted = String.format("%02d:%02d", nowCal.get(java.util.Calendar.HOUR_OF_DAY), nowCal.get(java.util.Calendar.MINUTE))
-        Triple(currentFormatted, alarmTime, diffText)
+        val currentFormatted = com.etrisad.zenith.util.DateTimeUtils.formatClockTime(
+            nowCal.get(java.util.Calendar.HOUR_OF_DAY),
+            nowCal.get(java.util.Calendar.MINUTE),
+            is24Hour
+        )
+        val alarmFormatted = com.etrisad.zenith.util.DateTimeUtils.formatClockTimeString(alarmTime, is24Hour)
+        Triple(currentFormatted, alarmFormatted, diffText)
     }
 
     val configuration = LocalConfiguration.current

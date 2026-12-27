@@ -584,9 +584,10 @@ private fun GoalAchievedMessage() {
 
 @Composable
 private fun GoalEstimatedFinish(remainingMillis: Long) {
-    val estimateTime = remember(remainingMillis) {
+    val is24Hour = com.etrisad.zenith.ui.components.focus.rememberIs24HourFormat()
+    val estimateTime = remember(remainingMillis, is24Hour) {
         val finishTime = System.currentTimeMillis() + remainingMillis
-        SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(finishTime))
+        com.etrisad.zenith.util.DateTimeUtils.formatClockTimeMillis(finishTime, is24Hour)
     }
 
     ZenithIcon(

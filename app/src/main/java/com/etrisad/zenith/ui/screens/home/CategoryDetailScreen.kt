@@ -162,7 +162,8 @@ fun CategoryDetailScreen(
                     Text("• Total Usage: ${viewModel.formatDuration(categoryTotal)} (${(share * 100).roundToInt()}% of screen time)")
                     Text("• Apps Used: ${categoryApps.size}")
                     Text("• Average per App: ${viewModel.formatDuration(if (categoryApps.isNotEmpty()) categoryTotal / categoryApps.size else 0L)}")
-                    Text("• Peak Hour: ${peakHour?.let { String.format(Locale.getDefault(), "%02d:00", it) } ?: "—"}")
+                    val is24Hour = com.etrisad.zenith.ui.components.focus.rememberIs24HourFormat()
+                    Text("• Peak Hour: ${peakHour?.let { com.etrisad.zenith.util.DateTimeUtils.formatHourLabel(it, is24Hour) } ?: "—"}")
                     Text("• Top App: ${categoryApps.firstOrNull()?.let { "${it.appName} (${viewModel.formatDuration(it.totalTimeVisible)})" } ?: "None"}")
                 }
             },
@@ -327,9 +328,10 @@ fun CategoryDetailScreen(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
+                val is24Hour = com.etrisad.zenith.ui.components.focus.rememberIs24HourFormat()
                 CategoryMiniStat(
                     title = "Peak hour",
-                    value = peakHour?.let { String.format(Locale.getDefault(), "%02d:00", it) } ?: "—",
+                    value = peakHour?.let { com.etrisad.zenith.util.DateTimeUtils.formatHourLabel(it, is24Hour) } ?: "—",
                     icon = ZenithIcons.Schedule,
                     color = color,
                     modifier = Modifier.weight(1f)
@@ -526,10 +528,11 @@ private fun CategoryHourlyChart(
                 label = "SelectedHourText"
             ) { hour ->
                 if (hour != null) {
+                    val is24Hour = com.etrisad.zenith.ui.components.focus.rememberIs24HourFormat()
                     val usage = hourly.getOrNull(hour) ?: 0L
                     Column(horizontalAlignment = Alignment.End) {
                         Text(
-                            text = String.format("%02d:00 - %02d:00", hour, (hour + 1) % 24),
+                            text = com.etrisad.zenith.util.DateTimeUtils.formatHourRange(hour, (hour + 1) % 24, is24Hour),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             fontWeight = FontWeight.SemiBold
@@ -613,9 +616,10 @@ private fun CategoryHourlyChart(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            Text("00:00", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text("12:00", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text("23:59", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            val is24Hour = com.etrisad.zenith.ui.components.focus.rememberIs24HourFormat()
+            Text(com.etrisad.zenith.util.DateTimeUtils.formatHourLabel(0, is24Hour), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(com.etrisad.zenith.util.DateTimeUtils.formatHourLabel(12, is24Hour), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(com.etrisad.zenith.util.DateTimeUtils.formatClockTime(23, 59, is24Hour), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }

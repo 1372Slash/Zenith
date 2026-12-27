@@ -72,8 +72,8 @@ object PomodoroNotificationHelper {
 
         val text = when {
             isPaused -> "${formatClock(remaining)} left • $sessionLabel"
-            isBreakActive -> "$sessionLabel • break ends at ${formatEnd(endsAtMillis)}"
-            else -> "$sessionLabel • ends at ${formatEnd(endsAtMillis)}"
+            isBreakActive -> "$sessionLabel • break ends at ${formatEnd(context, endsAtMillis)}"
+            else -> "$sessionLabel • ends at ${formatEnd(context, endsAtMillis)}"
         }
 
         val openIntent = Intent(context, MainActivity::class.java).apply {
@@ -174,6 +174,9 @@ object PomodoroNotificationHelper {
         return String.format(Locale.US, "%02d:%02d", totalSeconds / 60L, totalSeconds % 60L)
     }
 
-    private fun formatEnd(timestampMillis: Long): String =
-        SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(timestampMillis))
+    private fun formatEnd(context: Context, timestampMillis: Long): String =
+        com.etrisad.zenith.util.DateTimeUtils.formatClockTimeMillis(
+            millis = timestampMillis,
+            is24Hour = com.etrisad.zenith.util.DateTimeUtils.is24HourFormat(context)
+        )
 }

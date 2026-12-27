@@ -985,11 +985,10 @@ class AlarmBroadcastReceiver : BroadcastReceiver() {
                 val manager = context.getSystemService(NotificationManager::class.java)
 
                 val reTriggerAt = System.currentTimeMillis() + 300_000L
-                val formatter = DateTimeFormatter.ofPattern("HH:mm")
-                val nextTime = java.time.Instant.ofEpochMilli(reTriggerAt)
-                    .atZone(java.time.ZoneId.systemDefault())
-                    .toLocalTime()
-                    .format(formatter)
+                val nextTime = com.etrisad.zenith.util.DateTimeUtils.formatClockTimeMillis(
+                    millis = reTriggerAt,
+                    is24Hour = com.etrisad.zenith.util.DateTimeUtils.is24HourFormat(context)
+                )
 
                 val alarmName = try {
                     val app = context.applicationContext as ZenithApplication

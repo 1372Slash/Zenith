@@ -63,7 +63,9 @@ internal fun Receipt(period: String, stats: RecapStats?, colors: RecapColors, mo
         ReceiptLine(dashes)
         ReceiptLine("ZENITH")
         ReceiptLine("$period recap")
-        ReceiptLine("printed at ${now.format(DateTimeFormatter.ofPattern("dd/MM/yyyy"))}/${now.format(DateTimeFormatter.ofPattern("HH:mm"))}")
+        val is24Hour = com.etrisad.zenith.ui.components.focus.rememberIs24HourFormat()
+        val timePattern = if (is24Hour) "HH:mm" else "h:mm a"
+        ReceiptLine("printed at ${now.format(DateTimeFormatter.ofPattern("dd/MM/yyyy"))}/${now.format(DateTimeFormatter.ofPattern(timePattern))}")
         ReceiptLine(dashes)
         Spacer(Modifier.height(18.dp))
         ReceiptHeading("Top Apps", ink)
