@@ -27,8 +27,6 @@ import androidx.compose.ui.unit.sp
 import coil.compose.SubcomposeAsyncImage
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.foundation.background
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardOptions
 import com.etrisad.zenith.data.local.entity.LimitPeriod
 import com.etrisad.zenith.data.local.entity.ShieldEntity
 import com.etrisad.zenith.ui.components.ZenithButton
@@ -39,8 +37,6 @@ import com.etrisad.zenith.ui.components.ZenithGroupedButton
 import com.etrisad.zenith.ui.components.ZenithToggleButtonGroup
 import com.etrisad.zenith.ui.components.ZenithToggleOption
 import com.etrisad.zenith.ui.viewmodel.AppInfo
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.graphics.Brush
 import kotlinx.coroutines.launch
 import com.etrisad.zenith.ui.icons.ZenithIcon
@@ -69,18 +65,45 @@ fun ShieldSettingsBottomSheet(
 
     val screenHeight = configuration.screenHeightDp.dp
     val initialMinutes = existingShield?.timeLimitMinutes ?: 30
-    var hourText by remember { mutableStateOf((initialMinutes / 60).toString()) }
-    var minuteText by remember { mutableStateOf((initialMinutes % 60).toString()) }
-    var maxEmergencyUses by remember { mutableStateOf(existingShield?.maxEmergencyUses?.toString() ?: "3") }
+    val initialHours = initialMinutes / 60
+    var selectedPeriod by remember { mutableStateOf(existingShield?.limitPeriod ?: LimitPeriod.DAILY) }
+    var selectedHours by remember { mutableIntStateOf(initialHours) }
+    val hourItemCount = when (selectedPeriod) {
+        LimitPeriod.DAILY -> maxOf(24, if (existingShield?.limitPeriod == LimitPeriod.DAILY) initialHours + 1 else 24)
+        LimitPeriod.WEEKLY -> maxOf(100, initialHours + 1)
+    }
+    val hourState = key(hourItemCount) {
+        rememberZenithScrollFieldState(
+            itemCount = hourItemCount,
+            index = selectedHours.coerceIn(0, hourItemCount - 1)
+        )
+    }
+    val minuteState = rememberZenithScrollFieldState(
+        itemCount = 60,
+        index = (initialMinutes % 60).coerceIn(0, 59)
+    )
+    LaunchedEffect(hourState.selectedOption) {
+        selectedHours = hourState.selectedOption
+    }
+    val initialMaxEmergency = (existingShield?.maxEmergencyUses ?: 3).coerceAtLeast(0)
+    val maxEmergencyItemCount = maxOf(21, initialMaxEmergency + 1)
+    val maxEmergencyState = rememberZenithScrollFieldState(
+        itemCount = maxEmergencyItemCount,
+        index = initialMaxEmergency
+    )
     var remindersEnabled by remember { mutableStateOf(existingShield?.isRemindersEnabled ?: true) }
     var strictModeEnabled by remember { mutableStateOf(existingShield?.isStrictModeEnabled ?: false) }
     var autoQuitEnabled by remember { mutableStateOf(existingShield?.isAutoQuitEnabled ?: false) }
     var endOverlayEnabled by remember { mutableStateOf(existingShield?.isEndOverlayEnabled ?: true) }
     var pausePointEnabled by remember { mutableStateOf(existingShield?.isPausePointEnabled ?: true) }
     var isDelayAppEnabled by remember { mutableStateOf(existingShield?.isDelayAppEnabled ?: false) }
-    var maxUses by remember { mutableStateOf(existingShield?.maxUsesPerPeriod?.toString() ?: "5") }
+    val initialMaxUses = (existingShield?.maxUsesPerPeriod ?: 5).coerceAtLeast(0)
+    val maxUsesItemCount = maxOf(100, initialMaxUses + 1)
+    val maxUsesState = rememberZenithScrollFieldState(
+        itemCount = maxUsesItemCount,
+        index = initialMaxUses
+    )
     var refreshPeriodMinutes by remember { mutableIntStateOf(existingShield?.refreshPeriodMinutes ?: 60) }
-    var selectedPeriod by remember { mutableStateOf(existingShield?.limitPeriod ?: LimitPeriod.DAILY) }
     var activeDays by remember { mutableStateOf(existingShield?.activeDays ?: setOf(1, 2, 3, 4, 5, 6, 7)) }
 
     val isPreventEdit = remember(existingShield, usageToday) {
@@ -216,6 +239,8 @@ fun ShieldSettingsBottomSheet(
                             )
                         }
 
+                        Spacer(modifier = Modifier.height(4.dp))
+
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(4.dp)
@@ -226,7 +251,7 @@ fun ShieldSettingsBottomSheet(
                                 color = containerColor
                             ) {
                                 Column(
-                                    modifier = Modifier.padding(vertical = 16.dp, horizontal = 12.dp),
+                                    modifier = Modifier.padding(10.dp),
                                     horizontalAlignment = Alignment.CenterHorizontally
                                 ) {
                                     Text(
@@ -235,23 +260,17 @@ fun ShieldSettingsBottomSheet(
                                         color = MaterialTheme.colorScheme.primary,
                                         fontWeight = FontWeight.Bold
                                     )
-                                    Spacer(modifier = Modifier.height(8.dp))
-                                    BasicTextField(
-                                        value = hourText,
-                                        onValueChange = { newValue ->
-                                            if (newValue.all { it.isDigit() } && newValue.length <= 2) {
-                                                hourText = newValue
-                                            }
-                                        },
-                                        textStyle = MaterialTheme.typography.displayLarge.copy(
-                                            fontSize = 24.sp,
-                                            fontWeight = FontWeight.Bold,
-                                            textAlign = TextAlign.Center,
-                                            color = MaterialTheme.colorScheme.onSurface
-                                        ),
-                                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                                        singleLine = true,
-                                        modifier = Modifier.fillMaxWidth()
+                                    Spacer(modifier = Modifier.height(4.dp))
+                                    ZenithScrollField(
+                                        state = hourState,
+                                        contentDescription = "Select hours between 0 and ${hourItemCount - 1}",
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .height(76.dp),
+                                        parentContainerColor = containerColor,
+                                        fieldAccessibilityDescription = { index ->
+                                            if (index == 1) "$index hour" else "$index hours"
+                                        }
                                     )
                                 }
                             }
@@ -262,7 +281,7 @@ fun ShieldSettingsBottomSheet(
                                 color = containerColor
                             ) {
                                 Column(
-                                    modifier = Modifier.padding(vertical = 16.dp, horizontal = 12.dp),
+                                    modifier = Modifier.padding(10.dp),
                                     horizontalAlignment = Alignment.CenterHorizontally
                                 ) {
                                     Text(
@@ -271,25 +290,17 @@ fun ShieldSettingsBottomSheet(
                                         color = MaterialTheme.colorScheme.primary,
                                         fontWeight = FontWeight.Bold
                                     )
-                                    Spacer(modifier = Modifier.height(8.dp))
-                                    BasicTextField(
-                                        value = minuteText,
-                                        onValueChange = { newValue ->
-                                            if (newValue.all { it.isDigit() } && newValue.length <= 2) {
-                                                if (newValue.isEmpty() || (newValue.toIntOrNull() ?: 0) < 60) {
-                                                    minuteText = newValue
-                                                }
-                                            }
-                                        },
-                                        textStyle = MaterialTheme.typography.displayLarge.copy(
-                                            fontSize = 24.sp,
-                                            fontWeight = FontWeight.Bold,
-                                            textAlign = TextAlign.Center,
-                                            color = MaterialTheme.colorScheme.onSurface
-                                        ),
-                                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                                        singleLine = true,
-                                        modifier = Modifier.fillMaxWidth()
+                                    Spacer(modifier = Modifier.height(4.dp))
+                                    ZenithScrollField(
+                                        state = minuteState,
+                                        contentDescription = "Select minutes between 0 and 59",
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .height(76.dp),
+                                        parentContainerColor = containerColor,
+                                        fieldAccessibilityDescription = { index ->
+                                            if (index == 1) "$index minute" else "$index minutes"
+                                        }
                                     )
                                 }
                             }
@@ -303,12 +314,14 @@ fun ShieldSettingsBottomSheet(
                                 LimitPeriod.WEEKLY -> listOf(60, 120, 300, 600)
                             }
                             presets.forEachIndexed { index, preset ->
-                                val isPresetSelected = ((hourText.toIntOrNull() ?: 0) * 60 + (minuteText.toIntOrNull() ?: 0)) == preset
+                                val isPresetSelected = (hourState.selectedOption * 60 + minuteState.selectedOption) == preset
                                 val pShape = RoundedCornerShape(8.dp)
                                 ZenithButtonWeighted(
                                     onClick = {
-                                        hourText = (preset / 60).toString()
-                                        minuteText = (preset % 60).toString()
+                                        scope.launch {
+                                            launch { hourState.animateScrollToOption(preset / 60) }
+                                            launch { minuteState.animateScrollToOption(preset % 60) }
+                                        }
                                     },
                                     text = if (preset >= 60) "${preset / 60}h" else "${preset}m",
                                     type = if (isPresetSelected) ZenithButtonType.Filled else ZenithButtonType.Tonal,
@@ -362,7 +375,7 @@ fun ShieldSettingsBottomSheet(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(16.dp),
+                            .padding(horizontal = 16.dp, vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Box(
@@ -391,25 +404,16 @@ fun ShieldSettingsBottomSheet(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
-                        Surface(
-                            modifier = Modifier.width(72.dp).height(40.dp),
-                            shape = RoundedCornerShape(12.dp),
-                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                BasicTextField(
-                                    value = maxUses,
-                                    onValueChange = { if (it.all { char -> char.isDigit() }) maxUses = it },
-                                    textStyle = MaterialTheme.typography.titleMedium.copy(
-                                        textAlign = TextAlign.Center,
-                                        color = MaterialTheme.colorScheme.onSurface
-                                    ),
-                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                                    singleLine = true,
-                                    modifier = Modifier.fillMaxWidth()
-                                )
+                        ZenithScrollField(
+                            state = maxUsesState,
+                            contentDescription = "Select daily opening limit between 0 and ${maxUsesItemCount - 1}",
+                            modifier = Modifier.size(width = 68.dp, height = 60.dp),
+                            parentContainerColor = containerColor,
+                            compact = true,
+                            fieldAccessibilityDescription = { index ->
+                                if (index == 1) "$index use" else "$index uses"
                             }
-                        }
+                        )
                     }
                 }
 
@@ -463,7 +467,7 @@ fun ShieldSettingsBottomSheet(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(16.dp),
+                            .padding(horizontal = 16.dp, vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Box(
@@ -492,25 +496,16 @@ fun ShieldSettingsBottomSheet(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
-                        Surface(
-                            modifier = Modifier.width(72.dp).height(40.dp),
-                            shape = RoundedCornerShape(12.dp),
-                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                BasicTextField(
-                                    value = maxEmergencyUses,
-                                    onValueChange = { if (it.all { char -> char.isDigit() }) maxEmergencyUses = it },
-                                    textStyle = MaterialTheme.typography.titleMedium.copy(
-                                        textAlign = TextAlign.Center,
-                                        color = MaterialTheme.colorScheme.onSurface
-                                    ),
-                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                                    singleLine = true,
-                                    modifier = Modifier.fillMaxWidth()
-                                )
+                        ZenithScrollField(
+                            state = maxEmergencyState,
+                            contentDescription = "Select emergency access uses between 0 and ${maxEmergencyItemCount - 1}",
+                            modifier = Modifier.size(width = 68.dp, height = 60.dp),
+                            parentContainerColor = containerColor,
+                            compact = true,
+                            fieldAccessibilityDescription = { index ->
+                                if (index == 1) "$index emergency use" else "$index emergency uses"
                             }
-                        }
+                        )
                     }
                 }
 
@@ -616,14 +611,14 @@ fun ShieldSettingsBottomSheet(
                 }
             }
 
-            val currentLimit = (hourText.toIntOrNull() ?: 0) * 60 + (minuteText.toIntOrNull() ?: 0)
-            val currentMaxUses = maxUses.toIntOrNull() ?: 5
-            val currentMaxEmergency = maxEmergencyUses.toIntOrNull() ?: 3
+            val currentLimit = hourState.selectedOption * 60 + minuteState.selectedOption
+            val currentMaxUses = maxUsesState.selectedOption
+            val currentMaxEmergency = maxEmergencyState.selectedOption
 
             val canSave = remember(
                 existingShield, isPreventEdit, currentLimit, currentMaxUses, currentMaxEmergency,
                 remindersEnabled, strictModeEnabled, pausePointEnabled, autoQuitEnabled, endOverlayEnabled,
-                isDelayAppEnabled, refreshPeriodMinutes, selectedPeriod
+                isDelayAppEnabled, refreshPeriodMinutes, selectedPeriod, activeDays
             ) {
                 if (existingShield == null) {
                     currentLimit > 0

@@ -62,7 +62,12 @@ fun ScheduleSettingsBottomSheet(
 
     var name by remember { mutableStateOf(editingSchedule?.name ?: "My Schedule") }
     var mode by remember { mutableStateOf(editingSchedule?.mode ?: ScheduleMode.BLOCK) }
-    var maxEmergencyUses by remember { mutableStateOf(editingSchedule?.maxEmergencyUses?.toString() ?: "3") }
+    val initialMaxEmergency = (editingSchedule?.maxEmergencyUses ?: 3).coerceAtLeast(0)
+    val maxEmergencyItemCount = maxOf(21, initialMaxEmergency + 1)
+    val maxEmergencyState = rememberZenithScrollFieldState(
+        itemCount = maxEmergencyItemCount,
+        index = initialMaxEmergency
+    )
     var interceptNotifications by remember { mutableStateOf(editingSchedule?.interceptNotifications ?: false) }
     var linkedGoalPackageName by remember { mutableStateOf(editingSchedule?.linkedGoalPackageName ?: "") }
     var activeDays by remember { mutableStateOf(editingSchedule?.activeDays ?: setOf(1, 2, 3, 4, 5, 6, 7)) }
@@ -81,41 +86,42 @@ fun ScheduleSettingsBottomSheet(
     val initialStart = parseTimeOrDefault(editingSchedule?.startTime, 9, 0)
     val initialEnd = parseTimeOrDefault(editingSchedule?.endTime, 17, 0)
 
-    val startTimeState = rememberTimePickerState(initialHour = initialStart[0], initialMinute = initialStart[1], is24Hour = true)
-    val endTimeState = rememberTimePickerState(initialHour = initialEnd[0], initialMinute = initialEnd[1], is24Hour = true)
+    var startHour by remember { mutableIntStateOf(initialStart[0]) }
+    var startMinute by remember { mutableIntStateOf(initialStart[1]) }
+    var endHour by remember { mutableIntStateOf(initialEnd[0]) }
+    var endMinute by remember { mutableIntStateOf(initialEnd[1]) }
 
     val currentLocale = Locale.current.platformLocale
+    val is24Hour = rememberIs24HourFormat()
     val showStartTimePicker = remember { mutableStateOf(false) }
     val showEndTimePicker = remember { mutableStateOf(false) }
 
     if (showStartTimePicker.value) {
-        TimePickerDialog(
+        ZenithVibrantTimePickerDialog(
+            initialHour = startHour,
+            initialMinute = startMinute,
+            is24Hour = is24Hour,
             onDismiss = { showStartTimePicker.value = false },
-            onConfirm = { showStartTimePicker.value = false }
-        ) {
-            MaterialTheme(
-                typography = MaterialTheme.typography.copy(
-                    displayLarge = MaterialTheme.typography.headlineLarge
-                )
-            ) {
-                TimePicker(state = startTimeState)
+            onConfirm = { h, m ->
+                startHour = h
+                startMinute = m
+                showStartTimePicker.value = false
             }
-        }
+        )
     }
 
     if (showEndTimePicker.value) {
-        TimePickerDialog(
+        ZenithVibrantTimePickerDialog(
+            initialHour = endHour,
+            initialMinute = endMinute,
+            is24Hour = is24Hour,
             onDismiss = { showEndTimePicker.value = false },
-            onConfirm = { showEndTimePicker.value = false }
-        ) {
-            MaterialTheme(
-                typography = MaterialTheme.typography.copy(
-                    displayLarge = MaterialTheme.typography.headlineLarge
-                )
-            ) {
-                TimePicker(state = endTimeState)
+            onConfirm = { h, m ->
+                endHour = h
+                endMinute = m
+                showEndTimePicker.value = false
             }
-        }
+        )
     }
 
     ModalBottomSheet(
@@ -220,69 +226,23 @@ fun ScheduleSettingsBottomSheet(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
-                            Surface(
+                            ZenithTimeDisplayCard(
+                                label = "Start Time",
+                                timeText = com.etrisad.zenith.util.DateTimeUtils.formatClockTime(startHour, startMinute, is24Hour, currentLocale),
                                 onClick = { showStartTimePicker.value = true },
                                 modifier = Modifier.weight(1f),
                                 shape = middleShape,
-                                color = containerColor
-                            ) {
-                                Column(
-                                    modifier = Modifier.padding(16.dp),
-                                    horizontalAlignment = Alignment.CenterHorizontally
-                                ) {
-                                    Text(
-                                        text = "Start Time",
-                                        style = MaterialTheme.typography.labelLarge,
-                                        color = MaterialTheme.colorScheme.primary,
-                                        fontWeight = FontWeight.Bold
-                                    )
-                                    Spacer(modifier = Modifier.height(8.dp))
-                                    Text(
-                                        text = String.format(
-                                            currentLocale,
-                                            "%02d:%02d",
-                                            startTimeState.hour,
-                                            startTimeState.minute
-                                        ),
-                                        style = MaterialTheme.typography.displayLarge.copy(
-                                            fontSize = 28.sp,
-                                            fontWeight = FontWeight.Bold
-                                        )
-                                    )
-                                }
-                            }
+                                containerColor = containerColor
+                            )
 
-                            Surface(
+                            ZenithTimeDisplayCard(
+                                label = "End Time",
+                                timeText = com.etrisad.zenith.util.DateTimeUtils.formatClockTime(endHour, endMinute, is24Hour, currentLocale),
                                 onClick = { showEndTimePicker.value = true },
                                 modifier = Modifier.weight(1f),
                                 shape = middleShape,
-                                color = containerColor
-                            ) {
-                                Column(
-                                    modifier = Modifier.padding(16.dp),
-                                    horizontalAlignment = Alignment.CenterHorizontally
-                                ) {
-                                    Text(
-                                        text = "End Time",
-                                        style = MaterialTheme.typography.labelLarge,
-                                        color = MaterialTheme.colorScheme.primary,
-                                        fontWeight = FontWeight.Bold
-                                    )
-                                    Spacer(modifier = Modifier.height(8.dp))
-                                    Text(
-                                        text = String.format(
-                                            currentLocale,
-                                            "%02d:%02d",
-                                            endTimeState.hour,
-                                            endTimeState.minute
-                                        ),
-                                        style = MaterialTheme.typography.displayLarge.copy(
-                                            fontSize = 28.sp,
-                                            fontWeight = FontWeight.Bold
-                                        )
-                                    )
-                                }
-                            }
+                                containerColor = containerColor
+                            )
                         }
 
                         Spacer(modifier = Modifier.height(4.dp))
@@ -325,7 +285,7 @@ fun ScheduleSettingsBottomSheet(
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(16.dp),
+                                    .padding(horizontal = 16.dp, vertical = 10.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Box(
@@ -354,25 +314,16 @@ fun ScheduleSettingsBottomSheet(
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                 }
-                                Surface(
-                                    modifier = Modifier.width(72.dp).height(40.dp),
-                                    shape = RoundedCornerShape(12.dp),
-                                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
-                                ) {
-                                    Box(contentAlignment = Alignment.Center) {
-                                        BasicTextField(
-                                            value = maxEmergencyUses,
-                                            onValueChange = { if (it.all { char -> char.isDigit() }) maxEmergencyUses = it },
-                                            textStyle = MaterialTheme.typography.titleMedium.copy(
-                                                textAlign = TextAlign.Center,
-                                                color = MaterialTheme.colorScheme.onSurface
-                                            ),
-                                            keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Number),
-                                            singleLine = true,
-                                            modifier = Modifier.fillMaxWidth()
-                                        )
+                                ZenithScrollField(
+                                    state = maxEmergencyState,
+                                    contentDescription = "Select emergency access uses between 0 and ${maxEmergencyItemCount - 1}",
+                                    modifier = Modifier.size(width = 68.dp, height = 60.dp),
+                                    parentContainerColor = containerColor,
+                                    compact = true,
+                                    fieldAccessibilityDescription = { index ->
+                                        if (index == 1) "$index emergency use" else "$index emergency uses"
                                     }
-                                }
+                                )
                             }
                         }
 
@@ -493,21 +444,21 @@ fun ScheduleSettingsBottomSheet(
             ) {
                 ZenithButton(
                     onClick = {
-                            scope.launch {
+                        scope.launch {
                             val startStr = String.format(
-                                currentLocale,
+                                java.util.Locale.US,
                                 "%02d:%02d",
-                                startTimeState.hour,
-                                startTimeState.minute
+                                startHour,
+                                startMinute
                             )
                             val endStr = String.format(
-                                currentLocale,
+                                java.util.Locale.US,
                                 "%02d:%02d",
-                                endTimeState.hour,
-                                endTimeState.minute
+                                endHour,
+                                endMinute
                             )
                             sheetState.hide()
-                            onSave(name, startStr, endStr, mode, maxEmergencyUses.toIntOrNull() ?: 3, interceptNotifications, linkedGoalPackageName.ifBlank { null }, activeDays)
+                            onSave(name, startStr, endStr, mode, maxEmergencyState.selectedOption, interceptNotifications, linkedGoalPackageName.ifBlank { null }, activeDays)
                         }
                     },
                     modifier = Modifier.fillMaxWidth(),
