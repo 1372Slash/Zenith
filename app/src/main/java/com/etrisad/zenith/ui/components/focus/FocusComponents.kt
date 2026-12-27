@@ -13,14 +13,25 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.GenericShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.draw.alpha
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.gestures.snapping.SnapPosition
+import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.pager.PageSize
+import androidx.compose.foundation.pager.PagerState
+import androidx.compose.foundation.pager.VerticalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Text
@@ -33,7 +44,42 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.*
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.setProgress
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Velocity
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.launch
+import kotlin.math.roundToInt
 import androidx.compose.ui.graphics.painter.BitmapPainter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -51,6 +97,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import com.etrisad.zenith.data.website.WebsiteRepository
 import com.etrisad.zenith.ui.viewmodel.AppInfo
+import com.etrisad.zenith.util.DateTimeUtils
 import com.etrisad.zenith.util.isAccessibilityServiceEnabled
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -858,6 +905,553 @@ fun AccessibilityWarningCard(modifier: Modifier = Modifier) {
                     color = MaterialTheme.colorScheme.onPrimary,
                     fontWeight = FontWeight.Bold,
                     style = MaterialTheme.typography.labelMedium
+                )
+            }
+        }
+    }
+}
+
+private val ConsumeVerticalNestedScroll = object : NestedScrollConnection {
+    override fun onPostScroll(
+        consumed: Offset,
+        available: Offset,
+        source: NestedScrollSource
+    ): Offset = Offset(x = 0f, y = available.y)
+
+    override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity =
+        Velocity(x = 0f, y = available.y)
+}
+
+@Composable
+internal fun resolveScrollFieldContainerColor(parentContainerColor: Color): Color {
+    val defaultContainer = ScrollFieldDefaults.colors().containerColor
+    return if (defaultContainer == parentContainerColor) {
+        MaterialTheme.colorScheme.surface
+    } else {
+        defaultContainer
+    }
+}
+
+private const val ZenithScrollFieldInfinitePages = 100_000
+
+@Stable
+class ZenithScrollFieldState(internal val pagerState: PagerState, val itemCount: Int) {
+    init {
+        require(itemCount > 0) { "itemCount must be greater than 0" }
+    }
+
+    var selectedOption: Int
+        get() = if (itemCount > 0) pagerState.currentPage % itemCount else 0
+        set(value) {
+            if (itemCount > 0) {
+                pagerState.requestScrollToPage(
+                    calculateTargetPage(value.coerceIn(0, itemCount - 1))
+                )
+            }
+        }
+
+    suspend fun scrollToOption(option: Int) {
+        val targetPage = calculateTargetPage(option.coerceIn(0, itemCount - 1))
+        pagerState.scrollToPage(targetPage)
+    }
+
+    suspend fun animateScrollToOption(option: Int) {
+        val targetPage = calculateTargetPage(option.coerceIn(0, itemCount - 1))
+        pagerState.animateScrollToPage(targetPage)
+    }
+
+    private fun calculateTargetPage(option: Int): Int {
+        val currentContextPage = pagerState.currentPage
+        val currentOption = currentContextPage % itemCount
+        val diff = option - currentOption
+        return currentContextPage + diff
+    }
+
+    val targetOption: Int
+        get() = if (itemCount > 0) pagerState.targetPage % itemCount else 0
+
+    val isScrollInProgress: Boolean
+        get() = pagerState.isScrollInProgress
+}
+
+@Composable
+fun rememberZenithScrollFieldState(itemCount: Int, index: Int = 0): ZenithScrollFieldState {
+    val initialPage = remember(itemCount, index) {
+        val coercedIndex = if (itemCount > 0) index.coerceIn(0, itemCount - 1) else 0
+        (ZenithScrollFieldInfinitePages / 2) - (ZenithScrollFieldInfinitePages / 2 % itemCount) + coercedIndex
+    }
+    val pagerState = rememberPagerState(initialPage = initialPage) { ZenithScrollFieldInfinitePages }
+    return remember(pagerState, itemCount) { ZenithScrollFieldState(pagerState, itemCount) }
+}
+
+@Composable
+internal fun rememberScrollFieldTypography(compact: Boolean): Typography {
+    val base = MaterialTheme.typography
+    return remember(base, compact) {
+        val inactiveFontFamily = base.bodyLarge.fontFamily
+        val activeFontFamily = base.displayLarge.fontFamily
+        if (compact) {
+            base.copy(
+                displayLarge = base.displayLarge.copy(
+                    fontFamily = activeFontFamily,
+                    fontSize = 22.sp,
+                    lineHeight = 26.sp,
+                    fontWeight = FontWeight.Bold
+                ),
+                displayLargeEmphasized = base.displayLarge.copy(
+                    fontFamily = activeFontFamily,
+                    fontSize = 22.sp,
+                    lineHeight = 26.sp,
+                    fontWeight = FontWeight.Bold
+                ),
+                displayMedium = base.displayMedium.copy(
+                    fontFamily = inactiveFontFamily,
+                    fontSize = 15.sp,
+                    lineHeight = 18.sp,
+                    fontWeight = FontWeight.Normal
+                )
+            )
+        } else {
+            base.copy(
+                displayLarge = base.displayLarge.copy(
+                    fontFamily = activeFontFamily,
+                    fontSize = 30.sp,
+                    lineHeight = 34.sp,
+                    fontWeight = FontWeight.Bold
+                ),
+                displayLargeEmphasized = base.displayLarge.copy(
+                    fontFamily = activeFontFamily,
+                    fontSize = 30.sp,
+                    lineHeight = 34.sp,
+                    fontWeight = FontWeight.Bold
+                ),
+                displayMedium = base.displayMedium.copy(
+                    fontFamily = inactiveFontFamily,
+                    fontSize = 20.sp,
+                    lineHeight = 24.sp,
+                    fontWeight = FontWeight.Normal
+                )
+            )
+        }
+    }
+}
+
+@Composable
+internal fun rememberTimePickerScrollTypography(): Typography {
+    val base = MaterialTheme.typography
+    return remember(base) {
+        val inactiveFontFamily = base.bodyLarge.fontFamily
+        val activeFontFamily = base.displayLarge.fontFamily
+        base.copy(
+            displayLarge = base.displayLarge.copy(
+                fontFamily = activeFontFamily,
+                fontSize = 48.sp,
+                lineHeight = 54.sp,
+                fontWeight = FontWeight.Bold
+            ),
+            displayLargeEmphasized = base.displayLarge.copy(
+                fontFamily = activeFontFamily,
+                fontSize = 48.sp,
+                lineHeight = 54.sp,
+                fontWeight = FontWeight.Bold
+            ),
+            displayMedium = base.displayMedium.copy(
+                fontFamily = inactiveFontFamily,
+                fontSize = 34.sp,
+                lineHeight = 40.sp,
+                fontWeight = FontWeight.Normal
+            )
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+fun ZenithScrollField(
+    state: ZenithScrollFieldState,
+    contentDescription: String,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    parentContainerColor: Color = MaterialTheme.colorScheme.surfaceContainerLow,
+    compact: Boolean = false,
+    itemHeight: Dp = if (compact) 24.dp else 32.dp,
+    valueOffset: Int = 0,
+    fieldAccessibilityDescription: (index: Int) -> String = { index -> (index + valueOffset).toString() }
+) {
+    val haptic = LocalHapticFeedback.current
+    LaunchedEffect(state) {
+        snapshotFlow { state.selectedOption }
+            .distinctUntilChanged()
+            .drop(1)
+            .collect {
+                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+            }
+    }
+
+    val containerColor = resolveScrollFieldContainerColor(parentContainerColor)
+    val colors = ScrollFieldDefaults.colors(containerColor = containerColor)
+    val fieldTypography = rememberScrollFieldTypography(compact = compact)
+    val interactionSource = remember { MutableInteractionSource() }
+    val scope = rememberCoroutineScope()
+    val focusManager = LocalFocusManager.current
+    val keyboardController = LocalSoftwareKeyboardController.current
+    val focusRequester = remember { FocusRequester() }
+
+    val minVal = valueOffset
+    val maxVal = valueOffset + state.itemCount - 1
+    val maxDigits = maxVal.toString().length.coerceAtLeast(2)
+
+    var isEditing by remember { mutableStateOf(false) }
+    var hasReceivedFocus by remember { mutableStateOf(false) }
+    var textFieldValue by remember { mutableStateOf(TextFieldValue("")) }
+
+    fun enterEditMode() {
+        if (!enabled) return
+        val currentText = (state.selectedOption + valueOffset).toString()
+        textFieldValue = TextFieldValue(
+            text = currentText,
+            selection = TextRange(0, currentText.length)
+        )
+        hasReceivedFocus = false
+        isEditing = true
+    }
+
+    fun commitEdit() {
+        if (!isEditing) return
+        val parsed = textFieldValue.text.toIntOrNull()
+        if (parsed != null) {
+            val clamped = parsed.coerceIn(minVal, maxVal)
+            val targetIndex = (clamped - valueOffset).coerceIn(0, state.itemCount - 1)
+            scope.launch { state.scrollToOption(targetIndex) }
+        }
+        isEditing = false
+        hasReceivedFocus = false
+        keyboardController?.hide()
+    }
+
+    LaunchedEffect(enabled) {
+        if (!enabled && isEditing) {
+            isEditing = false
+            hasReceivedFocus = false
+        }
+    }
+
+    LaunchedEffect(isEditing) {
+        if (isEditing) {
+            focusRequester.requestFocus()
+            keyboardController?.show()
+        }
+    }
+
+    MaterialTheme(
+        motionScheme = MotionScheme.expressive(),
+        typography = fieldTypography
+    ) {
+        Box(modifier = Modifier.nestedScroll(ConsumeVerticalNestedScroll)) {
+            if (isEditing) {
+                Box(
+                    modifier = modifier
+                        .background(
+                            color = colors.containerColor,
+                            shape = ScrollFieldDefaults.shape
+                        )
+                        .border(
+                            width = 2.dp,
+                            color = MaterialTheme.colorScheme.primary,
+                            shape = ScrollFieldDefaults.shape
+                        )
+                        .clip(ScrollFieldDefaults.shape),
+                    contentAlignment = Alignment.Center
+                ) {
+                    BasicTextField(
+                        value = textFieldValue,
+                        onValueChange = { next ->
+                            if (next.text.all { it.isDigit() } && next.text.length <= maxDigits) {
+                                textFieldValue = next
+                            }
+                        },
+                        textStyle = fieldTypography.displayLargeEmphasized.copy(
+                            textAlign = TextAlign.Center,
+                            color = colors.selectedContentColor
+                        ),
+                        singleLine = true,
+                        cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                        keyboardOptions = KeyboardOptions(
+                            keyboardType = KeyboardType.Number,
+                            imeAction = ImeAction.Done
+                        ),
+                        keyboardActions = KeyboardActions(
+                            onDone = {
+                                commitEdit()
+                                focusManager.clearFocus()
+                            }
+                        ),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 4.dp)
+                            .focusRequester(focusRequester)
+                            .onFocusChanged { focusState ->
+                                if (focusState.isFocused) {
+                                    hasReceivedFocus = true
+                                } else if (hasReceivedFocus) {
+                                    commitEdit()
+                                }
+                            }
+                    )
+                }
+            } else {
+                VerticalPager(
+                    state = state.pagerState,
+                    userScrollEnabled = enabled,
+                    modifier = modifier
+                        .indication(
+                            interactionSource,
+                            ripple(focusRingShape = ScrollFieldDefaults.shape)
+                        )
+                        .background(
+                            color = if (enabled) colors.containerColor else colors.disabledContainerColor,
+                            shape = ScrollFieldDefaults.shape
+                        )
+                        .clip(ScrollFieldDefaults.shape)
+                        .onKeyEvent { event ->
+                            if (event.type != KeyEventType.KeyDown) return@onKeyEvent false
+                            when (event.key) {
+                                Key.DirectionDown -> {
+                                    val nextPage = state.pagerState.targetPage + 1
+                                    scope.launch { state.pagerState.animateScrollToPage(nextPage) }
+                                    true
+                                }
+                                Key.DirectionUp -> {
+                                    val nextPage = state.pagerState.targetPage - 1
+                                    scope.launch { state.pagerState.animateScrollToPage(nextPage) }
+                                    true
+                                }
+                                Key.Enter, Key.NumPadEnter -> {
+                                    enterEditMode()
+                                    true
+                                }
+                                else -> false
+                            }
+                        }
+                        .focusable(interactionSource = interactionSource, enabled = enabled)
+                        .clearAndSetSemantics {
+                            this.contentDescription = contentDescription
+                            stateDescription = fieldAccessibilityDescription(state.targetOption)
+                            progressBarRangeInfo = ProgressBarRangeInfo(
+                                current = state.pagerState.targetPage.toFloat(),
+                                range = 0f..(ZenithScrollFieldInfinitePages - 1).toFloat(),
+                                steps = ZenithScrollFieldInfinitePages - 2
+                            )
+                            setProgress { targetValue ->
+                                val targetPage = targetValue.roundToInt()
+                                if (targetPage != state.pagerState.targetPage) {
+                                    scope.launch { state.pagerState.animateScrollToPage(targetPage) }
+                                    true
+                                } else {
+                                    false
+                                }
+                            }
+                        },
+                    pageSize = PageSize.Fixed(itemHeight),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    snapPosition = SnapPosition.Center
+                ) { page ->
+                    val index = page % state.itemCount
+                    val isSelected = state.pagerState.currentPage == page
+                    Box(
+                        modifier = Modifier
+                            .fillMaxHeight()
+                            .focusProperties { canFocus = false }
+                            .clickable(
+                                enabled = enabled,
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null
+                            ) {
+                                if (isSelected && !state.isScrollInProgress) {
+                                    enterEditMode()
+                                } else {
+                                    scope.launch { state.animateScrollToOption(index) }
+                                }
+                            }
+                            .semantics { selected = isSelected }
+                            .wrapContentHeight(unbounded = true),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        ScrollFieldDefaults.Item(
+                            index = index + valueOffset,
+                            selected = isSelected,
+                            enabled = enabled,
+                            colors = colors
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun rememberIs24HourFormat(): Boolean {
+    val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
+    var is24Hour by remember(context) { mutableStateOf(DateTimeUtils.is24HourFormat(context)) }
+    LaunchedEffect(lifecycleOwner, context) {
+        lifecycleOwner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            is24Hour = DateTimeUtils.is24HourFormat(context)
+        }
+    }
+    return is24Hour
+}
+
+@Composable
+fun ZenithTimeDisplayCard(
+    label: String,
+    timeText: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    shape: Shape = RoundedCornerShape(8.dp),
+    containerColor: Color = MaterialTheme.colorScheme.surfaceContainerLow
+) {
+    Surface(
+        onClick = onClick,
+        modifier = modifier,
+        shape = shape,
+        color = containerColor
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.primary,
+                fontWeight = FontWeight.Bold
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(
+                text = timeText,
+                style = MaterialTheme.typography.displayLarge.copy(
+                    fontSize = 28.sp,
+                    fontWeight = FontWeight.Bold
+                ),
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                softWrap = false
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+fun ZenithVibrantTimePickerDialog(
+    initialHour: Int,
+    initialMinute: Int,
+    is24Hour: Boolean = rememberIs24HourFormat(),
+    confirmText: String = "OK",
+    dismissText: String = "Cancel",
+    initialMode: TimePickerDisplayMode = TimePickerDisplayMode.Scroll,
+    onDismiss: () -> Unit,
+    onConfirm: (hour: Int, minute: Int) -> Unit
+) {
+    val pickerState = rememberTimePickerState(
+        initialHour = initialHour.coerceIn(0, 23),
+        initialMinute = initialMinute.coerceIn(0, 59),
+        is24Hour = is24Hour
+    )
+    var displayMode by remember { mutableStateOf(initialMode) }
+    val pickerTypography = rememberTimePickerScrollTypography()
+    val scheme = MaterialTheme.colorScheme
+    val isZenithExpressive = scheme.surfaceContainer == scheme.surfaceContainerLowest
+    val dialogContainerColor = if (isZenithExpressive) {
+        scheme.surface
+    } else {
+        TimePickerDialogDefaults.vibrantContainerColor
+    }
+    val fieldSurfaceColor = if (isZenithExpressive) {
+        scheme.surfaceContainerLow
+    } else {
+        scheme.surfaceContainerLowest
+    }
+
+    val vibrantPickerColors = TimePickerDefaults.vibrantColors(
+        clockDialColor = fieldSurfaceColor,
+        containerColor = dialogContainerColor,
+        periodSelectorContainerColor = fieldSurfaceColor,
+        timeSelectorContainerColor = fieldSurfaceColor,
+        timeSelectorSelectedContainerColor = if (isZenithExpressive) scheme.primaryContainer else fieldSurfaceColor,
+        timeSelectorSelectedContentColor = if (isZenithExpressive) scheme.onPrimaryContainer else scheme.primary
+    )
+    val vibrantInputColors = TimeInputDefaults.vibrantColors(
+        containerColor = dialogContainerColor,
+        periodSelectorContainerColor = fieldSurfaceColor,
+        timeTextFieldColors = OutlinedTextFieldDefaults.colors(
+            focusedContainerColor = fieldSurfaceColor,
+            unfocusedContainerColor = fieldSurfaceColor,
+            focusedTextColor = scheme.primary,
+            unfocusedTextColor = scheme.onSurface,
+            focusedBorderColor = scheme.primary,
+            unfocusedBorderColor = Color.Transparent,
+            errorContainerColor = scheme.errorContainer,
+            errorBorderColor = scheme.error
+        )
+    )
+
+    MaterialTheme(
+        motionScheme = MotionScheme.expressive(),
+        typography = pickerTypography
+    ) {
+        VibrantTimePickerDialog(
+            onDismissRequest = onDismiss,
+            containerColor = dialogContainerColor,
+            confirmButton = {
+                TextButton(
+                    enabled = pickerState.isInputValid,
+                    onClick = { onConfirm(pickerState.hour, pickerState.minute) }
+                ) {
+                    Text(
+                        text = confirmText,
+                        maxLines = 1,
+                        softWrap = false
+                    )
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = onDismiss) {
+                    Text(
+                        text = dismissText,
+                        maxLines = 1,
+                        softWrap = false
+                    )
+                }
+            },
+            modeToggleButton = {
+                TimePickerDialogDefaults.ScrollDisplayModeToggle(
+                    onDisplayModeChange = {
+                        displayMode = if (displayMode == TimePickerDisplayMode.Scroll) {
+                            TimePickerDisplayMode.Input
+                        } else {
+                            TimePickerDisplayMode.Scroll
+                        }
+                    },
+                    displayMode = displayMode
+                )
+            }
+        ) {
+            if (displayMode == TimePickerDisplayMode.Input) {
+                TimeInput(
+                    state = pickerState,
+                    shapes = TimePickerDefaults.shapes(),
+                    colors = vibrantInputColors
+                )
+            } else {
+                TimeScroll(
+                    state = pickerState,
+                    shapes = TimePickerDefaults.shapes(),
+                    colors = vibrantPickerColors
                 )
             }
         }
