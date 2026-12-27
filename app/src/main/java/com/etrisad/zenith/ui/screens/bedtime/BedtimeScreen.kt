@@ -303,8 +303,9 @@ fun BedtimeScreen(
                                     tint = MaterialTheme.colorScheme.tertiary
                                 )
                                 Spacer(modifier = Modifier.width(8.dp))
+                                val is24Hour = com.etrisad.zenith.ui.components.focus.rememberIs24HourFormat()
                                 Text(
-                                    text = strings.t(StringKey.Bedtime.appsUsedAt, String.format(locale, "%02d:00", currentTargetHour)),
+                                    text = strings.t(StringKey.Bedtime.appsUsedAt, com.etrisad.zenith.util.DateTimeUtils.formatHourLabel(currentTargetHour, is24Hour, locale)),
                                     style = MaterialTheme.typography.labelMedium,
                                     fontWeight = FontWeight.Bold,
                                     color = MaterialTheme.colorScheme.tertiary,
@@ -884,10 +885,11 @@ fun BedtimeHourlyUsageChart(
                     label = "SelectedHourText"
                 ) { hour ->
                     if (hour != null) {
+                        val is24Hour = com.etrisad.zenith.ui.components.focus.rememberIs24HourFormat()
                         val usage = hourlyUsage.find { it.hour == hour }?.usageTimeMillis ?: 0L
                         Column(horizontalAlignment = Alignment.End) {
                             Text(
-                                text = String.format(locale, "%02d:00 - %02d:00", hour, (hour + 1) % 24),
+                                text = com.etrisad.zenith.util.DateTimeUtils.formatHourRange(hour, (hour + 1) % 24, is24Hour, locale),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 fontWeight = FontWeight.SemiBold
@@ -960,9 +962,10 @@ fun BedtimeHourlyUsageChart(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 if (hourlyUsage.isNotEmpty()) {
-                    Text(String.format(locale, "%02d:00", hourlyUsage.first().hour), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    val is24Hour = com.etrisad.zenith.ui.components.focus.rememberIs24HourFormat()
+                    Text(com.etrisad.zenith.util.DateTimeUtils.formatHourLabel(hourlyUsage.first().hour, is24Hour, locale), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Text(strings.t(StringKey.Bedtime.timeDistribution), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f))
-                    Text(String.format(locale, "%02d:00", (hourlyUsage.last().hour + 1) % 24), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(com.etrisad.zenith.util.DateTimeUtils.formatHourLabel((hourlyUsage.last().hour + 1) % 24, is24Hour, locale), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }
@@ -1232,6 +1235,10 @@ fun TimeSelectionRow(
     onEndTimeClick: () -> Unit
 ) {
     val strings = LocalAppStrings.current
+    val is24Hour = com.etrisad.zenith.ui.components.focus.rememberIs24HourFormat()
+    val displayStart = com.etrisad.zenith.util.DateTimeUtils.formatClockTimeString(startTime, is24Hour)
+    val displayEnd = com.etrisad.zenith.util.DateTimeUtils.formatClockTimeString(endTime, is24Hour)
+    val timeTextStyle = if (is24Hour) MaterialTheme.typography.displaySmall else MaterialTheme.typography.headlineSmall
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(4.dp)
@@ -1269,8 +1276,8 @@ fun TimeSelectionRow(
                 }
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
-                    text = startTime, 
-                    style = MaterialTheme.typography.displaySmall, 
+                    text = displayStart,
+                    style = timeTextStyle,
                     fontWeight = FontWeight.Black,
                     color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
@@ -1311,8 +1318,8 @@ fun TimeSelectionRow(
                 }
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
-                    text = endTime, 
-                    style = MaterialTheme.typography.displaySmall, 
+                    text = displayEnd,
+                    style = timeTextStyle,
                     fontWeight = FontWeight.Black,
                     color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
@@ -1364,6 +1371,7 @@ fun DaysSelectionCard(
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun BedtimeStreakCard(
     currentStreak: Int,
@@ -1700,30 +1708,17 @@ fun TimePickerDialog(
 ) {
     val strings = LocalAppStrings.current
     val parts = initialTime.split(":")
-    val timeState = rememberTimePickerState(
-        initialHour = parts.getOrNull(0)?.toIntOrNull() ?: 0,
-        initialMinute = parts.getOrNull(1)?.toIntOrNull() ?: 0
-    )
+    val initialHour = (parts.getOrNull(0)?.toIntOrNull() ?: 0).coerceIn(0, 23)
+    val initialMinute = (parts.getOrNull(1)?.toIntOrNull() ?: 0).coerceIn(0, 59)
 
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        confirmButton = {
-            TextButton(onClick = {
-                val time = String.format(java.util.Locale.US, "%02d:%02d", timeState.hour, timeState.minute)
-                onTimeSelected(time)
-            }) { Text(strings.t(StringKey.Bedtime.ok)) }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text(strings.t(StringKey.Bedtime.cancel)) }
-        },
-        text = {
-            MaterialTheme(
-                typography = MaterialTheme.typography.copy(
-                    displayLarge = MaterialTheme.typography.headlineLarge
-                )
-            ) {
-                TimePicker(state = timeState)
-            }
+    com.etrisad.zenith.ui.components.focus.ZenithVibrantTimePickerDialog(
+        initialHour = initialHour,
+        initialMinute = initialMinute,
+        confirmText = strings.t(StringKey.Bedtime.ok),
+        dismissText = strings.t(StringKey.Bedtime.cancel),
+        onDismiss = onDismiss,
+        onConfirm = { hour, minute ->
+            onTimeSelected(String.format(java.util.Locale.US, "%02d:%02d", hour, minute))
         }
     )
 }

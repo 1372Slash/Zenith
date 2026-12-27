@@ -1363,8 +1363,16 @@ fun ScreenTimeTargetBottomSheet(
 
     val scope = rememberCoroutineScope()
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    var hourText by remember { mutableStateOf((initialMinutes / 60).toString()) }
-    var minuteText by remember { mutableStateOf((initialMinutes % 60).toString()) }
+    val initialHours = (initialMinutes / 60).coerceAtLeast(0)
+    val hourItemCount = maxOf(24, initialHours + 1)
+    val hourState = com.etrisad.zenith.ui.components.focus.rememberZenithScrollFieldState(
+        itemCount = hourItemCount,
+        index = initialHours
+    )
+    val minuteState = com.etrisad.zenith.ui.components.focus.rememberZenithScrollFieldState(
+        itemCount = 60,
+        index = (initialMinutes % 60).coerceIn(0, 59)
+    )
     var blockOnTargetReached by remember(initialBlockOnTargetReached) { mutableStateOf(initialBlockOnTargetReached) }
 
     val containerColor by animateColorAsState(
@@ -1421,7 +1429,7 @@ fun ScreenTimeTargetBottomSheet(
                         color = containerColor
                     ) {
                         Column(
-                            modifier = Modifier.padding(vertical = 16.dp, horizontal = 12.dp),
+                            modifier = Modifier.padding(10.dp),
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
                             Text(
@@ -1430,23 +1438,17 @@ fun ScreenTimeTargetBottomSheet(
                                 color = MaterialTheme.colorScheme.primary,
                                 fontWeight = FontWeight.Bold
                             )
-                            Spacer(modifier = Modifier.height(8.dp))
-                            BasicTextField(
-                                value = hourText,
-                                onValueChange = { newValue ->
-                                    if (newValue.all { it.isDigit() } && newValue.length <= 2) {
-                                        hourText = newValue
-                                    }
-                                },
-                                textStyle = MaterialTheme.typography.displayLarge.copy(
-                                    fontSize = 24.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    textAlign = TextAlign.Center,
-                                    color = MaterialTheme.colorScheme.onSurface
-                                ),
-                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                                singleLine = true,
-                                modifier = Modifier.fillMaxWidth()
+                            Spacer(modifier = Modifier.height(4.dp))
+                            com.etrisad.zenith.ui.components.focus.ZenithScrollField(
+                                state = hourState,
+                                contentDescription = "Select hours between 0 and ${hourItemCount - 1}",
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(76.dp),
+                                parentContainerColor = containerColor,
+                                fieldAccessibilityDescription = { index ->
+                                    if (index == 1) "$index hour" else "$index hours"
+                                }
                             )
                         }
                     }
@@ -1457,7 +1459,7 @@ fun ScreenTimeTargetBottomSheet(
                         color = containerColor
                     ) {
                         Column(
-                            modifier = Modifier.padding(vertical = 16.dp, horizontal = 12.dp),
+                            modifier = Modifier.padding(10.dp),
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
                             Text(
@@ -1466,25 +1468,17 @@ fun ScreenTimeTargetBottomSheet(
                                 color = MaterialTheme.colorScheme.primary,
                                 fontWeight = FontWeight.Bold
                             )
-                            Spacer(modifier = Modifier.height(8.dp))
-                            BasicTextField(
-                                value = minuteText,
-                                onValueChange = { newValue ->
-                                    if (newValue.all { it.isDigit() } && newValue.length <= 2) {
-                                        if (newValue.isEmpty() || (newValue.toIntOrNull() ?: 0) < 60) {
-                                            minuteText = newValue
-                                        }
-                                    }
-                                },
-                                textStyle = MaterialTheme.typography.displayLarge.copy(
-                                    fontSize = 24.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    textAlign = TextAlign.Center,
-                                    color = MaterialTheme.colorScheme.onSurface
-                                ),
-                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                                singleLine = true,
-                                modifier = Modifier.fillMaxWidth()
+                            Spacer(modifier = Modifier.height(4.dp))
+                            com.etrisad.zenith.ui.components.focus.ZenithScrollField(
+                                state = minuteState,
+                                contentDescription = "Select minutes between 0 and 59",
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(76.dp),
+                                parentContainerColor = containerColor,
+                                fieldAccessibilityDescription = { index ->
+                                    if (index == 1) "$index minute" else "$index minutes"
+                                }
                             )
                         }
                     }
@@ -1494,8 +1488,8 @@ fun ScreenTimeTargetBottomSheet(
 
                 ZenithGroupedButton(size = ZenithButtonSize.Small) {
                     val presets = listOf(120, 240, 360, 480)
+                    val currentMinutes = hourState.selectedOption * 60 + minuteState.selectedOption
                     presets.forEachIndexed { index, preset ->
-                        val currentMinutes = (hourText.toIntOrNull() ?: 0) * 60 + (minuteText.toIntOrNull() ?: 0)
                         val isSelected = currentMinutes == preset
                         val label = "${preset / 60}h"
                         val pShape = when (index) {
@@ -1505,8 +1499,10 @@ fun ScreenTimeTargetBottomSheet(
                         }
                         ZenithButtonWeighted(
                             onClick = {
-                                hourText = (preset / 60).toString()
-                                minuteText = (preset % 60).toString()
+                                scope.launch {
+                                    launch { hourState.animateScrollToOption(preset / 60) }
+                                    launch { minuteState.animateScrollToOption(preset % 60) }
+                                }
                             },
                             text = label,
                             type = if (isSelected) ZenithButtonType.Filled else ZenithButtonType.Tonal,
@@ -1572,7 +1568,7 @@ fun ScreenTimeTargetBottomSheet(
                         onClick = {
                             scope.launch {
                                 sheetState.hide()
-                                onSave((hourText.toIntOrNull() ?: 0) * 60 + (minuteText.toIntOrNull() ?: 0))
+                                onSave(hourState.selectedOption * 60 + minuteState.selectedOption)
                             }
                         },
                         text = strings.t(StringKey.Home.saveTarget),

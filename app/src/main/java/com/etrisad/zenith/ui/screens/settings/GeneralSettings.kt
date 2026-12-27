@@ -38,7 +38,8 @@ import com.etrisad.zenith.ui.components.ZenithButtonSize
 import com.etrisad.zenith.ui.components.ZenithButtonType
 import com.etrisad.zenith.ui.components.ZenithButtonWeighted
 import com.etrisad.zenith.ui.components.ZenithGroupedButton
-import com.etrisad.zenith.ui.components.focus.TimePickerDialog
+import com.etrisad.zenith.ui.components.focus.ZenithTimeDisplayCard
+import com.etrisad.zenith.ui.components.focus.ZenithVibrantTimePickerDialog
 import kotlinx.coroutines.launch
 import com.etrisad.zenith.ui.icons.ZenithIcon
 import com.etrisad.zenith.ui.icons.ZenithIcons
@@ -146,6 +147,7 @@ fun GeneralSettings(
         )
 
         Spacer(modifier = Modifier.height(4.dp))
+        val is24Hour = com.etrisad.zenith.ui.components.focus.rememberIs24HourFormat()
         SettingsActionItem(
             title = strings.t(com.etrisad.zenith.i18n.StringKey.General.dayStart),
             summary = if (preferences.dayStartHour == 0 && preferences.dayStartMinute == 0) {
@@ -155,7 +157,7 @@ fun GeneralSettings(
                 val m = preferences.dayStartMinute
                 strings.t(
                     com.etrisad.zenith.i18n.StringKey.General.dayStartAt,
-                    String.format("%02d:%02d", h, m)
+                    com.etrisad.zenith.util.DateTimeUtils.formatClockTime(h, m, is24Hour)
                 )
             },
             onClick = { showDayStartSheet = true },
@@ -782,28 +784,20 @@ fun DayStartTimeBottomSheet(
     var selectedHour by remember { mutableIntStateOf(initialHour) }
     var selectedMinute by remember { mutableIntStateOf(initialMinute) }
 
+    val is24Hour = com.etrisad.zenith.ui.components.focus.rememberIs24HourFormat()
+
     if (showTimePicker) {
-        val timePickerState = rememberTimePickerState(
+        ZenithVibrantTimePickerDialog(
             initialHour = selectedHour,
             initialMinute = selectedMinute,
-            is24Hour = true
-        )
-        TimePickerDialog(
+            is24Hour = is24Hour,
             onDismiss = { showTimePicker = false },
-            onConfirm = {
-                selectedHour = timePickerState.hour
-                selectedMinute = timePickerState.minute
+            onConfirm = { h, m ->
+                selectedHour = h
+                selectedMinute = m
                 showTimePicker = false
             }
-        ) {
-            MaterialTheme(
-                typography = MaterialTheme.typography.copy(
-                    displayLarge = MaterialTheme.typography.headlineLarge
-                )
-            ) {
-                TimePicker(state = timePickerState)
-            }
-        }
+        )
     }
 
     ModalBottomSheet(
@@ -843,32 +837,14 @@ fun DayStartTimeBottomSheet(
 
                 Spacer(modifier = Modifier.height(24.dp))
 
-                Surface(
+                ZenithTimeDisplayCard(
+                    label = strings.t(com.etrisad.zenith.i18n.StringKey.General.dayResetsAt),
+                    timeText = com.etrisad.zenith.util.DateTimeUtils.formatClockTime(selectedHour, selectedMinute, is24Hour, currentLocale),
                     onClick = { showTimePicker = true },
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp, bottomStart = 8.dp, bottomEnd = 8.dp),
-                    color = containerColor
-                ) {
-                    Column(
-                        modifier = Modifier.padding(20.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        Text(
-                            text = strings.t(com.etrisad.zenith.i18n.StringKey.General.dayResetsAt),
-                            style = MaterialTheme.typography.labelLarge,
-                            color = MaterialTheme.colorScheme.primary,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Text(
-                            text = String.format(currentLocale, "%02d:%02d", selectedHour, selectedMinute),
-                            style = MaterialTheme.typography.displayLarge.copy(
-                                fontSize = 36.sp,
-                                fontWeight = FontWeight.Bold
-                            )
-                        )
-                    }
-                }
+                    containerColor = containerColor
+                )
 
                 Spacer(modifier = Modifier.height(4.dp))
 
@@ -876,7 +852,11 @@ fun DayStartTimeBottomSheet(
                     val presets = listOf(0 to 0, 6 to 0, 9 to 0, 12 to 0)
                     presets.forEachIndexed { index, (ph, pm) ->
                         val isSelected = selectedHour == ph && selectedMinute == pm
-                        val label = if (ph == 0 && pm == 0) strings.t(com.etrisad.zenith.i18n.StringKey.General.midnight) else String.format("%02d:%02d", ph, pm)
+                        val label = if (ph == 0 && pm == 0) {
+                            strings.t(com.etrisad.zenith.i18n.StringKey.General.midnight)
+                        } else {
+                            com.etrisad.zenith.util.DateTimeUtils.formatClockTime(ph, pm, is24Hour, currentLocale)
+                        }
                         val pShape = when (index) {
                             0 -> RoundedCornerShape(bottomStart = 28.dp, topStart = 8.dp, topEnd = 8.dp, bottomEnd = 8.dp)
                             presets.lastIndex -> RoundedCornerShape(bottomEnd = 28.dp, topEnd = 8.dp, topStart = 8.dp, bottomStart = 8.dp)

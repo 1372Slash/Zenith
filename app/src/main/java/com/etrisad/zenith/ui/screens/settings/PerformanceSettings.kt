@@ -31,7 +31,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.etrisad.zenith.ui.components.focus.TimePickerDialog
+import com.etrisad.zenith.ui.components.focus.ZenithTimeDisplayCard
+import com.etrisad.zenith.ui.components.focus.ZenithVibrantTimePickerDialog
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -201,89 +202,48 @@ fun PerformanceSettings(
             Spacer(modifier = Modifier.height(4.dp))
             var showStartPicker by remember { mutableStateOf(false) }
             var showEndPicker by remember { mutableStateOf(false) }
-            val startTimeState = rememberTimePickerState(
-                initialHour = preferences.disableTrackingStartHour,
-                initialMinute = 0,
-                is24Hour = true
-            )
-            val endTimeState = rememberTimePickerState(
-                initialHour = preferences.disableTrackingEndHour,
-                initialMinute = 0,
-                is24Hour = true
-            )
+            val is24Hour = com.etrisad.zenith.ui.components.focus.rememberIs24HourFormat()
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.fillMaxWidth()) {
-                Surface(
+                ZenithTimeDisplayCard(
+                    label = "Start Time",
+                    timeText = com.etrisad.zenith.util.DateTimeUtils.formatClockTime(preferences.disableTrackingStartHour, 0, is24Hour),
                     onClick = { showStartPicker = true },
                     modifier = Modifier.weight(1f),
                     shape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 28.dp, bottomEnd = 8.dp),
-                    color = MaterialTheme.colorScheme.surfaceContainerLow
-                ) {
-                    Column(
-                        modifier = Modifier.padding(16.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        Text("Start Time", style = MaterialTheme.typography.labelLarge,
-                            color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Text(
-                            text = "%02d:00".format(preferences.disableTrackingStartHour),
-                            style = MaterialTheme.typography.displayLarge.copy(fontSize = 28.sp, fontWeight = FontWeight.Bold)
-                        )
-                    }
-                }
-                Surface(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+                )
+                ZenithTimeDisplayCard(
+                    label = "End Time",
+                    timeText = com.etrisad.zenith.util.DateTimeUtils.formatClockTime(preferences.disableTrackingEndHour, 0, is24Hour),
                     onClick = { showEndPicker = true },
                     modifier = Modifier.weight(1f),
                     shape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 8.dp, bottomEnd = 28.dp),
-                    color = MaterialTheme.colorScheme.surfaceContainerLow
-                ) {
-                    Column(
-                        modifier = Modifier.padding(16.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        Text("End Time", style = MaterialTheme.typography.labelLarge,
-                            color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Text(
-                            text = "%02d:00".format(preferences.disableTrackingEndHour),
-                            style = MaterialTheme.typography.displayLarge.copy(fontSize = 28.sp, fontWeight = FontWeight.Bold)
-                        )
-                    }
-                }
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+                )
             }
             if (showStartPicker) {
-                TimePickerDialog(
+                ZenithVibrantTimePickerDialog(
+                    initialHour = preferences.disableTrackingStartHour,
+                    initialMinute = 0,
+                    is24Hour = is24Hour,
                     onDismiss = { showStartPicker = false },
-                    onConfirm = {
-                        onDisableTrackingStartHourChange(startTimeState.hour)
+                    onConfirm = { h, _ ->
+                        onDisableTrackingStartHourChange(h)
                         showStartPicker = false
                     }
-                ) {
-                    MaterialTheme(
-                        typography = MaterialTheme.typography.copy(
-                            displayLarge = MaterialTheme.typography.headlineLarge
-                        )
-                    ) {
-                        TimePicker(state = startTimeState)
-                    }
-                }
+                )
             }
             if (showEndPicker) {
-                TimePickerDialog(
+                ZenithVibrantTimePickerDialog(
+                    initialHour = preferences.disableTrackingEndHour,
+                    initialMinute = 0,
+                    is24Hour = is24Hour,
                     onDismiss = { showEndPicker = false },
-                    onConfirm = {
-                        onDisableTrackingEndHourChange(endTimeState.hour)
+                    onConfirm = { h, _ ->
+                        onDisableTrackingEndHourChange(h)
                         showEndPicker = false
                     }
-                ) {
-                    MaterialTheme(
-                        typography = MaterialTheme.typography.copy(
-                            displayLarge = MaterialTheme.typography.headlineLarge
-                        )
-                    ) {
-                        TimePicker(state = endTimeState)
-                    }
-                }
+                )
             }
         }
     }

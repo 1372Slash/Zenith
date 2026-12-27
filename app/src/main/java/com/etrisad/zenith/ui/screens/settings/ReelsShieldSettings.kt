@@ -19,9 +19,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -36,21 +33,19 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -65,9 +60,13 @@ import com.etrisad.zenith.ui.components.ZenithButtonSize
 import com.etrisad.zenith.ui.components.ZenithButtonType
 import com.etrisad.zenith.ui.components.ZenithButtonWeighted
 import com.etrisad.zenith.ui.components.ZenithGroupedButton
+import com.etrisad.zenith.ui.components.focus.ZenithScrollField
+import com.etrisad.zenith.ui.components.focus.rememberZenithScrollFieldState
 import com.etrisad.zenith.ui.viewmodel.DailyUsage
 import com.etrisad.zenith.util.DateTimeUtils
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.text.SimpleDateFormat
@@ -89,14 +88,28 @@ fun ReelsShieldPoolCard(
     modifier: Modifier = Modifier
 ) {
     val safeLimit = limit.coerceIn(MIN_REELS_LIMIT, MAX_REELS_LIMIT)
-    var text by remember(safeLimit) { mutableStateOf(safeLimit.toString()) }
-    val focusManager = LocalFocusManager.current
+    val itemCount = (MAX_REELS_LIMIT - MIN_REELS_LIMIT) + 1
+    val scrollState = rememberZenithScrollFieldState(
+        itemCount = itemCount,
+        index = safeLimit - MIN_REELS_LIMIT
+    )
+    val scope = rememberCoroutineScope()
+    val cardColor = MaterialTheme.colorScheme.surfaceContainerLow
 
-    fun commit() {
-        val next = text.toIntOrNull()?.coerceIn(MIN_REELS_LIMIT, MAX_REELS_LIMIT)
-            ?: safeLimit
-        text = next.toString()
-        if (next != safeLimit) onLimitChange(next)
+    LaunchedEffect(safeLimit) {
+        val targetIndex = safeLimit - MIN_REELS_LIMIT
+        if (!scrollState.isScrollInProgress && scrollState.selectedOption != targetIndex) {
+            scrollState.scrollToOption(targetIndex)
+        }
+    }
+
+    LaunchedEffect(scrollState) {
+        snapshotFlow { scrollState.isScrollInProgress to (scrollState.selectedOption + MIN_REELS_LIMIT) }
+            .filter { (scrolling, _) -> !scrolling }
+            .distinctUntilChanged()
+            .collect { (_, value) ->
+                if (value != safeLimit) onLimitChange(value)
+            }
     }
 
     Column(modifier = modifier.fillMaxWidth()) {
@@ -108,10 +121,10 @@ fun ReelsShieldPoolCard(
                 bottomStart = 8.dp,
                 bottomEnd = 8.dp
             ),
-            color = MaterialTheme.colorScheme.surfaceContainerLow
+            color = cardColor
         ) {
             Column(
-                modifier = Modifier.padding(vertical = 16.dp, horizontal = 12.dp),
+                modifier = Modifier.padding(10.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Text(
@@ -120,36 +133,16 @@ fun ReelsShieldPoolCard(
                     color = MaterialTheme.colorScheme.primary,
                     fontWeight = FontWeight.Bold
                 )
-                Spacer(modifier = Modifier.height(8.dp))
-                BasicTextField(
-                    value = text,
-                    onValueChange = { newValue ->
-                        if (newValue.all { it.isDigit() } && newValue.length <= 3) {
-                            text = newValue
-                        }
-                    },
-                    textStyle = MaterialTheme.typography.displayLarge.copy(
-                        fontSize = 24.sp,
-                        fontWeight = FontWeight.Bold,
-                        textAlign = TextAlign.Center,
-                        color = MaterialTheme.colorScheme.onSurface
-                    ),
-                    keyboardOptions = KeyboardOptions(
-                        keyboardType = KeyboardType.Number,
-                        imeAction = ImeAction.Done
-                    ),
-                    keyboardActions = KeyboardActions(
-                        onDone = {
-                            commit()
-                            focusManager.clearFocus()
-                        }
-                    ),
-                    singleLine = true,
+                Spacer(modifier = Modifier.height(4.dp))
+                ZenithScrollField(
+                    state = scrollState,
+                    contentDescription = "Select reels per day between $MIN_REELS_LIMIT and $MAX_REELS_LIMIT",
                     modifier = Modifier
                         .fillMaxWidth()
-                        .onFocusChanged { focusState ->
-                            if (!focusState.isFocused) commit()
-                        }
+                        .height(76.dp),
+                    parentContainerColor = cardColor,
+                    valueOffset = MIN_REELS_LIMIT,
+                    fieldAccessibilityDescription = { index -> "${index + MIN_REELS_LIMIT} reels per day" }
                 )
             }
         }
@@ -158,8 +151,9 @@ fun ReelsShieldPoolCard(
 
         ZenithGroupedButton(size = ZenithButtonSize.Small) {
             val presets = listOf(10, 20, 30, 50)
+            val currentValue = scrollState.selectedOption + MIN_REELS_LIMIT
             presets.forEachIndexed { index, preset ->
-                val isSelected = text.toIntOrNull() == preset
+                val isSelected = currentValue == preset
                 val pShape = when (index) {
                     0 -> RoundedCornerShape(
                         bottomStart = 28.dp,
@@ -177,7 +171,9 @@ fun ReelsShieldPoolCard(
                 }
                 ZenithButtonWeighted(
                     onClick = {
-                        text = preset.toString()
+                        scope.launch {
+                            scrollState.animateScrollToOption((preset - MIN_REELS_LIMIT).coerceIn(0, itemCount - 1))
+                        }
                         if (preset != safeLimit) onLimitChange(preset)
                     },
                     text = preset.toString(),
@@ -438,14 +434,14 @@ fun ReelsShieldAppLimitSheet(
     val safeSaved = savedLimit.coerceIn(1, pool)
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val scope = rememberCoroutineScope()
-    val focusManager = LocalFocusManager.current
-    var text by remember(packageName, safeSaved, pool) { mutableStateOf(safeSaved.toString()) }
-    val parsed = text.toIntOrNull()?.coerceIn(1, pool)
-
-    fun commitLocal() {
-        val next = parsed ?: safeSaved
-        text = next.toString()
+    val scrollState = key(packageName, pool) {
+        rememberZenithScrollFieldState(
+            itemCount = pool,
+            index = (safeSaved - 1).coerceIn(0, pool - 1)
+        )
     }
+    val currentValue = scrollState.selectedOption + 1
+    val cardColor = MaterialTheme.colorScheme.surfaceContainerLow
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -501,10 +497,10 @@ fun ReelsShieldAppLimitSheet(
                     bottomStart = 8.dp,
                     bottomEnd = 8.dp
                 ),
-                color = MaterialTheme.colorScheme.surfaceContainerLow
+                color = cardColor
             ) {
                 Column(
-                    modifier = Modifier.padding(vertical = 16.dp, horizontal = 12.dp),
+                    modifier = Modifier.padding(10.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Text(
@@ -513,45 +509,25 @@ fun ReelsShieldAppLimitSheet(
                         color = MaterialTheme.colorScheme.primary,
                         fontWeight = FontWeight.Bold
                     )
-                    Spacer(modifier = Modifier.height(8.dp))
-                    BasicTextField(
-                        value = text,
-                        onValueChange = { newValue ->
-                            if (newValue.all { it.isDigit() } && newValue.length <= 3) {
-                                text = newValue
-                            }
-                        },
-                        textStyle = MaterialTheme.typography.displayLarge.copy(
-                            fontSize = 24.sp,
-                            fontWeight = FontWeight.Bold,
-                            textAlign = TextAlign.Center,
-                            color = MaterialTheme.colorScheme.onSurface
-                        ),
-                        keyboardOptions = KeyboardOptions(
-                            keyboardType = KeyboardType.Number,
-                            imeAction = ImeAction.Done
-                        ),
-                        keyboardActions = KeyboardActions(
-                            onDone = {
-                                commitLocal()
-                                focusManager.clearFocus()
-                            }
-                        ),
-                        singleLine = true,
+                    Spacer(modifier = Modifier.height(4.dp))
+                    ZenithScrollField(
+                        state = scrollState,
+                        contentDescription = "Select reels per day between 1 and $pool",
                         modifier = Modifier
                             .fillMaxWidth()
-                            .onFocusChanged { focusState ->
-                                if (!focusState.isFocused) commitLocal()
-                            }
+                            .height(76.dp),
+                        parentContainerColor = cardColor,
+                        valueOffset = 1,
+                        fieldAccessibilityDescription = { index -> "${index + 1} reels per day" }
                     )
                 }
             }
 
             Spacer(modifier = Modifier.height(4.dp))
             ZenithGroupedButton(size = ZenithButtonSize.Small) {
-                val presets = listOf(5, 10, 15, pool).distinct().sorted()
+                val presets = listOf(5, 10, 15, pool).filter { it in 1..pool }.distinct().sorted()
                 presets.forEachIndexed { index, preset ->
-                    val isSelected = parsed == preset
+                    val isSelected = currentValue == preset
                     val pShape = when (index) {
                         0 -> RoundedCornerShape(
                             bottomStart = 28.dp,
@@ -569,7 +545,9 @@ fun ReelsShieldAppLimitSheet(
                     }
                     ZenithButtonWeighted(
                         onClick = {
-                            text = preset.coerceIn(1, pool).toString()
+                            scope.launch {
+                                scrollState.animateScrollToOption((preset - 1).coerceIn(0, pool - 1))
+                            }
                         },
                         text = preset.toString(),
                         type = if (isSelected) ZenithButtonType.Filled else ZenithButtonType.Tonal,
@@ -594,7 +572,7 @@ fun ReelsShieldAppLimitSheet(
             Spacer(modifier = Modifier.height(24.dp))
             ZenithButton(
                 onClick = {
-                    val next = parsed ?: safeSaved
+                    val next = currentValue.coerceIn(1, pool)
                     scope.launch {
                         sheetState.hide()
                         onLimitChange(next)
@@ -603,7 +581,7 @@ fun ReelsShieldAppLimitSheet(
                 },
                 modifier = Modifier.fillMaxWidth(),
                 text = "Save Limit",
-                enabled = parsed != null
+                enabled = currentValue in 1..pool
             )
             Spacer(modifier = Modifier.height(16.dp))
         }

@@ -9,8 +9,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -27,7 +25,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.etrisad.zenith.ui.onboarding.onboardingAnchor
@@ -45,6 +42,8 @@ import com.etrisad.zenith.ui.components.ZenithToggleButtonGroup
 import com.etrisad.zenith.ui.components.ZenithToggleOption
 import com.etrisad.zenith.ui.components.focus.CardGroup
 import com.etrisad.zenith.ui.components.focus.ZenithDropdown
+import com.etrisad.zenith.ui.components.focus.ZenithScrollField
+import com.etrisad.zenith.ui.components.focus.rememberZenithScrollFieldState
 import com.etrisad.zenith.ui.navigation.Screen
 import com.google.accompanist.drawablepainter.rememberDrawablePainter
 import com.etrisad.zenith.ui.icons.ZenithIcon
@@ -359,10 +358,11 @@ fun FeaturesSettings(
                                 style = MaterialTheme.typography.titleSmall,
                                 color = MaterialTheme.colorScheme.onErrorContainer
                             )
+                            val is24Hour = com.etrisad.zenith.ui.components.focus.rememberIs24HourFormat()
                             val minutesLeft = (timeLeftMillis / 60000).coerceAtLeast(0)
                             val secondsLeft = ((timeLeftMillis % 60000) / 1000).coerceAtLeast(0)
                             val timeStr = String.format("%02d:%02d", minutesLeft, secondsLeft)
-                            val targetTimeStr = java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault()).format(java.util.Date(deactivationTime))
+                            val targetTimeStr = com.etrisad.zenith.util.DateTimeUtils.formatClockTimeMillis(deactivationTime, is24Hour)
                             Text(
                                 strings.t(F.incentiveLockDisablingIn, timeStr, targetTimeStr),
                                 style = MaterialTheme.typography.bodySmall,
@@ -824,9 +824,19 @@ fun MindfulGatewayDefaultsBottomSheet(
         label = "containerColor"
     )
 
-    var maxUsesText by remember { mutableStateOf(initialMaxUses.toString()) }
+    val safeInitialMaxUses = initialMaxUses.coerceAtLeast(0)
+    val maxUsesItemCount = maxOf(100, safeInitialMaxUses + 1)
+    val maxUsesState = rememberZenithScrollFieldState(
+        itemCount = maxUsesItemCount,
+        index = safeInitialMaxUses
+    )
     var refreshMinutes by remember { mutableIntStateOf(initialRefreshMinutes) }
-    var maxEmergencyText by remember { mutableStateOf(initialMaxEmergencyUses.toString()) }
+    val safeInitialMaxEmergency = initialMaxEmergencyUses.coerceAtLeast(0)
+    val maxEmergencyItemCount = maxOf(21, safeInitialMaxEmergency + 1)
+    val maxEmergencyState = rememberZenithScrollFieldState(
+        itemCount = maxEmergencyItemCount,
+        index = safeInitialMaxEmergency
+    )
     var remindersEnabled by remember { mutableStateOf(initialRemindersEnabled) }
     var strictModeEnabled by remember { mutableStateOf(initialStrictModeEnabled) }
     var pausePointEnabled by remember { mutableStateOf(initialPausePointEnabled) }
@@ -842,8 +852,8 @@ fun MindfulGatewayDefaultsBottomSheet(
         "Every 24 Hours" to 1440
     )
 
-    val currentMaxUses = maxUsesText.toIntOrNull() ?: initialMaxUses
-    val currentMaxEmergency = maxEmergencyText.toIntOrNull() ?: initialMaxEmergencyUses
+    val currentMaxUses = maxUsesState.selectedOption
+    val currentMaxEmergency = maxEmergencyState.selectedOption
 
     val hasChanges = currentMaxUses != initialMaxUses ||
         refreshMinutes != initialRefreshMinutes ||
@@ -931,7 +941,7 @@ fun MindfulGatewayDefaultsBottomSheet(
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(16.dp),
+                                    .padding(horizontal = 16.dp, vertical = 10.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Box(
@@ -960,27 +970,16 @@ fun MindfulGatewayDefaultsBottomSheet(
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                 }
-                                Surface(
-                                    modifier = Modifier
-                                        .width(72.dp)
-                                        .height(40.dp),
-                                    shape = RoundedCornerShape(12.dp),
-                                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
-                                ) {
-                                    Box(contentAlignment = Alignment.Center) {
-                                        BasicTextField(
-                                            value = maxUsesText,
-                                            onValueChange = { if (it.all { char -> char.isDigit() }) maxUsesText = it },
-                                            textStyle = MaterialTheme.typography.titleMedium.copy(
-                                                textAlign = TextAlign.Center,
-                                                color = MaterialTheme.colorScheme.onSurface
-                                            ),
-                                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                                            singleLine = true,
-                                            modifier = Modifier.fillMaxWidth()
-                                        )
+                                ZenithScrollField(
+                                    state = maxUsesState,
+                                    contentDescription = "Select skip allowance between 0 and ${maxUsesItemCount - 1}",
+                                    modifier = Modifier.size(width = 68.dp, height = 60.dp),
+                                    parentContainerColor = containerColor,
+                                    compact = true,
+                                    fieldAccessibilityDescription = { index ->
+                                        if (index == 1) "$index use" else "$index uses"
                                     }
-                                }
+                                )
                             }
                         }
 
@@ -1034,7 +1033,7 @@ fun MindfulGatewayDefaultsBottomSheet(
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(16.dp),
+                                    .padding(horizontal = 16.dp, vertical = 10.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Box(
@@ -1063,27 +1062,16 @@ fun MindfulGatewayDefaultsBottomSheet(
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                 }
-                                Surface(
-                                    modifier = Modifier
-                                        .width(72.dp)
-                                        .height(40.dp),
-                                    shape = RoundedCornerShape(12.dp),
-                                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
-                                ) {
-                                    Box(contentAlignment = Alignment.Center) {
-                                        BasicTextField(
-                                            value = maxEmergencyText,
-                                            onValueChange = { if (it.all { char -> char.isDigit() }) maxEmergencyText = it },
-                                            textStyle = MaterialTheme.typography.titleMedium.copy(
-                                                textAlign = TextAlign.Center,
-                                                color = MaterialTheme.colorScheme.onSurface
-                                            ),
-                                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                                            singleLine = true,
-                                            modifier = Modifier.fillMaxWidth()
-                                        )
+                                ZenithScrollField(
+                                    state = maxEmergencyState,
+                                    contentDescription = "Select emergency access uses between 0 and ${maxEmergencyItemCount - 1}",
+                                    modifier = Modifier.size(width = 68.dp, height = 60.dp),
+                                    parentContainerColor = containerColor,
+                                    compact = true,
+                                    fieldAccessibilityDescription = { index ->
+                                        if (index == 1) "$index emergency use" else "$index emergency uses"
                                     }
-                                }
+                                )
                             }
                         }
 
@@ -1193,9 +1181,11 @@ fun MindfulGatewayDefaultsBottomSheet(
                 ZenithGroupedButton {
                     ZenithButtonWeighted(
                         onClick = {
-                            maxUsesText = MindfulGatewayDefaults.MAX_USES_PER_PERIOD.toString()
+                            scope.launch {
+                                launch { maxUsesState.animateScrollToOption(MindfulGatewayDefaults.MAX_USES_PER_PERIOD.coerceIn(0, maxUsesItemCount - 1)) }
+                                launch { maxEmergencyState.animateScrollToOption(MindfulGatewayDefaults.MAX_EMERGENCY_USES.coerceIn(0, maxEmergencyItemCount - 1)) }
+                            }
                             refreshMinutes = MindfulGatewayDefaults.REFRESH_PERIOD_MINUTES
-                            maxEmergencyText = MindfulGatewayDefaults.MAX_EMERGENCY_USES.toString()
                             remindersEnabled = MindfulGatewayDefaults.REMINDERS_ENABLED
                             strictModeEnabled = MindfulGatewayDefaults.STRICT_MODE_ENABLED
                             pausePointEnabled = MindfulGatewayDefaults.PAUSE_POINT_ENABLED

@@ -63,6 +63,10 @@ import com.etrisad.zenith.ui.components.featureContainerSharedKey
 import com.etrisad.zenith.ui.components.sharedSkipToLookaheadSize
 import com.etrisad.zenith.ui.components.focus.SettingsToggle
 import com.etrisad.zenith.ui.components.focus.ZenithDropdown
+import com.etrisad.zenith.ui.components.focus.ZenithScrollField
+import com.etrisad.zenith.ui.components.focus.rememberZenithScrollFieldState
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filter
 import com.etrisad.zenith.ui.viewmodel.FocusUiState
 import com.etrisad.zenith.ui.viewmodel.PickerTab
 import com.etrisad.zenith.ui.viewmodel.AppInfo
@@ -591,10 +595,6 @@ fun TimeSettingsCard(
     val middleShape = RoundedCornerShape(8.dp)
     val bottomShape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
 
-    var focusText by remember(sessionDuration) { mutableStateOf(sessionDuration.toString()) }
-    var breakText by remember(breakDuration) { mutableStateOf(breakDuration.toString()) }
-    var longBreakText by remember(longBreakDuration) { mutableStateOf(longBreakDuration.toString()) }
-
     val timeAdjustmentColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f)
 
     Column {
@@ -605,24 +605,30 @@ fun TimeSettingsCard(
             TimeAdjustmentCard(
                 modifier = Modifier.weight(1f),
                 title = strings.t(StringKey.Pomodoro.focus),
-                value = focusText,
-                onValueChange = { focusText = it; it.toIntOrNull()?.let(onSessionDurationChange) },
+                value = sessionDuration,
+                minValue = 1,
+                maxValue = maxOf(180, sessionDuration),
+                onValueChange = onSessionDurationChange,
                 shape = RoundedCornerShape(topStart = 24.dp, topEnd = 8.dp, bottomStart = 8.dp, bottomEnd = 8.dp),
                 containerColor = timeAdjustmentColor
             )
             TimeAdjustmentCard(
                 modifier = Modifier.weight(1f),
                 title = strings.t(StringKey.Pomodoro.breakLabel),
-                value = breakText,
-                onValueChange = { breakText = it; it.toIntOrNull()?.let(onBreakDurationChange) },
+                value = breakDuration,
+                minValue = 1,
+                maxValue = maxOf(60, breakDuration),
+                onValueChange = onBreakDurationChange,
                 shape = middleShape,
                 containerColor = timeAdjustmentColor
             )
             TimeAdjustmentCard(
                 modifier = Modifier.weight(1f),
                 title = strings.t(StringKey.Pomodoro.longBreak),
-                value = longBreakText,
-                onValueChange = { longBreakText = it; it.toIntOrNull()?.let(onLongBreakDurationChange) },
+                value = longBreakDuration,
+                minValue = 1,
+                maxValue = maxOf(60, longBreakDuration),
+                onValueChange = onLongBreakDurationChange,
                 shape = RoundedCornerShape(topEnd = 24.dp, topStart = 8.dp, bottomStart = 8.dp, bottomEnd = 8.dp),
                 containerColor = timeAdjustmentColor
             )
@@ -657,39 +663,63 @@ fun TimeSettingsCard(
 private fun TimeAdjustmentCard(
     modifier: Modifier = Modifier,
     title: String,
-    value: String,
-    onValueChange: (String) -> Unit,
+    value: Int,
+    minValue: Int,
+    maxValue: Int,
+    onValueChange: (Int) -> Unit,
     shape: androidx.compose.ui.graphics.Shape,
     containerColor: androidx.compose.ui.graphics.Color
 ) {
+    val safeValue = value.coerceIn(minValue, maxValue)
+    val itemCount = (maxValue - minValue) + 1
+    val scrollState = rememberZenithScrollFieldState(
+        itemCount = itemCount,
+        index = safeValue - minValue
+    )
+
+    LaunchedEffect(safeValue) {
+        val targetIndex = safeValue - minValue
+        if (!scrollState.isScrollInProgress && scrollState.selectedOption != targetIndex) {
+            scrollState.scrollToOption(targetIndex)
+        }
+    }
+
+    LaunchedEffect(scrollState) {
+        snapshotFlow { scrollState.isScrollInProgress to (scrollState.selectedOption + minValue) }
+            .filter { (scrolling, _) -> !scrolling }
+            .distinctUntilChanged()
+            .collect { (_, nextValue) ->
+                if (nextValue != safeValue) onValueChange(nextValue)
+            }
+    }
+
     Surface(
         modifier = modifier,
         shape = shape,
         color = containerColor
     ) {
         Column(
-            modifier = Modifier.padding(vertical = 16.dp, horizontal = 12.dp),
+            modifier = Modifier.padding(10.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text(
                 text = title,
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.primary,
-                fontWeight = FontWeight.Bold
+                fontWeight = FontWeight.Bold,
+                maxLines = 1
             )
-            Spacer(modifier = Modifier.height(8.dp))
-            BasicTextField(
-                value = value,
-                onValueChange = { if (it.all { c -> c.isDigit() } && it.length <= 3) onValueChange(it) },
-                textStyle = MaterialTheme.typography.displayLarge.copy(
-                    fontSize = 24.sp,
-                    fontWeight = FontWeight.Bold,
-                    textAlign = TextAlign.Center,
-                    color = MaterialTheme.colorScheme.onSurface
-                ),
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth()
+            Spacer(modifier = Modifier.height(4.dp))
+            ZenithScrollField(
+                state = scrollState,
+                contentDescription = "Select $title between $minValue and $maxValue minutes",
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(64.dp),
+                parentContainerColor = containerColor,
+                compact = true,
+                valueOffset = minValue,
+                fieldAccessibilityDescription = { index -> "${index + minValue} minutes" }
             )
         }
     }
