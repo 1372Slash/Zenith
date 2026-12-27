@@ -543,11 +543,67 @@ val ACHIEVEMENT_BANNERS_SEEN = stringPreferencesKey("achievement_banners_seen")
         val USER_XP_DEBUG_BASE = longPreferencesKey("user_xp_debug_base")
         val USER_XP_LAST_AWARD_DATE = stringPreferencesKey("user_xp_last_award_date")
         val USER_TOTAL_SAVED_MILLIS = longPreferencesKey("user_total_saved_millis")
+        val SEARCH_HISTORY = stringPreferencesKey("search_history")
     }
 
     private val repoScope = kotlinx.coroutines.CoroutineScope(
         kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.IO
     )
+
+    val searchHistoryFlow: Flow<List<String>> = context.runtimeDataStore.data
+        .catch { exception -> if (exception is IOException) emit(emptyPreferences()) else throw exception }
+        .map { runtime -> parseSearchHistory(runtime[RuntimeKeys.SEARCH_HISTORY]) }
+        .distinctUntilChanged()
+
+    private fun parseSearchHistory(raw: String?): List<String> {
+        if (raw.isNullOrBlank()) return emptyList()
+        return runCatching {
+            val array = org.json.JSONArray(raw)
+            buildList {
+                for (i in 0 until array.length()) {
+                    val value = array.optString(i, "").trim()
+                    if (value.isNotEmpty()) add(value)
+                }
+            }
+        }.getOrDefault(emptyList())
+    }
+
+    private fun encodeSearchHistory(items: List<String>): String {
+        val array = org.json.JSONArray()
+        items.forEach { array.put(it) }
+        return array.toString()
+    }
+
+    suspend fun addSearchHistory(query: String, maxItems: Int = 10) {
+        val cleaned = query.trim().replace(Regex("\\s+"), " ")
+        if (cleaned.length < 2) return
+        context.runtimeDataStore.edit { runtime ->
+            val existing = parseSearchHistory(runtime[RuntimeKeys.SEARCH_HISTORY])
+            val updated = buildList {
+                add(cleaned)
+                existing.forEach { item ->
+                    if (!item.equals(cleaned, ignoreCase = true) && size < maxItems) {
+                        add(item)
+                    }
+                }
+            }
+            runtime[RuntimeKeys.SEARCH_HISTORY] = encodeSearchHistory(updated)
+        }
+    }
+
+    suspend fun removeSearchHistoryItem(query: String) {
+        context.runtimeDataStore.edit { runtime ->
+            val existing = parseSearchHistory(runtime[RuntimeKeys.SEARCH_HISTORY])
+            val updated = existing.filterNot { it.equals(query, ignoreCase = true) }
+            runtime[RuntimeKeys.SEARCH_HISTORY] = encodeSearchHistory(updated)
+        }
+    }
+
+    suspend fun clearSearchHistory() {
+        context.runtimeDataStore.edit { runtime ->
+            runtime.remove(RuntimeKeys.SEARCH_HISTORY)
+        }
+    }
 
     val userPreferencesFlow: Flow<UserPreferences> = combine(
         context.dataStore.data.catch { exception -> if (exception is IOException) emit(emptyPreferences()) else throw exception },

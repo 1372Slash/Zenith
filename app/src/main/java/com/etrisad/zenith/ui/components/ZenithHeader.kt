@@ -98,6 +98,7 @@ fun ZenithHeader(
         currentRoute?.startsWith("profile") == true ||
         currentRoute?.startsWith("achievements") == true ||
         currentRoute == Screen.Level.route ||
+        currentRoute == Screen.Search.route ||
         currentRoute?.startsWith("recap") == true
 
     val sideSlotWidth = 68.dp
@@ -197,6 +198,7 @@ fun ZenithHeader(
                 currentRoute?.startsWith("profile") == true -> "Profile"
                 currentRoute?.startsWith("achievements") == true -> "Achievements"
                 currentRoute == Screen.Level.route -> "Level"
+                currentRoute == Screen.Search.route -> "Search"
                 currentRoute?.startsWith("recap") == true -> "Recap"
                 currentRoute?.startsWith("pause_point_type") == true ->
                     pausePointTypeName?.ifEmpty { null } ?: "Pause Point"

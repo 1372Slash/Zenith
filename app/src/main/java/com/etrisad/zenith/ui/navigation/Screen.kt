@@ -11,6 +11,7 @@ sealed class Screen(
     object Home : Screen("home", "Home", ZenithIcons.Home)
     object Focus : Screen("focus", "Focus", ZenithIcons.Shield)
     object Settings : Screen("settings", "Settings", ZenithIcons.Settings)
+    object Search : Screen("search", "Search", ZenithIcons.Search)
     object UsageStats :
         Screen("usage_stats?origin={origin}", "Usage Stats", ZenithIcons.List) {
         fun createRoute(sharedOrigin: String? = null): String =
