@@ -64,6 +64,7 @@ class AppStreakWidget : GlanceAppWidget() {
         fun clearCache() { WidgetBitmapCache.clear() }
     }
 
+    @OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val app = context.applicationContext as ZenithApplication
 

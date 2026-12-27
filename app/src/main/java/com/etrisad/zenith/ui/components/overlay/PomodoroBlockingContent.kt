@@ -741,6 +741,7 @@ private fun PgPhaseThreeLoading(durationMillis: Long, onComplete: () -> Unit) {
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun PgPhaseSuccess(displayMillis: Long, onDismiss: () -> Unit) {
     LaunchedEffect(Unit) { delay(displayMillis); onDismiss() }

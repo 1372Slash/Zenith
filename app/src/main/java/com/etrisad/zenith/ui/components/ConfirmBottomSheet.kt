@@ -452,6 +452,7 @@ fun PhaseFourSelection(onConfirm: (Int?) -> Unit) {
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun SuccessPopup(displayMillis: Long, onDismiss: () -> Unit) {
     LaunchedEffect(Unit) {

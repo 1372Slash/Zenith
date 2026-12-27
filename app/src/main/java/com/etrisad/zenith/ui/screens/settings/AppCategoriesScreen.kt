@@ -682,7 +682,10 @@ private fun CategoryMiniPill(icon: MaterialSymbol, label: String) {
     }
 }
 
-@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@OptIn(
+    androidx.compose.material3.ExperimentalMaterial3Api::class,
+    androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class
+)
 @Composable
 private fun AppCategoryRow(
     app: CategorisedApp,
