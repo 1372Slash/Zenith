@@ -313,6 +313,16 @@ fun SettingsCategoryScreen(
                                 )
                             }
                         },
+                        onMindfulGatewayExcludedPackagesChange = { pkgs ->
+                            val newlyExcluded = pkgs - SharedMonitoringState.mindfulGatewayExcludedPackages
+                            SharedMonitoringState.mindfulGatewayExcludedPackages = pkgs
+                            if (newlyExcluded.isNotEmpty()) {
+                                app.shieldRepository.clearMindfulGatewayStates(newlyExcluded)
+                            }
+                            coroutineScope.launch {
+                                preferencesRepository.setMindfulGatewayExcludedPackages(pkgs)
+                            }
+                        },
                         onEarlyKickEnabledChange = { enabled -> coroutineScope.launch { preferencesRepository.setEarlyKickEnabled(enabled) } },
                         onInterceptAudioFocusEnabledChange = { enabled -> coroutineScope.launch { preferencesRepository.setInterceptAudioFocusEnabled(enabled) } },
                         onBatteryStatsResetEnabledChange = { enabled -> coroutineScope.launch { preferencesRepository.setBatteryStatsResetEnabled(enabled) } },

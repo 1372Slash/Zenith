@@ -28,6 +28,7 @@ object SharedMonitoringState {
     @Volatile var blacklistedPackages = emptySet<String>()
     @Volatile var blockingMode = BlockingMode.WHITELIST
     @Volatile var bedtimeWhitelistedPackages = emptySet<String>()
+    @Volatile var mindfulGatewayExcludedPackages = emptySet<String>()
     @Volatile var excludedFromTrackingPackages = emptySet<String>()
     @Volatile var privatePackages = emptySet<String>()
     @Volatile var accessibilityLimitedMode = true
@@ -155,8 +156,18 @@ object SharedMonitoringState {
                 com.etrisad.zenith.data.website.WebsiteRepository.findMatchingWebsitePackage(packageName, targetedPackages) == null
     }
 
-    fun appliesMindfulGateway(packageName: String, gatewayEnabled: Boolean, bypassed: Boolean): Boolean =
-        if (isBlacklistMode) isBlacklisted(packageName) else gatewayEnabled && !bypassed
+    fun isMindfulGatewayExcluded(packageName: String): Boolean =
+        packageName.isNotEmpty() && packageName in mindfulGatewayExcludedPackages
+
+    fun appliesMindfulGateway(
+        packageName: String,
+        gatewayEnabled: Boolean,
+        bypassed: Boolean,
+        excludedPackages: Set<String> = mindfulGatewayExcludedPackages
+    ): Boolean {
+        if (packageName.isNotEmpty() && packageName in excludedPackages) return false
+        return if (isBlacklistMode) isBlacklisted(packageName) else gatewayEnabled && !bypassed
+    }
     fun isNotificationExcluded(packageName: String): Boolean =
         packageName.isNotEmpty() &&
             (packageName in privatePackages || packageName in notificationExcludedPackages)

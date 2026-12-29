@@ -12,8 +12,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -41,10 +43,15 @@ import com.etrisad.zenith.ui.components.ZenithGroupedButton
 import com.etrisad.zenith.ui.components.ZenithToggleButtonGroup
 import com.etrisad.zenith.ui.components.ZenithToggleOption
 import com.etrisad.zenith.ui.components.focus.CardGroup
+import com.etrisad.zenith.ui.components.focus.MultiAppPickerBottomSheet
 import com.etrisad.zenith.ui.components.focus.ZenithDropdown
 import com.etrisad.zenith.ui.components.focus.ZenithScrollField
 import com.etrisad.zenith.ui.components.focus.rememberZenithScrollFieldState
 import com.etrisad.zenith.ui.navigation.Screen
+import com.etrisad.zenith.ui.viewmodel.AppInfo
+import com.etrisad.zenith.ui.viewmodel.FocusUiState
+import com.etrisad.zenith.ui.viewmodel.PickerTab
+import com.etrisad.zenith.util.InstalledAppsCache
 import com.google.accompanist.drawablepainter.rememberDrawablePainter
 import com.etrisad.zenith.ui.icons.ZenithIcon
 import com.etrisad.zenith.ui.icons.ZenithIcons
@@ -89,6 +96,7 @@ fun FeaturesSettings(
         endOverlayEnabled: Boolean,
         autoQuitEnabled: Boolean,
     ) -> Unit,
+    onMindfulGatewayExcludedPackagesChange: (Set<String>) -> Unit = {},
     onNavigateToReelsShield: () -> Unit = {},
     onNavigateToRedirectShield: () -> Unit = {},
     onNavigateToAppCategories: () -> Unit = {},
@@ -101,6 +109,7 @@ fun FeaturesSettings(
     val calendarPermissionGranted = remember { hasCalendarPermission(context) }
     var showConfirmSheet by remember { mutableStateOf(false) }
     var showGatewayDefaultsSheet by remember { mutableStateOf(false) }
+    var showGatewayExcludedSheet by remember { mutableStateOf(false) }
     var showKeywordsSheet by remember { mutableStateOf(false) }
 
     if (showKeywordsSheet) {
@@ -123,6 +132,19 @@ fun FeaturesSettings(
             initialAutoQuitEnabled = preferences.mindfulGatewayAutoQuitEnabled,
             onDismiss = { showGatewayDefaultsSheet = false },
             onSave = onMindfulGatewayDefaultsSave
+        )
+    }
+
+    if (showGatewayExcludedSheet) {
+        MindfulGatewayExcludedAppsPickerSheet(
+            initialExcluded = preferences.mindfulGatewayExcludedPackages,
+            title = strings.t(F.mindfulGatewayExcludedApps),
+            subtitle = strings.t(F.mindfulGatewayExcludedAppsSubtitle),
+            onDismiss = { showGatewayExcludedSheet = false },
+            onSave = { packages ->
+                onMindfulGatewayExcludedPackagesChange(packages)
+                showGatewayExcludedSheet = false
+            }
         )
     }
 
@@ -282,6 +304,18 @@ fun FeaturesSettings(
                     summary = strings.t(F.mindfulGatewayDefaultsDesc),
                     onClick = { showGatewayDefaultsSheet = true },
                     icon = ZenithIcons.Tune,
+                    shape = RoundedCornerShape(8.dp)
+                )
+                Spacer(modifier = Modifier.height(4.dp))
+                SettingsActionItem(
+                    title = strings.t(F.mindfulGatewayExcludedApps),
+                    summary = when (val excludedCount = preferences.mindfulGatewayExcludedPackages.size) {
+                        0 -> strings.t(F.mindfulGatewayExcludedAppsNone)
+                        1 -> strings.t(F.mindfulGatewayExcludedAppsOne)
+                        else -> strings.t(F.mindfulGatewayExcludedAppsCount, excludedCount)
+                    },
+                    onClick = { showGatewayExcludedSheet = true },
+                    icon = ZenithIcons.Apps,
                     shape = RoundedCornerShape(8.dp)
                 )
             }
@@ -1237,4 +1271,62 @@ fun MindfulGatewayDefaultsBottomSheet(
             }
         }
     }
+}
+
+@Composable
+private fun MindfulGatewayExcludedAppsPickerSheet(
+    initialExcluded: Set<String>,
+    title: String,
+    subtitle: String,
+    onDismiss: () -> Unit,
+    onSave: (Set<String>) -> Unit
+) {
+    val context = LocalContext.current
+    val initialOrder = remember { initialExcluded }
+    var apps by remember { mutableStateOf<List<AppInfo>>(emptyList()) }
+    var installedPackages by remember { mutableStateOf<Set<String>>(emptySet()) }
+    var selectedApps by remember { mutableStateOf(initialExcluded) }
+    var searchQuery by remember { mutableStateOf("") }
+
+    LaunchedEffect(Unit) {
+        val (loadedApps, installedSet) = withContext(Dispatchers.IO) {
+            val launchable = InstalledAppsCache.getLaunchableApps(context)
+                .map { AppInfo(packageName = it.packageName, appName = it.label) }
+                .sortedWith(compareBy<AppInfo>({ it.packageName !in initialOrder }, { it.appName.lowercase() }))
+            val allInstalled = InstalledAppsCache.getInstalledPackageNames(context)
+            launchable to allInstalled
+        }
+        apps = loadedApps
+        installedPackages = installedSet
+    }
+
+    val uiState = remember(apps, installedPackages, searchQuery, selectedApps) {
+        FocusUiState(
+            installedApps = apps,
+            installedPackages = installedPackages,
+            topApps = emptyList(),
+            searchQuery = searchQuery,
+            selectedAppsForSchedule = selectedApps,
+            pickerTab = PickerTab.APPS
+        )
+    }
+
+    MultiAppPickerBottomSheet(
+        uiState = uiState,
+        onDismiss = onDismiss,
+        onAppToggled = { packageName ->
+            selectedApps = if (packageName in selectedApps) {
+                selectedApps - packageName
+            } else {
+                selectedApps + packageName
+            }
+        },
+        onConfirm = { onSave(selectedApps) },
+        onSearchQueryChange = { searchQuery = it },
+        showTabs = false,
+        title = title,
+        subtitle = subtitle,
+        allowEmptySelection = true,
+        confirmIcon = ZenithIcons.Check
+    )
 }

@@ -285,6 +285,11 @@
     <string name="i18n_features_mindful_gateway_desc">Interrupt every restricted app with a mindful pause, even without a specific shield</string>
     <string name="i18n_features_mindful_gateway_defaults">Mindful Gateway Defaults</string>
     <string name="i18n_features_mindful_gateway_defaults_desc">Default uses, emergency, and pause behavior for every gateway shield</string>
+    <string name="i18n_features_mindful_gateway_excluded_apps">Excluded Gateway Apps</string>
+    <string name="i18n_features_mindful_gateway_excluded_apps_none">No apps excluded. Every eligible app pauses before opening.</string>
+    <string name="i18n_features_mindful_gateway_excluded_apps_one">1 app skips Mindful Gateway</string>
+    <string name="i18n_features_mindful_gateway_excluded_apps_count">%1$d apps skip Mindful Gateway</string>
+    <string name="i18n_features_mindful_gateway_excluded_apps_subtitle">Selected apps skip Mindful Gateway. Shields and schedules still apply.</string>
     <string name="i18n_features_incentive_lock">Incentive Lock</string>
     <string name="i18n_features_incentive_lock_desc" formatted="false">Progressively unlock shields as you complete app goals. Bonus uses are awarded at 25% and 50% progress.</string>
     <string name="i18n_features_incentive_lock_add_goal">Please add at least one app goal first</string>

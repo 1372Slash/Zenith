@@ -151,6 +151,7 @@ class ZenithService : AccessibilityService() {
                 SharedMonitoringState.blacklistedPackages = prefs.blacklistedPackages
                 SharedMonitoringState.blockingMode = prefs.blockingMode
                 SharedMonitoringState.bedtimeWhitelistedPackages = prefs.bedtimeWhitelistedPackages
+                SharedMonitoringState.mindfulGatewayExcludedPackages = prefs.mindfulGatewayExcludedPackages
 
                 shieldRepository.isShieldsLoaded.first { it }
                 SharedMonitoringState.allShieldsCache = shieldRepository.allShields.first().associateBy { it.packageName }
@@ -298,6 +299,7 @@ class ZenithService : AccessibilityService() {
                 SharedMonitoringState.blacklistedPackages = preferences.blacklistedPackages
                 SharedMonitoringState.blockingMode = preferences.blockingMode
                 SharedMonitoringState.bedtimeWhitelistedPackages = preferences.bedtimeWhitelistedPackages
+                SharedMonitoringState.mindfulGatewayExcludedPackages = preferences.mindfulGatewayExcludedPackages
                 val trackingPrefsChanged = SharedMonitoringState.excludedFromTrackingPackages != preferences.excludedFromTrackingPackages ||
                     SharedMonitoringState.privatePackages != preferences.privatePackages ||
                     SharedMonitoringState.cachedDayStartHour != preferences.dayStartHour ||

@@ -79,12 +79,14 @@ object SettingsSearchCatalog {
                 destination = SearchDestination.Route(Screen.SettingsCategory.createRoute("Features")),
                 keywords = listOf(
                     "gateway", "mindful", "session", "time", "pick", "choose", "ask",
-                    "prompt", "gate", "limit", "defaults", "gerbang", "sesi"
+                    "prompt", "gate", "limit", "defaults", "exclude", "skip", "exempt",
+                    "whitelist", "gerbang", "sesi", "kecualikan"
                 ),
                 intents = listOf(
                     "Ask me how long I want to use an app before opening it",
                     "Set a short intentional session limit when opening distracting apps",
-                    "Configure Mindful Gateway defaults like max uses and strict mode"
+                    "Configure Mindful Gateway defaults like max uses and strict mode",
+                    "Exclude specific apps from Mindful Gateway"
                 ),
                 concepts = setOf("block", "pause", "overlay")
             ),

@@ -334,6 +334,7 @@ class AppUsageMonitorService : Service() {
                         SharedMonitoringState.blacklistedPackages = prefs.blacklistedPackages
                         SharedMonitoringState.blockingMode = prefs.blockingMode
                         SharedMonitoringState.bedtimeWhitelistedPackages = prefs.bedtimeWhitelistedPackages
+                        SharedMonitoringState.mindfulGatewayExcludedPackages = prefs.mindfulGatewayExcludedPackages
                         val gpStart = prefs.gracePeriodStartTime.split(":")
                         val gpEnd = prefs.gracePeriodEndTime.split(":")
                         SharedMonitoringState.cachedGracePeriodStartMinutes = (gpStart.getOrNull(0)?.toIntOrNull() ?: 12) * 60 + (gpStart.getOrNull(1)?.toIntOrNull() ?: 0)
@@ -948,6 +949,7 @@ class AppUsageMonitorService : Service() {
                 SharedMonitoringState.blacklistedPackages = preferences.blacklistedPackages
                 SharedMonitoringState.blockingMode = preferences.blockingMode
                 SharedMonitoringState.bedtimeWhitelistedPackages = preferences.bedtimeWhitelistedPackages
+                SharedMonitoringState.mindfulGatewayExcludedPackages = preferences.mindfulGatewayExcludedPackages
                 SharedMonitoringState.excludedFromTrackingPackages = preferences.excludedFromTrackingPackages
                 val privateAppsChanged = SharedMonitoringState.privatePackages != preferences.privatePackages
                 SharedMonitoringState.privatePackages = preferences.privatePackages

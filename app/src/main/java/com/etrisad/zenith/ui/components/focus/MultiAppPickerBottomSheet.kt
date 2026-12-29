@@ -29,6 +29,7 @@ import com.etrisad.zenith.ui.viewmodel.AppInfo
 import com.etrisad.zenith.ui.viewmodel.FocusUiState
 import com.etrisad.zenith.ui.viewmodel.PickerTab
 import kotlinx.coroutines.launch
+import com.etrisad.zenith.ui.icons.MaterialSymbol
 import com.etrisad.zenith.ui.icons.ZenithIcon
 import com.etrisad.zenith.ui.icons.ZenithIcons
 
@@ -45,8 +46,10 @@ fun MultiAppPickerBottomSheet(
     onWebsiteToggled: ((String) -> Unit)? = null,
     showTabs: Boolean = true,
     title: String = "Select Apps for Schedule",
+    subtitle: String? = null,
     maxSelection: Int? = null,
-    allowEmptySelection: Boolean = false
+    allowEmptySelection: Boolean = false,
+    confirmIcon: MaterialSymbol = ZenithIcons.ArrowForward
 ) {
     val configuration = LocalConfiguration.current
     val screenHeight = configuration.screenHeightDp.dp
@@ -79,7 +82,9 @@ fun MultiAppPickerBottomSheet(
                         .padding(top = 24.dp)
                 ) {
                     Row(
-                        modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(bottom = if (subtitle != null) 6.dp else 16.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
@@ -95,6 +100,15 @@ fun MultiAppPickerBottomSheet(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
+                    }
+
+                    if (subtitle != null) {
+                        Text(
+                            text = subtitle,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(bottom = 14.dp)
+                        )
                     }
 
                     if (showTabs) {
@@ -187,8 +201,8 @@ fun MultiAppPickerBottomSheet(
                     else MaterialTheme.colorScheme.surfaceVariant
             ) {
                 ZenithIcon(
-                    ZenithIcons.ArrowForward,
-                    contentDescription = "Next",
+                    confirmIcon,
+                    contentDescription = if (confirmIcon == ZenithIcons.Check) "Save" else "Next",
                     tint = if (canConfirm) MaterialTheme.colorScheme.onPrimary
                         else MaterialTheme.colorScheme.onSurfaceVariant
                 )

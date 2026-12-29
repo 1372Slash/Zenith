@@ -171,6 +171,7 @@ object DiagnosticReportUtils {
         sb.appendLine("  },")
         sb.appendLine("  \"features\": {")
         sb.appendLine("    \"mindfulGateway\": ${p.mindfulGatewayEnabled},")
+        sb.appendLine("    \"mindfulGatewayExcludedCount\": ${p.mindfulGatewayExcludedPackages.size},")
         sb.appendLine("    \"earlyKick\": ${p.earlyKickEnabled},")
         sb.appendLine("    \"interceptAudioFocus\": ${p.interceptAudioFocusEnabled},")
         sb.appendLine("    \"sessionOverlay\": ${p.sessionUsageOverlayEnabled},")

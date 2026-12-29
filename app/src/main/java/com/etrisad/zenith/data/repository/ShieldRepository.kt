@@ -44,6 +44,9 @@ class ShieldRepository(
 ) {
     val allowedApps = ConcurrentHashMap<String, Long>()
     val mindfulGatewayStates = ConcurrentHashMap<String, ShieldEntity>()
+    fun clearMindfulGatewayStates(packages: Set<String>) {
+        packages.forEach { mindfulGatewayStates.remove(it) }
+    }
     fun applyMindfulGatewayDefaults(
         maxUsesPerPeriod: Int,
         refreshPeriodMinutes: Int,

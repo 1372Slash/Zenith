@@ -360,6 +360,7 @@ val ACHIEVEMENT_BANNERS_SEEN = stringPreferencesKey("achievement_banners_seen")
         val MINDFUL_GATEWAY_PAUSE_POINT_ENABLED = booleanPreferencesKey("mindful_gateway_pause_point_enabled")
         val MINDFUL_GATEWAY_END_OVERLAY_ENABLED = booleanPreferencesKey("mindful_gateway_end_overlay_enabled")
         val MINDFUL_GATEWAY_AUTO_QUIT_ENABLED = booleanPreferencesKey("mindful_gateway_auto_quit_enabled")
+        val MINDFUL_GATEWAY_EXCLUDED_PACKAGES = stringPreferencesKey("mindful_gateway_excluded_packages")
         val REELS_SHIELD_ENABLED = booleanPreferencesKey("reels_shield_enabled")
         val REELS_SHIELD_DAILY_LIMIT = intPreferencesKey("reels_shield_daily_limit")
         val REELS_SHIELD_PACKAGES = stringPreferencesKey("reels_shield_packages")
@@ -741,6 +742,11 @@ achievementBannersSeen = settings[PreferencesKeys.ACHIEVEMENT_BANNERS_SEEN] ?: "
             mindfulGatewayPausePointEnabled = settings[PreferencesKeys.MINDFUL_GATEWAY_PAUSE_POINT_ENABLED] ?: MindfulGatewayDefaults.PAUSE_POINT_ENABLED,
             mindfulGatewayEndOverlayEnabled = settings[PreferencesKeys.MINDFUL_GATEWAY_END_OVERLAY_ENABLED] ?: MindfulGatewayDefaults.END_OVERLAY_ENABLED,
             mindfulGatewayAutoQuitEnabled = settings[PreferencesKeys.MINDFUL_GATEWAY_AUTO_QUIT_ENABLED] ?: MindfulGatewayDefaults.AUTO_QUIT_ENABLED,
+            mindfulGatewayExcludedPackages = settings[PreferencesKeys.MINDFUL_GATEWAY_EXCLUDED_PACKAGES]
+                ?.split(",")
+                ?.filter { it.isNotEmpty() }
+                ?.toSet()
+                ?: emptySet(),
             reelsShieldEnabled = settings[PreferencesKeys.REELS_SHIELD_ENABLED] ?: false,
             reelsShieldDailyLimit = settings[PreferencesKeys.REELS_SHIELD_DAILY_LIMIT] ?: ReelsShieldDefaults.DAILY_LIMIT,
             reelsShieldPackages = settings[PreferencesKeys.REELS_SHIELD_PACKAGES]
@@ -2211,6 +2217,17 @@ achievementBannersSeen = settings[PreferencesKeys.ACHIEVEMENT_BANNERS_SEEN] ?: "
         context.dataStore.edit { preferences -> preferences[PreferencesKeys.MINDFUL_GATEWAY_ENABLED] = enabled }
     }
 
+    suspend fun setMindfulGatewayExcludedPackages(packages: Set<String>) {
+        val cleaned = packages.map { it.trim() }.filter { it.isNotEmpty() }.toSet()
+        context.dataStore.edit { preferences ->
+            if (cleaned.isEmpty()) {
+                preferences.remove(PreferencesKeys.MINDFUL_GATEWAY_EXCLUDED_PACKAGES)
+            } else {
+                preferences[PreferencesKeys.MINDFUL_GATEWAY_EXCLUDED_PACKAGES] = cleaned.joinToString(",")
+            }
+        }
+    }
+
     suspend fun setMindfulGatewayDefaults(
         maxUses: Int,
         refreshMinutes: Int,
@@ -3143,6 +3160,7 @@ data class UserPreferences(
     val mindfulGatewayPausePointEnabled: Boolean = MindfulGatewayDefaults.PAUSE_POINT_ENABLED,
     val mindfulGatewayEndOverlayEnabled: Boolean = MindfulGatewayDefaults.END_OVERLAY_ENABLED,
     val mindfulGatewayAutoQuitEnabled: Boolean = MindfulGatewayDefaults.AUTO_QUIT_ENABLED,
+    val mindfulGatewayExcludedPackages: Set<String> = emptySet(),
     val reelsShieldEnabled: Boolean = false,
     val reelsShieldDailyLimit: Int = ReelsShieldDefaults.DAILY_LIMIT,
     val reelsShieldPackages: Set<String> = ReelsShieldDefaults.PACKAGES,

@@ -451,7 +451,11 @@ class OverlayActionHandler(
             }
             allowedApps.remove(packageName)
             val s = SharedMonitoringState.allShieldsCache[packageName]
-            val mindful = mindfulGatewayStates[packageName]
+            val mindful = if (SharedMonitoringState.isMindfulGatewayExcluded(packageName)) {
+                null
+            } else {
+                mindfulGatewayStates[packageName]
+            }
             val shield = s ?: mindful
             if (shield == null) {
                 sessionUsageOverlayManager.hideHUD(packageName, invokeOnSessionEnd = false)
