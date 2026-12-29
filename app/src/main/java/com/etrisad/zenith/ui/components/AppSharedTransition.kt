@@ -13,6 +13,7 @@ import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.VisibilityThreshold
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.keyframes
@@ -130,6 +131,8 @@ sealed interface ZenithSharedKey {
         val locale: String,
         val slot: Slot
     ) : ZenithSharedKey
+
+    data object SearchBar : ZenithSharedKey
 }
 
 typealias AppSharedKey = ZenithSharedKey
@@ -212,6 +215,12 @@ sealed interface ActiveRouteTransition {
         override fun matches(key: ZenithSharedKey): Boolean =
             key is ZenithSharedKey.TranslationLocale && key.locale == locale
     }
+
+    data object SearchBar : ActiveRouteTransition {
+        override val usesContainerOverlay: Boolean get() = false
+        override fun matches(key: ZenithSharedKey): Boolean =
+            key is ZenithSharedKey.SearchBar
+    }
 }
 
 object AppSharedTransition {
@@ -240,6 +249,7 @@ object AppSharedTransition {
     const val ORIGIN_SETTINGS_APPEARANCE = "settings_appearance"
     const val ORIGIN_SETTINGS_ABOUT = "settings_about"
     const val ORIGIN_LANGUAGE_SETTINGS = "language_settings"
+    const val ORIGIN_FLOATING_SEARCH_PILL = "floating_search_pill"
 
     const val DURATION_MILLIS = 380
     const val STAGGER_INTERVAL_MS = 65L
@@ -276,6 +286,13 @@ object AppSharedTransition {
         )
 
     internal val boundsTransform = BoundsTransform { _, _ -> BoundsSpring }
+
+    internal val searchBarBoundsTransform = BoundsTransform { _, _ ->
+        ZenithMotion.defaultSpatial(
+            durationScale = animationDurationScale,
+            visibilityThreshold = Rect.VisibilityThreshold
+        )
+    }
 
     private const val QUICK_ACTION_RETURN_DURATION_MS = 420
     private const val QUICK_ACTION_RETURN_FADE_DURATION_MS = 160
@@ -453,6 +470,11 @@ object AppSharedTransition {
                 if (locale.isNotBlank()) ActiveRouteTransition.TranslationLocale(locale = locale)
                 else ActiveRouteTransition.None
             }
+            route.startsWith("search") -> {
+                val origin = args?.getString("origin").orEmpty()
+                if (origin == ORIGIN_FLOATING_SEARCH_PILL) ActiveRouteTransition.SearchBar
+                else ActiveRouteTransition.None
+            }
             else -> ActiveRouteTransition.None
         }
     }
@@ -503,7 +525,8 @@ object AppSharedTransition {
             route.startsWith("translation_languages") ||
             route.startsWith("translation_strings") ||
             route.startsWith("overlay_appearance") ||
-            route.startsWith("gs_flex_customizer")
+            route.startsWith("gs_flex_customizer") ||
+            route.startsWith("search")
     }
 
     fun hasSharedSource(entry: NavBackStackEntry): Boolean =
@@ -618,6 +641,11 @@ fun translationLocaleContainerSharedKey(locale: String): ZenithSharedKey? =
     locale.takeIf { it.isNotBlank() }?.let {
         ZenithSharedKey.TranslationLocale(locale = it, slot = ZenithSharedKey.Slot.Container)
     }
+
+fun searchBarSharedKey(origin: String?): ZenithSharedKey? =
+    if (origin == AppSharedTransition.ORIGIN_FLOATING_SEARCH_PILL) ZenithSharedKey.SearchBar else null
+
+fun floatingSearchPillSharedKey(): ZenithSharedKey = ZenithSharedKey.SearchBar
 
 @Composable
 fun Modifier.appSharedElement(

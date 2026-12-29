@@ -4,6 +4,12 @@ import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.*
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -11,8 +17,11 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -29,11 +38,22 @@ import com.etrisad.zenith.data.preferences.UserPreferences
 import com.etrisad.zenith.data.preferences.UserPreferencesRepository
 import com.etrisad.zenith.data.preferences.detectPreset
 import com.etrisad.zenith.data.remote.model.GitHubRelease
+import com.etrisad.zenith.ui.components.ActiveRouteTransition
+import com.etrisad.zenith.ui.components.AppSharedTransition
+import com.etrisad.zenith.ui.components.appSharedBounds
+import com.etrisad.zenith.ui.components.floatingSearchPillSharedKey
 import com.etrisad.zenith.ui.components.settingsCategoryContainerSharedKey
+import com.etrisad.zenith.ui.components.sharedSkipToLookaheadSize
 import com.etrisad.zenith.ui.navigation.Screen
+import com.etrisad.zenith.ui.theme.LocalLiquidGlassEnabled
+import com.etrisad.zenith.ui.theme.LocalZenithBackdrop
+import com.etrisad.zenith.ui.theme.zenithLiquidGlass
 import com.etrisad.zenith.util.DiagnosticReportUtils
+import com.kyant.backdrop.backdrops.layerBackdrop
+import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import com.etrisad.zenith.ui.icons.ZenithIcon
 import com.etrisad.zenith.ui.icons.ZenithIcons
 
 @Composable
@@ -43,7 +63,9 @@ fun SettingsScreen(
     navController: NavController,
     onOpenPermissions: () -> Unit,
     permissionsMissing: Boolean = false,
-    onOpenGuidedPath: () -> Unit = {}
+    onOpenGuidedPath: () -> Unit = {},
+    showFloatingSearchPill: Boolean = false,
+    onOpenSearch: () -> Unit = {}
 ) {
     val preferences by preferencesRepository.userPreferencesFlow.collectAsState(initial = UserPreferences())
     val strings = com.etrisad.zenith.i18n.LocalAppStrings.current
@@ -151,14 +173,23 @@ fun SettingsScreen(
         }
     }
 
+    val liquidGlassEnabled = LocalLiquidGlassEnabled.current
+    val isSharedSearchActive = AppSharedTransition.activeRouteTransition is ActiveRouteTransition.SearchBar
+    val settingsBgColor = MaterialTheme.colorScheme.background
+    val settingsBackdrop = rememberLayerBackdrop {
+        drawRect(settingsBgColor)
+        drawContent()
+    }
+
     Box(modifier = Modifier.fillMaxSize()) {
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
+                .then(if (liquidGlassEnabled && !isSharedSearchActive) Modifier.layerBackdrop(settingsBackdrop) else Modifier)
                 .padding(horizontal = 16.dp),
             contentPadding = PaddingValues(
                 top = innerPadding.calculateTopPadding() + 16.dp,
-                bottom = innerPadding.calculateBottomPadding() + 100.dp
+                bottom = innerPadding.calculateBottomPadding() + if (preferences.floatingTabBarEnabled) 156.dp else 100.dp
             )
         ) {
             item {
@@ -311,6 +342,19 @@ fun SettingsScreen(
                 )
             }
         }
+
+        if (showFloatingSearchPill) {
+            CompositionLocalProvider(
+                LocalZenithBackdrop provides if (liquidGlassEnabled) settingsBackdrop else null
+            ) {
+                SettingsFloatingSearchPill(
+                    onClick = onOpenSearch,
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .padding(bottom = 114.dp)
+                )
+            }
+        }
     }
 
     if (showMajorChangelogSheet && majorReleases.isNotEmpty()) {
@@ -446,5 +490,111 @@ fun SettingsScreen(
                 if (!diagnosticExporting) showDiagnosticSheet = false
             }
         )
+    }
+}
+
+@Composable
+private fun SettingsFloatingSearchPill(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val isPressed by interactionSource.collectIsPressedAsState()
+    val scale by animateFloatAsState(
+        targetValue = if (isPressed) 0.94f else 1f,
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioLowBouncy,
+            stiffness = Spring.StiffnessMediumLow
+        ),
+        label = "FloatingSearchPillScale"
+    )
+    val cornerRadius by animateDpAsState(
+        targetValue = if (isPressed) 14.dp else 22.dp,
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioLowBouncy,
+            stiffness = Spring.StiffnessMediumLow
+        ),
+        label = "FloatingSearchPillCorner"
+    )
+
+    val liquidGlassEnabled = LocalLiquidGlassEnabled.current
+    val isDark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
+    val isSharedSearchActive = AppSharedTransition.activeRouteTransition is ActiveRouteTransition.SearchBar
+    val useGlassSurface = liquidGlassEnabled && !isSharedSearchActive
+    val pillShape = RoundedCornerShape(cornerRadius)
+    val sharedClipShape = RoundedCornerShape(26.dp)
+
+    Box(
+        modifier = modifier
+            .height(44.dp)
+            .appSharedBounds(
+                key = floatingSearchPillSharedKey(),
+                zIndexInOverlay = AppSharedTransition.Z_HERO_CHROME,
+                enter = AppSharedTransition.containerEnter,
+                exit = AppSharedTransition.containerExit,
+                clipShape = sharedClipShape,
+                boundsTransform = AppSharedTransition.searchBarBoundsTransform
+            ),
+        propagateMinConstraints = true
+    ) {
+        Surface(
+            onClick = onClick,
+            interactionSource = interactionSource,
+            modifier = Modifier
+                .fillMaxHeight()
+                .then(
+                    if (useGlassSurface) {
+                        Modifier.zenithLiquidGlass(
+                            shape = { pillShape },
+                            refractionHeight = 14.dp,
+                            refractionAmount = 20.dp,
+                            surfaceTint = MaterialTheme.colorScheme.tertiaryContainer.copy(
+                                alpha = if (isDark) 0.40f else 0.52f
+                            ),
+                            layerBlock = {
+                                scaleX = scale
+                                scaleY = scale
+                            }
+                        )
+                    } else if (isSharedSearchActive) {
+                        Modifier
+                    } else {
+                        Modifier.scale(scale)
+                    }
+                ),
+            shape = if (isSharedSearchActive) sharedClipShape else pillShape,
+            color = if (useGlassSurface) Color.Transparent else MaterialTheme.colorScheme.tertiaryContainer,
+            contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+            shadowElevation = 0.dp
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxHeight()
+                    .padding(horizontal = 18.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Row(
+                    modifier = Modifier.sharedSkipToLookaheadSize(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.Center
+                ) {
+                    ZenithIcon(
+                        symbol = ZenithIcons.Search,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onTertiaryContainer,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = Screen.Search.title,
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onTertiaryContainer,
+                        maxLines = 1,
+                        softWrap = false
+                    )
+                }
+            }
+        }
     }
 }

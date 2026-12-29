@@ -43,6 +43,7 @@ import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
@@ -186,7 +187,7 @@ private fun isDeepRoute(route: String?): Boolean {
         route.startsWith("profile") ||
         route.startsWith("achievements") ||
         route == Screen.Level.route ||
-        route == Screen.Search.route ||
+        route.startsWith("search") ||
         route.startsWith("pause_point") ||
         route == Screen.DatabaseDebug.route ||
         route == Screen.DataRepairment.route ||
@@ -424,7 +425,7 @@ fun MainScreen(
 
     val scrollBehavior = if (isDeepScreen || currentRoute == Screen.Focus.route) pinnedScrollBehavior else enterAlwaysScrollBehavior
 
-    val isSearchScreen = currentRoute == Screen.Search.route
+    val isSearchScreen = currentRoute?.startsWith("search") == true
     val lastNonSearchEntryRef = remember { arrayOfNulls<NavBackStackEntry>(1) }
     if (!isSearchScreen && navBackStackEntry != null) {
         lastNonSearchEntryRef[0] = navBackStackEntry
@@ -852,7 +853,7 @@ fun MainScreen(
                         ) {
                             FloatingSearchButton(
                                 onClick = {
-                                    navController.navigate(Screen.Search.route) {
+                                    navController.navigate(Screen.Search.createRoute()) {
                                         launchSingleTop = true
                                     }
                                 },
@@ -911,20 +912,35 @@ fun MainScreen(
                         .windowInsetsPadding(WindowInsets.statusBars)
                         .height(64.dp)
                 )
+                val isSharedSearchBarTransition =
+                    activeRouteTransition is ActiveRouteTransition.SearchBar ||
+                        (isSearchScreen && navBackStackEntry?.arguments?.getString("origin") == AppSharedTransition.ORIGIN_FLOATING_SEARCH_PILL)
                 androidx.compose.animation.AnimatedVisibility(
                     visible = !isSearchScreen,
-                    enter = slideInHorizontally(
-                        initialOffsetX = { if (headerIsDeepScreen) it else -it / 3 },
-                        animationSpec = ZenithMotion.slowSpatial(durationScale = animationDurationScale)
-                    ) + fadeIn(
-                        animationSpec = ZenithMotion.defaultEffects(durationScale = animationDurationScale)
-                    ),
-                    exit = slideOutHorizontally(
-                        targetOffsetX = { if (headerIsDeepScreen) it else -it / 3 },
-                        animationSpec = ZenithMotion.slowSpatial(durationScale = animationDurationScale)
-                    ) + fadeOut(
-                        animationSpec = ZenithMotion.defaultEffects(durationScale = animationDurationScale)
-                    ),
+                    enter = if (isSharedSearchBarTransition) {
+                        fadeIn(
+                            animationSpec = ZenithMotion.defaultEffects(durationScale = animationDurationScale)
+                        )
+                    } else {
+                        slideInHorizontally(
+                            initialOffsetX = { if (headerIsDeepScreen) it else -it / 3 },
+                            animationSpec = ZenithMotion.slowSpatial(durationScale = animationDurationScale)
+                        ) + fadeIn(
+                            animationSpec = ZenithMotion.defaultEffects(durationScale = animationDurationScale)
+                        )
+                    },
+                    exit = if (isSharedSearchBarTransition) {
+                        fadeOut(
+                            animationSpec = ZenithMotion.defaultEffects(durationScale = animationDurationScale)
+                        )
+                    } else {
+                        slideOutHorizontally(
+                            targetOffsetX = { if (headerIsDeepScreen) it else -it / 3 },
+                            animationSpec = ZenithMotion.slowSpatial(durationScale = animationDurationScale)
+                        ) + fadeOut(
+                            animationSpec = ZenithMotion.defaultEffects(durationScale = animationDurationScale)
+                        )
+                    },
                     label = "ZenithHeaderSearchVisibility"
                 ) {
                 ZenithHeader(
@@ -1033,7 +1049,7 @@ fun MainScreen(
                             } else if (state == "settings_search") {
                                 IconButton(
                                     onClick = {
-                                        navController.navigate(Screen.Search.route) {
+                                        navController.navigate(Screen.Search.createRoute()) {
                                             launchSingleTop = true
                                         }
                                     },
@@ -1693,15 +1709,30 @@ fun MainScreen(
                                 permissionsMissing = permissionsMissing,
                                 onOpenGuidedPath = {
                                     showGuidedPathHub = true
+                                },
+                                showFloatingSearchPill = preferences.floatingTabBarEnabled && !useNavigationRail,
+                                onOpenSearch = {
+                                    navController.navigate(
+                                        Screen.Search.createRoute(
+                                            sharedOrigin = AppSharedTransition.ORIGIN_FLOATING_SEARCH_PILL
+                                        )
+                                    ) {
+                                        launchSingleTop = true
+                                    }
                                 }
                             )
                         }
                     }
-                    composable(Screen.Search.route) {
+                    composable(
+                        route = Screen.Search.route,
+                        arguments = originNavArgs
+                    ) { backStackEntry ->
+                        val sharedOrigin = backStackEntry.arguments?.getString("origin")
                         CompositionLocalProvider(LocalSharedTransitionAnimationScope provides this) {
                             com.etrisad.zenith.ui.screens.search.SearchScreen(
                                 preferencesRepository = userPreferencesRepository,
                                 developerModeEnabled = preferences.developerModeEnabled,
+                                sharedOrigin = sharedOrigin,
                                 onBack = { navController.popBackStack() },
                                 onNavigate = { destination ->
                                     when (destination) {
@@ -2292,11 +2323,17 @@ fun MainScreen(
                         !isDeepScreen &&
                             !(currentRoute == Screen.Home.route && homeCustomizeState.quickEditOpen)
 
+                    val bottomBarOverlayMod = if (activeRouteTransition.usesContainerOverlay) {
+                        Modifier.renderInSharedChromeOverlay(AppSharedTransition.Z_CHROME)
+                    } else {
+                        Modifier
+                    }
+
                     androidx.compose.animation.AnimatedVisibility(
                         visible = showBottomBar,
                         modifier = Modifier
                             .align(Alignment.BottomCenter)
-                            .renderInSharedChromeOverlay(AppSharedTransition.Z_CHROME),
+                            .then(bottomBarOverlayMod),
                         enter = slideInVertically(initialOffsetY = { it }) + expandVertically(expandFrom = Alignment.Top),
                         exit = slideOutVertically(targetOffsetY = { it }) + shrinkVertically(shrinkTowards = Alignment.Top)
                     ) {
@@ -2312,168 +2349,126 @@ fun MainScreen(
                         ) { isFloating ->
                             if (isFloating) {
                                 val currentDestination = navBackStackEntry?.destination
-                                val showFloatingSearch = activeTabRoute == Screen.Settings.route
                                 Box(
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .padding(bottom = 36.dp, start = 12.dp, end = 12.dp),
                                     contentAlignment = Alignment.BottomCenter
                                 ) {
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        val navPillContent: @Composable RowScope.() -> Unit = {
-                                            navItems.forEach { screen ->
-                                                val selected = activeTabRoute == screen.route
-                                                ShortNavigationBarItem(
-                                                    selected = selected,
-                                                    onClick = {
-                                                        if (currentDestination?.route != screen.route) {
-                                                            navController.navigate(screen.route) {
-                                                                popUpTo(navController.graph.findStartDestination().id) {
-                                                                    saveState = true
-                                                                }
-                                                                launchSingleTop = true
-                                                                restoreState = true
+                                    val navPillContent: @Composable RowScope.() -> Unit = {
+                                        navItems.forEach { screen ->
+                                            val selected = activeTabRoute == screen.route
+                                            ShortNavigationBarItem(
+                                                selected = selected,
+                                                onClick = {
+                                                    if (currentDestination?.route != screen.route) {
+                                                        navController.navigate(screen.route) {
+                                                            popUpTo(navController.graph.findStartDestination().id) {
+                                                                saveState = true
                                                             }
+                                                            launchSingleTop = true
+                                                            restoreState = true
                                                         }
-                                                    },
-                                                    icon = {
-                                                        val extraHeight by animateDpAsState(
-                                                            targetValue = if (selected) 16.dp else 0.dp,
+                                                    }
+                                                },
+                                                icon = {
+                                                    val extraHeight by animateDpAsState(
+                                                        targetValue = if (selected) 16.dp else 0.dp,
+                                                        animationSpec = spring(
+                                                            dampingRatio = Spring.DampingRatioLowBouncy,
+                                                            stiffness = Spring.StiffnessLow
+                                                        ),
+                                                        label = "indicatorHeight"
+                                                    )
+                                                    Box(
+                                                        modifier = Modifier.height(26.dp + extraHeight),
+                                                        contentAlignment = Alignment.Center
+                                                    ) {
+                                                        ZenithIcon(
+                                                            symbol = screen.icon,
+                                                            contentDescription = screen.title,
+                                                            modifier = Modifier.size(26.dp),
+                                                            filled = selected
+                                                        )
+                                                    }
+                                                },
+                                                label = {
+                                                    androidx.compose.animation.AnimatedVisibility(
+                                                        visible = selected,
+                                                        enter = fadeIn() + slideInHorizontally(
+                                                            initialOffsetX = { -15 },
                                                             animationSpec = spring(
                                                                 dampingRatio = Spring.DampingRatioLowBouncy,
                                                                 stiffness = Spring.StiffnessLow
-                                                            ),
-                                                            label = "indicatorHeight"
+                                                            )
+                                                        ) + expandHorizontally(expandFrom = Alignment.Start),
+                                                        exit = fadeOut() + slideOutHorizontally(
+                                                            targetOffsetX = { -15 }) + shrinkHorizontally(
+                                                            shrinkTowards = Alignment.Start
                                                         )
-                                                        Box(
-                                                            modifier = Modifier.height(26.dp + extraHeight),
-                                                            contentAlignment = Alignment.Center
-                                                        ) {
-                                                            ZenithIcon(
-                                                                symbol = screen.icon,
-                                                                contentDescription = screen.title,
-                                                                modifier = Modifier.size(26.dp),
-                                                                filled = selected
-                                                            )
-                                                        }
-                                                    },
-                                                    label = {
-                                                        androidx.compose.animation.AnimatedVisibility(
-                                                            visible = selected,
-                                                            enter = fadeIn() + slideInHorizontally(
-                                                                initialOffsetX = { -15 },
-                                                                animationSpec = spring(
-                                                                    dampingRatio = Spring.DampingRatioLowBouncy,
-                                                                    stiffness = Spring.StiffnessLow
-                                                                )
-                                                            ) + expandHorizontally(expandFrom = Alignment.Start),
-                                                            exit = fadeOut() + slideOutHorizontally(
-                                                                targetOffsetX = { -15 }) + shrinkHorizontally(
-                                                                shrinkTowards = Alignment.Start
-                                                            )
-                                                        ) {
-                                                            Text(
-                                                                text = screen.title,
-                                                                style = MaterialTheme.typography.titleMedium,
-                                                                fontWeight = FontWeight.ExtraBold,
-                                                                maxLines = 1,
-                                                                modifier = Modifier.padding(start = 2.dp, end = 4.dp)
-                                                            )
-                                                        }
-                                                    },
-                                                    iconPosition = NavigationItemIconPosition.Start,
-                                                    colors = ShortNavigationBarItemDefaults.colors(
-                                                        selectedIconColor = MaterialTheme.colorScheme.onPrimary,
-                                                        selectedTextColorTopIconPosition = MaterialTheme.colorScheme.onPrimary,
-                                                        selectedTextColorStartIconPosition = MaterialTheme.colorScheme.onPrimary,
-                                                        selectedIndicatorColor = if (liquidGlassEnabled) {
-                                                            MaterialTheme.colorScheme.primary.copy(alpha = 0.88f)
-                                                        } else {
-                                                            MaterialTheme.colorScheme.primary
-                                                        },
-                                                        unselectedIconColor = if (liquidGlassEnabled) {
-                                                            MaterialTheme.colorScheme.onSurface
-                                                        } else {
-                                                            MaterialTheme.colorScheme.onPrimaryContainer
-                                                        },
-                                                        unselectedTextColor = Color.Transparent
-                                                    ),
-                                                    modifier = Modifier
-                                                        .padding(horizontal = 4.dp)
-                                                        .fillMaxHeight()
-                                                )
-                                            }
-                                        }
-
-                                        if (liquidGlassEnabled) {
-                                            Row(
-                                                modifier = Modifier
-                                                    .zenithLiquidGlass(
-                                                        shape = { RoundedCornerShape(100) },
-                                                        refractionHeight = 20.dp,
-                                                        refractionAmount = 28.dp
-                                                    )
-                                                    .animateContentSize()
-                                                    .height(68.dp)
-                                                    .padding(horizontal = 4.dp, vertical = 8.dp),
-                                                verticalAlignment = Alignment.CenterVertically,
-                                                content = navPillContent
-                                            )
-                                        } else {
-                                            HorizontalFloatingToolbar(
-                                                expanded = true,
-                                                modifier = Modifier
-                                                    .animateContentSize()
-                                                    .height(68.dp),
-                                                shape = RoundedCornerShape(100),
-                                                contentPadding = PaddingValues(horizontal = 4.dp, vertical = 8.dp),
-                                                colors = FloatingToolbarDefaults.standardFloatingToolbarColors(
-                                                    toolbarContainerColor = MaterialTheme.colorScheme.primaryContainer
-                                                ),
-                                                content = navPillContent
-                                            )
-                                        }
-
-                                        androidx.compose.animation.AnimatedVisibility(
-                                            visible = showFloatingSearch,
-                                            enter = fadeIn(
-                                                animationSpec = spring(stiffness = Spring.StiffnessMediumLow)
-                                            ) + scaleIn(
-                                                initialScale = 0.8f,
-                                                animationSpec = spring(
-                                                    dampingRatio = Spring.DampingRatioLowBouncy,
-                                                    stiffness = Spring.StiffnessMediumLow
-                                                )
-                                            ) + expandHorizontally(
-                                                expandFrom = Alignment.Start,
-                                                animationSpec = spring(
-                                                    dampingRatio = Spring.DampingRatioLowBouncy,
-                                                    stiffness = Spring.StiffnessLow
-                                                )
-                                            ),
-                                            exit = fadeOut(
-                                                animationSpec = spring(stiffness = Spring.StiffnessMediumLow)
-                                            ) + scaleOut(
-                                                targetScale = 0.8f,
-                                                animationSpec = spring(stiffness = Spring.StiffnessMediumLow)
-                                            ) + shrinkHorizontally(
-                                                shrinkTowards = Alignment.Start,
-                                                animationSpec = spring(stiffness = Spring.StiffnessLow)
-                                            )
-                                        ) {
-                                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                                Spacer(modifier = Modifier.width(10.dp))
-                                                FloatingSearchButton(
-                                                    onClick = {
-                                                        navController.navigate(Screen.Search.route) {
-                                                            launchSingleTop = true
-                                                        }
+                                                    ) {
+                                                        Text(
+                                                            text = screen.title,
+                                                            style = MaterialTheme.typography.titleMedium,
+                                                            fontWeight = FontWeight.ExtraBold,
+                                                            maxLines = 1,
+                                                            softWrap = false,
+                                                            overflow = TextOverflow.Ellipsis,
+                                                            modifier = Modifier.padding(start = 2.dp, end = 4.dp)
+                                                        )
                                                     }
-                                                )
-                                            }
+                                                },
+                                                iconPosition = NavigationItemIconPosition.Start,
+                                                colors = ShortNavigationBarItemDefaults.colors(
+                                                    selectedIconColor = MaterialTheme.colorScheme.onPrimary,
+                                                    selectedTextColorTopIconPosition = MaterialTheme.colorScheme.onPrimary,
+                                                    selectedTextColorStartIconPosition = MaterialTheme.colorScheme.onPrimary,
+                                                    selectedIndicatorColor = if (liquidGlassEnabled) {
+                                                        MaterialTheme.colorScheme.primary.copy(alpha = 0.88f)
+                                                    } else {
+                                                        MaterialTheme.colorScheme.primary
+                                                    },
+                                                    unselectedIconColor = if (liquidGlassEnabled) {
+                                                        MaterialTheme.colorScheme.onSurface
+                                                    } else {
+                                                        MaterialTheme.colorScheme.onPrimaryContainer
+                                                    },
+                                                    unselectedTextColor = Color.Transparent
+                                                ),
+                                                modifier = Modifier
+                                                    .padding(horizontal = 4.dp)
+                                                    .fillMaxHeight()
+                                            )
                                         }
+                                    }
+
+                                    if (liquidGlassEnabled) {
+                                        Row(
+                                            modifier = Modifier
+                                                .zenithLiquidGlass(
+                                                    shape = { RoundedCornerShape(100) },
+                                                    refractionHeight = 20.dp,
+                                                    refractionAmount = 28.dp
+                                                )
+                                                .animateContentSize()
+                                                .height(68.dp)
+                                                .padding(horizontal = 4.dp, vertical = 8.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            content = navPillContent
+                                        )
+                                    } else {
+                                        HorizontalFloatingToolbar(
+                                            expanded = true,
+                                            modifier = Modifier
+                                                .animateContentSize()
+                                                .height(68.dp),
+                                            shape = RoundedCornerShape(100),
+                                            contentPadding = PaddingValues(horizontal = 4.dp, vertical = 8.dp),
+                                            colors = FloatingToolbarDefaults.standardFloatingToolbarColors(
+                                                toolbarContainerColor = MaterialTheme.colorScheme.primaryContainer
+                                            ),
+                                            content = navPillContent
+                                        )
                                     }
                                 }
                             } else {

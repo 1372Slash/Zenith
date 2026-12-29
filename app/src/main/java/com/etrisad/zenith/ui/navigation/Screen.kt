@@ -11,7 +11,11 @@ sealed class Screen(
     object Home : Screen("home", "Home", ZenithIcons.Home)
     object Focus : Screen("focus", "Focus", ZenithIcons.Shield)
     object Settings : Screen("settings", "Settings", ZenithIcons.Settings)
-    object Search : Screen("search", "Search", ZenithIcons.Search)
+    object Search : Screen("search?origin={origin}", "Search", ZenithIcons.Search) {
+        fun createRoute(sharedOrigin: String? = null): String =
+            if (sharedOrigin.isNullOrBlank()) "search"
+            else "search?origin=${android.net.Uri.encode(sharedOrigin)}"
+    }
     object UsageStats :
         Screen("usage_stats?origin={origin}", "Usage Stats", ZenithIcons.List) {
         fun createRoute(sharedOrigin: String? = null): String =
