@@ -19,10 +19,17 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.zIndex
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.etrisad.zenith.ui.navigation.Screen
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -106,6 +113,9 @@ fun ZenithHeader(
         currentRoute?.startsWith("recap") == true
 
     val sideSlotWidth = 68.dp
+    val density = LocalDensity.current
+    var leftContentWidthPx by remember { mutableIntStateOf(0) }
+    var rightContentWidthPx by remember { mutableIntStateOf(0) }
 
     val smoothed = rememberSmoothedHeaderValues(scrollBehavior.state)
     val smoothedAlpha = smoothed.alpha
@@ -162,6 +172,19 @@ fun ZenithHeader(
             animationSpec = spring(stiffness = Spring.StiffnessLow),
             label = "TitleAlignment"
         )
+        val measuredLeftDp = with(density) { leftContentWidthPx.toDp() }
+        val measuredRightDp = with(density) { rightContentWidthPx.toDp() }
+        val symmetricInset = maxOf(sideSlotWidth, measuredLeftDp, measuredRightDp) + 8.dp
+        val titleStartPadding by animateDpAsState(
+            targetValue = if (isDeepScreen) 80.dp else symmetricInset,
+            animationSpec = spring(stiffness = Spring.StiffnessLow),
+            label = "TitleStartPadding"
+        )
+        val titleEndPadding by animateDpAsState(
+            targetValue = if (isDeepScreen) maxOf(16.dp, measuredRightDp + 16.dp) else symmetricInset,
+            animationSpec = spring(stiffness = Spring.StiffnessLow),
+            label = "TitleEndPadding"
+        )
 
         Box(
             modifier = Modifier
@@ -169,6 +192,7 @@ fun ZenithHeader(
                 .windowInsetsPadding(WindowInsets.statusBars)
                 .height(64.dp)
                 .offset { IntOffset(0, smoothedOffset.value.roundToInt()) }
+                .padding(start = titleStartPadding, end = titleEndPadding)
                 .graphicsLayer {
                     val alpha = smoothedAlpha.value
                     this.alpha = alpha
@@ -179,12 +203,6 @@ fun ZenithHeader(
                 .zIndex(1f),
             contentAlignment = BiasAlignment(horizontalBias = titleBias, verticalBias = 0f)
         ) {
-            val titleXOffset by animateDpAsState(
-                targetValue = if (isDeepScreen) 80.dp else 0.dp,
-                animationSpec = spring(stiffness = Spring.StiffnessLow),
-                label = "TitleOffset"
-            )
-
             val title = when {
                 isHome -> "home_header"
                 currentRoute == Screen.Focus.route -> "Focus"
@@ -243,8 +261,7 @@ fun ZenithHeader(
                 transitionSpec = {
                     (fadeIn() + scaleIn(initialScale = 0.92f)).togetherWith(fadeOut() + scaleOut(targetScale = 0.92f))
                 },
-                label = "HeaderTitleAnimation",
-                modifier = Modifier.offset(x = titleXOffset)
+                label = "HeaderTitleAnimation"
             ) { state ->
                 if (state == "home_header") {
                     val greeting = remember {
@@ -272,17 +289,16 @@ fun ZenithHeader(
                         },
                         label = "HomeAppNameAnimation"
                     ) { currentStage ->
-                        Text(
+                        AutoShrinkHeaderTitle(
                             text = when (currentStage) {
                                 0 -> greeting
                                 1 -> userName
                                 else -> "Zenith"
                             },
-                            style = MaterialTheme.typography.headlineSmall,
+                            baseStyle = MaterialTheme.typography.headlineSmall,
                             fontWeight = if (currentStage == 2) FontWeight.ExtraBold else FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface,
-                            textAlign = TextAlign.Center,
-                            maxLines = 1
+                            textAlign = TextAlign.Center
                         )
                     }
                 } else {
@@ -290,13 +306,13 @@ fun ZenithHeader(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
-                        Text(
+                        AutoShrinkHeaderTitle(
                             text = state,
-                            style = MaterialTheme.typography.headlineSmall,
+                            baseStyle = MaterialTheme.typography.headlineSmall,
                             fontWeight = FontWeight.ExtraBold,
                             color = MaterialTheme.colorScheme.onSurface,
                             textAlign = if (isDeepScreen) TextAlign.Start else TextAlign.Center,
-                            maxLines = 1
+                            modifier = Modifier.weight(1f, fill = false)
                         )
                         val isBetaLanguageRoute =
                             currentRoute?.startsWith("language_settings") == true ||
@@ -358,6 +374,7 @@ fun ZenithHeader(
                 .windowInsetsPadding(WindowInsets.statusBars)
                 .height(64.dp)
                 .widthIn(min = sideSlotWidth)
+                .onSizeChanged { leftContentWidthPx = it.width }
                 .graphicsLayer {
                     val alpha = smoothedAlpha.value
                     this.alpha = alpha
@@ -428,6 +445,7 @@ fun ZenithHeader(
             contentAlignment = Alignment.CenterEnd
         ) {
             Row(
+                modifier = Modifier.onSizeChanged { rightContentWidthPx = it.width },
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
@@ -521,5 +539,78 @@ fun ZenithHeader(
                 Spacer(modifier = Modifier.height(24.dp))
             }
         }
+    }
+}
+
+@Composable
+private fun AutoShrinkHeaderTitle(
+    text: String,
+    baseStyle: TextStyle,
+    fontWeight: FontWeight,
+    color: Color,
+    textAlign: TextAlign,
+    modifier: Modifier = Modifier,
+    minFontSize: TextUnit = 13.sp
+) {
+    val textMeasurer = rememberTextMeasurer()
+    BoxWithConstraints(modifier = modifier) {
+        val maxWidthPx = constraints.maxWidth
+        val maxSp = if (baseStyle.fontSize.value.isFinite() && baseStyle.fontSize.value > 0f) {
+            baseStyle.fontSize.value
+        } else {
+            24f
+        }
+        val minSp = minFontSize.value.coerceAtMost(maxSp)
+        val fittedSp = remember(text, baseStyle, fontWeight, maxWidthPx, minSp, textMeasurer) {
+            if (maxWidthPx <= 0 || maxWidthPx == Int.MAX_VALUE) {
+                maxSp
+            } else {
+                val baseMeasured = textMeasurer.measure(
+                    text = text,
+                    style = baseStyle.copy(fontSize = maxSp.sp, fontWeight = fontWeight),
+                    maxLines = 1,
+                    softWrap = false
+                )
+                if (baseMeasured.size.width <= maxWidthPx) {
+                    maxSp
+                } else {
+                    var low = minSp
+                    var high = maxSp
+                    repeat(7) {
+                        val mid = (low + high) * 0.5f
+                        val m = textMeasurer.measure(
+                            text = text,
+                            style = baseStyle.copy(fontSize = mid.sp, fontWeight = fontWeight),
+                            maxLines = 1,
+                            softWrap = false
+                        )
+                        if (m.size.width <= maxWidthPx) {
+                            low = mid
+                        } else {
+                            high = mid
+                        }
+                    }
+                    low
+                }
+            }
+        }
+        val fittedStyle = if (fittedSp < maxSp - 0.05f) {
+            baseStyle.copy(
+                fontSize = fittedSp.sp,
+                lineHeight = (fittedSp * 1.2f).sp
+            )
+        } else {
+            baseStyle
+        }
+        Text(
+            text = text,
+            style = fittedStyle,
+            fontWeight = fontWeight,
+            color = color,
+            textAlign = textAlign,
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis
+        )
     }
 }
