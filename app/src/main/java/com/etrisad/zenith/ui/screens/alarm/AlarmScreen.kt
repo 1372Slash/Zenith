@@ -601,6 +601,13 @@ fun AlarmScreen(
                     val original = alarmList.find { it.id == currentEditing.id }
                     val timeChanged = original != null && (original.hour != resolvedHour || original.minute != resolvedMinute || original.second != resolvedSecond)
                     val daysChanged = original != null && original.days != selectedDays
+                    if (original != null && timeChanged) {
+                        withContext(Dispatchers.IO) {
+                            try {
+                                AlarmBroadcastReceiver.cancelAlarm(context, original.timeString, original.id)
+                            } catch (_: Exception) { }
+                        }
+                    }
                     val validIds = soundList.map { it.id }.toSet()
                     preferencesRepository.updateAlarm(
                         currentEditing.copy(

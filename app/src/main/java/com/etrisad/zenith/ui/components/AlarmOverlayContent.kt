@@ -419,20 +419,29 @@ fun AlarmOverlayContent(
                         diffText = timeInfo.third
                     )
 
-                    Spacer(modifier = Modifier.weight(1f))
+                    Spacer(modifier = Modifier.height(16.dp))
 
-                    AlarmIconBox(
-                        size = 320.dp,
-                        innerSize = 260.dp,
-                        iconSize = 180.dp,
-                        rotationAngle = rotationAngle,
-                        decorativeShape = decorativeShape,
-                        pulseProgress = pulseProgress,
-                        pulseColor = pulseColor,
-                        pulseSecondaryColor = pulseSecondaryColor
-                    )
+                    BoxWithConstraints(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxWidth()
+                            .padding(vertical = 8.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        val iconBoxSize = minOf(320.dp, maxHeight, maxWidth).coerceAtLeast(112.dp)
+                        AlarmIconBox(
+                            size = iconBoxSize,
+                            innerSize = iconBoxSize * 0.8125f,
+                            iconSize = iconBoxSize * 0.5625f,
+                            rotationAngle = rotationAngle,
+                            decorativeShape = decorativeShape,
+                            pulseProgress = pulseProgress,
+                            pulseColor = pulseColor,
+                            pulseSecondaryColor = pulseSecondaryColor
+                        )
+                    }
 
-                    Spacer(modifier = Modifier.weight(1.3f))
+                    Spacer(modifier = Modifier.height(16.dp))
 
                     SnoozeButton(
                         onSnooze = onSnooze,
@@ -441,7 +450,7 @@ fun AlarmOverlayContent(
                         snoozeMaxCount = snoozeMaxCount
                     )
 
-                    Spacer(modifier = Modifier.height(32.dp))
+                    Spacer(modifier = Modifier.height(24.dp))
 
                     AlarmActionGroup(
                         hintPhase = hintPhase,
@@ -451,7 +460,7 @@ fun AlarmOverlayContent(
                         onDismiss = { handleDismiss(onDismiss) }
                     )
 
-                    Spacer(modifier = Modifier.height(24.dp))
+                    Spacer(modifier = Modifier.height(16.dp))
                 }
             }
         }

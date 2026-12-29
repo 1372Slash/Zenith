@@ -17,6 +17,7 @@ import com.etrisad.zenith.ZenithApplication
 import com.etrisad.zenith.data.model.AlarmItem
 import com.etrisad.zenith.service.AlarmOverlayActivity
 import com.etrisad.zenith.util.AlarmChainHelper
+import com.etrisad.zenith.util.AlarmSchedulePolicy
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
@@ -32,12 +33,17 @@ class AlarmBroadcastReceiver : BroadcastReceiver() {
             ACTION_FIRE_ALARM -> {
                 val alarmTime = intent.getStringExtra(AlarmOverlayActivity.EXTRA_ALARM_TIME) ?: "07:00"
                 val alarmId = intent.getLongExtra(EXTRA_ALARM_ID, 0L)
-                cancelSmartWakeReminder(context)
-                cancelAutoRepeatComplete(context)
-                cancelMissedAlarmNotification(context)
-                recordAlarmFire(context, alarmTime)
-                scheduleReTrigger(context, alarmTime, 0, alarmId)
-                showAlarm(context, alarmTime, intent)
+                val pending = goAsync()
+                CoroutineScope(Dispatchers.IO).launch {
+                    try {
+                        handleFireAlarm(context, alarmTime, alarmId, intent)
+                    } catch (_: Exception) {
+                        // Fail-open if preferences unexpectedly cannot be read so a valid alarm still rings
+                        triggerAlarmNow(context, alarmTime, alarmId, intent)
+                    } finally {
+                        try { pending.finish() } catch (_: Exception) { }
+                    }
+                }
             }
             ACTION_RE_TRIGGER -> {
                 val alarmTime = intent.getStringExtra(AlarmOverlayActivity.EXTRA_ALARM_TIME) ?: "07:00"
@@ -47,7 +53,7 @@ class AlarmBroadcastReceiver : BroadcastReceiver() {
                 cancelSmartWakeReminder(context)
                 cancelAutoRepeatComplete(context)
                 cancelMissedAlarmNotification(context)
-                recordAlarmFire(context, alarmTime)
+                recordAlarmFire(context, alarmTime, alarmId)
                 if (!isSnooze) {
                     scheduleReTrigger(context, alarmTime, attempt, alarmId)
                 }
@@ -67,10 +73,14 @@ class AlarmBroadcastReceiver : BroadcastReceiver() {
             ACTION_PRE_WAKE_PRIMER -> {
                 val alarmTime = intent.getStringExtra(AlarmOverlayActivity.EXTRA_ALARM_TIME) ?: "07:00"
                 val alarmId = intent.getLongExtra(EXTRA_ALARM_ID, 0L)
-                if (!AlarmOverlayActivity.isShowing) {
+                val pending = goAsync()
+                CoroutineScope(Dispatchers.IO).launch {
                     try {
-                        com.etrisad.zenith.service.AlarmPlaybackService.startPreWakePrimer(context, alarmTime, alarmId)
-                    } catch (_: Exception) { }
+                        handlePreWakePrimer(context, alarmTime, alarmId)
+                    } catch (_: Exception) {
+                    } finally {
+                        try { pending.finish() } catch (_: Exception) { }
+                    }
                 }
             }
             ACTION_RELAPSE_GUARD_CHECK -> {
@@ -107,6 +117,109 @@ class AlarmBroadcastReceiver : BroadcastReceiver() {
                 }
             }
         }
+    }
+
+    private suspend fun handleFireAlarm(
+        context: Context,
+        alarmTime: String,
+        alarmId: Long,
+        intent: Intent
+    ) {
+        val app = context.applicationContext as ZenithApplication
+        val repo = app.userPreferencesRepository
+        val prefs = repo.userPreferencesFlow.first()
+        val alarms = repo.parseAlarms(prefs.alarmsJson)
+        val matched = AlarmChainHelper.findAlarm(alarms, alarmId, alarmTime)
+
+        when (
+            AlarmSchedulePolicy.evaluateFireAlarm(
+                masterEnabled = prefs.alarmMasterEnabled,
+                alarm = matched,
+                intentAlarmTime = alarmTime,
+                intentAlarmId = alarmId
+            )
+        ) {
+            AlarmSchedulePolicy.FireDecision.FIRE -> {
+                triggerAlarmNow(context, alarmTime, alarmId, intent)
+            }
+            AlarmSchedulePolicy.FireDecision.SKIP_AND_CANCEL -> {
+                cancelAlarm(context, alarmTime, alarmId)
+            }
+            AlarmSchedulePolicy.FireDecision.SKIP_OFF_DAY_AND_RESCHEDULE -> {
+                cancelAlarm(context, alarmTime, alarmId)
+                if (matched != null) {
+                    val primerMin = if (matched.neuroWakeConfig.enabled) matched.neuroWakeConfig.preWakePrimerMinutes else 0
+                    scheduleAlarm(
+                        context,
+                        matched.timeString,
+                        matched.days,
+                        matched.id,
+                        matched.second,
+                        primerMin
+                    )
+                }
+            }
+        }
+    }
+
+    private suspend fun handlePreWakePrimer(
+        context: Context,
+        alarmTime: String,
+        alarmId: Long
+    ) {
+        val app = context.applicationContext as ZenithApplication
+        val repo = app.userPreferencesRepository
+        val prefs = repo.userPreferencesFlow.first()
+        val alarms = repo.parseAlarms(prefs.alarmsJson)
+        val matched = AlarmChainHelper.findAlarm(alarms, alarmId, alarmTime)
+
+        when (
+            AlarmSchedulePolicy.evaluatePreWakePrimer(
+                masterEnabled = prefs.alarmMasterEnabled,
+                alarm = matched,
+                intentAlarmTime = alarmTime,
+                intentAlarmId = alarmId
+            )
+        ) {
+            AlarmSchedulePolicy.FireDecision.FIRE -> {
+                if (!AlarmOverlayActivity.isShowing) {
+                    try {
+                        com.etrisad.zenith.service.AlarmPlaybackService.startPreWakePrimer(context, alarmTime, alarmId)
+                    } catch (_: Exception) { }
+                }
+            }
+            AlarmSchedulePolicy.FireDecision.SKIP_AND_CANCEL -> {
+                cancelPreWakePrimer(context, alarmTime, alarmId)
+            }
+            AlarmSchedulePolicy.FireDecision.SKIP_OFF_DAY_AND_RESCHEDULE -> {
+                cancelPreWakePrimer(context, alarmTime, alarmId)
+                if (matched != null) {
+                    val primerMin = if (matched.neuroWakeConfig.enabled) matched.neuroWakeConfig.preWakePrimerMinutes else 0
+                    scheduleAlarm(
+                        context,
+                        matched.timeString,
+                        matched.days,
+                        matched.id,
+                        matched.second,
+                        primerMin
+                    )
+                }
+            }
+        }
+    }
+
+    private fun triggerAlarmNow(
+        context: Context,
+        alarmTime: String,
+        alarmId: Long,
+        intent: Intent
+    ) {
+        cancelSmartWakeReminder(context)
+        cancelAutoRepeatComplete(context)
+        cancelMissedAlarmNotification(context)
+        recordAlarmFire(context, alarmTime, alarmId)
+        scheduleReTrigger(context, alarmTime, 0, alarmId)
+        showAlarm(context, alarmTime, intent)
     }
 
     private suspend fun handleRelapseGuardCheck(context: Context, intent: Intent) {
@@ -551,8 +664,9 @@ class AlarmBroadcastReceiver : BroadcastReceiver() {
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
 
-            val triggerAtMillis = calculateTriggerMillis(alarmTime, days, second)
+            val triggerAtMillis = calculateTriggerMillis(alarmTime, days, second) ?: return
 
+            recordScheduledTrigger(context, alarmTime, alarmId, triggerAtMillis)
             setExactAlarm(context, triggerAtMillis, pendingIntent)
 
             if (preWakePrimerMinutes > 0) {
@@ -699,6 +813,7 @@ class AlarmBroadcastReceiver : BroadcastReceiver() {
                 cancelUsageCheck(context, alarmTime, alarmId)
                 cancelPreWakePrimer(context, alarmTime, alarmId)
                 cancelRelapseGuard(context, alarmTime, alarmId)
+                clearScheduledTrigger(context, alarmTime, alarmId)
                 cancelSmartWakeReminder(context)
                 cancelFiringNotification(context)
             } else {
@@ -770,14 +885,17 @@ class AlarmBroadcastReceiver : BroadcastReceiver() {
             else REQUEST_CODE_SNOOZE_BASE + (alarmTime.hashCode() and 0x7fffffff) % 1000
             val requestCode = base + (snoozeCount % 50)
 
-            val pendingIntent = PendingIntent.getBroadcast(
-                context, requestCode, intent,
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-            )
+            // Cancel any prior re-triggers / snooze timers BEFORE creating the new PendingIntent,
+            // otherwise cancelReTrigger() cancels the freshly created PendingIntent token itself.
             cancelReTrigger(context, alarmTime, alarmId)
             cancelUsageCheck(context, alarmTime, alarmId)
             cancelSmartWakeReminder(context)
             cancelFiringNotification(context)
+
+            val pendingIntent = PendingIntent.getBroadcast(
+                context, requestCode, intent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
             val triggerAtMillis = System.currentTimeMillis() + (snoozeDurationMinutes * 60_000L)
             setExactAlarm(context, triggerAtMillis, pendingIntent)
         }
@@ -953,22 +1071,77 @@ class AlarmBroadcastReceiver : BroadcastReceiver() {
                 }
             } catch (_: Exception) { }
         }
-        fun recordAlarmFire(context: Context, alarmTime: String) {
+        fun recordAlarmFire(context: Context, alarmTime: String, alarmId: Long = 0L) {
             try {
+                val now = System.currentTimeMillis()
+                val editor = context.getSharedPreferences(STATE_PREFS, Context.MODE_PRIVATE).edit()
+                    .putLong("last_fire_$alarmTime", now)
+                    .putLong("last_fire_at", now)
+                if (alarmId > 0L) {
+                    editor.putLong("last_fire_${AlarmChainHelper.alarmKey(alarmId, alarmTime)}", now)
+                }
+                editor.apply()
+            } catch (_: Exception) { }
+        }
+
+        fun recordAlarmDismiss(context: Context, alarmTime: String, alarmId: Long = 0L) {
+            try {
+                val now = System.currentTimeMillis()
+                val editor = context.getSharedPreferences(STATE_PREFS, Context.MODE_PRIVATE).edit()
+                    .putLong("last_dismiss_$alarmTime", now)
+                    .putLong(KEY_LAST_DISMISS_AT, now)
+                if (alarmId > 0L) {
+                    editor.putLong("last_dismiss_${AlarmChainHelper.alarmKey(alarmId, alarmTime)}", now)
+                }
+                editor.apply()
+            } catch (_: Exception) { }
+        }
+
+        fun lastHandledAt(context: Context, alarmTime: String, alarmId: Long = 0L): Long {
+            return try {
+                val prefs = context.getSharedPreferences(STATE_PREFS, Context.MODE_PRIVATE)
+                val byTime = maxOf(
+                    prefs.getLong("last_fire_$alarmTime", 0L),
+                    prefs.getLong("last_dismiss_$alarmTime", 0L)
+                )
+                if (alarmId > 0L) {
+                    val key = AlarmChainHelper.alarmKey(alarmId, alarmTime)
+                    val byId = maxOf(
+                        prefs.getLong("last_fire_$key", 0L),
+                        prefs.getLong("last_dismiss_$key", 0L)
+                    )
+                    maxOf(byTime, byId)
+                } else {
+                    byTime
+                }
+            } catch (_: Exception) { 0L }
+        }
+
+        private fun recordScheduledTrigger(context: Context, alarmTime: String, alarmId: Long, triggerAtMillis: Long) {
+            try {
+                val key = AlarmChainHelper.alarmKey(alarmId, alarmTime)
                 context.getSharedPreferences(STATE_PREFS, Context.MODE_PRIVATE).edit()
-                    .putLong("last_fire_$alarmTime", System.currentTimeMillis())
-                    .putLong("last_fire_at", System.currentTimeMillis())
+                    .putLong("scheduled_trigger_$key", triggerAtMillis)
                     .apply()
             } catch (_: Exception) { }
         }
 
-        fun recordAlarmDismiss(context: Context, alarmTime: String) {
+        private fun clearScheduledTrigger(context: Context, alarmTime: String, alarmId: Long) {
             try {
-                context.getSharedPreferences(STATE_PREFS, Context.MODE_PRIVATE).edit()
-                    .putLong("last_dismiss_$alarmTime", System.currentTimeMillis())
-                    .putLong(KEY_LAST_DISMISS_AT, System.currentTimeMillis())
-                    .apply()
+                val editor = context.getSharedPreferences(STATE_PREFS, Context.MODE_PRIVATE).edit()
+                    .remove("scheduled_trigger_${AlarmChainHelper.alarmKey(alarmId, alarmTime)}")
+                    .remove("scheduled_trigger_${AlarmChainHelper.alarmKey(0L, alarmTime)}")
+                editor.apply()
             } catch (_: Exception) { }
+        }
+
+        fun scheduledTriggerAt(context: Context, alarmTime: String, alarmId: Long = 0L): Long {
+            return try {
+                val prefs = context.getSharedPreferences(STATE_PREFS, Context.MODE_PRIVATE)
+                val byKey = prefs.getLong("scheduled_trigger_${AlarmChainHelper.alarmKey(alarmId, alarmTime)}", 0L)
+                if (byKey > 0L || alarmId <= 0L) byKey
+                else prefs.getLong("scheduled_trigger_${AlarmChainHelper.alarmKey(0L, alarmTime)}", 0L)
+            } catch (_: Exception) { 0L }
         }
 
         fun lastDismissAt(context: Context): Long {
@@ -1048,38 +1221,12 @@ class AlarmBroadcastReceiver : BroadcastReceiver() {
             alarmTime: String,
             days: Set<Int> = emptySet(),
             second: Int = 0
-        ): Long {
-            val parsed = try {
-                LocalTime.parse(alarmTime, DateTimeFormatter.ofPattern("HH:mm"))
-            } catch (_: Exception) {
-                return System.currentTimeMillis() + 24 * 60 * 60 * 1000L
-            }
-            val safeSecond = second.coerceIn(0, 59)
-            val time = parsed.withSecond(safeSecond)
-            val now = LocalTime.now()
-
-            val calendar = Calendar.getInstance().apply {
-                set(Calendar.HOUR_OF_DAY, time.hour)
-                set(Calendar.MINUTE, time.minute)
-                set(Calendar.SECOND, safeSecond)
-                set(Calendar.MILLISECOND, 0)
-            }
-
-            if (time.isBefore(now) || time.equals(now)) {
-                calendar.add(Calendar.DATE, 1)
-            }
-
-            if (days.isNotEmpty()) {
-                var attempts = 0
-                while (attempts < 14) {
-                    val currentDayOfWeek = calendar.get(Calendar.DAY_OF_WEEK)
-                    if (currentDayOfWeek in days) break
-                    calendar.add(Calendar.DATE, 1)
-                    attempts++
-                }
-            }
-
-            return calendar.timeInMillis
+        ): Long? {
+            return AlarmSchedulePolicy.calculateNextTriggerMillis(
+                alarmTime = alarmTime,
+                days = days,
+                second = second
+            )
         }
     }
 }

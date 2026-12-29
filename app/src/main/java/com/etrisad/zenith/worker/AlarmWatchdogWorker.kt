@@ -35,37 +35,32 @@ class AlarmWatchdogWorker(
             if (enabledAlarms.isEmpty()) return Result.success()
 
             val now = System.currentTimeMillis()
+            val windowMs = 15 * 60 * 1000L
             val lastDismiss = AlarmBroadcastReceiver.lastDismissAt(applicationContext)
-            if (lastDismiss > 0L && now - lastDismiss < 15 * 60 * 1000L) {
+            if (lastDismiss > 0L && now - lastDismiss < windowMs) {
                 return Result.success()
             }
             for (alarm in enabledAlarms) {
-                val parts = alarm.timeString.split(":")
-                val hour = parts.getOrNull(0)?.toIntOrNull() ?: continue
-                val minute = parts.getOrNull(1)?.toIntOrNull() ?: continue
-
-                val cal = java.util.Calendar.getInstance().apply {
-                    set(java.util.Calendar.HOUR_OF_DAY, hour)
-                    set(java.util.Calendar.MINUTE, minute)
-                    set(java.util.Calendar.SECOND, 0)
-                    set(java.util.Calendar.MILLISECOND, 0)
-                }
-                val alarmTriggerMs = cal.timeInMillis
-                val windowMs = 15 * 60 * 1000L
-
-                if (now > alarmTriggerMs && now < alarmTriggerMs + windowMs) {
-                    if (!AlarmOverlayActivity.isShowing) {
-                        val prefs = applicationContext.getSharedPreferences(
-                            "zenith_alarm_smart_state", Context.MODE_PRIVATE
-                        )
-                        val lastFire = prefs.getLong("last_fire_${alarm.timeString}", 0L)
-                        val lastDismissPerAlarm = prefs.getLong("last_dismiss_${alarm.timeString}", 0L)
-                        val lastHandled = maxOf(lastFire, lastDismissPerAlarm)
-                        if (lastHandled > 0L && now - lastHandled < windowMs) {
-                            continue
-                        }
-                        fireMissedAlarmNotification(alarm.timeString, alarm.id)
-                    }
+                if (AlarmOverlayActivity.isShowing) break
+                val lastHandled = AlarmBroadcastReceiver.lastHandledAt(
+                    applicationContext,
+                    alarm.timeString,
+                    alarm.id
+                )
+                val scheduledTriggerAt = AlarmBroadcastReceiver.scheduledTriggerAt(
+                    applicationContext,
+                    alarm.timeString,
+                    alarm.id
+                )
+                val shouldTrigger = com.etrisad.zenith.util.AlarmSchedulePolicy.shouldWatchdogTriggerMissedAlarm(
+                    alarm = alarm,
+                    nowMillis = now,
+                    lastHandledAtMs = lastHandled,
+                    scheduledTriggerAtMs = scheduledTriggerAt,
+                    windowMs = windowMs
+                )
+                if (shouldTrigger) {
+                    fireMissedAlarmNotification(alarm.timeString, alarm.id)
                 }
             }
             Result.success()

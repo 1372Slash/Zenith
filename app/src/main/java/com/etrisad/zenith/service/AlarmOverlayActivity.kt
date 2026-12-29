@@ -462,7 +462,7 @@ class AlarmOverlayActivity : ComponentActivity() {
             val isOnce = currentAlarm?.days?.isEmpty() ?: true
             val isRecurring = !isOnce
 
-            AlarmBroadcastReceiver.recordAlarmDismiss(this@AlarmOverlayActivity, wantTime)
+            AlarmBroadcastReceiver.recordAlarmDismiss(this@AlarmOverlayActivity, wantTime, resolvedId)
             AlarmBroadcastReceiver.cancelFiringNotification(this@AlarmOverlayActivity)
             AlarmBroadcastReceiver.cancelReTrigger(this@AlarmOverlayActivity, wantTime, resolvedId)
             if (isRecurring && currentAlarm != null) {
@@ -528,7 +528,7 @@ class AlarmOverlayActivity : ComponentActivity() {
             val resolvedId = currentAlarm?.id ?: wantId
             val isOnce = currentAlarm?.days?.isEmpty() ?: true
 
-            AlarmBroadcastReceiver.recordAlarmDismiss(this@AlarmOverlayActivity, wantTime)
+            AlarmBroadcastReceiver.recordAlarmDismiss(this@AlarmOverlayActivity, wantTime, resolvedId)
             AlarmBroadcastReceiver.cancelSmartChain(this@AlarmOverlayActivity, wantTime, resolvedId)
 
             if (!isOnce && currentAlarm != null) {
@@ -572,7 +572,7 @@ class AlarmOverlayActivity : ComponentActivity() {
                 val snoozeDuration = alarm?.snoozeDurationMinutes ?: 5
                 val snoozeMax = alarm?.snoozeMaxCount ?: 3
 
-                AlarmBroadcastReceiver.recordAlarmDismiss(this@AlarmOverlayActivity, wantTime)
+                AlarmBroadcastReceiver.recordAlarmDismiss(this@AlarmOverlayActivity, wantTime, resolvedId)
 
                 if (snoozeMax == Int.MAX_VALUE || wantSnoozeCount < snoozeMax) {
                     AlarmBroadcastReceiver.scheduleSnoozeAlarm(

@@ -1338,12 +1338,14 @@ fun MainScreen(
                                                             val alarms = userPreferencesRepository.parseAlarms(preferences.alarmsJson)
                                                             val enabledAlarms = alarms.filter { it.enabled }
                                                             com.etrisad.zenith.receiver.AlarmBroadcastReceiver.rescheduleAllAlarms(context, enabledAlarms)
+                                                            com.etrisad.zenith.worker.AlarmWatchdogWorker.enqueue(context)
                                                         } else {
                                                             val alarms = userPreferencesRepository.parseAlarms(preferences.alarmsJson)
                                                             for (alarm in alarms) {
                                                                 com.etrisad.zenith.receiver.AlarmBroadcastReceiver.cancelAlarm(context, alarm.timeString, alarm.id)
                                                             }
                                                             com.etrisad.zenith.receiver.AlarmBroadcastReceiver.cancelAlarm(context)
+                                                            com.etrisad.zenith.worker.AlarmWatchdogWorker.cancel(context)
                                                             try {
                                                                 com.etrisad.zenith.receiver.AlarmBroadcastReceiver.cancelAllAlarmNotifications(context)
                                                             } catch (_: Exception) { }
