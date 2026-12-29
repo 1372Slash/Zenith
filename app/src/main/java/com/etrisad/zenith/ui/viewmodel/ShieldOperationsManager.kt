@@ -29,6 +29,7 @@ class ShieldOperationsManager(
         onComplete: () -> Unit,
         isHUDEnabled: Boolean = true,
         isGoalOverlayEnabled: Boolean = true,
+        isSessionPromptEnabled: Boolean = true,
         activeDays: Set<Int> = setOf(1, 2, 3, 4, 5, 6, 7)
     ) {
         scope.launch {
@@ -53,6 +54,7 @@ class ShieldOperationsManager(
                     isGoalCallerSoundEnabled = isGoalCallerSoundEnabled, goalCallerSoundUri = goalCallerSoundUri,
                     isHUDEnabled = isHUDEnabled,
                     isGoalOverlayEnabled = isGoalOverlayEnabled,
+                    isSessionPromptEnabled = isSessionPromptEnabled,
                     activeDays = activeDays
                 ) ?: ShieldEntity(
                     packageName = packageName, appName = appName, type = type,
@@ -67,6 +69,7 @@ class ShieldOperationsManager(
                     isGoalCallerSoundEnabled = isGoalCallerSoundEnabled, goalCallerSoundUri = goalCallerSoundUri,
                     isHUDEnabled = isHUDEnabled,
                     isGoalOverlayEnabled = isGoalOverlayEnabled,
+                    isSessionPromptEnabled = isSessionPromptEnabled,
                     activeDays = activeDays
                 )
                 shieldRepository.insertShield(shield)

@@ -659,6 +659,7 @@ class FocusViewModel(
         url: String? = null,
         isHUDEnabled: Boolean = true,
         isGoalOverlayEnabled: Boolean = true,
+        isSessionPromptEnabled: Boolean = true,
         activeDays: Set<Int> = setOf(1, 2, 3, 4, 5, 6, 7)
     ) {
         val type = _uiState.value.selectedFocusType
@@ -708,6 +709,7 @@ class FocusViewModel(
                     goalCallerSoundUri = goalCallerSoundUri,
                     isHUDEnabled = isHUDEnabled,
                     isGoalOverlayEnabled = isGoalOverlayEnabled,
+                    isSessionPromptEnabled = if (type == FocusType.SHIELD) isSessionPromptEnabled else true,
                     currentStreak = if (shouldResetStreak) 0 else (existing?.currentStreak ?: 0),
                     bestStreak = existing?.bestStreak ?: 0,
                     lastStreakUpdateTimestamp = existing?.lastStreakUpdateTimestamp ?: 0L,

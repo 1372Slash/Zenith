@@ -1792,6 +1792,7 @@ class HomeViewModel(
         limitPeriod: LimitPeriod = LimitPeriod.DAILY,
         isHUDEnabled: Boolean = true,
         isGoalOverlayEnabled: Boolean = true,
+        isSessionPromptEnabled: Boolean = true,
         activeDays: Set<Int> = setOf(1, 2, 3, 4, 5, 6, 7)
     ) {
         val type = _appDetailUiState.value.type ?: FocusType.SHIELD
@@ -1800,7 +1801,7 @@ class HomeViewModel(
             isStrictModeEnabled, isAutoQuitEnabled, isEndOverlayEnabled, isPausePointEnabled, maxUsesPerPeriod, refreshPeriodMinutes,
             goalReminderPeriodMinutes, isDelayAppEnabled, isGoalCallerEnabled, isGoalCallerSoundEnabled,
             goalCallerSoundUri, limitPeriod, type, viewModelScope, ::closeSettingsSheet,
-            isHUDEnabled = isHUDEnabled, isGoalOverlayEnabled = isGoalOverlayEnabled, activeDays = activeDays
+            isHUDEnabled = isHUDEnabled, isGoalOverlayEnabled = isGoalOverlayEnabled, isSessionPromptEnabled = isSessionPromptEnabled, activeDays = activeDays
         )
     }
 

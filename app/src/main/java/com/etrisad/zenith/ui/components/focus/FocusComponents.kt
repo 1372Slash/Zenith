@@ -332,7 +332,8 @@ fun SettingsToggle(
                     symbol = icon,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                    modifier = Modifier.size(20.dp)
+                    modifier = Modifier.size(20.dp),
+                    filled = checked
                 )
             }
 
@@ -569,9 +570,13 @@ fun <T> ZenithDropdown(
     selectedOption: T,
     onOptionSelected: (T) -> Unit,
     modifier: Modifier = Modifier,
-    width: Dp = 150.dp
+    width: Dp = 150.dp,
+    enabled: Boolean = true
 ) {
     var expanded by remember { mutableStateOf(false) }
+    LaunchedEffect(enabled) {
+        if (!enabled) expanded = false
+    }
     val selectedText = options.find { it.second == selectedOption }?.first ?: "Select"
 
     val menuScale by animateFloatAsState(
@@ -590,17 +595,18 @@ fun <T> ZenithDropdown(
     )
 
     ExposedDropdownMenuBox(
-        expanded = expanded,
-        onExpandedChange = { expanded = it },
+        expanded = expanded && enabled,
+        onExpandedChange = { if (enabled) expanded = it },
         modifier = modifier
     ) {
         Surface(
             modifier = Modifier
                 .width(width)
                 .height(44.dp)
-                .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable, true),
+                .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable, enabled),
             shape = RoundedCornerShape(16.dp),
             color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+            enabled = enabled,
             onClick = { }
         ) {
             Row(

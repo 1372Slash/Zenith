@@ -73,5 +73,7 @@ data class ShieldEntity(
     @androidx.room.ColumnInfo(defaultValue = "1,2,3,4,5,6,7")
     val activeDays: Set<Int> = setOf(1, 2, 3, 4, 5, 6, 7),
     @androidx.room.ColumnInfo(defaultValue = "1")
-    val isGoalOverlayEnabled: Boolean = true
+    val isGoalOverlayEnabled: Boolean = true,
+    @androidx.room.ColumnInfo(defaultValue = "1")
+    val isSessionPromptEnabled: Boolean = true
 )

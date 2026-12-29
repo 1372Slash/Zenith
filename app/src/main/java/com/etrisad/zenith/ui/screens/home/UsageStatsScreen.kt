@@ -1344,12 +1344,13 @@ private fun SnapshotShieldSheets(focusViewModel: FocusViewModel) {
                 usageToday = focusUiState.selectedAppUsageToday,
                 existingShield = existingShield,
                 onDismiss = { focusViewModel.closeSettingsSheet() },
-                onSave = { limit, emergency, reminders, strict, pausePoint, endOverlay, autoQuit, maxUses, refresh, delayApp, period, days ->
+                onSave = { limit, emergency, sessionPrompt, reminders, strict, pausePoint, endOverlay, autoQuit, maxUses, refresh, delayApp, period, days ->
                     focusViewModel.saveFocus(
                         packageName = appInfo.packageName,
                         appName = appInfo.appName,
                         timeLimitMinutes = limit,
                         maxEmergencyUses = emergency,
+                        isSessionPromptEnabled = sessionPrompt,
                         isRemindersEnabled = reminders,
                         isStrictModeEnabled = strict,
                         isPausePointEnabled = pausePoint,

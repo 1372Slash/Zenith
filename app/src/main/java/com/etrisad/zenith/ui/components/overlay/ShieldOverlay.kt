@@ -110,12 +110,12 @@ fun ShieldOverlay(
     val configuration = LocalConfiguration.current
     val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
 
-    val dragUses = if (shield?.type == FocusType.SHIELD) effectivePeriodUses(
+    val dragUses = if (shield?.type == FocusType.SHIELD && shield.isSessionPromptEnabled) effectivePeriodUses(
         currentPeriodUses = shield.currentPeriodUses,
         lastPeriodResetTimestamp = shield.lastPeriodResetTimestamp,
         refreshPeriodMinutes = shield.refreshPeriodMinutes
     ) else null
-    val dragMaxUses = if (shield?.type == FocusType.SHIELD) shield.maxUsesPerPeriod else null
+    val dragMaxUses = if (shield?.type == FocusType.SHIELD && shield.isSessionPromptEnabled) shield.maxUsesPerPeriod else null
     val dragEmergency = if (shield?.type == FocusType.SHIELD) shield.emergencyUseCount else null
 
     val incentiveProgress by produceState(initialValue = 0f) {
@@ -354,7 +354,9 @@ fun ShieldOverlaySheetContent(
         }
     }
     val maxUses = currentShield?.maxUsesPerPeriod ?: shield?.maxUsesPerPeriod ?: 5
-    val isUsesExceeded = remember(currentUses, maxUses, isIncentiveBlocked) { isIncentiveBlocked || currentUses >= maxUses }
+    val isUsesExceeded = remember(currentUses, maxUses, isIncentiveBlocked, currentShield?.isSessionPromptEnabled) {
+        isIncentiveBlocked || ((currentShield?.isSessionPromptEnabled != false) && currentUses >= maxUses)
+    }
     val isTimeLimitReached = remember(currentTotalUsageToday, currentShield) {
         currentShield != null && currentShield.timeLimitMinutes > 0 && currentTotalUsageToday >= (currentShield.timeLimitMinutes * 60 * 1000L)
     }

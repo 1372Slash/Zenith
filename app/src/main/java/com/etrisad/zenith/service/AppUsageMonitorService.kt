@@ -1472,6 +1472,18 @@ class AppUsageMonitorService : Service() {
         }
 
         if (ZenithService.isServiceRunning && !InterceptOverlayManager.isShowing) {
+            if (currentApp == currentSessionPackage) {
+                val sessionElapsed = (currentTime - sessionStartTime).coerceAtLeast(0L)
+                val liveUsage = baseUsageAtSessionStart + sessionElapsed
+                if (liveUsage > cachedTotalUsage) {
+                    cachedTotalUsage = liveUsage
+                }
+                SharedMonitoringState.lastKnownPackageUsage[currentApp] = cachedTotalUsage
+                val cachedShield = currentShieldCache
+                if (cachedShield != null && cachedShield.limitPeriod == LimitPeriod.WEEKLY) {
+                    periodUsageCache[currentApp] = cachedTotalUsage
+                }
+            }
             val shield = currentShieldCache?.takeIf { it.packageName == currentApp }
                 ?: SharedMonitoringState.allShieldsCache[currentApp]
             val isAppPaused = shield != null && isPaused(shield)
@@ -1515,6 +1527,11 @@ class AppUsageMonitorService : Service() {
                             goToHomeScreen()
                             allowedApps.remove(wsPkg)
                             sessionUsageOverlayManager.hideHUD(wsPkg, invokeOnSessionEnd = false)
+                        } else if (!InterceptOverlayManager.isShowing) {
+                            if (wsAllowedExpired) sessionUsageOverlayManager.hideHUD(wsPkg, invokeOnSessionEnd = false)
+                            if (!checkSchedules(wsPkg)) {
+                                checkIfAppIsShielded(currentApp)
+                            }
                         }
                     }
                 }
@@ -2207,6 +2224,15 @@ class AppUsageMonitorService : Service() {
             } else {
                 getTotalUsageToday(targetPackageName)
             }
+            if (ShieldLaunchPolicy.shouldBypassLaunchOverlay(effectiveShield, totalUsageToday, isMindfulGateway)) {
+                if (isWebsite && actualTargetPackage.startsWith("zenith-web:")) {
+                    WebsiteStateHolder.lastBrowserPackage = targetPackageName
+                    if (!WebsiteStateHolder.websiteSessionStarts.containsKey(actualTargetPackage)) {
+                        WebsiteStateHolder.recordWebsiteSessionStart(actualTargetPackage)
+                    }
+                }
+                return
+            }
             val totalGlobalUsageToday = getTotalGlobalUsageToday()
             val delayDurationSeconds = if (isMindfulGateway) 0 else prefs.delayAppDurationSeconds
 
@@ -2382,8 +2408,10 @@ class AppUsageMonitorService : Service() {
 
     private fun getWebsiteUsageToday(domain: String): Long {
         val now = System.currentTimeMillis()
+        val activeElapsed = WebsiteStateHolder.websiteSessionStarts["zenith-web:$domain"]
+            ?.let { (now - it).coerceAtLeast(0L) } ?: 0L
         val cached = websiteDomainUsageCache[domain]
-        if (cached != null && now - (websiteDomainFetchTime[domain] ?: 0L) < 60_000L) return cached
+        if (cached != null && now - (websiteDomainFetchTime[domain] ?: 0L) < 60_000L) return cached + activeElapsed
         websiteDomainFetchTime[domain] = now
         serviceScope.launch {
             try {
@@ -2392,7 +2420,7 @@ class AppUsageMonitorService : Service() {
                 if (usage != null) websiteDomainUsageCache[domain] = usage.usageTimeMillis
             } catch (_: Exception) { }
         }
-        return cached ?: 0L
+        return (cached ?: 0L) + activeElapsed
     }
 
     private fun getTotalUsageToday(packageName: String): Long {
@@ -2790,7 +2818,9 @@ class AppUsageMonitorService : Service() {
                     return true
                 }
             } else {
-                return true
+                if (ShieldLaunchPolicy.isShieldBlockingNow(shield, getTotalUsageToday(pkg))) {
+                    return true
+                }
             }
         }
 

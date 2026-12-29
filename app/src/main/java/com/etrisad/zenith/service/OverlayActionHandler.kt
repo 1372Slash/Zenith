@@ -188,6 +188,9 @@ class OverlayActionHandler(
         if (shield.type == FocusType.GOAL && !shield.isGoalOverlayEnabled) {
             return
         }
+        if (ShieldLaunchPolicy.shouldBypassLaunchOverlay(shield, totalUsageToday, isMindfulGateway)) {
+            return
+        }
         OverlayLogBuffer.d("OverlayAct", "showShieldOverlay: $targetPackageName (shield type=${shield.type})")
         val shieldWithTimestamp = processDelayForShield(shield, isMindfulGateway, delayDurationSeconds, targetPackageName)
 

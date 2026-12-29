@@ -420,12 +420,13 @@ fun FocusScreen(
                     usageToday = uiState.selectedAppUsageToday,
                     existingShield = existingShield,
                     onDismiss = { viewModel.closeSettingsSheet() },
-                    onSave = { limit, emergency, reminders, strict, pausePoint, endOverlay, autoQuit, maxUses, refresh, delayApp, period, days ->
+                    onSave = { limit, emergency, sessionPrompt, reminders, strict, pausePoint, endOverlay, autoQuit, maxUses, refresh, delayApp, period, days ->
                         viewModel.saveFocus(
                             packageName = appInfo.packageName,
                             appName = appInfo.appName,
                             timeLimitMinutes = limit,
                             maxEmergencyUses = emergency,
+                            isSessionPromptEnabled = sessionPrompt,
                             isRemindersEnabled = reminders,
                             isStrictModeEnabled = strict,
                             isPausePointEnabled = pausePoint,

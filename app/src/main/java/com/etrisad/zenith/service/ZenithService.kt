@@ -1535,14 +1535,6 @@ class ZenithService : AccessibilityService() {
             }
 
             if (effectiveShield != null && (!InterceptOverlayManager.isShowing || InterceptOverlayManager.currentPackage != actualTargetPackage)) {
-                if (isWebsite && effectiveShield.isAutoQuitEnabled) {
-                    if (!SharedMonitoringState.earlyKickManager.wasKicked(actualTargetPackage)) {
-                        SharedMonitoringState.earlyKickManager.markKicked(actualTargetPackage)
-                        WebsiteRepository.redirectBrowserToBlankPage(this)
-                        goToHomeScreen()
-                        return
-                    }
-                }
                 if (effectiveShield.type == FocusType.GOAL && !isWebsite) {
                     if (!SharedMonitoringState.notifiedGoals.contains(actualTargetPackage)) {
                         com.etrisad.zenith.util.ScreenUsageHelper.clearCache()
@@ -1555,6 +1547,23 @@ class ZenithService : AccessibilityService() {
                     getWebsiteUsageToday(domain)
                 } else {
                     getTotalUsageToday(targetPackageName)
+                }
+                if (ShieldLaunchPolicy.shouldBypassLaunchOverlay(effectiveShield, totalUsageToday, isMindfulGateway)) {
+                    if (isWebsite && actualTargetPackage.startsWith("zenith-web:")) {
+                        WebsiteStateHolder.lastBrowserPackage = targetPackageName
+                        if (!WebsiteStateHolder.websiteSessionStarts.containsKey(actualTargetPackage)) {
+                            WebsiteStateHolder.recordWebsiteSessionStart(actualTargetPackage)
+                        }
+                    }
+                    return
+                }
+                if (isWebsite && effectiveShield.isAutoQuitEnabled) {
+                    if (!SharedMonitoringState.earlyKickManager.wasKicked(actualTargetPackage)) {
+                        SharedMonitoringState.earlyKickManager.markKicked(actualTargetPackage)
+                        WebsiteRepository.redirectBrowserToBlankPage(this)
+                        goToHomeScreen()
+                        return
+                    }
                 }
                 val totalGlobalUsageToday = getTotalGlobalUsageToday()
                 val delayDurationSeconds = if (isMindfulGateway) 0 else prefs.delayAppDurationSeconds
@@ -1688,8 +1697,10 @@ class ZenithService : AccessibilityService() {
 
     private fun getWebsiteUsageToday(domain: String): Long {
         val now = System.currentTimeMillis()
+        val activeElapsed = WebsiteStateHolder.websiteSessionStarts["zenith-web:$domain"]
+            ?.let { (now - it).coerceAtLeast(0L) } ?: 0L
         val cached = websiteDomainUsageCache[domain]
-        if (cached != null && now - (websiteDomainFetchTime[domain] ?: 0L) < 60_000L) return cached
+        if (cached != null && now - (websiteDomainFetchTime[domain] ?: 0L) < 60_000L) return cached + activeElapsed
         websiteDomainFetchTime[domain] = now
         serviceScope.launch {
             try {
@@ -1698,7 +1709,7 @@ class ZenithService : AccessibilityService() {
                 if (usage != null) websiteDomainUsageCache[domain] = usage.usageTimeMillis
             } catch (_: Exception) { }
         }
-        return cached ?: 0L
+        return (cached ?: 0L) + activeElapsed
     }
 
     private fun getTotalUsageToday(packageName: String): Long {
@@ -1853,7 +1864,8 @@ class ZenithService : AccessibilityService() {
             if (shield.type == FocusType.GOAL) {
                 return shield.isGoalOverlayEnabled && !SharedMonitoringState.notifiedGoals.contains(matchedShieldKey)
             }
-            return true
+            val domain = WebsiteRepository.extractDomainFromPackageName(matchedShieldKey)
+            return ShieldLaunchPolicy.isShieldBlockingNow(shield, getWebsiteUsageToday(domain))
         }
         return false
     }
@@ -1913,7 +1925,9 @@ class ZenithService : AccessibilityService() {
                     return true
                 }
             } else {
-                return true
+                if (ShieldLaunchPolicy.isShieldBlockingNow(shield, getTotalUsageToday(pkg))) {
+                    return true
+                }
             }
         }
 
