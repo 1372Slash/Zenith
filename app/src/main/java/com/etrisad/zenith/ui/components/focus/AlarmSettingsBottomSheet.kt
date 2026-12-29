@@ -1015,7 +1015,8 @@ private fun AlarmSettingsSheetContent(
                                         symbol = ZenithIcons.Repeat,
                                         contentDescription = null,
                                         tint = MaterialTheme.colorScheme.onTertiaryContainer,
-                                        modifier = Modifier.size(20.dp)
+                                        modifier = Modifier.size(20.dp),
+                                        filled = alarmAutoRepeatEnabled
                                     )
                                 }
                                 Spacer(modifier = Modifier.width(16.dp))
@@ -1065,7 +1066,8 @@ private fun AlarmSettingsSheetContent(
                                             symbol = ZenithIcons.Smartphone,
                                             contentDescription = null,
                                             tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                                            modifier = Modifier.size(20.dp)
+                                            modifier = Modifier.size(20.dp),
+                                            filled = useCertainAppEnabled
                                         )
                                     }
                                     Spacer(modifier = Modifier.width(16.dp))
@@ -1376,7 +1378,8 @@ private fun AlarmSettingsSheetContent(
                                             symbol = ZenithIcons.Extension,
                                             contentDescription = null,
                                             tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                                            modifier = Modifier.size(20.dp)
+                                            modifier = Modifier.size(20.dp),
+                                            filled = dismissTaskTypeNames.isNotEmpty()
                                         )
                                     }
                                     Spacer(modifier = Modifier.width(16.dp))
@@ -1575,7 +1578,8 @@ private fun AlarmSettingsSheetContent(
                                             symbol = if (alarmSoundEnabled) ZenithIcons.VolumeUp else ZenithIcons.VolumeOff,
                                             contentDescription = null,
                                             tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                                            modifier = Modifier.size(20.dp)
+                                            modifier = Modifier.size(20.dp),
+                                            filled = alarmSoundEnabled
                                         )
                                     }
                                     Spacer(modifier = Modifier.width(16.dp))
@@ -1957,7 +1961,8 @@ private fun AlarmSettingsSheetContent(
                                             symbol = ZenithIcons.RecordVoiceOver,
                                             contentDescription = null,
                                             tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                                            modifier = Modifier.size(20.dp)
+                                            modifier = Modifier.size(20.dp),
+                                            filled = ttsEnabled
                                         )
                                     }
                                     Spacer(modifier = Modifier.width(16.dp))

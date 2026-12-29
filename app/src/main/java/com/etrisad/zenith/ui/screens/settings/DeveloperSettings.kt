@@ -882,7 +882,8 @@ private fun TestAlarmBottomSheet(
                         symbol = ZenithIcons.Calculate,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(24.dp)
+                        modifier = Modifier.size(24.dp),
+                        filled = mathChallengeEnabled
                     )
                     Spacer(modifier = Modifier.width(16.dp))
                     Column(modifier = Modifier.weight(1f)) {
@@ -920,7 +921,8 @@ private fun TestAlarmBottomSheet(
                         symbol = ZenithIcons.VolumeUp,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(24.dp)
+                        modifier = Modifier.size(24.dp),
+                        filled = gradualVolumeEnabled
                     )
                     Spacer(modifier = Modifier.width(16.dp))
                     Column(modifier = Modifier.weight(1f)) {

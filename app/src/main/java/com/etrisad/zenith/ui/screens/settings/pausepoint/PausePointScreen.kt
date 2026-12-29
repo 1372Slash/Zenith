@@ -305,7 +305,8 @@ private fun PausePointToggleCard(
                     symbol = ZenithIcons.PauseCircle,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                    modifier = Modifier.size(20.dp)
+                    modifier = Modifier.size(20.dp),
+                    filled = enabled
                 )
             }
             Spacer(modifier = Modifier.width(16.dp))
@@ -434,7 +435,8 @@ private fun SettingsToggleWithNavigation(
                     symbol = icon,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                    modifier = Modifier.size(20.dp)
+                    modifier = Modifier.size(20.dp),
+                    filled = checked
                 )
             }
 

@@ -482,7 +482,8 @@ fun GoalSettingsBottomSheet(
                                         symbol = if (isGoalCallerSoundEnabled) ZenithIcons.VolumeUp else ZenithIcons.VolumeOff,
                                         contentDescription = null,
                                         modifier = Modifier.size(20.dp),
-                                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        filled = isGoalCallerSoundEnabled
                                     )
                                     Spacer(modifier = Modifier.width(12.dp))
                                     Text(

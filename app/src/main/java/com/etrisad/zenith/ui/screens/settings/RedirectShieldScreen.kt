@@ -344,7 +344,8 @@ private fun RedirectShieldToggleCard(
                     symbol = ZenithIcons.Shield,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                    modifier = Modifier.size(20.dp)
+                    modifier = Modifier.size(20.dp),
+                    filled = enabled
                 )
             }
             Spacer(modifier = Modifier.width(16.dp))

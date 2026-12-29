@@ -141,7 +141,8 @@ private fun ToggleItemRow(
                     icon,
                     contentDescription = null,
                     modifier = Modifier.size(20.dp),
-                    tint = if (checked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                    tint = if (checked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                    filled = checked
                 )
             }
 
