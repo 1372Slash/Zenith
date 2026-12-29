@@ -15,6 +15,16 @@ class UserPreferencesDefaultsTest {
     }
 
     @Test
+    fun defaultAppearancePreferencesEnableElevatedSurfacesAndFloatingNav() {
+        val prefs = UserPreferences()
+        assertTrue(prefs.dynamicColor)
+        assertTrue(prefs.expressiveColors)
+        assertTrue(prefs.floatingTabBarEnabled)
+        assertTrue(prefs.sharedTransitionsEnabled)
+        assertFalse(prefs.liquidGlassEnabled)
+    }
+
+    @Test
     fun reelsShieldDefaultsAppSupportTypes() {
         assertTrue(ReelsShieldDefaults.isFullySupported("com.instagram.android"))
         assertTrue(ReelsShieldDefaults.isFullySupported("com.google.android.youtube"))

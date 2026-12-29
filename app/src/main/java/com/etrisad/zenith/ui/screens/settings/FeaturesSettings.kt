@@ -75,6 +75,7 @@ fun FeaturesSettings(
     onWeeklyInsightEnabledChange: (Boolean) -> Unit,
     onTrendMilestoneEnabledChange: (Boolean) -> Unit,
     onRecapNotificationEnabledChange: (Boolean) -> Unit,
+    onRecapDurationUseDaysHoursChange: (Boolean) -> Unit = {},
     onIncentiveLockEnabledChange: (Boolean) -> Unit,
     onIncentiveLockDisableRequest: () -> Unit,
     onIncentiveLockCancelDisableRequest: () -> Unit,
@@ -275,7 +276,17 @@ fun FeaturesSettings(
             checked = preferences.recapNotificationEnabled,
             onCheckedChange = onRecapNotificationEnabledChange,
             icon = ZenithIcons.AutoAwesome,
-            shape = RoundedCornerShape(24.dp)
+            shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
+        )
+
+        Spacer(modifier = Modifier.height(4.dp))
+        SettingsToggle(
+            title = strings.t(F.recapDurationDaysHours),
+            description = strings.t(F.recapDurationDaysHoursDesc),
+            checked = preferences.recapDurationUseDaysHours,
+            onCheckedChange = onRecapDurationUseDaysHoursChange,
+            icon = ZenithIcons.Schedule,
+            shape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
         )
 
         Spacer(modifier = Modifier.height(16.dp))

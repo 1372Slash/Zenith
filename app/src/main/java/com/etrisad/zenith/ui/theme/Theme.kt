@@ -64,7 +64,7 @@ fun ZenithTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     dynamicColor: Boolean = true,
     fontOption: FontOption = FontOption.GOOGLE_SANS_FLEX,
-    expressiveColors: Boolean = false,
+    expressiveColors: Boolean = true,
     gsFlexSettings: GSFlexSettings = GSFlexSettings(),
     content: @Composable () -> Unit
 ) {

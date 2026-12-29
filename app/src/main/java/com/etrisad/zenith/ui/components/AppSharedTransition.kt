@@ -459,6 +459,7 @@ object AppSharedTransition {
             route.startsWith("language_settings") ||
                 route.startsWith("translation_languages") ||
                 route.startsWith("overlay_appearance") ||
+                route.startsWith("liquid_glass_customizer") ||
                 route.startsWith("gs_flex_customizer") -> {
                 val origin = args?.getString("origin").orEmpty()
                 val screenId = route.substringBefore("?")
@@ -525,6 +526,7 @@ object AppSharedTransition {
             route.startsWith("translation_languages") ||
             route.startsWith("translation_strings") ||
             route.startsWith("overlay_appearance") ||
+            route.startsWith("liquid_glass_customizer") ||
             route.startsWith("gs_flex_customizer") ||
             route.startsWith("search")
     }

@@ -249,6 +249,7 @@ fun ThemeSelector(
     onThemeChange: (ThemeConfig) -> Unit,
     shape: Shape = RoundedCornerShape(24.dp)
 ) {
+    val strings = com.etrisad.zenith.i18n.LocalAppStrings.current
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = shape,
@@ -279,7 +280,7 @@ fun ThemeSelector(
                 }
                 Spacer(modifier = Modifier.width(16.dp))
                 Text(
-                    text = "Theme Mode",
+                    text = strings.t(com.etrisad.zenith.i18n.StringKey.Appearance.themeMode),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
                     modifier = Modifier.weight(1f)
@@ -289,9 +290,9 @@ fun ThemeSelector(
             Spacer(modifier = Modifier.height(16.dp))
             
             val themeOptions = listOf(
-                ThemeConfig.FOLLOW_SYSTEM to "System",
-                ThemeConfig.LIGHT to "Light",
-                ThemeConfig.DARK to "Dark"
+                ThemeConfig.FOLLOW_SYSTEM to strings.t(com.etrisad.zenith.i18n.StringKey.Appearance.themeSystem),
+                ThemeConfig.LIGHT to strings.t(com.etrisad.zenith.i18n.StringKey.Appearance.themeLight),
+                ThemeConfig.DARK to strings.t(com.etrisad.zenith.i18n.StringKey.Appearance.themeDark)
             )
 
             ZenithToggleButtonGroup(
@@ -312,6 +313,7 @@ fun FontSelector(
     onCustomizeGSFlex: () -> Unit,
     shape: Shape = RoundedCornerShape(24.dp)
 ) {
+    val strings = com.etrisad.zenith.i18n.LocalAppStrings.current
     Card(
         modifier = Modifier.fillMaxWidth().animateContentSize(),
         shape = shape,
@@ -342,7 +344,7 @@ fun FontSelector(
                 }
                 Spacer(modifier = Modifier.width(16.dp))
                 Text(
-                    text = "Font Style",
+                    text = strings.t(com.etrisad.zenith.i18n.StringKey.Appearance.fontStyle),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
                     modifier = Modifier.weight(1f)
@@ -352,7 +354,7 @@ fun FontSelector(
             Spacer(modifier = Modifier.height(16.dp))
             
             val fontOptions = listOf(
-                FontOption.SYSTEM to "System",
+                FontOption.SYSTEM to strings.t(com.etrisad.zenith.i18n.StringKey.Appearance.themeSystem),
                 FontOption.GOOGLE_SANS_FLEX to "GS Flex",
                 FontOption.NUNITO to "Nunito"
             )
@@ -382,7 +384,7 @@ fun FontSelector(
                             zIndexInOverlay = AppSharedTransition.Z_CONTAINER,
                             clipShape = CircleShape
                         ),
-                    text = "Customize GS Flex Variations",
+                    text = strings.t(com.etrisad.zenith.i18n.StringKey.Appearance.customizeGsFlex),
                     icon = ZenithIcons.SettingsSuggest,
                     type = ZenithButtonType.Outlined,
                     size = ZenithButtonSize.Large

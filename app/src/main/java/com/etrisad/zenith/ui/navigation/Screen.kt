@@ -127,6 +127,12 @@ sealed class Screen(
             else "overlay_appearance?origin=${android.net.Uri.encode(sharedOrigin)}"
     }
 
+    object LiquidGlassCustomizer : Screen("liquid_glass_customizer?origin={origin}", "Liquid Glass", ZenithIcons.WaterDrop) {
+        fun createRoute(sharedOrigin: String? = null): String =
+            if (sharedOrigin.isNullOrBlank()) "liquid_glass_customizer"
+            else "liquid_glass_customizer?origin=${android.net.Uri.encode(sharedOrigin)}"
+    }
+
     object SettingsCategory : Screen("settings_category/{category}", "Settings", ZenithIcons.Settings) {
         fun createRoute(category: String) = "settings_category/$category"
     }

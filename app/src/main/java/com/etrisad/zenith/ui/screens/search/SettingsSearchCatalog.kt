@@ -642,22 +642,38 @@ object SettingsSearchCatalog {
             // APPEARANCE & LAYOUT
             // ========================
             SearchableFeature(
+                id = "recap_duration_format",
+                title = strings.t(F.recapDurationDaysHours),
+                subtitle = strings.t(F.recapDurationDaysHoursDesc),
+                breadcrumb = "Settings › ${strings.t(H.features)} › ${strings.t(F.recap)}",
+                section = SearchSection.FEATURES,
+                icon = ZenithIcons.Schedule,
+                destination = SearchDestination.Route(Screen.SettingsCategory.createRoute("Features")),
+                keywords = listOf(
+                    "duration", "days", "hours", "format", "recap", "profile", "long", "hari", "jam"
+                ),
+                intents = listOf(
+                    "Show long durations over 24 hours as days and hours",
+                    "Change how recap and profile durations are formatted"
+                ),
+                concepts = setOf("theme")
+            ),
+            SearchableFeature(
                 id = "theme_colors",
                 title = "Theme & Colors",
-                subtitle = "Dark/Light mode, Dynamic Material You colors, Expressive colors & Hero glow",
-                breadcrumb = "Settings › ${strings.t(H.appearance)}",
+                subtitle = "Light/Dark mode, Dynamic Material You colors, and Elevated Surfaces",
+                breadcrumb = "Settings › ${strings.t(H.appearance)} › ${strings.t(A.themeTypography)}",
                 section = SearchSection.APPEARANCE,
                 icon = ZenithIcons.Palette,
                 destination = SearchDestination.Route(Screen.SettingsCategory.createRoute("Appearance")),
                 keywords = listOf(
                     "theme", "dark", "light", "system", "dynamic", "material you",
-                    "expressive", "color", "colour", "wallpaper", "glow", "gradient",
-                    "balls", "tema", "gelap", "terang", "warna"
+                    "expressive", "elevated", "surface", "color", "colour", "wallpaper",
+                    "tema", "gelap", "terang", "warna"
                 ),
                 intents = listOf(
                     "Switch between Dark Mode, Light Mode, or follow system theme",
-                    "Enable Material You dynamic wallpaper colors or expressive accents",
-                    "Toggle hero background gradient glow and ambient motion"
+                    "Enable Material You dynamic wallpaper colors or elevated surface contrast"
                 ),
                 concepts = setOf("theme")
             ),
@@ -665,7 +681,7 @@ object SettingsSearchCatalog {
                 id = "font_style",
                 title = "Font Style & GS Flex Designer",
                 subtitle = "Choose System, Google Sans Flex, or Nunito and tune variable font axes",
-                breadcrumb = "Settings › ${strings.t(H.appearance)}",
+                breadcrumb = "Settings › ${strings.t(H.appearance)} › ${strings.t(A.themeTypography)}",
                 section = SearchSection.APPEARANCE,
                 icon = ZenithIcons.FontDownload,
                 destination = SearchDestination.Route(Screen.GSFlexCustomizer.createRoute()),
@@ -680,10 +696,46 @@ object SettingsSearchCatalog {
                 concepts = setOf("font", "theme")
             ),
             SearchableFeature(
+                id = "liquid_glass",
+                title = strings.t(A.liquidGlass),
+                subtitle = strings.t(A.liquidGlassDesc),
+                breadcrumb = "Settings › ${strings.t(H.appearance)} › ${strings.t(A.visualEffects)}",
+                section = SearchSection.APPEARANCE,
+                icon = ZenithIcons.WaterDrop,
+                destination = SearchDestination.Route(Screen.LiquidGlassCustomizer.createRoute()),
+                keywords = listOf(
+                    "liquid", "glass", "blur", "refraction", "translucent", "frosted",
+                    "backdrop", "prism", "rainbow", "kaca", "transparan", "floating", "bar"
+                ),
+                intents = listOf(
+                    "Enable refractive translucent Liquid Glass effect on the navigation bar",
+                    "Customize glass frost, lens bend, color pop, and rainbow edge"
+                ),
+                concepts = setOf("theme", "navigation")
+            ),
+            SearchableFeature(
+                id = "home_ambient_glow",
+                title = strings.t(A.heroGlow),
+                subtitle = "Toggle Home ambient glow, adjust base glow scale, and control idle glow motion",
+                breadcrumb = "Settings › ${strings.t(H.appearance)} › ${strings.t(A.visualEffects)}",
+                section = SearchSection.APPEARANCE,
+                icon = ZenithIcons.Radar,
+                destination = SearchDestination.Route(Screen.SettingsCategory.createRoute("Appearance")),
+                keywords = listOf(
+                    "glow", "ambient", "hero", "home", "gradient", "balls", "background",
+                    "scale", "size", "motion", "efek"
+                ),
+                intents = listOf(
+                    "Toggle the ambient category-colored glow behind the home summary card",
+                    "Adjust Home ambient glow scale or idle floating motion"
+                ),
+                concepts = setOf("theme")
+            ),
+            SearchableFeature(
                 id = "floating_tab_bar",
                 title = strings.t(A.floatingTabBar),
                 subtitle = strings.t(A.floatingTabBarDesc),
-                breadcrumb = "Settings › ${strings.t(H.appearance)} › ${strings.t(A.layout)}",
+                breadcrumb = "Settings › ${strings.t(H.appearance)} › ${strings.t(A.interfaceMotion)}",
                 section = SearchSection.APPEARANCE,
                 icon = ZenithIcons.Flaky,
                 destination = SearchDestination.Route(Screen.SettingsCategory.createRoute("Appearance")),
@@ -698,38 +750,37 @@ object SettingsSearchCatalog {
                 concepts = setOf("navigation", "theme")
             ),
             SearchableFeature(
-                id = "liquid_glass",
-                title = "Liquid Glass",
-                subtitle = "Translucent glass effect on floating bars, header buttons, FABs, and pop-ups",
-                breadcrumb = "Settings › ${strings.t(H.appearance)} › Liquid Glass",
+                id = "header_info_button",
+                title = strings.t(A.headerInfoButton),
+                subtitle = strings.t(A.headerInfoButtonDesc),
+                breadcrumb = "Settings › ${strings.t(H.appearance)} › ${strings.t(A.interfaceMotion)}",
                 section = SearchSection.APPEARANCE,
-                icon = ZenithIcons.WaterDrop,
+                icon = ZenithIcons.Info,
                 destination = SearchDestination.Route(Screen.SettingsCategory.createRoute("Appearance")),
                 keywords = listOf(
-                    "liquid", "glass", "blur", "refraction", "translucent", "frosted",
-                    "backdrop", "kaca", "transparan", "floating", "bar"
+                    "info", "header", "button", "help", "top bar", "bantuan"
                 ),
                 intents = listOf(
-                    "Enable refractive translucent Liquid Glass effect on the navigation bar",
-                    "Turn on glassmorphism and backdrop blur on floating controls"
+                    "Hide or show the info icon button in the top bar"
                 ),
-                concepts = setOf("theme", "navigation")
+                concepts = setOf("help", "theme")
             ),
             SearchableFeature(
                 id = "transitions_animations",
-                title = strings.t(A.sharedTransitions),
-                subtitle = "Toggle shared element transitions and adjust animation speed scale",
-                breadcrumb = "Settings › ${strings.t(H.appearance)} › ${strings.t(A.layout)}",
+                title = strings.t(A.motionTransitions),
+                subtitle = "Toggle Reduce Motion and adjust Material 3 Expressive animation speed",
+                breadcrumb = "Settings › ${strings.t(H.appearance)} › ${strings.t(A.interfaceMotion)}",
                 section = SearchSection.APPEARANCE,
                 icon = ZenithIcons.Animation,
                 destination = SearchDestination.Route(Screen.SettingsCategory.createRoute("Appearance")),
                 keywords = listOf(
                     "animation", "animations", "transition", "transitions", "shared",
-                    "speed", "duration", "scale", "motion", "smooth", "animasi", "kecepatan"
+                    "reduce", "motion", "speed", "duration", "scale", "smooth",
+                    "animasi", "kecepatan", "kurangi animasi"
                 ),
                 intents = listOf(
-                    "Speed up, slow down, or disable screen animations and transitions",
-                    "Turn shared element morph transitions on or off"
+                    "Turn on Reduce Motion to simplify transitions and pause decorative motion",
+                    "Speed up or slow down screen animations and transitions"
                 ),
                 concepts = setOf("navigation", "theme")
             ),
@@ -737,7 +788,7 @@ object SettingsSearchCatalog {
                 id = "overlay_appearance",
                 title = strings.t(A.overlayAppearance),
                 subtitle = strings.t(A.overlayAppearanceDesc),
-                breadcrumb = "Settings › ${strings.t(H.appearance)}",
+                breadcrumb = "Settings › ${strings.t(H.appearance)} › ${strings.t(A.interfaceMotion)}",
                 section = SearchSection.APPEARANCE,
                 icon = ZenithIcons.Style,
                 destination = SearchDestination.Route(Screen.OverlayAppearance.createRoute()),
@@ -755,7 +806,7 @@ object SettingsSearchCatalog {
                 id = "language_settings",
                 title = strings.t(A.languageCard),
                 subtitle = "Change app language or contribute community translations",
-                breadcrumb = "Settings › ${strings.t(H.appearance)}",
+                breadcrumb = "Settings › ${strings.t(H.appearance)} › ${strings.t(A.languageCard)}",
                 section = SearchSection.APPEARANCE,
                 icon = ZenithIcons.Translate,
                 destination = SearchDestination.Route(Screen.LanguageSettings.createRoute()),
@@ -768,23 +819,6 @@ object SettingsSearchCatalog {
                     "Switch the app language to Indonesian, Russian, or English"
                 ),
                 concepts = setOf("language")
-            ),
-            SearchableFeature(
-                id = "header_info_and_duration",
-                title = strings.t(A.headerInfoButton),
-                subtitle = "Show/hide the header info button and format long durations as days + hours",
-                breadcrumb = "Settings › ${strings.t(H.appearance)}",
-                section = SearchSection.APPEARANCE,
-                icon = ZenithIcons.Info,
-                destination = SearchDestination.Route(Screen.SettingsCategory.createRoute("Appearance")),
-                keywords = listOf(
-                    "info", "header", "button", "help", "duration", "days", "hours", "format"
-                ),
-                intents = listOf(
-                    "Hide or show the info icon button in the top bar",
-                    "Show long durations over 24 hours as days and hours"
-                ),
-                concepts = setOf("help", "theme")
             ),
 
             // ========================

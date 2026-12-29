@@ -88,6 +88,7 @@ import com.etrisad.zenith.ui.components.ZenithButtonWeighted
 import com.etrisad.zenith.ui.components.ZenithButtonType
 import com.etrisad.zenith.ui.components.ZenithGroupedButton
 import com.etrisad.zenith.ui.components.appCategoryColor
+import com.etrisad.zenith.ui.theme.LocalReduceMotion
 import com.etrisad.zenith.ui.navigation.Screen
 import com.etrisad.zenith.data.local.entity.ShieldEntity
 import com.etrisad.zenith.ui.components.ShieldSortHeader
@@ -416,7 +417,7 @@ fun HomeScreenContent(
                     bannerUri = bannerUri,
                     showBanner = showBanner,
                     heroGradientBallsEnabled = preferences.heroGradientBallsEnabled,
-                    heroBallsIdleAnimationEnabled = preferences.heroBallsIdleAnimationEnabled && isResumed && isHeroVisible,
+                    heroBallsIdleAnimationEnabled = preferences.heroBallsIdleAnimationEnabled && !LocalReduceMotion.current && isResumed && isHeroVisible,
                     heroAmbientGlowScale = preferences.heroAmbientGlowScale,
                     dataDayKey = uiState.selectedDateMillis,
                     dataReady = !uiState.isLoading,

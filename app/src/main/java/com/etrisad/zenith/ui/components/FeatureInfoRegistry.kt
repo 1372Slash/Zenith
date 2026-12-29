@@ -27,6 +27,7 @@ object FeatureInfoRegistry {
         route?.startsWith("recap") == true -> recap
         route?.startsWith("pause_point_type") == true -> pausePointType
         route?.startsWith("overlay_appearance") == true -> overlayAppearance
+        route?.startsWith("liquid_glass_customizer") == true -> liquidGlassCustomizer
         route?.startsWith("gs_flex_customizer") == true -> gsFlexCustomizer
         route == Screen.DatabaseDebug.route -> databaseDebug
         route == Screen.DataRepairment.route -> dataRepairment
@@ -500,6 +501,23 @@ object FeatureInfoRegistry {
         )
     )
 
+    private val liquidGlassCustomizer = FeatureInfo(
+        title = "Liquid Glass",
+        summary = "Fine-tune the translucent backdrop glass effect across floating bars, header buttons, FABs, and pop-up banners.",
+        sections = listOf(
+            FeatureInfoSections.whatItDoes(
+                "Adjusts frost blur, edge lens refraction, color boost, and prism shimmer in real time."
+            ),
+            FeatureInfoSections.whatYoullSee(
+                "A live preview stage that updates as you drag each slider, plus a Reset button when customized."
+            ),
+            FeatureInfoSections.tips(
+                "Watch the floating pill in the preview and the top bar buttons as you adjust Glass Frost and Lens Bend.",
+                "Rainbow Edge adds subtle chromatic dispersion on Android 13 and newer."
+            )
+        )
+    )
+
     private val gsFlexCustomizer = FeatureInfo(
         title = "GS Flex Designer",
         summary = "Live-tune Zenith's variable Google Sans Flex typography, style by style.",
@@ -539,18 +557,19 @@ object FeatureInfoRegistry {
 
     private val appearanceCategory = FeatureInfo(
         title = "Appearance",
-        summary = "Make Zenith yours: theme, fonts, dynamic color, expressive colors, and navigation layout.",
+        summary = "Personalize Zenith's theme, typography, visual effects, interface, motion, and language.",
         sections = listOf(
             FeatureInfoSections.whatItDoes(
-                "Chooses light/dark theme, app font (including the GS Flex customizer), Dynamic Color on Android 12+, and the expressive color set.",
-                "Layout options such as the floating tab bar and overlay appearance live here too."
+                "Theme & Typography: pick light or dark theme, Dynamic Color on Android 12+, Elevated Surfaces, and app fonts including GS Flex Designer.",
+                "Visual Effects: enable and customize Liquid Glass or toggle the Home Ambient Glow.",
+                "Interface & Motion: choose Floating Navigation Bar, top-bar info button, Reduce Motion and animation speed, and Overlay Appearance."
             ),
             FeatureInfoSections.whatYoullSee(
-                "Theme/font selectors, toggles for Dynamic Color and Expressive Colors, and layout switches."
+                "Clean grouped sections with dedicated editors for GS Flex, Liquid Glass, Overlay Appearance, and Language, plus a Motion & Transitions sheet."
             ),
             FeatureInfoSections.tips(
-                "Dynamic Color follows your wallpaper; Expressive Colors adds livelier accents on top.",
-                "Open Overlay Appearance from here to style the blocking sheets themselves."
+                "Reduce Motion follows your device accessibility setting automatically and can also be turned on directly inside Zenith.",
+                "Open Liquid Glass or Overlay Appearance to preview changes live."
             )
         )
     )

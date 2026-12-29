@@ -196,6 +196,7 @@ private fun isDeepRoute(route: String?): Boolean {
         route == Screen.SystemUsageDebug.route ||
         route == Screen.ScreenTimeDebug.route ||
         route.startsWith("overlay_appearance") ||
+        route.startsWith("liquid_glass_customizer") ||
         route.startsWith("settings_category") ||
         route.startsWith("language_settings") ||
         route.startsWith("translation_") ||
@@ -450,8 +451,9 @@ fun MainScreen(
     if (preferencesResult == null) return
 
     val preferences = preferencesResult!!
-    val reduceMotion = LocalReduceMotion.current
-    val sharedTransitionsEnabled = preferences.sharedTransitionsEnabled && !reduceMotion
+    val systemReduceMotion = LocalReduceMotion.current
+    val effectiveReduceMotion = systemReduceMotion || !preferences.sharedTransitionsEnabled
+    val sharedTransitionsEnabled = !effectiveReduceMotion
     val animationDurationScale = preferences.animationDurationScale
     AppSharedTransition.setAnimationDurationScale(animationDurationScale)
 
@@ -814,6 +816,7 @@ fun MainScreen(
         LocalOnboardingTargets provides guideTargets,
         LocalOnboardingActions provides guideActions,
         LocalOnboardingScroll provides guideScroll,
+        LocalReduceMotion provides effectiveReduceMotion,
         LocalSharedTransitionsEnabled provides sharedTransitionsEnabled,
         LocalAnimationDurationScale provides animationDurationScale,
         LocalLiquidGlassConfig provides liquidGlassConfig,
@@ -2175,6 +2178,20 @@ fun MainScreen(
                         val sharedOrigin = backStackEntry.arguments?.getString("origin")
                         CompositionLocalProvider(LocalSharedTransitionAnimationScope provides this) {
                             com.etrisad.zenith.ui.screens.settings.OverlayAppearanceScreen(
+                                repository = userPreferencesRepository,
+                                onBack = { navController.popBackStack() },
+                                innerPadding = innerPadding,
+                                sharedOrigin = sharedOrigin
+                            )
+                        }
+                    }
+                    composable(
+                        route = Screen.LiquidGlassCustomizer.route,
+                        arguments = originNavArgs
+                    ) { backStackEntry ->
+                        val sharedOrigin = backStackEntry.arguments?.getString("origin")
+                        CompositionLocalProvider(LocalSharedTransitionAnimationScope provides this) {
+                            com.etrisad.zenith.ui.screens.settings.LiquidGlassCustomizerScreen(
                                 repository = userPreferencesRepository,
                                 onBack = { navController.popBackStack() },
                                 innerPadding = innerPadding,
