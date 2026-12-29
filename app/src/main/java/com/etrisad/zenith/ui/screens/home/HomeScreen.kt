@@ -1446,6 +1446,7 @@ fun ScreenTimeTargetBottomSheet(
                                     .fillMaxWidth()
                                     .height(76.dp),
                                 parentContainerColor = containerColor,
+                                showContainer = false,
                                 fieldAccessibilityDescription = { index ->
                                     if (index == 1) "$index hour" else "$index hours"
                                 }
@@ -1476,6 +1477,7 @@ fun ScreenTimeTargetBottomSheet(
                                     .fillMaxWidth()
                                     .height(76.dp),
                                 parentContainerColor = containerColor,
+                                showContainer = false,
                                 fieldAccessibilityDescription = { index ->
                                     if (index == 1) "$index minute" else "$index minutes"
                                 }

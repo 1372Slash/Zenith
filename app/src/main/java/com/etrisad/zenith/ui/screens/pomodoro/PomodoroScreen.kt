@@ -717,6 +717,7 @@ private fun TimeAdjustmentCard(
                     .fillMaxWidth()
                     .height(64.dp),
                 parentContainerColor = containerColor,
+                showContainer = false,
                 compact = true,
                 valueOffset = minValue,
                 fieldAccessibilityDescription = { index -> "${index + minValue} minutes" }

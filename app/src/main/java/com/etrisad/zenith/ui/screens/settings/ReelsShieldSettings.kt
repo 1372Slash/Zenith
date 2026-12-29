@@ -141,6 +141,7 @@ fun ReelsShieldPoolCard(
                         .fillMaxWidth()
                         .height(76.dp),
                     parentContainerColor = cardColor,
+                    showContainer = false,
                     valueOffset = MIN_REELS_LIMIT,
                     fieldAccessibilityDescription = { index -> "${index + MIN_REELS_LIMIT} reels per day" }
                 )
@@ -517,6 +518,7 @@ fun ReelsShieldAppLimitSheet(
                             .fillMaxWidth()
                             .height(76.dp),
                         parentContainerColor = cardColor,
+                        showContainer = false,
                         valueOffset = 1,
                         fieldAccessibilityDescription = { index -> "${index + 1} reels per day" }
                     )

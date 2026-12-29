@@ -27,6 +27,7 @@ import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.snapping.SnapPosition
 import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.pager.PageSize
 import androidx.compose.foundation.pager.PagerState
@@ -43,6 +44,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
@@ -1073,6 +1075,7 @@ fun ZenithScrollField(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     parentContainerColor: Color = MaterialTheme.colorScheme.surfaceContainerLow,
+    showContainer: Boolean = true,
     compact: Boolean = false,
     itemHeight: Dp = if (compact) 24.dp else 32.dp,
     valueOffset: Int = 0,
@@ -1088,10 +1091,19 @@ fun ZenithScrollField(
             }
     }
 
-    val containerColor = resolveScrollFieldContainerColor(parentContainerColor)
-    val colors = ScrollFieldDefaults.colors(containerColor = containerColor)
+    val containerColor = if (showContainer) {
+        resolveScrollFieldContainerColor(parentContainerColor)
+    } else {
+        Color.Transparent
+    }
+    val colors = ScrollFieldDefaults.colors(
+        containerColor = containerColor,
+        disabledContainerColor = if (showContainer) Color.Unspecified else Color.Transparent
+    )
+    val containerShape = if (showContainer) ScrollFieldDefaults.shape else RectangleShape
     val fieldTypography = rememberScrollFieldTypography(compact = compact)
     val interactionSource = remember { MutableInteractionSource() }
+    val isPagerFocused by interactionSource.collectIsFocusedAsState()
     val scope = rememberCoroutineScope()
     val focusManager = LocalFocusManager.current
     val keyboardController = LocalSoftwareKeyboardController.current
@@ -1104,6 +1116,12 @@ fun ZenithScrollField(
     var isEditing by remember { mutableStateOf(false) }
     var hasReceivedFocus by remember { mutableStateOf(false) }
     var textFieldValue by remember { mutableStateOf(TextFieldValue("")) }
+
+    val fadeEdgeStrength by animateFloatAsState(
+        targetValue = if (!showContainer && !isEditing && !isPagerFocused) 1f else 0f,
+        animationSpec = tween(durationMillis = 180),
+        label = "scrollFieldEdgeFade"
+    )
 
     fun enterEditMode() {
         if (!enabled) return
@@ -1151,9 +1169,15 @@ fun ZenithScrollField(
             if (isEditing) {
                 Box(
                     modifier = modifier
-                        .background(
-                            color = colors.containerColor,
-                            shape = ScrollFieldDefaults.shape
+                        .then(
+                            if (showContainer) {
+                                Modifier.background(
+                                    color = colors.containerColor,
+                                    shape = ScrollFieldDefaults.shape
+                                )
+                            } else {
+                                Modifier
+                            }
                         )
                         .border(
                             width = 2.dp,
@@ -1204,15 +1228,45 @@ fun ZenithScrollField(
                     state = state.pagerState,
                     userScrollEnabled = enabled,
                     modifier = modifier
+                        .clip(containerShape)
+                        .then(
+                            if (fadeEdgeStrength > 0.001f) {
+                                Modifier
+                                    .graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
+                                    .drawWithContent {
+                                        drawContent()
+                                        val edgeAlpha = (1f - fadeEdgeStrength).coerceIn(0f, 1f)
+                                        val midAlpha = (1f - 0.45f * fadeEdgeStrength).coerceIn(0f, 1f)
+                                        drawRect(
+                                            brush = Brush.verticalGradient(
+                                                0.00f to Color.Black.copy(alpha = edgeAlpha),
+                                                0.10f to Color.Black.copy(alpha = midAlpha),
+                                                0.24f to Color.Black,
+                                                0.76f to Color.Black,
+                                                0.90f to Color.Black.copy(alpha = midAlpha),
+                                                1.00f to Color.Black.copy(alpha = edgeAlpha)
+                                            ),
+                                            blendMode = BlendMode.DstIn
+                                        )
+                                    }
+                            } else {
+                                Modifier
+                            }
+                        )
                         .indication(
                             interactionSource,
                             ripple(focusRingShape = ScrollFieldDefaults.shape)
                         )
-                        .background(
-                            color = if (enabled) colors.containerColor else colors.disabledContainerColor,
-                            shape = ScrollFieldDefaults.shape
+                        .then(
+                            if (showContainer) {
+                                Modifier.background(
+                                    color = if (enabled) colors.containerColor else colors.disabledContainerColor,
+                                    shape = ScrollFieldDefaults.shape
+                                )
+                            } else {
+                                Modifier
+                            }
                         )
-                        .clip(ScrollFieldDefaults.shape)
                         .onKeyEvent { event ->
                             if (event.type != KeyEventType.KeyDown) return@onKeyEvent false
                             when (event.key) {
