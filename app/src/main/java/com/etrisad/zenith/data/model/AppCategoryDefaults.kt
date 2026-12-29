@@ -67,6 +67,8 @@ object AppCategoryDefaults {
         "com.android.chrome" to AppCategory.UTILITIES,
         "com.chrome.beta" to AppCategory.UTILITIES,
         "org.mozilla.firefox" to AppCategory.UTILITIES,
+        "net.waterfox.android.release" to AppCategory.UTILITIES,
+        "net.waterfox.android" to AppCategory.UTILITIES,
         "com.brave.browser" to AppCategory.UTILITIES,
         "com.opera.browser" to AppCategory.UTILITIES,
         "com.microsoft.emmx" to AppCategory.UTILITIES,

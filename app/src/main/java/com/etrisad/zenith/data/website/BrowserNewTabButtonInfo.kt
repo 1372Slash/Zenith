@@ -4,6 +4,14 @@ data class BrowserNewTabButtonInfo(
     val tabSwitcherId: String? = null,
     val newTabButtonId: String? = null,
     val fallbackContentDescriptions: List<String> = emptyList(),
+    val composeTabSwitcherTag: String? = null,
+)
+
+private fun geckoNewTabButtonInfo(packageName: String): BrowserNewTabButtonInfo = BrowserNewTabButtonInfo(
+    tabSwitcherId = "$packageName:id/tabs_tray",
+    newTabButtonId = "$packageName:id/new_tab_button",
+    fallbackContentDescriptions = listOf("New tab", "Add new tab", "Tabs", "Switch tabs", "open tab"),
+    composeTabSwitcherTag = "ADDRESSBAR_TABS_COUNTER",
 )
 
 val NEW_TAB_BUTTON_ID_LIST = mapOf(
@@ -47,41 +55,18 @@ val NEW_TAB_BUTTON_ID_LIST = mapOf(
         newTabButtonId = "com.sec.android.app.sbrowser.beta:id/new_tab_image_button",
         fallbackContentDescriptions = listOf("New tab", "Tabs", "Switch tabs")
     ),
-    "org.mozilla.firefox" to BrowserNewTabButtonInfo(
-        tabSwitcherId = "org.mozilla.firefox:id/tabs_tray",
-        newTabButtonId = "org.mozilla.firefox:id/new_tab_button",
-        fallbackContentDescriptions = listOf("New tab", "Tabs", "Switch tabs")
-    ),
-    "org.mozilla.firefox_beta" to BrowserNewTabButtonInfo(
-        tabSwitcherId = "org.mozilla.firefox_beta:id/tabs_tray",
-        newTabButtonId = "org.mozilla.firefox_beta:id/new_tab_button",
-        fallbackContentDescriptions = listOf("New tab", "Tabs", "Switch tabs")
-    ),
-    "org.mozilla.fenix" to BrowserNewTabButtonInfo(
-        tabSwitcherId = "org.mozilla.fenix:id/tabs_tray",
-        newTabButtonId = "org.mozilla.fenix:id/new_tab_button",
-        fallbackContentDescriptions = listOf("New tab", "Tabs", "Switch tabs")
-    ),
-    "org.mozilla.focus" to BrowserNewTabButtonInfo(
-        tabSwitcherId = "org.mozilla.focus:id/tabs_tray",
-        newTabButtonId = "org.mozilla.focus:id/new_tab_button",
-        fallbackContentDescriptions = listOf("New tab", "Tabs", "Switch tabs")
-    ),
-    "org.mozilla.fennec_fdroid" to BrowserNewTabButtonInfo(
-        tabSwitcherId = "org.mozilla.fennec_fdroid:id/tabs_tray",
-        newTabButtonId = "org.mozilla.fennec_fdroid:id/new_tab_button",
-        fallbackContentDescriptions = listOf("New tab", "Tabs", "Switch tabs")
-    ),
-    "org.ironfoxoss.ironfox" to BrowserNewTabButtonInfo(
-        tabSwitcherId = "org.ironfoxoss.ironfox:id/tabs_tray",
-        newTabButtonId = "org.ironfoxoss.ironfox:id/new_tab_button",
-        fallbackContentDescriptions = listOf("New tab", "Tabs", "Switch tabs")
-    ),
-    "io.github.forkmaintainers.iceraven" to BrowserNewTabButtonInfo(
-        tabSwitcherId = "io.github.forkmaintainers.iceraven:id/tabs_tray",
-        newTabButtonId = "io.github.forkmaintainers.iceraven:id/new_tab_button",
-        fallbackContentDescriptions = listOf("New tab", "Tabs", "Switch tabs")
-    ),
+    "org.mozilla.firefox" to geckoNewTabButtonInfo("org.mozilla.firefox"),
+    "org.mozilla.firefox_beta" to geckoNewTabButtonInfo("org.mozilla.firefox_beta"),
+    "org.mozilla.fenix" to geckoNewTabButtonInfo("org.mozilla.fenix"),
+    "org.mozilla.focus" to geckoNewTabButtonInfo("org.mozilla.focus"),
+    "org.mozilla.fennec_fdroid" to geckoNewTabButtonInfo("org.mozilla.fennec_fdroid"),
+    "org.ironfoxoss.ironfox" to geckoNewTabButtonInfo("org.ironfoxoss.ironfox"),
+    "io.github.forkmaintainers.iceraven" to geckoNewTabButtonInfo("io.github.forkmaintainers.iceraven"),
+    "net.waterfox.android.release" to geckoNewTabButtonInfo("net.waterfox.android.release"),
+    "net.waterfox.android" to geckoNewTabButtonInfo("net.waterfox.android"),
+    "net.waterfox.android.debug" to geckoNewTabButtonInfo("net.waterfox.android.debug"),
+    "net.waterfox.android.fenix" to geckoNewTabButtonInfo("net.waterfox.android.fenix"),
+    "net.waterfox.android.firefox_beta" to geckoNewTabButtonInfo("net.waterfox.android.firefox_beta"),
     "com.microsoft.emmx" to BrowserNewTabButtonInfo(
         tabSwitcherId = "com.microsoft.emmx:id/tab_switcher_button",
         newTabButtonId = "com.microsoft.emmx:id/new_tab_button",

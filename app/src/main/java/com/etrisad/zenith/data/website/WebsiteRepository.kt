@@ -50,10 +50,6 @@ object WebsiteRepository {
         return host.trim().trimEnd('.').lowercase().removePrefix("www.")
     }
 
-    /**
-     * Returns true when [visitedDomain] is the same domain as [ruleDomain] or a subdomain of it
-     * (e.g. `m.reddit.com` and `old.reddit.com` match `reddit.com`, while `notreddit.com` does not).
-     */
     fun domainsMatch(visitedDomain: String, ruleDomain: String): Boolean {
         val visited = visitedDomain.trim().trimEnd('.').lowercase().removePrefix("www.")
         val rule = ruleDomain.trim().trimEnd('.').lowercase().removePrefix("www.")
@@ -61,11 +57,6 @@ object WebsiteRepository {
         return visited == rule || visited.endsWith(".$rule")
     }
 
-    /**
-     * Finds the matching entry in [entries] for [packageName].
-     * For `zenith-web:` packages, matches exact domain first and then parent domains
-     * (so blocking `zenith-web:reddit.com` also matches `zenith-web:m.reddit.com`).
-     */
     fun findMatchingWebsitePackage(packageName: String, entries: Collection<String>): String? {
         if (packageName in entries) return packageName
         if (!isWebsitePackageName(packageName)) return null
@@ -103,11 +94,14 @@ object WebsiteRepository {
         }
     }
 
+    private val URL_EXTRACT_PATTERN: Pattern = Pattern.compile(
+        """(?<![a-zA-Z0-9@._\-/])(?:https?://)?(?:[a-zA-Z0-9](?:[a-zA-Z0-9\-]{0,61}[a-zA-Z0-9])?\.)+(?:[a-zA-Z]{2,}|xn--[a-zA-Z0-9]{2,})(?![a-zA-Z0-9\-]|\.[a-zA-Z0-9])(?::\d{1,5})?(?:[/\?#][a-zA-Z0-9\-._~:/?#\[\]@!${'$'}&'()*+,;=%]*)?""",
+        Pattern.CASE_INSENSITIVE
+    )
+
     fun filterUrlFromText(inputText: String?): String? {
         if (inputText.isNullOrBlank()) return null
-        val urlRegex = """(?:https?://|www\.)?[a-zA-Z0-9][a-zA-Z0-9\-]{1,61}[a-zA-Z0-9]\.[a-zA-Z]{2,}(?:[/\?#][a-zA-Z0-9\-._~:/?#\[\]@!${'$'}&'()*+,;=%]*)?"""
-        val pattern = Pattern.compile(urlRegex, Pattern.CASE_INSENSITIVE)
-        val matcher = pattern.matcher(inputText)
+        val matcher = URL_EXTRACT_PATTERN.matcher(inputText)
         if (matcher.find()) {
             return matcher.group(0)?.trimEnd('.', ',', ')', ']', '\'', '"', '>')
         }
@@ -175,6 +169,11 @@ object WebsiteRepository {
         "org.mozilla.fennec_fdroid",
         "org.ironfoxoss.ironfox",
         "io.github.forkmaintainers.iceraven",
+        "net.waterfox.android.release",
+        "net.waterfox.android",
+        "net.waterfox.android.debug",
+        "net.waterfox.android.fenix",
+        "net.waterfox.android.firefox_beta",
         "com.jqssun.titanium",
         "io.github.jqssun.titanium",
         "com.jqssun.android.titanium",
@@ -186,13 +185,17 @@ object WebsiteRepository {
     )
 
     private val browserCheckCache = java.util.concurrent.ConcurrentHashMap<String, Boolean>()
+    private val detectedBrowserPackages = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
 
     fun isKnownBrowser(packageName: String): Boolean {
-        if (packageName in KNOWN_BROWSERS) return true
+        if (packageName in KNOWN_BROWSERS || packageName in detectedBrowserPackages) return true
         val lower = packageName.lowercase()
         return lower.contains("browser") ||
             lower.contains("chrome") ||
             lower.contains("firefox") ||
+            lower.contains("waterfox") ||
+            lower.contains("ironfox") ||
+            lower.contains("iceraven") ||
             lower.contains("opera") ||
             lower.contains("microsoft.emmx") ||
             lower.contains("microsoft.edge") ||
@@ -216,9 +219,21 @@ object WebsiteRepository {
         if (browserCheckCache.size > 300) {
             browserCheckCache.clear()
         }
-        return browserCheckCache.getOrPut(packageName) {
+        val detected = browserCheckCache.getOrPut(packageName) {
             try {
+                val appBrowserIntent = Intent(Intent.ACTION_MAIN).apply {
+                    addCategory(Intent.CATEGORY_APP_BROWSER)
+                    setPackage(packageName)
+                }
+                val appBrowserActivities = context.packageManager.queryIntentActivities(
+                    appBrowserIntent,
+                    android.content.pm.PackageManager.MATCH_ALL
+                )
+                if (appBrowserActivities.isNotEmpty()) {
+                    return@getOrPut true
+                }
                 val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://example.com")).apply {
+                    addCategory(Intent.CATEGORY_BROWSABLE)
                     setPackage(packageName)
                 }
                 val activities = context.packageManager.queryIntentActivities(intent, android.content.pm.PackageManager.MATCH_DEFAULT_ONLY)
@@ -227,13 +242,48 @@ object WebsiteRepository {
                 false
             }
         }
+        if (detected) {
+            detectedBrowserPackages.add(packageName)
+        }
+        return detected
+    }
+
+    fun refreshInstalledBrowsers(context: Context) {
+        try {
+            val pm = context.applicationContext.packageManager
+            val browserIntent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_APP_BROWSER)
+            val resolved = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
+                pm.queryIntentActivities(
+                    browserIntent,
+                    android.content.pm.PackageManager.ResolveInfoFlags.of(
+                        android.content.pm.PackageManager.MATCH_ALL.toLong()
+                    )
+                )
+            } else {
+                @Suppress("DEPRECATION")
+                pm.queryIntentActivities(browserIntent, android.content.pm.PackageManager.MATCH_ALL)
+            }
+            val found = resolved
+                .mapNotNull { it.activityInfo?.packageName }
+                .filter { it.isNotBlank() }
+                .toSet()
+            detectedBrowserPackages.clear()
+            detectedBrowserPackages.addAll(found)
+        } catch (_: Exception) {
+        }
+    }
+
+    internal fun registerDetectedBrowserForTest(packageName: String) {
+        detectedBrowserPackages.add(packageName)
     }
 
     fun clearBrowserCache(packageName: String? = null) {
         if (packageName != null) {
             browserCheckCache.remove(packageName)
+            detectedBrowserPackages.remove(packageName)
         } else {
             browserCheckCache.clear()
+            detectedBrowserPackages.clear()
         }
     }
 

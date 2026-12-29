@@ -152,6 +152,9 @@ class ZenithApplication : Application(), ImageLoaderFactory {
                 com.etrisad.zenith.util.UsagePackageFilter.invalidateCache()
                 com.etrisad.zenith.service.SharedMonitoringState.systemAppCache.clear()
                 com.etrisad.zenith.data.website.WebsiteRepository.clearBrowserCache(pkgName)
+                applicationScope.launch(Dispatchers.IO) {
+                    com.etrisad.zenith.data.website.WebsiteRepository.refreshInstalledBrowsers(this@ZenithApplication)
+                }
             }
         }
         try {
@@ -172,6 +175,9 @@ class ZenithApplication : Application(), ImageLoaderFactory {
                 com.etrisad.zenith.util.UsagePackageFilter.invalidateCache()
                 com.etrisad.zenith.service.SharedMonitoringState.systemAppCache.clear()
                 com.etrisad.zenith.data.website.WebsiteRepository.clearBrowserCache(null)
+                applicationScope.launch(Dispatchers.IO) {
+                    com.etrisad.zenith.data.website.WebsiteRepository.refreshInstalledBrowsers(this@ZenithApplication)
+                }
             }
         }
         try {
@@ -207,6 +213,10 @@ class ZenithApplication : Application(), ImageLoaderFactory {
             return
         }
         applicationScope.launch(Dispatchers.IO) {
+            try {
+                com.etrisad.zenith.data.website.WebsiteRepository.refreshInstalledBrowsers(this@ZenithApplication)
+            } catch (_: Exception) {
+            }
             try {
                 shieldRepository
             } catch (_: Exception) {
