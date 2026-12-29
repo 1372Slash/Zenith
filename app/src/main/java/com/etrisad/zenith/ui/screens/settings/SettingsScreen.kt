@@ -235,12 +235,32 @@ fun SettingsScreen(
                 PreferenceCategory(title = strings.t(com.etrisad.zenith.i18n.StringKey.Hub.categories))
 
                 SettingsActionItem(
-                    title = strings.t(com.etrisad.zenith.i18n.StringKey.Hub.features),
-                    summary = strings.t(com.etrisad.zenith.i18n.StringKey.Hub.featuresSummary),
-                    onClick = { navController.navigate(Screen.SettingsCategory.createRoute("Features")) },
-                    icon = ZenithIcons.AutoFixHigh,
+                    title = strings.t(com.etrisad.zenith.i18n.StringKey.Hub.protection),
+                    summary = strings.t(com.etrisad.zenith.i18n.StringKey.Hub.protectionSummary),
+                    onClick = { navController.navigate(Screen.SettingsCategory.createRoute("protection")) },
+                    icon = ZenithIcons.Shield,
                     shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp),
-                    containerSharedKey = remember { settingsCategoryContainerSharedKey("features") }
+                    containerSharedKey = remember { settingsCategoryContainerSharedKey("protection") }
+                )
+
+                Spacer(modifier = Modifier.height(4.dp))
+                SettingsActionItem(
+                    title = strings.t(com.etrisad.zenith.i18n.StringKey.Hub.focusTracking),
+                    summary = strings.t(com.etrisad.zenith.i18n.StringKey.Hub.focusTrackingSummary),
+                    onClick = { navController.navigate(Screen.SettingsCategory.createRoute("focus_tracking")) },
+                    icon = ZenithIcons.AutoFixHigh,
+                    shape = RoundedCornerShape(8.dp),
+                    containerSharedKey = remember { settingsCategoryContainerSharedKey("focus_tracking") }
+                )
+
+                Spacer(modifier = Modifier.height(4.dp))
+                SettingsActionItem(
+                    title = strings.t(com.etrisad.zenith.i18n.StringKey.Hub.notificationsOverlays),
+                    summary = strings.t(com.etrisad.zenith.i18n.StringKey.Hub.notificationsOverlaysSummary),
+                    onClick = { navController.navigate(Screen.SettingsCategory.createRoute("notifications_overlays")) },
+                    icon = ZenithIcons.NotificationsActive,
+                    shape = RoundedCornerShape(8.dp),
+                    containerSharedKey = remember { settingsCategoryContainerSharedKey("notifications_overlays") }
                 )
                 
                 Spacer(modifier = Modifier.height(4.dp))

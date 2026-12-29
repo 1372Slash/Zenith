@@ -197,6 +197,7 @@ private fun isDeepRoute(route: String?): Boolean {
         route == Screen.ScreenTimeDebug.route ||
         route.startsWith("overlay_appearance") ||
         route.startsWith("liquid_glass_customizer") ||
+        route.startsWith("hud_appearance") ||
         route.startsWith("settings_category") ||
         route.startsWith("language_settings") ||
         route.startsWith("translation_") ||
@@ -2192,6 +2193,20 @@ fun MainScreen(
                         val sharedOrigin = backStackEntry.arguments?.getString("origin")
                         CompositionLocalProvider(LocalSharedTransitionAnimationScope provides this) {
                             com.etrisad.zenith.ui.screens.settings.LiquidGlassCustomizerScreen(
+                                repository = userPreferencesRepository,
+                                onBack = { navController.popBackStack() },
+                                innerPadding = innerPadding,
+                                sharedOrigin = sharedOrigin
+                            )
+                        }
+                    }
+                    composable(
+                        route = Screen.HudAppearance.route,
+                        arguments = originNavArgs
+                    ) { backStackEntry ->
+                        val sharedOrigin = backStackEntry.arguments?.getString("origin")
+                        CompositionLocalProvider(LocalSharedTransitionAnimationScope provides this) {
+                            com.etrisad.zenith.ui.screens.settings.HudAppearanceScreen(
                                 repository = userPreferencesRepository,
                                 onBack = { navController.popBackStack() },
                                 innerPadding = innerPadding,

@@ -4,7 +4,8 @@ import com.etrisad.zenith.R
 import com.etrisad.zenith.ui.navigation.Screen
 import com.etrisad.zenith.ui.screens.profile.ProfileTier
 
-private const val FEATURES_ROUTE = "settings_category/Features"
+private const val PROTECTION_ROUTE = "settings_category/protection"
+private const val FOCUS_TRACKING_ROUTE = "settings_category/focus_tracking"
 private const val APPEARANCE_ROUTE = "settings_category/Appearance"
 private const val DATA_ROUTE = "settings_category/Data Management"
 
@@ -129,7 +130,7 @@ val guideChapters: List<GuideChapter> = listOf(
                 chapterId = "the_pause",
                 titleRes = R.string.onboarding_step_mindful_title,
                 bodyRes = R.string.onboarding_step_mindful_body,
-                route = FEATURES_ROUTE,
+                route = PROTECTION_ROUTE,
                 targetId = "features.mindful_gateway"
             ),
             GuideStep(
@@ -137,7 +138,7 @@ val guideChapters: List<GuideChapter> = listOf(
                 chapterId = "the_pause",
                 titleRes = R.string.onboarding_step_pause_point_title,
                 bodyRes = R.string.onboarding_step_pause_point_body,
-                route = FEATURES_ROUTE,
+                route = PROTECTION_ROUTE,
                 targetId = "features.pause_point"
             ),
             GuideStep(
@@ -145,7 +146,7 @@ val guideChapters: List<GuideChapter> = listOf(
                 chapterId = "the_pause",
                 titleRes = R.string.onboarding_step_reels_title,
                 bodyRes = R.string.onboarding_step_reels_body,
-                route = FEATURES_ROUTE,
+                route = PROTECTION_ROUTE,
                 targetId = "features.reels_shield"
             ),
             GuideStep(
@@ -153,7 +154,7 @@ val guideChapters: List<GuideChapter> = listOf(
                 chapterId = "the_pause",
                 titleRes = R.string.onboarding_step_early_kick_title,
                 bodyRes = R.string.onboarding_step_early_kick_body,
-                route = FEATURES_ROUTE,
+                route = PROTECTION_ROUTE,
                 targetId = "features.early_kick"
             ),
             GuideStep(
@@ -161,7 +162,7 @@ val guideChapters: List<GuideChapter> = listOf(
                 chapterId = "the_pause",
                 titleRes = R.string.onboarding_step_eye_care_title,
                 bodyRes = R.string.onboarding_step_eye_care_body,
-                route = FEATURES_ROUTE,
+                route = FOCUS_TRACKING_ROUTE,
                 targetId = "features.eye_care"
             )
         ),
@@ -190,7 +191,7 @@ val guideChapters: List<GuideChapter> = listOf(
                 chapterId = "the_clock",
                 titleRes = R.string.onboarding_step_pomodoro_title,
                 bodyRes = R.string.onboarding_step_pomodoro_body,
-                route = FEATURES_ROUTE,
+                route = FOCUS_TRACKING_ROUTE,
                 targetId = "features.pomodoro"
             ),
             GuideStep(
@@ -198,7 +199,7 @@ val guideChapters: List<GuideChapter> = listOf(
                 chapterId = "the_clock",
                 titleRes = R.string.onboarding_step_grace_title,
                 bodyRes = R.string.onboarding_step_grace_body,
-                route = FEATURES_ROUTE,
+                route = FOCUS_TRACKING_ROUTE,
                 targetId = "features.grace_period"
             ),
             GuideStep(
@@ -206,7 +207,7 @@ val guideChapters: List<GuideChapter> = listOf(
                 chapterId = "the_clock",
                 titleRes = R.string.onboarding_step_lockdown_title,
                 bodyRes = R.string.onboarding_step_lockdown_body,
-                route = FEATURES_ROUTE,
+                route = PROTECTION_ROUTE,
                 targetId = "features.lockdown"
             ),
             GuideStep(
@@ -260,7 +261,7 @@ val guideChapters: List<GuideChapter> = listOf(
                 chapterId = "the_mirror",
                 titleRes = R.string.onboarding_step_websites_title,
                 bodyRes = R.string.onboarding_step_websites_body,
-                route = FEATURES_ROUTE,
+                route = FOCUS_TRACKING_ROUTE,
                 targetId = "features.website_tracking"
             )
         ),

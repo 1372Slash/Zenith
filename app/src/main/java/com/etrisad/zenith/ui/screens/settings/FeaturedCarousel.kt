@@ -66,13 +66,13 @@ fun FeaturedCarousel(
                 title = "Total Usage Pill",
                 description = "Monitor your day with a tiny floating pill",
                 icon = ZenithIcons.TrackChanges,
-                onClick = { onNavigate(Screen.SettingsCategory.createRoute("Features")) }
+                onClick = { onNavigate(Screen.SettingsCategory.createRoute("notifications_overlays")) }
             ),
             FeaturedItem(
                 title = "Audio Focus Intercept",
                 description = "Auto-pause music when apps are blocked",
                 icon = ZenithIcons.VolumeUp,
-                onClick = { onNavigate(Screen.SettingsCategory.createRoute("Features")) }
+                onClick = { onNavigate(Screen.SettingsCategory.createRoute("notifications_overlays")) }
             ),
             FeaturedItem(
                 title = "Goal Caller Overlay",
@@ -90,16 +90,16 @@ fun FeaturedCarousel(
                 title = "Early Kick Feature",
                 description = "Build mindfulness by exiting apps early",
                 icon = ZenithIcons.ExitToApp,
-                onClick = { onNavigate(Screen.SettingsCategory.createRoute("Features")) }
+                onClick = { onNavigate(Screen.SettingsCategory.createRoute("protection")) }
             ),
             FeaturedItem(
                 title = "Session Overlay",
                 description = "Track app usage with a floating pill",
                 icon = ZenithIcons.VideoLabel,
-                onClick = { onNavigate(Screen.SettingsCategory.createRoute("Features")) }
+                onClick = { onNavigate(Screen.HudAppearance.createRoute()) }
             ),
             FeaturedItem(
-                title = "Floating Tab Bar",
+                title = "Floating Navigation Bar",
                 description = "Enable a modern navigation experience",
                 icon = ZenithIcons.MoreHoriz,
                 onClick = { onNavigate(Screen.SettingsCategory.createRoute("Appearance")) }
@@ -120,7 +120,7 @@ fun FeaturedCarousel(
                 title = "Mindful Gateway",
                 description = "Breathe before you scroll impulsively",
                 icon = ZenithIcons.AutoFixHigh,
-                onClick = { onNavigate(Screen.SettingsCategory.createRoute("Features")) }
+                onClick = { onNavigate(Screen.SettingsCategory.createRoute("protection")) }
             ),
             FeaturedItem(
                 title = "Bedtime Guard",

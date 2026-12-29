@@ -245,6 +245,9 @@ object AppSharedTransition {
 
     const val ORIGIN_HOME_QUICK_ACTION = "home_quick_action"
     const val ORIGIN_SETTINGS_FEATURES = "settings_features"
+    const val ORIGIN_SETTINGS_PROTECTION = "settings_protection"
+    const val ORIGIN_SETTINGS_FOCUS_TRACKING = "settings_focus_tracking"
+    const val ORIGIN_SETTINGS_NOTIFICATIONS = "settings_notifications"
     const val ORIGIN_HOME_TOP_APPS_LIST = "home_top_apps_list"
     const val ORIGIN_SETTINGS_APPEARANCE = "settings_appearance"
     const val ORIGIN_SETTINGS_ABOUT = "settings_about"
@@ -460,6 +463,7 @@ object AppSharedTransition {
                 route.startsWith("translation_languages") ||
                 route.startsWith("overlay_appearance") ||
                 route.startsWith("liquid_glass_customizer") ||
+                route.startsWith("hud_appearance") ||
                 route.startsWith("gs_flex_customizer") -> {
                 val origin = args?.getString("origin").orEmpty()
                 val screenId = route.substringBefore("?")
@@ -527,6 +531,7 @@ object AppSharedTransition {
             route.startsWith("translation_strings") ||
             route.startsWith("overlay_appearance") ||
             route.startsWith("liquid_glass_customizer") ||
+            route.startsWith("hud_appearance") ||
             route.startsWith("gs_flex_customizer") ||
             route.startsWith("search")
     }

@@ -28,6 +28,7 @@ object FeatureInfoRegistry {
         route?.startsWith("pause_point_type") == true -> pausePointType
         route?.startsWith("overlay_appearance") == true -> overlayAppearance
         route?.startsWith("liquid_glass_customizer") == true -> liquidGlassCustomizer
+        route?.startsWith("hud_appearance") == true -> hudAppearance
         route?.startsWith("gs_flex_customizer") == true -> gsFlexCustomizer
         route == Screen.DatabaseDebug.route -> databaseDebug
         route == Screen.DataRepairment.route -> dataRepairment
@@ -38,7 +39,9 @@ object FeatureInfoRegistry {
         route?.startsWith("translation_languages") == true -> translationLanguages
         route?.startsWith("translation_strings") == true -> translationStrings
         route?.startsWith("settings_category") == true -> when (category?.lowercase()) {
-            "features" -> featuresCategory
+            "features", "protection" -> protectionCategory
+            "focus_tracking" -> focusTrackingCategory
+            "notifications_overlays" -> notificationsOverlaysCategory
             "appearance" -> appearanceCategory
             "performance" -> performanceCategory
             "privacy" -> privacyCategory
@@ -518,6 +521,22 @@ object FeatureInfoRegistry {
         )
     )
 
+    private val hudAppearance = FeatureInfo(
+        title = "HUD Appearance",
+        summary = "Customize the floating Session Usage HUD size and opacity against a live preview of your wallpaper.",
+        sections = listOf(
+            FeatureInfoSections.whatItDoes(
+                "Lets you toggle the floating Session Usage Overlay and tune how large and opaque the HUD pill looks while an app is allowed."
+            ),
+            FeatureInfoSections.whatYoullSee(
+                "A live wallpaper preview card with the floating circular progress HUD, plus Size and Opacity sliders and a Reset pill."
+            ),
+            FeatureInfoSections.tips(
+                "Lower opacity slightly if you want the timer visible without distracting from reading or videos."
+            )
+        )
+    )
+
     private val gsFlexCustomizer = FeatureInfo(
         title = "GS Flex Designer",
         summary = "Live-tune Zenith's variable Google Sans Flex typography, style by style.",
@@ -536,21 +555,55 @@ object FeatureInfoRegistry {
         )
     )
 
-    private val featuresCategory = FeatureInfo(
-        title = "Features",
-        summary = "Toggle Zenith's behavioral modules: interface overlays, notifications, entry control, triggers, and tracking.",
+    private val protectionCategory = FeatureInfo(
+        title = "Protection",
+        summary = "Configure app friction shields, anti-bypass protections, and website blocking rules.",
         sections = listOf(
             FeatureInfoSections.whatItDoes(
-                "Interface Overlays: total usage pill, session HUD, usage glimpse, and current calendar event.",
-                "Entry Control: Mindful Gateway pauses before opening apps; Incentive Lock unlocks shields progressively as goals complete.",
-                "Triggers: pause media on overlay, Early Kick before limit, battery reset tracking; plus website auto-tracking."
+                "App & Content Shields: Mindful Gateway pauses before opening apps, Pause Point adds unlock tasks, Reels Shield caps short videos, Redirect Shield swaps distracting apps, and Early Kick warns 5 minutes before a limit.",
+                "Strictness & Anti-Bypass: Lockdown freezes edits during scheduled hours, Tamper Protection guards against uninstalling, and Incentive Lock unlocks shields progressively via goals.",
+                "Website Blocking: filter adult content and block custom URL keywords."
             ),
             FeatureInfoSections.whatYoullSee(
-                "Grouped sections of switches and sub-settings, with links to Grace Period, Eye Care, Pomodoro, Lockdown, and Pause Point."
+                "Three grouped sections separating daily shields, strictness commitments, and web filters."
             ),
             FeatureInfoSections.tips(
-                "Incentive Lock gives bonus uses at 25%/50% goal completion; disabling it starts a 1-hour countdown you can still cancel.",
-                "Early Kick ejects you from an app 5 minutes before its limit, great as a warning system."
+                "Incentive Lock gives bonus uses at 25% and 50% goal completion. Disabling it starts a 1-hour countdown you can still cancel.",
+                "Turn on Mindful Gateway to configure shared defaults or exclude specific apps."
+            )
+        )
+    )
+
+    private val focusTrackingCategory = FeatureInfo(
+        title = "Focus & Stats",
+        summary = "Manage focus timers, scheduled breaks, eye rest reminders, and usage tracking preferences.",
+        sections = listOf(
+            FeatureInfoSections.whatItDoes(
+                "Focus & Breaks: run Pomodoro sessions, set daily Grace Period break windows, and enable 20-20-20 Eye Care reminders.",
+                "Usage & Insights: organize App Categories, auto-track website time, track usage since last charge, and format long durations as days and hours."
+            ),
+            FeatureInfoSections.whatYoullSee(
+                "Dedicated sub-screens for Pomodoro, Grace Period, Eye Care, and App Categories alongside tracking toggles."
+            ),
+            FeatureInfoSections.tips(
+                "Organizing App Categories makes Home trends and ambient glow colors more accurate."
+            )
+        )
+    )
+
+    private val notificationsOverlaysCategory = FeatureInfo(
+        title = "Alerts & HUD",
+        summary = "Control floating HUD overlays, overlay media behavior, persistent status notifications, and recap alerts.",
+        sections = listOf(
+            FeatureInfoSections.whatItDoes(
+                "Live HUD & Overlays: toggle Session Usage Overlay (with a live HUD Appearance customizer), Usage Glimpse, Total Usage Pill, current calendar event, and Pause Media on overlay.",
+                "Notifications & Recaps: choose persistent status notification mode and toggle Daily Focus Recap, Weekly Insight, Trend Milestones, and Monthly Recap alerts."
+            ),
+            FeatureInfoSections.whatYoullSee(
+                "Two sections separating on-screen overlays from notification alerts."
+            ),
+            FeatureInfoSections.tips(
+                "Enable Session Usage Overlay to unlock Customize HUD with a live wallpaper preview."
             )
         )
     )

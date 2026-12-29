@@ -90,6 +90,7 @@ fun ZenithHeader(
         currentRoute == Screen.ScreenTimeDebug.route ||
         currentRoute?.startsWith("overlay_appearance") == true ||
         currentRoute?.startsWith("liquid_glass_customizer") == true ||
+        currentRoute?.startsWith("hud_appearance") == true ||
         currentRoute?.startsWith("alarm") == true ||
         currentRoute?.startsWith("pomodoro") == true ||
         currentRoute?.startsWith("pause_point") == true ||
@@ -205,6 +206,7 @@ fun ZenithHeader(
                 currentRoute == Screen.ScreenTimeDebug.route -> "Usage Diagnostics"
                 currentRoute?.startsWith("overlay_appearance") == true -> "Overlay Appearance"
                 currentRoute?.startsWith("liquid_glass_customizer") == true -> "Liquid Glass"
+                currentRoute?.startsWith("hud_appearance") == true -> "HUD Appearance"
                 currentRoute?.startsWith("alarm") == true -> "Alarm"
                 currentRoute?.startsWith("pomodoro") == true -> "Pomodoro"
                 currentRoute?.startsWith("pause_point?") == true || currentRoute == "pause_point" -> "Pause Point"
@@ -219,7 +221,9 @@ fun ZenithHeader(
                     val raw = categoryName ?: ""
                     when (raw.lowercase()) {
                         "developer" -> "Developer"
-                        "features" -> "Features"
+                        "features", "protection" -> "Protection"
+                        "focus_tracking" -> "Focus & Stats"
+                        "notifications_overlays" -> "Alerts & HUD"
                         "appearance" -> "Appearance"
                         "performance" -> "Performance"
                         "data management" -> "Data Management"

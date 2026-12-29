@@ -133,6 +133,12 @@ sealed class Screen(
             else "liquid_glass_customizer?origin=${android.net.Uri.encode(sharedOrigin)}"
     }
 
+    object HudAppearance : Screen("hud_appearance?origin={origin}", "HUD Appearance", ZenithIcons.Timer) {
+        fun createRoute(sharedOrigin: String? = null): String =
+            if (sharedOrigin.isNullOrBlank()) "hud_appearance"
+            else "hud_appearance?origin=${android.net.Uri.encode(sharedOrigin)}"
+    }
+
     object SettingsCategory : Screen("settings_category/{category}", "Settings", ZenithIcons.Settings) {
         fun createRoute(category: String) = "settings_category/$category"
     }
