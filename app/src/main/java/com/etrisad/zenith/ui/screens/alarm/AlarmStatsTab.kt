@@ -99,7 +99,6 @@ fun AlarmStatsTabContent(
     val singleShape = RoundedCornerShape(28.dp)
     val containerColor = MaterialTheme.colorScheme.surfaceContainerLow
 
-    // Build 7-day daily wake duration history for UsageHistoryCard
     val entriesByDay = remember(entries) {
         entries.groupBy { entry ->
             val ts = if (entry.dismissedAtMs > 0L) entry.dismissedAtMs else entry.timestampMs
@@ -123,7 +122,6 @@ fun AlarmStatsTabContent(
         }
     }
 
-    // LongTermSection state (Monthly / Yearly)
     var selectedRange by remember { mutableStateOf(StatsRange.MONTHLY) }
     var periodOffset by remember { mutableIntStateOf(0) }
 
@@ -168,7 +166,6 @@ fun AlarmStatsTabContent(
         modifier = modifier.fillMaxSize(),
         contentPadding = contentPadding
     ) {
-        // 1. Overview CardGroup Stack (Timing + Optional Sentinel + 7-Day Bar Graph)
         item(key = "wake_overview_timing") {
             CardGroup(shape = topShape, containerColor = containerColor) {
                 Column(
@@ -283,7 +280,6 @@ fun AlarmStatsTabContent(
             Spacer(modifier = Modifier.height(16.dp))
         }
 
-        // 2. Long-Term Calendar Heatmap & Range Switcher (Zenith's native LongTermSection)
         item(key = "wake_long_term") {
             CardGroup(shape = singleShape, containerColor = containerColor) {
                 LongTermSection(
@@ -337,7 +333,6 @@ fun AlarmStatsTabContent(
             Spacer(modifier = Modifier.height(16.dp))
         }
 
-        // 3. Recent Alarm Sessions (Segmented CardGroup list)
         item(key = "recent_wakes_header") {
             Text(
                 text = "Recent Alarms",
@@ -427,7 +422,11 @@ fun AlarmStatsTabContent(
                         if (entry.usedSentinel && entry.readinessScore > 0) {
                             Spacer(modifier = Modifier.height(4.dp))
                             Text(
-                                text = "${entry.readinessScore}%",
+                                text = if (entry.snoozeCount > 0) {
+                                    "${entry.readinessScore}% · ${entry.snoozeCount} snooze"
+                                } else {
+                                    "${entry.readinessScore}%"
+                                },
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.primary

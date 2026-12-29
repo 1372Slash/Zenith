@@ -37,9 +37,7 @@ class AlarmWatchdogWorker(
             val now = System.currentTimeMillis()
             val windowMs = 15 * 60 * 1000L
             val lastDismiss = AlarmBroadcastReceiver.lastDismissAt(applicationContext)
-            if (lastDismiss > 0L && now - lastDismiss < windowMs) {
-                return Result.success()
-            }
+            val recentlyDismissed = lastDismiss > 0L && now - lastDismiss < windowMs
             for (alarm in enabledAlarms) {
                 if (AlarmOverlayActivity.isShowing) break
                 val lastHandled = AlarmBroadcastReceiver.lastHandledAt(
@@ -47,6 +45,28 @@ class AlarmWatchdogWorker(
                     alarm.timeString,
                     alarm.id
                 )
+                val pendingSnooze = AlarmBroadcastReceiver.getPendingSnooze(
+                    applicationContext,
+                    alarm.timeString,
+                    alarm.id
+                )
+                val shouldTriggerSnooze = com.etrisad.zenith.util.AlarmSchedulePolicy.shouldWatchdogTriggerMissedSnooze(
+                    alarm = alarm,
+                    pendingSnooze = pendingSnooze,
+                    nowMillis = now,
+                    lastHandledAtMs = lastHandled,
+                    windowMs = windowMs
+                )
+                if (shouldTriggerSnooze) {
+                    fireMissedAlarmNotification(
+                        alarmTime = alarm.timeString,
+                        alarmId = alarm.id,
+                        snoozeCount = pendingSnooze?.snoozeCount ?: 0
+                    )
+                    continue
+                }
+                if (recentlyDismissed) continue
+
                 val scheduledTriggerAt = AlarmBroadcastReceiver.scheduledTriggerAt(
                     applicationContext,
                     alarm.timeString,
@@ -57,7 +77,8 @@ class AlarmWatchdogWorker(
                     nowMillis = now,
                     lastHandledAtMs = lastHandled,
                     scheduledTriggerAtMs = scheduledTriggerAt,
-                    windowMs = windowMs
+                    windowMs = windowMs,
+                    pendingSnoozeTriggerAtMs = pendingSnooze?.triggerAtMillis ?: 0L
                 )
                 if (shouldTrigger) {
                     fireMissedAlarmNotification(alarm.timeString, alarm.id)
@@ -69,7 +90,11 @@ class AlarmWatchdogWorker(
         }
     }
 
-    private fun fireMissedAlarmNotification(alarmTime: String, alarmId: Long = 0L) {
+    private fun fireMissedAlarmNotification(
+        alarmTime: String,
+        alarmId: Long = 0L,
+        snoozeCount: Int = 0
+    ) {
         try {
             val channelId = "zenith_alarm_channel"
             val manager = applicationContext.getSystemService(NotificationManager::class.java)
@@ -97,6 +122,7 @@ class AlarmWatchdogWorker(
             val activityIntent = Intent(applicationContext, AlarmOverlayActivity::class.java).apply {
                 putExtra(AlarmOverlayActivity.EXTRA_ALARM_TIME, alarmTime)
                 if (alarmId > 0L) putExtra(AlarmBroadcastReceiver.EXTRA_ALARM_ID, alarmId)
+                if (snoozeCount > 0) putExtra(AlarmOverlayActivity.EXTRA_SNOOZE_COUNT, snoozeCount)
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)
             }
             val requestCode = 30000 + ((alarmTime.hashCode() and 0x7fffffff) % 10000) +
@@ -107,7 +133,7 @@ class AlarmWatchdogWorker(
             )
 
             val builder = NotificationCompat.Builder(applicationContext, channelId)
-                .setContentTitle("Missed Alarm")
+                .setContentTitle(if (snoozeCount > 0) "Missed Snoozed Alarm" else "Missed Alarm")
                 .setContentText("It's $alarmTime!")
                 .setSmallIcon(R.drawable.ic_flag)
                 .setPriority(NotificationCompat.PRIORITY_HIGH)

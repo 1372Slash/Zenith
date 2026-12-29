@@ -63,6 +63,7 @@ class AlarmPlaybackService : Service() {
 
     private var alarmTime: String = "07:00"
     private var alarmId: Long = 0L
+    private var snoozeCount: Int = 0
     private var testAlarmJson: String? = null
 
     private fun resolveTestAlarm(): com.etrisad.zenith.data.model.AlarmItem? {
@@ -96,11 +97,12 @@ class AlarmPlaybackService : Service() {
         val newAlarmTime = intent.getStringExtra(EXTRA_ALARM_TIME) ?: alarmTime
         alarmTime = newAlarmTime
         alarmId = intent.getLongExtra(EXTRA_ALARM_ID, 0L)
+        snoozeCount = intent.getIntExtra(EXTRA_SNOOZE_COUNT, 0).coerceAtLeast(0)
         testAlarmJson = intent.getStringExtra(EXTRA_TEST_ALARM_JSON)
         isPreWakePrimer = intent.getBooleanExtra(EXTRA_IS_PRE_WAKE_PRIMER, false)
         hasCrossfadedToMelodic = false
 
-        startForeground(NOTIFICATION_ID, buildForegroundNotification(alarmTime, alarmId))
+        startForeground(NOTIFICATION_ID, buildForegroundNotification(alarmTime, alarmId, snoozeCount))
 
         isAlarmActive = true
         _isPlaying.value = true
@@ -139,7 +141,11 @@ class AlarmPlaybackService : Service() {
         return START_NOT_STICKY
     }
 
-    private fun buildForegroundNotification(alarmTime: String, alarmId: Long = 0L): android.app.Notification {
+    private fun buildForegroundNotification(
+        alarmTime: String,
+        alarmId: Long = 0L,
+        snoozeCount: Int = 0
+    ): android.app.Notification {
         val channelId = "zenith_alarm_playback_channel"
         val manager = getSystemService(NotificationManager::class.java)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -157,6 +163,8 @@ class AlarmPlaybackService : Service() {
         val openAlarmIntent = Intent(this, AlarmOverlayActivity::class.java).apply {
             putExtra(AlarmOverlayActivity.EXTRA_ALARM_TIME, alarmTime)
             if (alarmId > 0L) putExtra(EXTRA_ALARM_ID, alarmId)
+            if (snoozeCount > 0) putExtra(AlarmOverlayActivity.EXTRA_SNOOZE_COUNT, snoozeCount)
+            putExtra(AlarmOverlayActivity.EXTRA_FROM_NOTIFICATION, true)
             testAlarmJson?.let { putExtra(AlarmOverlayActivity.EXTRA_TEST_ALARM_JSON, it) }
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)
         }
@@ -493,7 +501,6 @@ class AlarmPlaybackService : Service() {
             if (preventVolumeDrop) {
                 audioManager.setStreamVolume(AudioManager.STREAM_ALARM, maxVol, 0)
             } else if (isTestMode) {
-                // In test mode, only raise volume if muted/barely audible so the user always hears the test
                 val minTestVol = (maxVol / 2).coerceAtLeast(1)
                 if (currentVol < minTestVol) {
                     audioManager.setStreamVolume(AudioManager.STREAM_ALARM, minTestVol, 0)
@@ -644,7 +651,6 @@ class AlarmPlaybackService : Service() {
         }
     }
 
-    /** Called by AlarmOverlayActivity when IMU detects phone pickup or user opens Neuro-Wake Gate. */
     fun onUserPickedUpPhone() {
         if (!isAlarmActive || hasCrossfadedToMelodic) return
         hasCrossfadedToMelodic = true
@@ -656,7 +662,6 @@ class AlarmPlaybackService : Service() {
         }
     }
 
-    /** Called when user recovers upright posture or responds sharply after an inertia spike. */
     fun onNeuroRecovered() {
         if (!isAlarmActive || hasCrossfadedToMelodic) return
         hasCrossfadedToMelodic = true
@@ -666,7 +671,6 @@ class AlarmPlaybackService : Service() {
         }
     }
 
-    /** Called when AdaptivePvtEngine detects sleep inertia lapses or phone drops flat during gate. */
     fun onNeuroInertiaOrPostureRelapse() {
         if (!isAlarmActive) return
         hasCrossfadedToMelodic = false
@@ -677,13 +681,11 @@ class AlarmPlaybackService : Service() {
         loomingHaptics?.triggerLoomingPulse(isDeviant = true)
     }
 
-    /** Fires paced Locus Coeruleus energizing breath haptics. */
     fun triggerBreathHaptic(isInhale: Boolean) {
         if (loomingHaptics == null) loomingHaptics = LoomingHapticsEngine(this)
         loomingHaptics?.triggerBreathCue(isInhale)
     }
 
-    /** Temporarily ducks alarm playback deeply while microphone listens for Speak Aloud / Breath. */
     fun setExternalDucking(ducked: Boolean) {
         sentinelSynthesizer?.setDucking(ducked = ducked, deepMicDuck = true)
         val vol = if (ducked) 0.04f else lastStartedAlarmVolume
@@ -745,6 +747,7 @@ class AlarmPlaybackService : Service() {
         const val EXTRA_ALARM_TIME = "extra_alarm_time"
         const val EXTRA_TEST_ALARM_JSON = "extra_test_alarm_json"
         const val EXTRA_ALARM_ID = "alarm_id"
+        const val EXTRA_SNOOZE_COUNT = "extra_snooze_count"
         const val EXTRA_IS_PRE_WAKE_PRIMER = "extra_is_pre_wake_primer"
         const val PLAYBACK_AUTO_STOP_MS = 10 * 60 * 1000L
         const val MAX_TTS_SPEAKS = 60
@@ -765,10 +768,11 @@ class AlarmPlaybackService : Service() {
         private val _sentinelPhase = MutableStateFlow(SentinelPhase.INACTIVE)
         val sentinelPhase: StateFlow<SentinelPhase> = _sentinelPhase
 
-        fun start(context: Context, alarmTime: String, alarmId: Long = 0L) {
+        fun start(context: Context, alarmTime: String, alarmId: Long = 0L, snoozeCount: Int = 0) {
             val intent = Intent(context, AlarmPlaybackService::class.java).apply {
                 putExtra(EXTRA_ALARM_TIME, alarmTime)
                 if (alarmId > 0L) putExtra(EXTRA_ALARM_ID, alarmId)
+                if (snoozeCount > 0) putExtra(EXTRA_SNOOZE_COUNT, snoozeCount)
             }
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 context.startForegroundService(intent)

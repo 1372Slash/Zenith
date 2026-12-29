@@ -6,24 +6,188 @@ import java.util.TimeZone
 
 object AlarmSchedulePolicy {
 
+    private const val REQUEST_CODE_NAMESPACE_START = 400_000_000
+    private const val REQUEST_CODE_SLOT_STRIDE = 200_000_000
+    private const val REQUEST_CODE_ID_OFFSET = 10_000
+    private const val REQUEST_CODE_ID_MASK = 0x1FFFFL
+    private const val MINUTES_PER_DAY = 24 * 60
+    const val EARLY_DELIVERY_GUARD_MS = 120_000L
+    const val DEFAULT_SNOOZE_OVERDUE_WINDOW_MS = 15 * 60 * 1000L
+    const val DEFAULT_SNOOZE_WATCHDOG_GRACE_MS = 60_000L
+
+    enum class AlarmRequestKind(val slot: Int) {
+        FIRE(0),
+        SNOOZE(1),
+        USAGE_CHECK(2),
+        RE_TRIGGER(3),
+        PRE_WAKE_PRIMER(4),
+        RELAPSE_CHECK(5),
+        RELAPSE_TIMEOUT(6),
+    }
+
     enum class FireDecision {
         FIRE,
         SKIP_AND_CANCEL,
         SKIP_OFF_DAY_AND_RESCHEDULE,
     }
 
-    /**
-     * Returns true if an alarm with [days] (using [Calendar.DAY_OF_WEEK], 1=Sun..7=Sat)
-     * is allowed to fire on [dayOfWeek]. An empty set denotes a one-time ("Once") alarm.
-     */
+    data class SnoozePlan(
+        val triggerAtMillis: Long,
+        val nextSnoozeCount: Int,
+        val effectiveDurationMinutes: Int,
+    )
+
+    data class PendingSnoozeState(
+        val alarmTime: String,
+        val alarmId: Long,
+        val triggerAtMillis: Long,
+        val snoozeCount: Int,
+    )
+
+    enum class PendingSnoozeDecision {
+        RE_ARM,
+        FIRE_IMMEDIATELY,
+        DISCARD,
+    }
+
+    fun requestCode(kind: AlarmRequestKind, alarmTime: String, alarmId: Long): Int {
+        val slotBase = REQUEST_CODE_NAMESPACE_START + kind.slot * REQUEST_CODE_SLOT_STRIDE
+        val parsed = parseHourMinute(alarmTime)
+        if (alarmId <= 0L) {
+            val timeOffset = if (parsed != null) {
+                parsed.first * 100 + parsed.second
+            } else {
+                2400 + ((alarmTime.hashCode() and 0x7fffffff) % 1000)
+            }
+            return slotBase + timeOffset
+        }
+        val lowBits = alarmId and REQUEST_CODE_ID_MASK
+        val highMix = ((alarmId ushr 17) * 2654435761L) and REQUEST_CODE_ID_MASK
+        val idBucket = (lowBits xor highMix).toInt()
+        val minuteBucket = if (parsed != null) {
+            parsed.first * 60 + parsed.second
+        } else {
+            (alarmTime.hashCode() and 0x7fffffff) % MINUTES_PER_DAY
+        }
+        return slotBase + REQUEST_CODE_ID_OFFSET + idBucket * MINUTES_PER_DAY + minuteBucket
+    }
+
+    fun resolveSnoozePlan(
+        currentSnoozeCount: Int,
+        snoozeDurationMinutes: Int,
+        snoozeMaxCount: Int,
+        nowMillis: Long = System.currentTimeMillis()
+    ): SnoozePlan? {
+        val safeCurrent = currentSnoozeCount.coerceAtLeast(0)
+        val canSnooze = snoozeMaxCount == Int.MAX_VALUE || (snoozeMaxCount > 0 && safeCurrent < snoozeMaxCount)
+        if (!canSnooze) return null
+        val effectiveDuration = snoozeDurationMinutes.coerceAtLeast(1)
+        return SnoozePlan(
+            triggerAtMillis = nowMillis + effectiveDuration * 60_000L,
+            nextSnoozeCount = safeCurrent + 1,
+            effectiveDurationMinutes = effectiveDuration
+        )
+    }
+
+    fun calculateNextRecurringTriggerAfterFire(
+        alarm: AlarmItem,
+        nowMillis: Long = System.currentTimeMillis(),
+        timeZone: TimeZone = TimeZone.getDefault()
+    ): Long? {
+        if (alarm.days.isEmpty()) return null
+        val first = calculateNextTriggerMillis(
+            alarmTime = alarm.timeString,
+            days = alarm.days,
+            second = alarm.second,
+            nowMillis = nowMillis,
+            timeZone = timeZone
+        ) ?: return null
+        return if (first - nowMillis <= EARLY_DELIVERY_GUARD_MS) {
+            calculateNextTriggerMillis(
+                alarmTime = alarm.timeString,
+                days = alarm.days,
+                second = alarm.second,
+                nowMillis = first + 1_000L,
+                timeZone = timeZone
+            )
+        } else {
+            first
+        }
+    }
+
+    fun evaluatePendingSnooze(
+        pending: PendingSnoozeState?,
+        alarm: AlarmItem?,
+        masterEnabled: Boolean,
+        nowMillis: Long = System.currentTimeMillis(),
+        maxOverdueWindowMs: Long = DEFAULT_SNOOZE_OVERDUE_WINDOW_MS
+    ): PendingSnoozeDecision {
+        if (!masterEnabled || pending == null || alarm == null || !alarm.enabled) {
+            return PendingSnoozeDecision.DISCARD
+        }
+        if (pending.triggerAtMillis <= 0L || pending.snoozeCount <= 0) {
+            return PendingSnoozeDecision.DISCARD
+        }
+        if (pending.alarmId > 0L && (alarm.id != pending.alarmId || alarm.timeString != pending.alarmTime)) {
+            return PendingSnoozeDecision.DISCARD
+        }
+        if (pending.alarmId <= 0L && alarm.timeString != pending.alarmTime) {
+            return PendingSnoozeDecision.DISCARD
+        }
+        if (pending.triggerAtMillis > nowMillis) {
+            return PendingSnoozeDecision.RE_ARM
+        }
+        return if (nowMillis - pending.triggerAtMillis <= maxOverdueWindowMs) {
+            PendingSnoozeDecision.FIRE_IMMEDIATELY
+        } else {
+            PendingSnoozeDecision.DISCARD
+        }
+    }
+
+    fun evaluateSnoozeFire(
+        masterEnabled: Boolean,
+        alarm: AlarmItem?,
+        intentAlarmTime: String,
+        intentAlarmId: Long
+    ): FireDecision {
+        if (!masterEnabled) return FireDecision.SKIP_AND_CANCEL
+        if (alarm == null || !alarm.enabled) return FireDecision.SKIP_AND_CANCEL
+        if (intentAlarmId > 0L && alarm.timeString != intentAlarmTime) {
+            return FireDecision.SKIP_AND_CANCEL
+        }
+        return FireDecision.FIRE
+    }
+
+    fun shouldWatchdogTriggerMissedSnooze(
+        alarm: AlarmItem,
+        pendingSnooze: PendingSnoozeState?,
+        nowMillis: Long,
+        lastHandledAtMs: Long,
+        graceMs: Long = DEFAULT_SNOOZE_WATCHDOG_GRACE_MS,
+        windowMs: Long = DEFAULT_SNOOZE_OVERDUE_WINDOW_MS
+    ): Boolean {
+        if (!alarm.enabled || pendingSnooze == null) return false
+        if (pendingSnooze.triggerAtMillis <= 0L || pendingSnooze.snoozeCount <= 0) return false
+        if (pendingSnooze.alarmId > 0L && (pendingSnooze.alarmId != alarm.id || pendingSnooze.alarmTime != alarm.timeString)) {
+            return false
+        }
+        if (pendingSnooze.alarmId <= 0L && pendingSnooze.alarmTime != alarm.timeString) {
+            return false
+        }
+        if (nowMillis < pendingSnooze.triggerAtMillis + graceMs || nowMillis >= pendingSnooze.triggerAtMillis + windowMs) {
+            return false
+        }
+        if (lastHandledAtMs >= pendingSnooze.triggerAtMillis) {
+            return false
+        }
+        return true
+    }
+
     fun isScheduledForDay(days: Set<Int>, dayOfWeek: Int): Boolean {
         if (days.isEmpty()) return true
         return dayOfWeek in days
     }
 
-    /**
-     * Parses "HH:mm" into (hour, minute) or returns null when malformed.
-     */
     fun parseHourMinute(alarmTime: String): Pair<Int, Int>? {
         val parts = alarmTime.split(":")
         if (parts.size != 2) return null
@@ -33,11 +197,6 @@ object AlarmSchedulePolicy {
         return hour to minute
     }
 
-    /**
-     * Computes the next exact trigger timestamp strictly after [nowMillis] for [alarmTime],
-     * respecting recurring [days] (Calendar.SUNDAY..Calendar.SATURDAY). Returns null if
-     * [alarmTime] is malformed or [days] contains no valid Calendar day values.
-     */
     fun calculateNextTriggerMillis(
         alarmTime: String,
         days: Set<Int> = emptySet(),
@@ -75,25 +234,17 @@ object AlarmSchedulePolicy {
         return candidate.timeInMillis
     }
 
-    /**
-     * Evaluates whether [AlarmWatchdogWorker] should raise a missed-alarm alert at [nowMillis].
-     *
-     * Guards against:
-     * 1. Disabled alarms.
-     * 2. Recurring alarms on off days ([alarm.days] does not contain today's DAY_OF_WEEK).
-     * 3. Alarms scheduled for a future time (e.g. a "Once Tomorrow" alarm created shortly after
-     *    today's clock time, or a recurring alarm already rescheduled to a later day).
-     * 4. Alarms that already fired or were dismissed for today's occurrence.
-     */
     fun shouldWatchdogTriggerMissedAlarm(
         alarm: AlarmItem,
         nowMillis: Long,
         lastHandledAtMs: Long,
         scheduledTriggerAtMs: Long = 0L,
         windowMs: Long = 15 * 60 * 1000L,
-        timeZone: TimeZone = TimeZone.getDefault()
+        timeZone: TimeZone = TimeZone.getDefault(),
+        pendingSnoozeTriggerAtMs: Long = 0L
     ): Boolean {
         if (!alarm.enabled) return false
+        if (pendingSnoozeTriggerAtMs > nowMillis) return false
 
         val todayCal = Calendar.getInstance(timeZone).apply {
             timeInMillis = nowMillis
@@ -125,10 +276,6 @@ object AlarmSchedulePolicy {
         return true
     }
 
-    /**
-     * Validates an incoming ACTION_FIRE_ALARM broadcast against live persisted alarm state.
-     * Accounts for sub-minute early delivery right before midnight for a 00:00 alarm.
-     */
     fun evaluateFireAlarm(
         masterEnabled: Boolean,
         alarm: AlarmItem?,
@@ -145,7 +292,6 @@ object AlarmSchedulePolicy {
 
         val checkCal = Calendar.getInstance(timeZone).apply {
             timeInMillis = nowMillis
-            // Handle AlarmManager delivering a 00:00 alarm a few seconds early at 23:59.
             if (alarm.hour == 0 && alarm.minute == 0 &&
                 get(Calendar.HOUR_OF_DAY) == 23 && get(Calendar.MINUTE) == 59
             ) {
@@ -159,11 +305,6 @@ object AlarmSchedulePolicy {
         return FireDecision.FIRE
     }
 
-    /**
-     * Validates an incoming ACTION_PRE_WAKE_PRIMER broadcast against live persisted alarm state.
-     * Shifts evaluation forward by [alarm.neuroWakeConfig.preWakePrimerMinutes] so a late-night
-     * primer (e.g. Sunday 23:55 for a Monday 00:05 alarm) checks the target alarm's day of week.
-     */
     fun evaluatePreWakePrimer(
         masterEnabled: Boolean,
         alarm: AlarmItem?,

@@ -180,6 +180,7 @@
             android:exported="false">
             <intent-filter>
                 <action android:name="com.etrisad.zenith.action.FIRE_ALARM" />
+                <action android:name="com.etrisad.zenith.action.SNOOZE_ALARM" />
                 <action android:name="com.etrisad.zenith.action.CHECK_USAGE" />
                 <action android:name="com.etrisad.zenith.action.RE_TRIGGER_ALARM" />
                 <action android:name="com.etrisad.zenith.action.PRE_WAKE_PRIMER" />

@@ -1244,23 +1244,25 @@ private suspend fun rescheduleAlarms(
     masterEnabled: Boolean
 ) = withContext(Dispatchers.IO) {
     val alarms = preferencesRepository.getAlarmsSnapshot()
-    AlarmBroadcastReceiver.cancelAlarm(context)
-    for (alarm in alarms) {
-        AlarmBroadcastReceiver.cancelAlarm(context, alarm.timeString, alarm.id)
+    if (!masterEnabled) {
+        AlarmBroadcastReceiver.cancelAlarm(context)
+        for (alarm in alarms) {
+            AlarmBroadcastReceiver.cancelAlarm(context, alarm.timeString, alarm.id)
+        }
+        try {
+            AlarmBroadcastReceiver.cancelAllAlarmNotifications(context)
+        } catch (_: Exception) { }
+        return@withContext
     }
-    try {
-        AlarmBroadcastReceiver.cancelAllAlarmNotifications(context)
-    } catch (_: Exception) { }
 
-    if (masterEnabled) {
-        val enabledAlarms = alarms.filter { it.enabled }
-        for (alarm in enabledAlarms) {
-            try {
-                val primerMin = if (alarm.neuroWakeConfig.enabled) alarm.neuroWakeConfig.preWakePrimerMinutes else 0
-                AlarmBroadcastReceiver.scheduleAlarm(
-                    context, alarm.timeString, alarm.days, alarm.id, alarm.second, primerMin
-                )
-            } catch (_: Exception) { }
+    for (alarm in alarms) {
+        if (!alarm.enabled) {
+            AlarmBroadcastReceiver.cancelAlarm(context, alarm.timeString, alarm.id)
         }
     }
+    val enabledAlarms = alarms.filter { it.enabled }
+    AlarmBroadcastReceiver.rescheduleAllAlarms(context, enabledAlarms)
+    try {
+        AlarmBroadcastReceiver.cancelMissedAlarmNotification(context)
+    } catch (_: Exception) { }
 }
