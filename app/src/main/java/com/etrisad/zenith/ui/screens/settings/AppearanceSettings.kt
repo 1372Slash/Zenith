@@ -1,7 +1,13 @@
 package com.etrisad.zenith.ui.screens.settings
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
@@ -34,7 +40,11 @@ import com.etrisad.zenith.ui.components.ZenithToggleButtonGroup
 import com.etrisad.zenith.ui.components.ZenithToggleOption
 import com.etrisad.zenith.ui.components.settingsSubScreenContainerSharedKey
 import com.etrisad.zenith.ui.onboarding.onboardingAnchor
+import com.etrisad.zenith.ui.theme.LiquidGlassConfig
 import com.etrisad.zenith.ui.theme.ZenithMotion
+import com.etrisad.zenith.ui.theme.zenithLiquidGlass
+import com.kyant.backdrop.backdrops.layerBackdrop
+import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import kotlinx.coroutines.delay
 import com.etrisad.zenith.ui.icons.ZenithIcon
 import com.etrisad.zenith.ui.icons.ZenithIcons
@@ -46,6 +56,12 @@ fun AppearanceSettings(
     onFontChange: (FontOption) -> Unit,
     onDynamicColorChange: (Boolean) -> Unit,
     onExpressiveColorsChange: (Boolean) -> Unit,
+    onLiquidGlassEnabledChange: (Boolean) -> Unit = {},
+    onLiquidGlassBlurChange: (Float) -> Unit = {},
+    onLiquidGlassRefractionChange: (Float) -> Unit = {},
+    onLiquidGlassVibranceChange: (Float) -> Unit = {},
+    onLiquidGlassPrismChange: (Boolean) -> Unit = {},
+    onLiquidGlassReset: () -> Unit = {},
     onHeroGradientBallsChange: (Boolean) -> Unit,
     onHeroBallsIdleAnimationChange: (Boolean) -> Unit,
     onHeroAmbientGlowScaleChange: (Float) -> Unit,
@@ -127,6 +143,121 @@ fun AppearanceSettings(
             shape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp),
             enabled = preferences.heroGradientBallsEnabled
         )
+
+        Spacer(modifier = Modifier.height(16.dp))
+        PreferenceCategory(title = "Liquid Glass")
+
+        val liquidGlassToggleBottomRadius by animateDpAsState(
+            targetValue = if (preferences.liquidGlassEnabled) 8.dp else 24.dp,
+            animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+            label = "liquidGlassToggleBottomRadius"
+        )
+        SettingsToggle(
+            title = "Liquid Glass",
+            description = "Translucent glass effect on floating bars, header buttons, FABs, and pop-ups",
+            checked = preferences.liquidGlassEnabled,
+            onCheckedChange = onLiquidGlassEnabledChange,
+            icon = ZenithIcons.WaterDrop,
+            shape = RoundedCornerShape(
+                topStart = 24.dp,
+                topEnd = 24.dp,
+                bottomStart = liquidGlassToggleBottomRadius,
+                bottomEnd = liquidGlassToggleBottomRadius
+            )
+        )
+
+        var glassBlurSlider by remember(preferences.liquidGlassBlurDp) {
+            mutableFloatStateOf(preferences.liquidGlassBlurDp)
+        }
+        var glassRefractionSlider by remember(preferences.liquidGlassRefraction) {
+            mutableFloatStateOf(preferences.liquidGlassRefraction)
+        }
+        var glassVibranceSlider by remember(preferences.liquidGlassVibrance) {
+            mutableFloatStateOf(preferences.liquidGlassVibrance)
+        }
+        val liveGlassConfig = LiquidGlassConfig(
+            enabled = true,
+            frostBlurDp = glassBlurSlider,
+            refractionScale = glassRefractionSlider,
+            vibrance = glassVibranceSlider,
+            chromaticAberration = preferences.liquidGlassPrism
+        )
+
+        AnimatedVisibility(
+            visible = preferences.liquidGlassEnabled,
+            enter = fadeIn() + expandVertically(expandFrom = Alignment.Top),
+            exit = fadeOut() + shrinkVertically(shrinkTowards = Alignment.Top)
+        ) {
+            Column {
+                Spacer(modifier = Modifier.height(4.dp))
+                LiquidGlassPreviewCard(
+                    config = liveGlassConfig,
+                    onReset = {
+                        glassBlurSlider = LiquidGlassConfig.DEFAULT_BLUR_DP
+                        glassRefractionSlider = LiquidGlassConfig.DEFAULT_REFRACTION
+                        glassVibranceSlider = LiquidGlassConfig.DEFAULT_VIBRANCE
+                        onLiquidGlassReset()
+                    },
+                    shape = RoundedCornerShape(8.dp)
+                )
+
+                Spacer(modifier = Modifier.height(4.dp))
+                LiquidGlassSliderCard(
+                    title = "Glass Frost",
+                    description = "Softens what shows through behind the glass",
+                    icon = ZenithIcons.Opacity,
+                    leadingIcon = ZenithIcons.Visibility,
+                    trailingIcon = ZenithIcons.Opacity,
+                    value = glassBlurSlider,
+                    valueRange = 0f..24f,
+                    valueLabel = if (glassBlurSlider < 0.5f) "Clear" else "${glassBlurSlider.toInt()} dp",
+                    onValueChange = { glassBlurSlider = it },
+                    onValueChangeFinished = { onLiquidGlassBlurChange(glassBlurSlider) },
+                    shape = RoundedCornerShape(8.dp)
+                )
+
+                Spacer(modifier = Modifier.height(4.dp))
+                LiquidGlassSliderCard(
+                    title = "Lens Bend",
+                    description = "Controls how strongly glass edges bend the background",
+                    icon = ZenithIcons.AspectRatio,
+                    leadingIcon = ZenithIcons.ZoomOut,
+                    trailingIcon = ZenithIcons.ZoomIn,
+                    value = glassRefractionSlider,
+                    valueRange = 0f..2.0f,
+                    valueLabel = if (glassRefractionSlider < 0.05f) "Off"
+                        else String.format(java.util.Locale.US, "%.1fx", glassRefractionSlider),
+                    onValueChange = { glassRefractionSlider = it },
+                    onValueChangeFinished = { onLiquidGlassRefractionChange(glassRefractionSlider) },
+                    shape = RoundedCornerShape(8.dp)
+                )
+
+                Spacer(modifier = Modifier.height(4.dp))
+                LiquidGlassSliderCard(
+                    title = "Color Pop",
+                    description = "Boosts colors shining through the glass surface",
+                    icon = ZenithIcons.Contrast,
+                    leadingIcon = ZenithIcons.Contrast,
+                    trailingIcon = ZenithIcons.AutoAwesome,
+                    value = glassVibranceSlider,
+                    valueRange = 0.8f..2.0f,
+                    valueLabel = String.format(java.util.Locale.US, "%.1fx", glassVibranceSlider),
+                    onValueChange = { glassVibranceSlider = it },
+                    onValueChangeFinished = { onLiquidGlassVibranceChange(glassVibranceSlider) },
+                    shape = RoundedCornerShape(8.dp)
+                )
+
+                Spacer(modifier = Modifier.height(4.dp))
+                SettingsToggle(
+                    title = "Rainbow Edge",
+                    description = "Subtle prism shimmer along glass edges on Android 13+",
+                    checked = preferences.liquidGlassPrism,
+                    onCheckedChange = onLiquidGlassPrismChange,
+                    icon = ZenithIcons.AutoAwesome,
+                    shape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
+                )
+            }
+        }
 
         Spacer(modifier = Modifier.height(16.dp))
         PreferenceCategory(
@@ -211,6 +342,294 @@ fun AppearanceSettings(
             }
         )
 
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun LiquidGlassPreviewCard(
+    config: LiquidGlassConfig,
+    onReset: () -> Unit,
+    shape: Shape = RoundedCornerShape(8.dp)
+) {
+    val stageBg = MaterialTheme.colorScheme.surface
+    val previewBackdrop = rememberLayerBackdrop {
+        drawRect(stageBg)
+        drawContent()
+    }
+
+    Card(
+        shape = shape,
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+        ),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(40.dp)
+                        .background(
+                            MaterialTheme.colorScheme.primaryContainer,
+                            CircleShape
+                        ),
+                    contentAlignment = Alignment.Center
+                ) {
+                    ZenithIcon(
+                        symbol = ZenithIcons.WaterDrop,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                        modifier = Modifier.size(20.dp),
+                        filled = true
+                    )
+                }
+                Spacer(modifier = Modifier.width(16.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "Glass Preview",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Text(
+                        text = "Updates live as you adjust the controls below",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                if (!config.isDefault) {
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Surface(
+                        onClick = onReset,
+                        shape = CircleShape,
+                        color = MaterialTheme.colorScheme.primaryContainer
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            ZenithIcon(
+                                symbol = ZenithIcons.RestartAlt,
+                                contentDescription = "Reset",
+                                tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                modifier = Modifier.size(14.dp)
+                            )
+                            Text(
+                                text = "Reset",
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer
+                            )
+                        }
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(14.dp))
+
+            Surface(
+                shape = RoundedCornerShape(20.dp),
+                color = stageBg,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(84.dp)
+            ) {
+                Box(
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .layerBackdrop(previewBackdrop)
+                            .background(stageBg)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.CenterStart)
+                                .offset(x = 18.dp, y = (-6).dp)
+                                .size(56.dp)
+                                .clip(MaterialShapes.Sunny.toShape())
+                                .background(MaterialTheme.colorScheme.primary)
+                        )
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.Center)
+                                .offset(x = (-12).dp, y = 12.dp)
+                                .size(52.dp)
+                                .clip(MaterialShapes.Cookie9Sided.toShape())
+                                .background(MaterialTheme.colorScheme.tertiary)
+                        )
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.CenterEnd)
+                                .offset(x = (-22).dp, y = (-4).dp)
+                                .size(56.dp)
+                                .clip(MaterialShapes.Clover4Leaf.toShape())
+                                .background(MaterialTheme.colorScheme.secondary)
+                        )
+                        Row(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(horizontal = 20.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "ZENITH",
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Black,
+                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.72f)
+                            )
+                            Text(
+                                text = "GLASS",
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Black,
+                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.72f)
+                            )
+                        }
+                    }
+
+                    Row(
+                        modifier = Modifier
+                            .zenithLiquidGlass(
+                                shape = { RoundedCornerShape(100) },
+                                backdrop = previewBackdrop,
+                                config = config,
+                                enabled = true,
+                                refractionHeight = 16.dp,
+                                refractionAmount = 24.dp
+                            )
+                            .height(48.dp)
+                            .padding(horizontal = 24.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        ZenithIcon(
+                            symbol = ZenithIcons.WaterDrop,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.size(18.dp),
+                            filled = true
+                        )
+                        Text(
+                            text = "Liquid Glass",
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun LiquidGlassSliderCard(
+    title: String,
+    description: String,
+    icon: com.etrisad.zenith.ui.icons.MaterialSymbol,
+    leadingIcon: com.etrisad.zenith.ui.icons.MaterialSymbol,
+    trailingIcon: com.etrisad.zenith.ui.icons.MaterialSymbol,
+    value: Float,
+    valueRange: ClosedFloatingPointRange<Float>,
+    valueLabel: String,
+    onValueChange: (Float) -> Unit,
+    onValueChangeFinished: () -> Unit,
+    shape: Shape = RoundedCornerShape(8.dp)
+) {
+    Card(
+        shape = shape,
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+        ),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(40.dp)
+                        .background(
+                            MaterialTheme.colorScheme.primaryContainer,
+                            CircleShape
+                        ),
+                    contentAlignment = Alignment.Center
+                ) {
+                    ZenithIcon(
+                        symbol = icon,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+                Spacer(modifier = Modifier.width(16.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = title,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Text(
+                        text = description,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = valueLabel,
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.Black,
+                    color = MaterialTheme.colorScheme.primary
+                )
+            }
+            Spacer(modifier = Modifier.height(16.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                ZenithIcon(
+                    symbol = leadingIcon,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(20.dp)
+                )
+                Slider(
+                    value = value,
+                    onValueChange = onValueChange,
+                    onValueChangeFinished = onValueChangeFinished,
+                    valueRange = valueRange,
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(horizontal = 12.dp)
+                )
+                ZenithIcon(
+                    symbol = trailingIcon,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
+        }
     }
 }
 

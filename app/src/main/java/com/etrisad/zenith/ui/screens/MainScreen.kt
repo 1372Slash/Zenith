@@ -27,6 +27,14 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.luminance
+import com.etrisad.zenith.ui.theme.LiquidGlassConfig
+import com.etrisad.zenith.ui.theme.LocalLiquidGlassConfig
+import com.etrisad.zenith.ui.theme.LocalLiquidGlassEnabled
+import com.etrisad.zenith.ui.theme.LocalZenithBackdrop
+import com.etrisad.zenith.ui.theme.zenithLiquidGlass
+import com.kyant.backdrop.backdrops.layerBackdrop
+import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.Orientation
@@ -780,12 +788,36 @@ fun MainScreen(
             onDismissRequest = { showFeatureInfoSheet = false }
         )
     }
+    val mainBackgroundColor = MaterialTheme.colorScheme.background
+    val mainBackdrop = rememberLayerBackdrop {
+        drawRect(mainBackgroundColor)
+        drawContent()
+    }
+    val liquidGlassConfig = remember(
+        preferences.liquidGlassEnabled,
+        preferences.liquidGlassBlurDp,
+        preferences.liquidGlassRefraction,
+        preferences.liquidGlassVibrance,
+        preferences.liquidGlassPrism
+    ) {
+        LiquidGlassConfig(
+            enabled = preferences.liquidGlassEnabled,
+            frostBlurDp = preferences.liquidGlassBlurDp,
+            refractionScale = preferences.liquidGlassRefraction,
+            vibrance = preferences.liquidGlassVibrance,
+            chromaticAberration = preferences.liquidGlassPrism
+        )
+    }
+    val liquidGlassEnabled = liquidGlassConfig.enabled
     CompositionLocalProvider(
         LocalOnboardingTargets provides guideTargets,
         LocalOnboardingActions provides guideActions,
         LocalOnboardingScroll provides guideScroll,
         LocalSharedTransitionsEnabled provides sharedTransitionsEnabled,
-        LocalAnimationDurationScale provides animationDurationScale
+        LocalAnimationDurationScale provides animationDurationScale,
+        LocalLiquidGlassConfig provides liquidGlassConfig,
+        LocalLiquidGlassEnabled provides liquidGlassEnabled,
+        LocalZenithBackdrop provides if (liquidGlassEnabled) mainBackdrop else null
     ) {
     SharedTransitionLayout(modifier = Modifier.fillMaxSize()) {
         CompositionLocalProvider(LocalSharedTransitionScope provides this) {
@@ -1459,7 +1491,9 @@ fun MainScreen(
                 NavHost(
                     navController = navController,
                     startDestination = Screen.Home.route,
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .then(if (liquidGlassEnabled) Modifier.layerBackdrop(mainBackdrop) else Modifier),
                     enterTransition = {
                         val initialRoute = initialState.destination.route
                         val targetRoute = targetState.destination.route
@@ -2288,17 +2322,7 @@ fun MainScreen(
                                     Row(
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
-                                        HorizontalFloatingToolbar(
-                                            expanded = true,
-                                            modifier = Modifier
-                                                .animateContentSize()
-                                                .height(68.dp),
-                                            shape = RoundedCornerShape(100),
-                                            contentPadding = PaddingValues(horizontal = 4.dp, vertical = 8.dp),
-                                            colors = FloatingToolbarDefaults.standardFloatingToolbarColors(
-                                                toolbarContainerColor = MaterialTheme.colorScheme.primaryContainer
-                                            )
-                                        ) {
+                                        val navPillContent: @Composable RowScope.() -> Unit = {
                                             navItems.forEach { screen ->
                                                 val selected = activeTabRoute == screen.route
                                                 ShortNavigationBarItem(
@@ -2364,8 +2388,16 @@ fun MainScreen(
                                                         selectedIconColor = MaterialTheme.colorScheme.onPrimary,
                                                         selectedTextColorTopIconPosition = MaterialTheme.colorScheme.onPrimary,
                                                         selectedTextColorStartIconPosition = MaterialTheme.colorScheme.onPrimary,
-                                                        selectedIndicatorColor = MaterialTheme.colorScheme.primary,
-                                                        unselectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                                                        selectedIndicatorColor = if (liquidGlassEnabled) {
+                                                            MaterialTheme.colorScheme.primary.copy(alpha = 0.88f)
+                                                        } else {
+                                                            MaterialTheme.colorScheme.primary
+                                                        },
+                                                        unselectedIconColor = if (liquidGlassEnabled) {
+                                                            MaterialTheme.colorScheme.onSurface
+                                                        } else {
+                                                            MaterialTheme.colorScheme.onPrimaryContainer
+                                                        },
                                                         unselectedTextColor = Color.Transparent
                                                     ),
                                                     modifier = Modifier
@@ -2373,6 +2405,35 @@ fun MainScreen(
                                                         .fillMaxHeight()
                                                 )
                                             }
+                                        }
+
+                                        if (liquidGlassEnabled) {
+                                            Row(
+                                                modifier = Modifier
+                                                    .zenithLiquidGlass(
+                                                        shape = { RoundedCornerShape(100) },
+                                                        refractionHeight = 20.dp,
+                                                        refractionAmount = 28.dp
+                                                    )
+                                                    .animateContentSize()
+                                                    .height(68.dp)
+                                                    .padding(horizontal = 4.dp, vertical = 8.dp),
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                content = navPillContent
+                                            )
+                                        } else {
+                                            HorizontalFloatingToolbar(
+                                                expanded = true,
+                                                modifier = Modifier
+                                                    .animateContentSize()
+                                                    .height(68.dp),
+                                                shape = RoundedCornerShape(100),
+                                                contentPadding = PaddingValues(horizontal = 4.dp, vertical = 8.dp),
+                                                colors = FloatingToolbarDefaults.standardFloatingToolbarColors(
+                                                    toolbarContainerColor = MaterialTheme.colorScheme.primaryContainer
+                                                ),
+                                                content = navPillContent
+                                            )
                                         }
 
                                         androidx.compose.animation.AnimatedVisibility(
@@ -2417,7 +2478,13 @@ fun MainScreen(
                                 }
                             } else {
                                 NavigationBar(
-                                    containerColor = MaterialTheme.colorScheme.surface
+                                    modifier = Modifier.zenithLiquidGlass(
+                                        shape = { RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp) },
+                                        blurScale = 1.15f,
+                                        refractionHeight = 16.dp,
+                                        refractionAmount = 22.dp
+                                    ),
+                                    containerColor = if (liquidGlassEnabled) Color.Transparent else MaterialTheme.colorScheme.surface
                                 ) {
                                     navItems.forEach { screen ->
                                         val selected = activeTabRoute == screen.route
@@ -3042,14 +3109,35 @@ private fun FloatingSearchButton(
         label = "FloatingSearchCorner"
     )
 
+    val liquidGlassEnabled = LocalLiquidGlassEnabled.current
+    val isDark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
+    val buttonShape = RoundedCornerShape(cornerRadius)
+
     Surface(
         onClick = onClick,
         interactionSource = interactionSource,
         modifier = modifier
             .size(size)
-            .scale(scale),
-        shape = RoundedCornerShape(cornerRadius),
-        color = MaterialTheme.colorScheme.tertiaryContainer,
+            .then(
+                if (liquidGlassEnabled) {
+                    Modifier.zenithLiquidGlass(
+                        shape = { buttonShape },
+                        refractionHeight = 16.dp,
+                        refractionAmount = 24.dp,
+                        surfaceTint = MaterialTheme.colorScheme.tertiaryContainer.copy(
+                            alpha = if (isDark) 0.40f else 0.52f
+                        ),
+                        layerBlock = {
+                            scaleX = scale
+                            scaleY = scale
+                        }
+                    )
+                } else {
+                    Modifier.scale(scale)
+                }
+            ),
+        shape = buttonShape,
+        color = if (liquidGlassEnabled) Color.Transparent else MaterialTheme.colorScheme.tertiaryContainer,
         contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
         shadowElevation = 0.dp
     ) {

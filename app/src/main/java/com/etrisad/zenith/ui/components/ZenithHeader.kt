@@ -29,6 +29,8 @@ import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 import com.etrisad.zenith.ui.icons.ZenithIcon
 import com.etrisad.zenith.ui.icons.ZenithIcons
+import com.etrisad.zenith.ui.theme.LocalLiquidGlassEnabled
+import com.etrisad.zenith.ui.theme.zenithLiquidGlass
 
 private class SmoothedHeaderValues(
     val alpha: State<Float>,
@@ -107,13 +109,22 @@ fun ZenithHeader(
     val smoothedAlpha = smoothed.alpha
     val smoothedOffset = smoothed.offset
 
+    val liquidGlassEnabled = LocalLiquidGlassEnabled.current
     val topBgAlpha by animateFloatAsState(
-        targetValue = if (overMedia) 0.6f else 1f,
+        targetValue = when {
+            overMedia -> 0.55f
+            liquidGlassEnabled -> 0.72f
+            else -> 1f
+        },
         animationSpec = tween(durationMillis = 260, easing = FastOutSlowInEasing),
         label = "HeaderTopBgAlpha"
     )
     val midBgAlpha by animateFloatAsState(
-        targetValue = if (overMedia) 0.3f else 0.8f,
+        targetValue = when {
+            overMedia -> 0.25f
+            liquidGlassEnabled -> 0.35f
+            else -> 0.8f
+        },
         animationSpec = tween(durationMillis = 260, easing = FastOutSlowInEasing),
         label = "HeaderMidBgAlpha"
     )
@@ -366,8 +377,20 @@ fun ZenithHeader(
                     modifier = Modifier
                         .padding(start = 16.dp)
                         .size(48.dp)
+                        .then(
+                            if (liquidGlassEnabled) {
+                                Modifier.zenithLiquidGlass(
+                                    shape = { CircleShape },
+                                    refractionHeight = 14.dp,
+                                    refractionAmount = 20.dp
+                                )
+                            } else {
+                                Modifier
+                                    .clip(CircleShape)
+                                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
+                            }
+                        )
                         .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
                         .clickable(onClick = onBack),
                     contentAlignment = Alignment.Center
                 ) {
@@ -438,6 +461,17 @@ fun ZenithHeader(
                     onClick = onInfoClick,
                     modifier = Modifier
                         .size(48.dp)
+                        .then(
+                            if (liquidGlassEnabled) {
+                                Modifier.zenithLiquidGlass(
+                                    shape = { CircleShape },
+                                    refractionHeight = 14.dp,
+                                    refractionAmount = 20.dp
+                                )
+                            } else {
+                                Modifier
+                            }
+                        )
                         .clip(CircleShape)
                 ) {
                     ZenithIcon(

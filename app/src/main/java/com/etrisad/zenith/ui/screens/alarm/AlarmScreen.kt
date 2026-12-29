@@ -25,6 +25,11 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
+import com.etrisad.zenith.ui.theme.LocalLiquidGlassEnabled
+import com.etrisad.zenith.ui.theme.zenithLiquidGlass
+import com.kyant.backdrop.backdrops.layerBackdrop
+import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
@@ -217,10 +222,19 @@ fun AlarmScreen(
         featureContainerSharedKey("alarm", sharedOrigin)
     }
 
+    val liquidGlassEnabled = LocalLiquidGlassEnabled.current
+    val alarmBgColor = MaterialTheme.colorScheme.background
+    val alarmBackdrop = rememberLayerBackdrop {
+        drawRect(alarmBgColor)
+        drawContent()
+    }
+    val isDarkSurface = MaterialTheme.colorScheme.surface.luminance() < 0.5f
+
     SharedScreenContainer(key = sharedKey) { isExiting ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
+                .then(if (liquidGlassEnabled) Modifier.layerBackdrop(alarmBackdrop) else Modifier)
                 .sharedSkipToLookaheadSize()
                 .padding(horizontal = 16.dp)
         ) {
@@ -518,10 +532,29 @@ fun AlarmScreen(
                     animationSpec = spring(stiffness = Spring.StiffnessMediumLow)
                 ) + fadeOut()
             ) {
+                val fabShape = RoundedCornerShape(28.dp)
                 MediumFloatingActionButton(
                     onClick = { openNewAlarm() },
-                    containerColor = MaterialTheme.colorScheme.primaryContainer,
-                    shape = RoundedCornerShape(28.dp),
+                    modifier = if (liquidGlassEnabled) {
+                        Modifier.zenithLiquidGlass(
+                            shape = { fabShape },
+                            backdrop = alarmBackdrop,
+                            refractionHeight = 16.dp,
+                            refractionAmount = 24.dp,
+                            surfaceTint = MaterialTheme.colorScheme.primaryContainer.copy(
+                                alpha = if (isDarkSurface) 0.42f else 0.54f
+                            )
+                        )
+                    } else {
+                        Modifier
+                    },
+                    containerColor = if (liquidGlassEnabled) Color.Transparent else MaterialTheme.colorScheme.primaryContainer,
+                    elevation = if (liquidGlassEnabled) {
+                        FloatingActionButtonDefaults.elevation(0.dp, 0.dp, 0.dp, 0.dp)
+                    } else {
+                        FloatingActionButtonDefaults.elevation()
+                    },
+                    shape = fabShape,
                     contentColor = MaterialTheme.colorScheme.onPrimaryContainer
                 ) {
                     ZenithIcon(

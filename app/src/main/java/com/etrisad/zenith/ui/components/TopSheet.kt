@@ -45,6 +45,8 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import com.etrisad.zenith.ui.theme.LocalLiquidGlassEnabled
+import com.etrisad.zenith.ui.theme.zenithLiquidGlass
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 @Composable
@@ -102,26 +104,38 @@ fun TopSheet(
                         onClick = ::requestDismiss
                     )
             )
+            val liquidGlassEnabled = LocalLiquidGlassEnabled.current
+            val sheetShape = RoundedCornerShape(
+                bottomStart = 28.dp,
+                bottomEnd = 28.dp
+            )
             Column(
                 modifier = Modifier
                     .align(Alignment.TopCenter)
                     .fillMaxWidth()
                     .onSizeChanged { panelHPx = it.height.coerceAtLeast(1) }
-                    .graphicsLayer {
-                        translationY = -(1f - slide.value) * panelHPx
-                    }
-                    .heightIn(max = 560.dp)
-                    .clip(
-                        RoundedCornerShape(
-                            bottomStart = 28.dp,
-                            bottomEnd = 28.dp
-                        )
+                    .then(
+                        if (liquidGlassEnabled) {
+                            Modifier.zenithLiquidGlass(
+                                shape = { sheetShape },
+                                blurScale = 1.25f,
+                                refractionHeight = 18.dp,
+                                refractionAmount = 24.dp,
+                                layerBlock = {
+                                    translationY = -(1f - slide.value) * panelHPx + offsetAnim.value
+                                }
+                            )
+                        } else {
+                            Modifier
+                                .graphicsLayer {
+                                    translationY = -(1f - slide.value) * panelHPx + offsetAnim.value
+                                }
+                                .clip(sheetShape)
+                                .background(containerColor)
+                        }
                     )
-                    .background(containerColor)
+                    .heightIn(max = 560.dp)
                     .windowInsetsPadding(WindowInsets.statusBars)
-                    .offset {
-                        IntOffset(0, offsetAnim.value.roundToInt())
-                    }
                     .draggable(
                         state = rememberDraggableState { delta ->
                             scope.launch {

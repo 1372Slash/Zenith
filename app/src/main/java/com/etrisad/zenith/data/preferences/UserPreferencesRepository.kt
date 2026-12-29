@@ -286,6 +286,11 @@ class UserPreferencesRepository(private val context: Context) {
         val BACKUP_DIRECTORY_URI = stringPreferencesKey("backup_directory_uri")
         val BACKUP_INTERVAL_HOURS = intPreferencesKey("backup_interval_hours")
         val FLOATING_TAB_BAR_ENABLED = booleanPreferencesKey("floating_tab_bar_enabled")
+        val LIQUID_GLASS_ENABLED = booleanPreferencesKey("liquid_glass_enabled")
+        val LIQUID_GLASS_BLUR = floatPreferencesKey("liquid_glass_blur")
+        val LIQUID_GLASS_REFRACTION = floatPreferencesKey("liquid_glass_refraction")
+        val LIQUID_GLASS_VIBRANCE = floatPreferencesKey("liquid_glass_vibrance")
+        val LIQUID_GLASS_PRISM = booleanPreferencesKey("liquid_glass_prism")
         val SHARED_TRANSITIONS_ENABLED = booleanPreferencesKey("shared_transitions_enabled")
         val ANIMATION_DURATION_SCALE = floatPreferencesKey("animation_duration_scale")
         val HEADER_INFO_BUTTON_ENABLED = booleanPreferencesKey("header_info_button_enabled")
@@ -648,6 +653,11 @@ val ACHIEVEMENT_BANNERS_SEEN = stringPreferencesKey("achievement_banners_seen")
             backupIntervalHours = settings[PreferencesKeys.BACKUP_INTERVAL_HOURS] ?: 3,
             lastBackupTimestamp = runtime[RuntimeKeys.LAST_BACKUP_TIMESTAMP] ?: 0L,
             floatingTabBarEnabled = settings[PreferencesKeys.FLOATING_TAB_BAR_ENABLED] ?: false,
+            liquidGlassEnabled = settings[PreferencesKeys.LIQUID_GLASS_ENABLED] ?: false,
+            liquidGlassBlurDp = (settings[PreferencesKeys.LIQUID_GLASS_BLUR] ?: 8f).coerceIn(0f, 24f),
+            liquidGlassRefraction = (settings[PreferencesKeys.LIQUID_GLASS_REFRACTION] ?: 1.0f).coerceIn(0f, 2.0f),
+            liquidGlassVibrance = (settings[PreferencesKeys.LIQUID_GLASS_VIBRANCE] ?: 1.4f).coerceIn(0.8f, 2.0f),
+            liquidGlassPrism = settings[PreferencesKeys.LIQUID_GLASS_PRISM] ?: true,
             sharedTransitionsEnabled = settings[PreferencesKeys.SHARED_TRANSITIONS_ENABLED] ?: true,
             animationDurationScale = (settings[PreferencesKeys.ANIMATION_DURATION_SCALE] ?: 1.0f).coerceIn(0.5f, 2.0f),
             headerInfoButtonEnabled = settings[PreferencesKeys.HEADER_INFO_BUTTON_ENABLED] ?: true,
@@ -1900,6 +1910,35 @@ achievementBannersSeen = settings[PreferencesKeys.ACHIEVEMENT_BANNERS_SEEN] ?: "
         context.dataStore.edit { preferences -> preferences[PreferencesKeys.FLOATING_TAB_BAR_ENABLED] = enabled }
     }
 
+    suspend fun setLiquidGlassEnabled(enabled: Boolean) {
+        context.dataStore.edit { preferences -> preferences[PreferencesKeys.LIQUID_GLASS_ENABLED] = enabled }
+    }
+
+    suspend fun setLiquidGlassBlurDp(blurDp: Float) {
+        context.dataStore.edit { preferences -> preferences[PreferencesKeys.LIQUID_GLASS_BLUR] = blurDp.coerceIn(0f, 24f) }
+    }
+
+    suspend fun setLiquidGlassRefraction(refraction: Float) {
+        context.dataStore.edit { preferences -> preferences[PreferencesKeys.LIQUID_GLASS_REFRACTION] = refraction.coerceIn(0f, 2.0f) }
+    }
+
+    suspend fun setLiquidGlassVibrance(vibrance: Float) {
+        context.dataStore.edit { preferences -> preferences[PreferencesKeys.LIQUID_GLASS_VIBRANCE] = vibrance.coerceIn(0.8f, 2.0f) }
+    }
+
+    suspend fun setLiquidGlassPrism(enabled: Boolean) {
+        context.dataStore.edit { preferences -> preferences[PreferencesKeys.LIQUID_GLASS_PRISM] = enabled }
+    }
+
+    suspend fun resetLiquidGlassDefaults() {
+        context.dataStore.edit { preferences ->
+            preferences[PreferencesKeys.LIQUID_GLASS_BLUR] = 8f
+            preferences[PreferencesKeys.LIQUID_GLASS_REFRACTION] = 1.0f
+            preferences[PreferencesKeys.LIQUID_GLASS_VIBRANCE] = 1.4f
+            preferences[PreferencesKeys.LIQUID_GLASS_PRISM] = true
+        }
+    }
+
     suspend fun setSharedTransitionsEnabled(enabled: Boolean) {
         context.dataStore.edit { preferences -> preferences[PreferencesKeys.SHARED_TRANSITIONS_ENABLED] = enabled }
     }
@@ -3019,6 +3058,11 @@ data class UserPreferences(
     val backupIntervalHours: Int = 3,
     val lastBackupTimestamp: Long = 0L,
     val floatingTabBarEnabled: Boolean = false,
+    val liquidGlassEnabled: Boolean = false,
+    val liquidGlassBlurDp: Float = 8f,
+    val liquidGlassRefraction: Float = 1.0f,
+    val liquidGlassVibrance: Float = 1.4f,
+    val liquidGlassPrism: Boolean = true,
     val sharedTransitionsEnabled: Boolean = true,
     val animationDurationScale: Float = 1.0f,
     val headerInfoButtonEnabled: Boolean = true,

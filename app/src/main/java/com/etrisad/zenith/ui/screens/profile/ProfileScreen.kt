@@ -92,6 +92,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import com.etrisad.zenith.ui.theme.LocalLiquidGlassEnabled
+import com.etrisad.zenith.ui.theme.zenithLiquidGlass
 import kotlinx.coroutines.delay
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -941,14 +943,26 @@ fun AchievementUnlockBanner(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val liquidGlassEnabled = LocalLiquidGlassEnabled.current
+    val bannerShape = RoundedCornerShape(28.dp)
     Card(
         onClick = onOpen,
-        shape = RoundedCornerShape(28.dp),
+        shape = bannerShape,
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
+            containerColor = if (liquidGlassEnabled) Color.Transparent else MaterialTheme.colorScheme.surfaceContainerHigh
         ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-        modifier = modifier
+        elevation = CardDefaults.cardElevation(defaultElevation = if (liquidGlassEnabled) 0.dp else 2.dp),
+        modifier = modifier.then(
+            if (liquidGlassEnabled) {
+                Modifier.zenithLiquidGlass(
+                    shape = { bannerShape },
+                    refractionHeight = 16.dp,
+                    refractionAmount = 24.dp
+                )
+            } else {
+                Modifier
+            }
+        )
     ) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(12.dp),
@@ -2432,14 +2446,26 @@ fun AchievementProgressBanner(
         ),
         label = "ProgressStarsScale"
     )
+    val liquidGlassEnabled = LocalLiquidGlassEnabled.current
+    val bannerShape = RoundedCornerShape(28.dp)
     Card(
         onClick = onOpen,
-        shape = RoundedCornerShape(28.dp),
+        shape = bannerShape,
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
+            containerColor = if (liquidGlassEnabled) Color.Transparent else MaterialTheme.colorScheme.surfaceContainerHigh
         ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-        modifier = modifier
+        elevation = CardDefaults.cardElevation(defaultElevation = if (liquidGlassEnabled) 0.dp else 2.dp),
+        modifier = modifier.then(
+            if (liquidGlassEnabled) {
+                Modifier.zenithLiquidGlass(
+                    shape = { bannerShape },
+                    refractionHeight = 16.dp,
+                    refractionAmount = 24.dp
+                )
+            } else {
+                Modifier
+            }
+        )
     ) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(12.dp),

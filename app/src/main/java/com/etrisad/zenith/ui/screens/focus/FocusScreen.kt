@@ -31,6 +31,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.Matrix
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.luminance
+import com.etrisad.zenith.ui.theme.LocalLiquidGlassEnabled
+import com.etrisad.zenith.ui.theme.zenithLiquidGlass
+import com.kyant.backdrop.Backdrop
+import com.kyant.backdrop.backdrops.layerBackdrop
+import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.asComposePath
 import androidx.compose.ui.graphics.asImageBitmap
@@ -136,7 +143,20 @@ fun FocusScreen(
     val onToggleShieldSelection = remember(viewModel) { { it: String -> viewModel.toggleShieldSelection(it) } }
     val onToggleScheduleSelection = remember(viewModel) { { it: Long -> viewModel.toggleScheduleSelection(it) } }
 
+    val liquidGlassEnabled = LocalLiquidGlassEnabled.current
+    val focusBgColor = MaterialTheme.colorScheme.background
+    val focusBackdrop = rememberLayerBackdrop {
+        drawRect(focusBgColor)
+        drawContent()
+    }
+    val isDarkSurface = MaterialTheme.colorScheme.surface.luminance() < 0.5f
+
     Box(modifier = Modifier.fillMaxSize()) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .then(if (liquidGlassEnabled) Modifier.layerBackdrop(focusBackdrop) else Modifier)
+        ) {
         FocusScreenContent(
             uiState = uiState,
             innerPadding = innerPadding,
@@ -192,6 +212,7 @@ fun FocusScreen(
             onToggleShieldSelection = onToggleShieldSelection,
             onToggleScheduleSelection = onToggleScheduleSelection
         )
+        }
 
         if (isInLockdown) {
             var isLockDetailExpanded by remember { mutableStateOf(false) }
@@ -252,6 +273,188 @@ fun FocusScreen(
                                 strings.t(StringKey.Focus.editingRestrictedDesc),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onErrorContainer
+                            )
+                        }
+                    }
+                }
+            }
+        } else if (liquidGlassEnabled) {
+            androidx.activity.compose.BackHandler(enabled = isFabMenuExpanded) {
+                isFabMenuExpanded = false
+            }
+
+            if (isFabMenuExpanded) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null,
+                            onClick = { isFabMenuExpanded = false }
+                        )
+                )
+            }
+
+            var item0Visible by remember { mutableStateOf(false) }
+            var item1Visible by remember { mutableStateOf(false) }
+            var item2Visible by remember { mutableStateOf(false) }
+            LaunchedEffect(isFabMenuExpanded) {
+                if (isFabMenuExpanded) {
+                    item2Visible = true
+                    kotlinx.coroutines.delay(35L)
+                    item1Visible = true
+                    kotlinx.coroutines.delay(35L)
+                    item0Visible = true
+                } else {
+                    item0Visible = false
+                    kotlinx.coroutines.delay(25L)
+                    item1Visible = false
+                    kotlinx.coroutines.delay(25L)
+                    item2Visible = false
+                }
+            }
+
+            val menuEnter = fadeIn(
+                animationSpec = spring(stiffness = Spring.StiffnessMediumLow)
+            ) + scaleIn(
+                initialScale = 0.8f,
+                transformOrigin = TransformOrigin(1f, 0.5f),
+                animationSpec = spring(
+                    dampingRatio = Spring.DampingRatioLowBouncy,
+                    stiffness = Spring.StiffnessMediumLow
+                )
+            ) + slideInVertically(
+                initialOffsetY = { it / 2 },
+                animationSpec = spring(
+                    dampingRatio = Spring.DampingRatioLowBouncy,
+                    stiffness = Spring.StiffnessMediumLow
+                )
+            )
+            val menuExit = fadeOut(
+                animationSpec = tween(durationMillis = 150)
+            ) + scaleOut(
+                targetScale = 0.8f,
+                transformOrigin = TransformOrigin(1f, 0.5f),
+                animationSpec = tween(durationMillis = 170)
+            ) + slideOutVertically(
+                targetOffsetY = { it / 2 },
+                animationSpec = tween(durationMillis = 170)
+            )
+
+            Column(
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(end = 16.dp, bottom = 126.dp),
+                horizontalAlignment = Alignment.End
+            ) {
+                Column(
+                    horizontalAlignment = Alignment.End,
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.padding(bottom = 12.dp)
+                ) {
+                    AnimatedVisibility(visible = item0Visible, enter = menuEnter, exit = menuExit) {
+                        Box(modifier = Modifier.onboardingAnchor("focus.fab.add_shield")) {
+                            LiquidGlassFabMenuItem(
+                                onClick = {
+                                    isFabMenuExpanded = false
+                                    viewModel.selectAppForFocus(null, FocusType.SHIELD)
+                                    isAppPickerOpen.value = true
+                                },
+                                icon = { ZenithIcon(ZenithIcons.Shield, contentDescription = null) },
+                                text = { Text(strings.t(StringKey.Focus.addShield)) },
+                                backdrop = focusBackdrop,
+                                isDarkSurface = isDarkSurface
+                            )
+                        }
+                    }
+
+                    AnimatedVisibility(visible = item1Visible, enter = menuEnter, exit = menuExit) {
+                        Box(modifier = Modifier.onboardingAnchor("focus.fab.add_goal")) {
+                            LiquidGlassFabMenuItem(
+                                onClick = {
+                                    isFabMenuExpanded = false
+                                    viewModel.selectAppForFocus(null, FocusType.GOAL)
+                                    isAppPickerOpen.value = true
+                                },
+                                icon = { ZenithIcon(ZenithIcons.Flag, contentDescription = null) },
+                                text = { Text(strings.t(StringKey.Focus.addGoal)) },
+                                backdrop = focusBackdrop,
+                                isDarkSurface = isDarkSurface
+                            )
+                        }
+                    }
+
+                    AnimatedVisibility(visible = item2Visible, enter = menuEnter, exit = menuExit) {
+                        Box(modifier = Modifier.onboardingAnchor("focus.fab.add_schedule")) {
+                            LiquidGlassFabMenuItem(
+                                onClick = {
+                                    isFabMenuExpanded = false
+                                    viewModel.openSchedulePicker()
+                                },
+                                icon = { ZenithIcon(ZenithIcons.Schedule, contentDescription = null) },
+                                text = { Text(strings.t(StringKey.Focus.addSchedule)) },
+                                backdrop = focusBackdrop,
+                                isDarkSurface = isDarkSurface
+                            )
+                        }
+                    }
+                }
+
+                val fabSize = (80f - (24f * fabProgress)).dp.coerceIn(52.dp, 84.dp)
+                val fabTint by animateColorAsState(
+                    targetValue = (if (isFabMenuExpanded) {
+                        MaterialTheme.colorScheme.primary
+                    } else {
+                        MaterialTheme.colorScheme.primaryContainer
+                    }).copy(alpha = if (isDarkSurface) 0.44f else 0.56f),
+                    animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+                    label = "glassFabTint"
+                )
+                val fabContentColor by animateColorAsState(
+                    targetValue = if (isFabMenuExpanded) {
+                        MaterialTheme.colorScheme.onPrimary
+                    } else {
+                        MaterialTheme.colorScheme.onPrimaryContainer
+                    },
+                    animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+                    label = "glassFabContentColor"
+                )
+                val fabShape = RoundedCornerShape(28.dp)
+
+                Box(
+                    modifier = Modifier
+                        .size(80.dp)
+                        .offset(x = fabOffset, y = -fabOffset)
+                        .onboardingAnchor("focus.fab"),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Surface(
+                        onClick = { isFabMenuExpanded = !isFabMenuExpanded },
+                        modifier = Modifier
+                            .size(fabSize)
+                            .zenithLiquidGlass(
+                                shape = { fabShape },
+                                backdrop = focusBackdrop,
+                                refractionHeight = 16.dp,
+                                refractionAmount = 24.dp,
+                                surfaceTint = fabTint
+                            ),
+                        shape = fabShape,
+                        color = Color.Transparent,
+                        contentColor = fabContentColor,
+                        shadowElevation = 0.dp
+                    ) {
+                        Box(
+                            modifier = Modifier.fillMaxSize(),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            ZenithIcon(
+                                symbol = ZenithIcons.Add,
+                                contentDescription = if (isFabMenuExpanded) strings.t(StringKey.Focus.closeMenu) else strings.t(StringKey.Focus.addShield),
+                                modifier = Modifier
+                                    .size(iconSize)
+                                    .rotate(rotation),
+                                tint = fabContentColor
                             )
                         }
                     }
@@ -696,6 +899,53 @@ fun FocusScreenContent(
 
 
 
+
+@Composable
+private fun LiquidGlassFabMenuItem(
+    onClick: () -> Unit,
+    icon: @Composable () -> Unit,
+    text: @Composable () -> Unit,
+    backdrop: Backdrop,
+    isDarkSurface: Boolean
+) {
+    val pillShape = CircleShape
+    val contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+    Surface(
+        onClick = onClick,
+        shape = pillShape,
+        color = Color.Transparent,
+        contentColor = contentColor,
+        shadowElevation = 0.dp,
+        modifier = Modifier
+            .height(56.dp)
+            .zenithLiquidGlass(
+                shape = { pillShape },
+                backdrop = backdrop,
+                refractionHeight = 14.dp,
+                refractionAmount = 22.dp,
+                surfaceTint = MaterialTheme.colorScheme.primaryContainer.copy(
+                    alpha = if (isDarkSurface) 0.46f else 0.58f
+                )
+            )
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxHeight()
+                .padding(horizontal = 20.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            CompositionLocalProvider(LocalContentColor provides contentColor) {
+                icon()
+                ProvideTextStyle(
+                    value = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold)
+                ) {
+                    text()
+                }
+            }
+        }
+    }
+}
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable

@@ -211,6 +211,7 @@ If you find Zenith helpful and would like to support its development, you can su
 - **[Tomato](https://github.com/nsh07/Tomato)** - Interface and promotional material inspiration.
 - **[Curbox](https://github.com/curbox-app/curbox-android)** - Short-video detection scripts, accessibility-node counting, and website keyword matching adapted from Curbox. Credit to the Curbox contributors.
 - **[Mochy Music](https://github.com/realidkroo/Mochy-Music)** - Inspiration for the Recap feature, including several recap screens, animations, and the export method.
+- **[AndroidLiquidGlass (Backdrop)](https://github.com/Kyant0/AndroidLiquidGlass)** - Real-time Liquid Glass backdrop refraction, blur, and lens shader library by [Kyant0](https://github.com/Kyant0) (Apache License 2.0).
 
 ## License
 

@@ -696,6 +696,24 @@ object SettingsSearchCatalog {
                 concepts = setOf("navigation", "theme")
             ),
             SearchableFeature(
+                id = "liquid_glass",
+                title = "Liquid Glass",
+                subtitle = "Translucent glass effect on floating bars, header buttons, FABs, and pop-ups",
+                breadcrumb = "Settings › ${strings.t(H.appearance)} › Liquid Glass",
+                section = SearchSection.APPEARANCE,
+                icon = ZenithIcons.WaterDrop,
+                destination = SearchDestination.Route(Screen.SettingsCategory.createRoute("Appearance")),
+                keywords = listOf(
+                    "liquid", "glass", "blur", "refraction", "translucent", "frosted",
+                    "backdrop", "kaca", "transparan", "floating", "bar"
+                ),
+                intents = listOf(
+                    "Enable refractive translucent Liquid Glass effect on the navigation bar",
+                    "Turn on glassmorphism and backdrop blur on floating controls"
+                ),
+                concepts = setOf("theme", "navigation")
+            ),
+            SearchableFeature(
                 id = "transitions_animations",
                 title = strings.t(A.sharedTransitions),
                 subtitle = "Toggle shared element transitions and adjust animation speed scale",
