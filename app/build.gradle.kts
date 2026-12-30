@@ -28,8 +28,8 @@ android {
         applicationId = "com.etrisad.zenith"
         minSdk = 30
         targetSdk = 36
-        versionCode = 21
-        versionName = "1.6.7"
+        versionCode = 22
+        versionName = "1.6.8"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         val i18nStringPattern = Regex(
