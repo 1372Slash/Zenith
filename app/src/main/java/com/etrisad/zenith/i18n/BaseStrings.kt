@@ -403,6 +403,8 @@ object BaseStrings {
         StringKey.Language.metadataName to "Language name",
         StringKey.Language.metadataLocale to "Locale code",
         StringKey.Language.metadataAuthor to "Translator name",
+        StringKey.Language.metadataNewAuthor to "New translator name",
+        StringKey.Language.metadataGithubHint to "Make sure your translator name in the app matches your GitHub username so your contribution can be credited more easily.",
         StringKey.Language.metadataNotes to "Notes (optional)",
         StringKey.Language.metadataSave to "Save details",
         StringKey.Language.metadataRequired to "Fill in all required fields before continuing.",

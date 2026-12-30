@@ -124,6 +124,8 @@ object TranslationScreens {
         StringKey.Language.metadataName,
         StringKey.Language.metadataLocale,
         StringKey.Language.metadataAuthor,
+        StringKey.Language.metadataNewAuthor,
+        StringKey.Language.metadataGithubHint,
         StringKey.Language.metadataNotes,
         StringKey.Language.metadataSave,
         StringKey.Language.metadataRequired,

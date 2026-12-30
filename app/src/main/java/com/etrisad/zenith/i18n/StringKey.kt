@@ -415,6 +415,8 @@ object StringKey {
         const val metadataName = "language.metadata_name"
         const val metadataLocale = "language.metadata_locale"
         const val metadataAuthor = "language.metadata_author"
+        const val metadataNewAuthor = "language.metadata_new_author"
+        const val metadataGithubHint = "language.metadata_github_hint"
         const val metadataNotes = "language.metadata_notes"
         const val metadataSave = "language.metadata_save"
         const val metadataRequired = "language.metadata_required"

@@ -549,6 +549,8 @@
     <string name="i18n_language_metadata_name">Language name</string>
     <string name="i18n_language_metadata_locale">Locale code</string>
     <string name="i18n_language_metadata_author">Translator name</string>
+    <string name="i18n_language_metadata_new_author">New translator name</string>
+    <string name="i18n_language_metadata_github_hint">Make sure your translator name in the app matches your GitHub username so your contribution can be credited more easily.</string>
     <string name="i18n_language_metadata_notes">Notes (optional)</string>
     <string name="i18n_language_metadata_save">Save details</string>
     <string name="i18n_language_metadata_required">Fill in all required fields before continuing.</string>

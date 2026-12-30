@@ -13,7 +13,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
-import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -519,16 +518,13 @@ fun TranslationLanguageListScreen(
                         }
                     }
                     Spacer(modifier = Modifier.height(8.dp))
-                    LinearWavyProgressIndicator(
+                    TranslationLinearWavyProgress(
                         progress = { catalog.progressFraction() },
-                        modifier = Modifier.fillMaxWidth(),
                         color = if (catalog.isComplete) {
                             MaterialTheme.colorScheme.tertiary
                         } else {
                             MaterialTheme.colorScheme.primary
-                        },
-                        trackColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-                        wavelength = 20.dp
+                        }
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
@@ -689,12 +685,9 @@ fun TranslationLanguageListScreen(
                             }
                         }
                         Spacer(modifier = Modifier.height(8.dp))
-                        LinearWavyProgressIndicator(
+                        TranslationLinearWavyProgress(
                             progress = { catalog.progressFraction() },
-                            modifier = Modifier.fillMaxWidth(),
-                            color = MaterialTheme.colorScheme.primary,
-                            trackColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-                            wavelength = 20.dp
+                            color = MaterialTheme.colorScheme.primary
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
@@ -1000,7 +993,7 @@ private fun AddLanguageOptionCard(
         ) {
             Box(
                 modifier = Modifier
-                    .size(44.dp)
+                    .size(48.dp)
                     .background(
                         if (hasProgress) {
                             MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
@@ -1013,21 +1006,19 @@ private fun AddLanguageOptionCard(
             ) {
                 if (hasProgress) {
                     val catalog = existing!!
-                    CircularWavyProgressIndicator(
+                    TranslationCircularWavyProgress(
                         progress = { catalog.progressFraction() },
-                        modifier = Modifier.fillMaxSize(),
                         color = if (catalog.isComplete) {
                             MaterialTheme.colorScheme.tertiary
                         } else {
                             MaterialTheme.colorScheme.primary
-                        },
-                        trackColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
-                        wavelength = 14.dp
+                        }
                     )
                     Text(
                         text = strings.t(StringKey.Language.percent, catalog.percent),
                         style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface
                     )
                 } else {
                     ZenithIcon(

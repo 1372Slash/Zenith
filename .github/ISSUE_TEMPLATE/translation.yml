@@ -43,9 +43,9 @@ body:
   - type: input
     id: translator_name
     attributes:
-      label: Translator / Contributor Name(s)
-      description: How you would like to be credited in the app (GitHub username or display name). If continuing an existing language, please keep previous translator credits intact.
-      placeholder: e.g. YourHandle (or PreviousAuthor, YourHandle)
+      label: New Translator / Contributor Name(s)
+      description: Enter the new translator's name or GitHub username (if continuing an existing language, keep previous translator credits intact and add your name). Make sure the name you enter in the app matches your GitHub username so your contribution can be credited more easily.
+      placeholder: e.g. YourGitHubUsername (or PreviousAuthor, YourGitHubUsername)
     validations:
       required: true
 
@@ -83,7 +83,7 @@ body:
       options:
         - label: "I have verified that placeholders (such as %1$s, %1$d, and {count}) are kept intact."
           required: true
-        - label: I have preserved previous translator credit(s) if updating or continuing an existing language.
+        - label: I have entered the new translator name and made sure it matches my GitHub username for easier attribution (while keeping previous translator credits if continuing an existing language).
           required: true
         - label: I have attached the compiled submission file (.txt), JSON, or XML file above.
           required: true

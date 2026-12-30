@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -163,15 +162,16 @@ fun TranslationStringListScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Box(
-                    modifier = Modifier.size(68.dp),
+                    modifier = Modifier.size(64.dp),
                     contentAlignment = Alignment.Center
                 ) {
-                    CircularWavyProgressIndicator(
+                    TranslationCircularWavyProgress(
                         progress = { fraction },
-                        modifier = Modifier.fillMaxSize(),
-                        color = MaterialTheme.colorScheme.tertiary,
-                        trackColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-                        wavelength = 24.dp
+                        color = if (isComplete) {
+                            MaterialTheme.colorScheme.tertiary
+                        } else {
+                            MaterialTheme.colorScheme.primary
+                        }
                     )
                     Text(
                         text = "${(fraction * 100).toInt()}%",
@@ -374,13 +374,9 @@ fun TranslationStringListScreen(
                                 }
                             }
                             Spacer(modifier = Modifier.height(10.dp))
-                            LinearWavyProgressIndicator(
+                            TranslationLinearWavyProgress(
                                 progress = { fraction },
-                                modifier = Modifier.fillMaxWidth(),
-                                color = accent,
-                                trackColor = MaterialTheme.colorScheme.surfaceVariant
-                                    .copy(alpha = 0.5f),
-                                wavelength = 16.dp
+                                color = accent
                             )
                         }
                     }

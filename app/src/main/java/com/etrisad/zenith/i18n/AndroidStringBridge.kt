@@ -409,6 +409,8 @@ object AndroidStringBridge {
         StringKey.Language.metadataName to R.string.i18n_language_metadata_name,
         StringKey.Language.metadataLocale to R.string.i18n_language_metadata_locale,
         StringKey.Language.metadataAuthor to R.string.i18n_language_metadata_author,
+        StringKey.Language.metadataNewAuthor to R.string.i18n_language_metadata_new_author,
+        StringKey.Language.metadataGithubHint to R.string.i18n_language_metadata_github_hint,
         StringKey.Language.metadataNotes to R.string.i18n_language_metadata_notes,
         StringKey.Language.metadataSave to R.string.i18n_language_metadata_save,
         StringKey.Language.metadataRequired to R.string.i18n_language_metadata_required,
