@@ -249,15 +249,15 @@ fun SearchScreen(
     }
 
     var contentEntered by remember { mutableStateOf(reduceMotion || sharedBarKey == null) }
-    var staggerStage by remember { mutableIntStateOf(if (reduceMotion) 10 else 0) }
+    var staggerStage by remember { mutableIntStateOf(if (reduceMotion) 12 else 0) }
     LaunchedEffect(reduceMotion, sharedBarKey) {
         if (reduceMotion) {
             contentEntered = true
-            staggerStage = 10
+            staggerStage = 12
         } else {
             contentEntered = true
             val stepMs = ZenithMotion.scaledDurationMillis(36L, durationScale)
-            for (stage in 1..10) {
+            for (stage in 1..12) {
                 staggerStage = stage
                 delay(stepMs)
             }
@@ -742,7 +742,9 @@ private fun SearchDiscoveryContent(
         }
 
         val quickCategories = buildList {
-            add(Triple("Features", strings.t(StringKey.Hub.features), ZenithIcons.AutoFixHigh))
+            add(Triple("protection", strings.t(StringKey.Hub.protection), ZenithIcons.Shield))
+            add(Triple("focus_tracking", strings.t(StringKey.Hub.focusTracking), ZenithIcons.AutoFixHigh))
+            add(Triple("notifications_overlays", strings.t(StringKey.Hub.notificationsOverlays), ZenithIcons.NotificationsActive))
             add(Triple("Appearance", strings.t(StringKey.Hub.appearance), ZenithIcons.Palette))
             add(Triple("Performance", strings.t(StringKey.Hub.performance), ZenithIcons.Timer))
             add(Triple("Privacy", strings.t(StringKey.Hub.privacy), ZenithIcons.Security))
@@ -757,7 +759,7 @@ private fun SearchDiscoveryContent(
             key = { _, entry -> "cat_${entry.first}" }
         ) { index, (routeCategory, title, icon) ->
             SearchStaggerContainer(
-                index = (browseHeaderStageIndex + 1 + index).coerceAtMost(9),
+                index = (browseHeaderStageIndex + 1 + index).coerceAtMost(11),
                 staggerStage = staggerStage
             ) {
                 QuickCategoryRow(
@@ -827,6 +829,7 @@ private fun SearchResultsContent(
     onResultClick: (SearchResult) -> Unit,
     onSuggestionClick: (SearchSuggestion) -> Unit
 ) {
+    val strings = LocalAppStrings.current
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = topPadding, bottom = bottomPadding)
@@ -846,7 +849,7 @@ private fun SearchResultsContent(
                             )
                         } else {
                             ZenithToggleOption(
-                                text = section.label,
+                                text = sectionLabel(section, strings),
                                 icon = sectionIcon(section)
                             )
                         }
@@ -1223,12 +1226,30 @@ private fun EmptySearchResultsCard(
     }
 }
 
+private fun sectionLabel(
+    section: SearchSection,
+    strings: com.etrisad.zenith.i18n.AppStrings
+): String = when (section) {
+    SearchSection.PROTECTION -> strings.t(StringKey.Hub.protection)
+    SearchSection.FOCUS_TRACKING -> strings.t(StringKey.Hub.focusTracking)
+    SearchSection.NOTIFICATIONS_OVERLAYS -> strings.t(StringKey.Hub.notificationsOverlays)
+    SearchSection.GENERAL -> strings.t(StringKey.General.title)
+    SearchSection.APPEARANCE -> strings.t(StringKey.Hub.appearance)
+    SearchSection.PRIVACY -> strings.t(StringKey.Hub.privacy)
+    SearchSection.PERFORMANCE -> strings.t(StringKey.Hub.performance)
+    SearchSection.DATA -> strings.t(StringKey.Hub.data)
+    SearchSection.NAVIGATION -> section.label
+    SearchSection.DEVELOPER -> strings.t(StringKey.Hub.developer)
+}
+
 private fun sectionIcon(section: SearchSection): MaterialSymbol = when (section) {
-    SearchSection.FEATURES -> ZenithIcons.AutoFixHigh
+    SearchSection.PROTECTION -> ZenithIcons.Shield
+    SearchSection.FOCUS_TRACKING -> ZenithIcons.AutoFixHigh
+    SearchSection.NOTIFICATIONS_OVERLAYS -> ZenithIcons.NotificationsActive
     SearchSection.GENERAL -> ZenithIcons.Settings
     SearchSection.APPEARANCE -> ZenithIcons.Palette
     SearchSection.PRIVACY -> ZenithIcons.Security
-    SearchSection.PERFORMANCE -> ZenithIcons.Speed
+    SearchSection.PERFORMANCE -> ZenithIcons.Timer
     SearchSection.DATA -> ZenithIcons.Storage
     SearchSection.NAVIGATION -> ZenithIcons.Explore
     SearchSection.DEVELOPER -> ZenithIcons.Build

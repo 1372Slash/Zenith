@@ -9,10 +9,10 @@ import android.os.Build
 import androidx.core.app.NotificationCompat
 import com.etrisad.zenith.MainActivity
 import com.etrisad.zenith.R
+import com.etrisad.zenith.data.preferences.PomodoroTimerMode
 import com.etrisad.zenith.data.preferences.UserPreferences
 import com.etrisad.zenith.receiver.PomodoroNotificationReceiver
-import java.text.SimpleDateFormat
-import java.util.Date
+import com.etrisad.zenith.util.PomodoroCountUp
 import java.util.Locale
 
 object PomodoroNotificationHelper {
@@ -50,7 +50,10 @@ object PomodoroNotificationHelper {
         remainingMillis: Long,
         currentSession: Int,
         totalSessions: Int,
-        pauseable: Boolean
+        pauseable: Boolean,
+        isCountUp: Boolean = false,
+        elapsedMillis: Long = 0L,
+        startedAtMillis: Long = 0L
     ) {
         if (!isSessionActive) {
             cancelNotification(context)
@@ -60,17 +63,27 @@ object PomodoroNotificationHelper {
         ensureChannel(context)
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
 
+        val now = System.currentTimeMillis()
         val remaining = remainingMillis.coerceAtLeast(0L)
-        val endsAtMillis = System.currentTimeMillis() + remaining
+        val endsAtMillis = now + remaining
+        val effectiveElapsed = elapsedMillis.coerceAtLeast(0L)
+        val countUpFocusRunning = isCountUp && !isBreakActive
+        val chronometerBase = if (countUpFocusRunning) now - effectiveElapsed else endsAtMillis
         val sessionLabel = "Session $currentSession of $totalSessions"
+        val strings = com.etrisad.zenith.i18n.AppStringsHolder.current
 
         val title = when {
-            isPaused -> com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Notifications.pomodoroPaused)
-            isBreakActive -> com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Notifications.pomodoroBreak)
-            else -> com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Notifications.pomodoroFocus)
+            isPaused -> strings.t(com.etrisad.zenith.i18n.StringKey.Notifications.pomodoroPaused)
+            isCountUp && isBreakActive -> strings.t(com.etrisad.zenith.i18n.StringKey.Notifications.pomodoroTemporaryAccess)
+            isBreakActive -> strings.t(com.etrisad.zenith.i18n.StringKey.Notifications.pomodoroBreak)
+            else -> strings.t(com.etrisad.zenith.i18n.StringKey.Notifications.pomodoroFocus)
         }
 
         val text = when {
+            countUpFocusRunning && isPaused -> "${PomodoroCountUp.formatClock(effectiveElapsed)} • ${strings.t(com.etrisad.zenith.i18n.StringKey.Pomodoro.pausedOpenFocus)}"
+            countUpFocusRunning -> "${strings.t(com.etrisad.zenith.i18n.StringKey.Notifications.pomodoroOpenFocus)} • ${strings.t(com.etrisad.zenith.i18n.StringKey.Pomodoro.startedAt, formatEnd(context, startedAtMillis.takeIf { it > 0L } ?: chronometerBase))}"
+            isCountUp && isBreakActive && isPaused -> "${formatClock(remaining)} left • ${strings.t(com.etrisad.zenith.i18n.StringKey.Notifications.pomodoroTemporaryAccess)}"
+            isCountUp && isBreakActive -> "${strings.t(com.etrisad.zenith.i18n.StringKey.Notifications.pomodoroTemporaryAccess)} • ends at ${formatEnd(context, endsAtMillis)}"
             isPaused -> "${formatClock(remaining)} left • $sessionLabel"
             isBreakActive -> "$sessionLabel • break ends at ${formatEnd(context, endsAtMillis)}"
             else -> "$sessionLabel • ends at ${formatEnd(context, endsAtMillis)}"
@@ -119,30 +132,62 @@ object PomodoroNotificationHelper {
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .setAutoCancel(false)
             .setShowWhen(!isPaused)
-            .setWhen(endsAtMillis)
+            .setWhen(chronometerBase)
             .setUsesChronometer(!isPaused)
-            .setChronometerCountDown(!isPaused)
-            .setTimeoutAfter(if (isPaused) 0L else remaining + END_GRACE_MILLIS)
+            .setChronometerCountDown(!isPaused && !countUpFocusRunning)
+            .setTimeoutAfter(if (isPaused || countUpFocusRunning) 0L else remaining + END_GRACE_MILLIS)
 
-        builder.addAction(0, com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Notifications.openApp), openPendingIntent)
+        builder.addAction(0, strings.t(com.etrisad.zenith.i18n.StringKey.Notifications.openApp), openPendingIntent)
         if (pauseable) {
             builder.addAction(0, if (isPaused) "Resume" else "Pause", pauseResumePendingIntent)
         }
-        builder.addAction(0, "Stop", stopPendingIntent)
+        builder.addAction(
+            0,
+            if (isCountUp) strings.t(com.etrisad.zenith.i18n.StringKey.Notifications.pomodoroFinish) else "Stop",
+            stopPendingIntent
+        )
 
         manager.notify(NOTIFICATION_ID, builder.build())
     }
 
     fun updateFromPreferences(context: Context, preferences: UserPreferences): Boolean {
         val now = System.currentTimeMillis()
-        val sessionEnd = preferences.pomodoroSessionEndTimestamp
-        if (!preferences.pomodoroEnabled || sessionEnd <= now) {
+        if (!preferences.isPomodoroRunning(now)) {
             cancelNotification(context)
             return false
         }
 
         val breakEnd = preferences.pomodoroBreakEndTimestamp
         val isBreak = breakEnd > now
+        if (preferences.pomodoroTimerMode == PomodoroTimerMode.COUNT_UP) {
+            val isPaused = SharedMonitoringState.isPomodoroPaused || preferences.isPomodoroCountUpPersistedPaused()
+            val elapsed = preferences.computeCountUpElapsedMillis(
+                now = now,
+                isPaused = isPaused,
+                pauseTimestamp = SharedMonitoringState.pomodoroPauseTimestamp
+            )
+            val reference = if (isPaused && SharedMonitoringState.pomodoroPauseTimestamp > 0L) {
+                SharedMonitoringState.pomodoroPauseTimestamp
+            } else {
+                now
+            }
+            updateNotification(
+                context = context,
+                isSessionActive = true,
+                isBreakActive = isBreak,
+                isPaused = isPaused,
+                remainingMillis = if (isBreak) (breakEnd - reference).coerceAtLeast(0L) else 0L,
+                currentSession = 1,
+                totalSessions = 1,
+                pauseable = preferences.pomodoroPauseable,
+                isCountUp = true,
+                elapsedMillis = elapsed,
+                startedAtMillis = preferences.pomodoroSessionStartTimestamp
+            )
+            return true
+        }
+
+        val sessionEnd = preferences.pomodoroSessionEndTimestamp
         val isPaused = SharedMonitoringState.isPomodoroPaused
         val endsAt = if (isBreak) breakEnd else sessionEnd
         val reference = if (isPaused && SharedMonitoringState.pomodoroPauseTimestamp > 0L) {
@@ -159,7 +204,8 @@ object PomodoroNotificationHelper {
             remainingMillis = (endsAt - reference).coerceAtLeast(0L),
             currentSession = preferences.pomodoroCurrentSessionNumber,
             totalSessions = preferences.pomodoroSessionCount,
-            pauseable = preferences.pomodoroPauseable
+            pauseable = preferences.pomodoroPauseable,
+            isCountUp = false
         )
         return true
     }

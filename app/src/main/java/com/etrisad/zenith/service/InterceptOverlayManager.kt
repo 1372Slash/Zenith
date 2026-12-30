@@ -351,6 +351,8 @@ class InterceptOverlayManager(
         packageName: String,
         sessionEndTimestamp: Long,
         allowedPackages: Set<String>,
+        isCountUp: Boolean = false,
+        sessionStartTimestamp: Long = 0L,
         onLaunchAllowedApp: (String) -> Unit,
         onTimerFinished: () -> Unit
     ) {
@@ -359,7 +361,7 @@ class InterceptOverlayManager(
 
             if (Looper.myLooper() != Looper.getMainLooper()) {
                 mainHandler.post {
-                    showStrictPhoneLockOverlay(packageName, sessionEndTimestamp, allowedPackages, onLaunchAllowedApp, onTimerFinished)
+                    showStrictPhoneLockOverlay(packageName, sessionEndTimestamp, allowedPackages, isCountUp, sessionStartTimestamp, onLaunchAllowedApp, onTimerFinished)
                 }
                 return
             }
@@ -373,7 +375,7 @@ class InterceptOverlayManager(
         }
 
         recreateOverlay = {
-            showStrictPhoneLockOverlay(packageName, sessionEndTimestamp, allowedPackages, onLaunchAllowedApp, onTimerFinished)
+            showStrictPhoneLockOverlay(packageName, sessionEndTimestamp, allowedPackages, isCountUp, sessionStartTimestamp, onLaunchAllowedApp, onTimerFinished)
         }
 
         val vStore = ViewModelStore()
@@ -408,6 +410,8 @@ class InterceptOverlayManager(
                     com.etrisad.zenith.ui.components.overlay.StrictPhoneLockOverlayContent(
                         sessionEndTimestamp = sessionEndTimestamp,
                         allowedPackages = allowedPackages,
+                        isCountUp = isCountUp,
+                        sessionStartTimestamp = sessionStartTimestamp,
                         onLaunchAllowedApp = { pkg ->
                             SharedMonitoringState.strictLockAllowZenith = false
                             hideOverlay(animated = false, recordCooldown = false)

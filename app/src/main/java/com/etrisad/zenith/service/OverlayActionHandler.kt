@@ -982,11 +982,25 @@ class OverlayActionHandler(
             val startBreak: () -> Unit = {
                 val prefs = SharedMonitoringState.currentPreferences
                 if (preferencesRepository != null && prefs != null) {
-                    val breakDuration = prefs.pomodoroBreakDurationMinutes.coerceAtLeast(1)
-                    val breakEnd = System.currentTimeMillis() + (breakDuration * 60 * 1000L)
+                    val isCountUp = prefs.pomodoroTimerMode == com.etrisad.zenith.data.preferences.PomodoroTimerMode.COUNT_UP
+                    val unlockStart = System.currentTimeMillis()
+                    val breakDurationMillis = if (isCountUp) {
+                        com.etrisad.zenith.util.PomodoroCountUp.PUZZLE_UNLOCK_MILLIS
+                    } else {
+                        prefs.pomodoroBreakDurationMinutes.coerceAtLeast(1) * 60_000L
+                    }
+                    val breakEnd = unlockStart + breakDurationMillis
+                    val cooldownUntil = breakEnd + (SharedMonitoringState.POMODORO_BREAK_COOLDOWN_MINUTES * 60 * 1000L)
                     scope.launch {
+                        if (isCountUp) {
+                            val elapsedBeforeUnlock = prefs.computeCountUpElapsedMillis(now = unlockStart, isPaused = false)
+                            val newStartTs = (breakEnd - elapsedBeforeUnlock).coerceAtLeast(1L)
+                            preferencesRepository.setPomodoroSessionStartTimestamp(newStartTs)
+                            preferencesRepository.setPomodoroPausedElapsedMillis(elapsedBeforeUnlock)
+                            SharedMonitoringState.pomodoroSessionStartTimestamp = newStartTs
+                            SharedMonitoringState.pomodoroPausedElapsedMillis = elapsedBeforeUnlock
+                        }
                         preferencesRepository.setPomodoroBreakEndTimestamp(breakEnd)
-                        val cooldownUntil = breakEnd + (SharedMonitoringState.POMODORO_BREAK_COOLDOWN_MINUTES * 60 * 1000L)
                         preferencesRepository.setPomodoroNextBreakAllowedTimestamp(cooldownUntil)
                         SharedMonitoringState.isPomodoroBreakActive = true
                         SharedMonitoringState.pomodoroNextBreakAllowedTimestamp = cooldownUntil
@@ -1049,12 +1063,16 @@ class OverlayActionHandler(
                 !SharedMonitoringState.isPomodoroPaused
             if (strictLockActive && packageName !in SharedMonitoringState.pomodoroAllowedPackages) {
                 val endTs = SharedMonitoringState.pomodoroSessionEndTimestamp
-                if (endTs > System.currentTimeMillis()) {
+                val startTs = SharedMonitoringState.pomodoroSessionStartTimestamp
+                val isCountUp = SharedMonitoringState.isPomodoroCountUp
+                if ((isCountUp && startTs > 0L) || (!isCountUp && endTs > System.currentTimeMillis())) {
                     scope.launch(Dispatchers.Main) {
                         overlayManager.showStrictPhoneLockOverlay(
                             packageName = packageName,
                             sessionEndTimestamp = endTs,
                             allowedPackages = SharedMonitoringState.pomodoroAllowedPackages,
+                            isCountUp = isCountUp,
+                            sessionStartTimestamp = startTs,
                             onLaunchAllowedApp = {},
                             onTimerFinished = {}
                         )

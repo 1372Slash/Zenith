@@ -86,6 +86,17 @@ class SettingsSearchEngineTest {
     }
 
     @Test
+    fun `search catalog reflects split settings categories and pomodoro count up`() {
+        assertTrue(catalog.any { it.section == SearchSection.PROTECTION && it.id == "mindful_gateway" })
+        assertTrue(catalog.any { it.section == SearchSection.FOCUS_TRACKING && it.id == "pomodoro" })
+        assertTrue(catalog.any { it.section == SearchSection.NOTIFICATIONS_OVERLAYS && it.id == "session_usage_overlay" })
+        assertFalse(catalog.any { it.breadcrumb.startsWith("Features ›") })
+
+        val countUp = SettingsSearchEngine.search("count up stopwatch", catalog)
+        assertEquals("pomodoro", countUp.firstOrNull()?.item?.id)
+    }
+
+    @Test
     fun `blank and gibberish queries return empty results`() {
         assertTrue(SettingsSearchEngine.search("", catalog).isEmpty())
         assertTrue(SettingsSearchEngine.search("   ", catalog).isEmpty())

@@ -25,6 +25,15 @@ class UserPreferencesDefaultsTest {
     }
 
     @Test
+    fun defaultPomodoroTimerModeIsCountdown() {
+        val prefs = UserPreferences()
+        assertEquals(PomodoroTimerMode.COUNTDOWN, prefs.pomodoroTimerMode)
+        assertEquals(0L, prefs.pomodoroSessionStartTimestamp)
+        assertEquals(-1L, prefs.pomodoroPausedElapsedMillis)
+        assertFalse(prefs.isPomodoroRunning(1_000_000L))
+    }
+
+    @Test
     fun reelsShieldDefaultsAppSupportTypes() {
         assertTrue(ReelsShieldDefaults.isFullySupported("com.instagram.android"))
         assertTrue(ReelsShieldDefaults.isFullySupported("com.google.android.youtube"))

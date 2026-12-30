@@ -294,9 +294,7 @@ class AppUsageMonitorService : Service() {
             if (prefs.usageGlimpseEnabled) return true
             if (prefs.alarmMasterEnabled) return true
             if (prefs.reelsShieldEnabled) return true
-            if (prefs.pomodoroEnabled &&
-                prefs.pomodoroSessionEndTimestamp > System.currentTimeMillis()
-            ) return true
+            if (prefs.isPomodoroRunning(System.currentTimeMillis())) return true
         }
         return false
     }
@@ -2633,17 +2631,68 @@ class AppUsageMonitorService : Service() {
         SharedMonitoringState.isGracePeriodActive = active
     }
 
+    private var lastCountUpNotifiedBreakEnd = 0L
+
     private fun updatePomodoroStatus(prefs: UserPreferences) {
         val now = System.currentTimeMillis()
-        val isActive = prefs.pomodoroEnabled && prefs.pomodoroSessionEndTimestamp > now
+        val isActive = prefs.isPomodoroRunning(now)
+        val isCountUp = prefs.pomodoroTimerMode == com.etrisad.zenith.data.preferences.PomodoroTimerMode.COUNT_UP
         val isBreak = isActive && prefs.pomodoroBreakEndTimestamp > now
-        val isPaused = SharedMonitoringState.isPomodoroPaused
+        if (isActive && isCountUp && prefs.pomodoroBreakEndTimestamp in 1..now) {
+            val app = applicationContext as? com.etrisad.zenith.ZenithApplication
+            if (app != null) {
+                val pausedNow = SharedMonitoringState.isPomodoroPaused
+                serviceScope.launch {
+                    app.userPreferencesRepository.setPomodoroBreakEndTimestamp(0L)
+                    if (!pausedNow) {
+                        app.userPreferencesRepository.setPomodoroPausedElapsedMillis(com.etrisad.zenith.util.PomodoroCountUp.PAUSED_ELAPSED_NONE)
+                        SharedMonitoringState.pomodoroPausedElapsedMillis = com.etrisad.zenith.util.PomodoroCountUp.PAUSED_ELAPSED_NONE
+                    }
+                    lastCountUpNotifiedBreakEnd = 0L
+                    PomodoroNotificationHelper.updateFromPreferences(
+                        applicationContext,
+                        app.userPreferencesRepository.userPreferencesFlow.first()
+                    )
+                }
+            }
+        } else if (isActive && isCountUp && prefs.pomodoroBreakEndTimestamp != lastCountUpNotifiedBreakEnd) {
+            lastCountUpNotifiedBreakEnd = prefs.pomodoroBreakEndTimestamp
+            PomodoroNotificationHelper.updateFromPreferences(applicationContext, prefs)
+        } else if (!isActive) {
+            lastCountUpNotifiedBreakEnd = 0L
+        }
+        if (isActive && isCountUp && prefs.isPomodoroCountUpPersistedPaused() && !SharedMonitoringState.isPomodoroPaused) {
+            SharedMonitoringState.isPomodoroPaused = true
+            SharedMonitoringState.pomodoroPausedElapsedMillis = prefs.pomodoroPausedElapsedMillis
+        }
+        val isPaused = isActive && (SharedMonitoringState.isPomodoroPaused || (isCountUp && prefs.isPomodoroCountUpPersistedPaused()))
+
+        if (isActive && isCountUp && !isPaused && !isBreak) {
+            val rawElapsed = (now - prefs.pomodoroSessionStartTimestamp).coerceAtLeast(0L)
+            if (com.etrisad.zenith.util.PomodoroCountUp.isAtOrOverCap(rawElapsed)) {
+                val app = applicationContext as? com.etrisad.zenith.ZenithApplication
+                if (app != null) {
+                    serviceScope.launch {
+                        PomodoroSessionCoordinator.finishAndResetSession(
+                            context = applicationContext,
+                            prefsRepo = app.userPreferencesRepository,
+                            shieldRepository = app.shieldRepository,
+                            recordCountUp = true
+                        )
+                    }
+                }
+                return
+            }
+        }
 
         SharedMonitoringState.isPomodoroActive = isActive
         SharedMonitoringState.isPomodoroBlockingActive = isActive && !isPaused && !prefs.pomodoroRelaxedMode
         SharedMonitoringState.isPomodoroRelaxedMode = isActive && prefs.pomodoroRelaxedMode
         SharedMonitoringState.isPomodoroStrictLockMode = isActive && prefs.pomodoroStrictLockMode && !prefs.pomodoroRelaxedMode
-        SharedMonitoringState.pomodoroSessionEndTimestamp = if (isActive) prefs.pomodoroSessionEndTimestamp else 0L
+        SharedMonitoringState.isPomodoroCountUp = isActive && isCountUp
+        SharedMonitoringState.pomodoroSessionEndTimestamp = if (isActive && !isCountUp) prefs.pomodoroSessionEndTimestamp else 0L
+        SharedMonitoringState.pomodoroSessionStartTimestamp = if (isActive && isCountUp) prefs.pomodoroSessionStartTimestamp else 0L
+        SharedMonitoringState.pomodoroPausedElapsedMillis = if (isActive && isCountUp) prefs.pomodoroPausedElapsedMillis else com.etrisad.zenith.util.PomodoroCountUp.PAUSED_ELAPSED_NONE
         SharedMonitoringState.isPomodoroBreakActive = isBreak
         SharedMonitoringState.pomodoroAllowedPackages = prefs.pomodoroAllowedPackages
         SharedMonitoringState.pomodoroBlockAllowedApps = prefs.pomodoroBlockAllowedApps

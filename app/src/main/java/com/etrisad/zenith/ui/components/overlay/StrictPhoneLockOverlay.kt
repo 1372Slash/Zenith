@@ -26,11 +26,14 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.graphics.drawable.toBitmap
 import com.etrisad.zenith.R
+import com.etrisad.zenith.i18n.LocalAppStrings
+import com.etrisad.zenith.i18n.StringKey
 import com.etrisad.zenith.service.SharedMonitoringState
 import com.etrisad.zenith.ui.components.ZenithButton
 import com.etrisad.zenith.ui.components.ZenithButtonSize
 import com.etrisad.zenith.ui.components.ZenithButtonType
 import com.etrisad.zenith.ui.components.focus.PreferenceCategory
+import com.etrisad.zenith.util.PomodoroCountUp
 import kotlinx.coroutines.delay
 import java.util.Date
 import com.etrisad.zenith.ui.icons.ZenithIcon
@@ -46,28 +49,57 @@ private data class StrictLockAllowedApp(
 fun StrictPhoneLockOverlayContent(
     sessionEndTimestamp: Long,
     allowedPackages: Set<String>,
+    isCountUp: Boolean = false,
+    sessionStartTimestamp: Long = 0L,
     onLaunchAllowedApp: (String) -> Unit,
     onBackToZenith: () -> Unit,
     onTimerFinished: () -> Unit
 ) {
     val context = LocalContext.current
+    val strings = LocalAppStrings.current
     var remainingMs by remember(sessionEndTimestamp) {
         mutableStateOf((sessionEndTimestamp - System.currentTimeMillis()).coerceAtLeast(0L))
     }
     var effectiveEndTs by remember(sessionEndTimestamp) {
         mutableStateOf(sessionEndTimestamp)
     }
+    var effectiveStartTs by remember(sessionStartTimestamp) {
+        mutableStateOf(sessionStartTimestamp)
+    }
+    var elapsedMs by remember(sessionStartTimestamp) {
+        mutableStateOf(
+            if (sessionStartTimestamp > 0L) {
+                PomodoroCountUp.cappedDurationMillis((System.currentTimeMillis() - sessionStartTimestamp).coerceAtLeast(0L))
+            } else {
+                0L
+            }
+        )
+    }
 
-    LaunchedEffect(sessionEndTimestamp) {
+    LaunchedEffect(sessionEndTimestamp, sessionStartTimestamp, isCountUp) {
         while (true) {
             val now = System.currentTimeMillis()
-            val endTs = SharedMonitoringState.pomodoroSessionEndTimestamp.takeIf { it > 0L } ?: sessionEndTimestamp
-            effectiveEndTs = endTs
-            val left = (endTs - now).coerceAtLeast(0L)
-            remainingMs = left
-            if (left <= 0L || !SharedMonitoringState.isPomodoroActive || SharedMonitoringState.isPomodoroBreakActive || SharedMonitoringState.isPomodoroPaused || !SharedMonitoringState.isPomodoroStrictLockMode) {
-                onTimerFinished()
-                break
+            if (isCountUp) {
+                val startTs = SharedMonitoringState.pomodoroSessionStartTimestamp.takeIf { it > 0L } ?: sessionStartTimestamp
+                effectiveStartTs = startTs
+                elapsedMs = if (startTs > 0L) {
+                    PomodoroCountUp.cappedDurationMillis((now - startTs).coerceAtLeast(0L))
+                } else {
+                    0L
+                }
+                if (startTs <= 0L || !SharedMonitoringState.isPomodoroActive || !SharedMonitoringState.isPomodoroCountUp || SharedMonitoringState.isPomodoroBreakActive || SharedMonitoringState.isPomodoroPaused || !SharedMonitoringState.isPomodoroStrictLockMode) {
+                    onTimerFinished()
+                    break
+                }
+            } else {
+                val endTs = SharedMonitoringState.pomodoroSessionEndTimestamp.takeIf { it > 0L } ?: sessionEndTimestamp
+                effectiveEndTs = endTs
+                val left = (endTs - now).coerceAtLeast(0L)
+                remainingMs = left
+                if (left <= 0L || !SharedMonitoringState.isPomodoroActive || SharedMonitoringState.isPomodoroBreakActive || SharedMonitoringState.isPomodoroPaused || !SharedMonitoringState.isPomodoroStrictLockMode) {
+                    onTimerFinished()
+                    break
+                }
             }
             delay(500)
         }
@@ -76,9 +108,10 @@ fun StrictPhoneLockOverlayContent(
     val prefs = SharedMonitoringState.currentPreferences
     val totalSessions = (prefs?.pomodoroSessionCount ?: 1).coerceAtLeast(1)
     val currentSession = (prefs?.pomodoroCurrentSessionNumber ?: 1).coerceIn(1, totalSessions)
-    val endTimeFormatted = remember(effectiveEndTs) {
-        try {
-            DateFormat.getTimeFormat(context).format(Date(effectiveEndTs))
+    val anchorTimeFormatted = remember(isCountUp, effectiveEndTs, effectiveStartTs) {
+        val ts = if (isCountUp) effectiveStartTs else effectiveEndTs
+        if (ts <= 0L) "" else try {
+            DateFormat.getTimeFormat(context).format(Date(ts))
         } catch (_: Exception) {
             ""
         }
@@ -98,14 +131,10 @@ fun StrictPhoneLockOverlayContent(
         }.sortedBy { it.label.lowercase() }
     }
 
-    val totalSeconds = (remainingMs / 1000L).coerceAtLeast(0L)
-    val hours = totalSeconds / 3600L
-    val minutes = (totalSeconds % 3600L) / 60L
-    val seconds = totalSeconds % 60L
-    val timeText = if (hours > 0) {
-        String.format(java.util.Locale.US, "%02d:%02d:%02d", hours, minutes, seconds)
+    val timeText = if (isCountUp) {
+        PomodoroCountUp.formatClock(elapsedMs)
     } else {
-        String.format(java.util.Locale.US, "%02d:%02d", minutes, seconds)
+        PomodoroCountUp.formatClock(remainingMs)
     }
 
     Surface(
@@ -141,10 +170,10 @@ fun StrictPhoneLockOverlayContent(
                             modifier = Modifier.size(16.dp)
                         )
                         Text(
-                            text = if (totalSessions > 1) {
-                                "Focus Session $currentSession of $totalSessions"
-                            } else {
-                                "Focus Session"
+                            text = when {
+                                isCountUp -> strings.t(StringKey.Pomodoro.openFocusBadge)
+                                totalSessions > 1 -> "Focus Session $currentSession of $totalSessions"
+                                else -> "Focus Session"
                             },
                             style = MaterialTheme.typography.labelLarge,
                             color = MaterialTheme.colorScheme.onPrimaryContainer,
@@ -153,7 +182,7 @@ fun StrictPhoneLockOverlayContent(
                     }
                 }
 
-                if (totalSessions > 1) {
+                if (!isCountUp && totalSessions > 1) {
                     Spacer(modifier = Modifier.height(14.dp))
                     Row(
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -191,7 +220,7 @@ fun StrictPhoneLockOverlayContent(
                     color = MaterialTheme.colorScheme.onSurface
                 )
 
-                if (endTimeFormatted.isNotEmpty()) {
+                if (anchorTimeFormatted.isNotEmpty()) {
                     Spacer(modifier = Modifier.height(10.dp))
                     Surface(
                         shape = CircleShape,
@@ -209,7 +238,11 @@ fun StrictPhoneLockOverlayContent(
                                 modifier = Modifier.size(15.dp)
                             )
                             Text(
-                                text = "Ends at $endTimeFormatted",
+                                text = if (isCountUp) {
+                                    strings.t(StringKey.Pomodoro.startedAt, anchorTimeFormatted)
+                                } else {
+                                    "Ends at $anchorTimeFormatted"
+                                },
                                 style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 fontWeight = FontWeight.Medium

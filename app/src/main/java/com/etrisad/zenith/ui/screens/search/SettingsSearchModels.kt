@@ -3,7 +3,9 @@ package com.etrisad.zenith.ui.screens.search
 import com.etrisad.zenith.ui.icons.MaterialSymbol
 
 enum class SearchSection(val label: String) {
-    FEATURES("Features"),
+    PROTECTION("Protection"),
+    FOCUS_TRACKING("Focus & Stats"),
+    NOTIFICATIONS_OVERLAYS("Alerts & HUD"),
     GENERAL("General"),
     APPEARANCE("Appearance"),
     PRIVACY("Privacy"),

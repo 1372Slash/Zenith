@@ -34,6 +34,7 @@ import com.squareup.moshi.Moshi
 import com.squareup.moshi.Types
 import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
 import com.etrisad.zenith.util.DateTimeUtils
+import com.etrisad.zenith.util.PomodoroCountUp
 import com.etrisad.zenith.util.PomodoroStreak
 import com.etrisad.zenith.ui.theme.FontAxes
 import com.etrisad.zenith.ui.theme.GSFlexSettings
@@ -262,6 +263,36 @@ enum class ForegroundNotificationStatusMode {
 enum class BlockingMode {
     WHITELIST, BLACKLIST
 }
+
+enum class PomodoroTimerMode {
+    COUNTDOWN, COUNT_UP
+}
+
+data class PomodoroPrefs(
+    val enabled: Boolean = false,
+    val allowedPackages: Set<String> = emptySet(),
+    val breakDurationMinutes: Int = 5,
+    val blockAllowedApps: Boolean = true,
+    val sessionDurationMinutes: Int = 25,
+    val maxAllowedApps: Int = 7,
+    val pauseable: Boolean = true,
+    val longBreakDurationMinutes: Int = 15,
+    val sessionCount: Int = 4,
+    val sessionsBeforeLongBreak: Int = 4,
+    val currentSessionNumber: Int = 1,
+    val presets: String = "{}",
+    val relaxedMode: Boolean = false,
+    val strictLockMode: Boolean = false,
+    val timerMode: PomodoroTimerMode = PomodoroTimerMode.COUNTDOWN,
+    val currentStreak: Int = 0,
+    val bestStreak: Int = 0,
+    val lastStreakDate: String = "",
+    val sessionEndTimestamp: Long = 0L,
+    val sessionStartTimestamp: Long = 0L,
+    val pausedElapsedMillis: Long = PomodoroCountUp.PAUSED_ELAPSED_NONE,
+    val breakEndTimestamp: Long = 0L,
+    val nextBreakAllowedTimestamp: Long = 0L
+)
 
 class UserPreferencesRepository(private val context: Context) {
 
@@ -498,6 +529,7 @@ val ACHIEVEMENT_BANNERS_SEEN = stringPreferencesKey("achievement_banners_seen")
         val POMODORO_PRESETS = stringPreferencesKey("pomodoro_presets")
         val POMODORO_RELAXED_MODE = booleanPreferencesKey("pomodoro_relaxed_mode")
         val POMODORO_STRICT_LOCK_MODE = booleanPreferencesKey("pomodoro_strict_lock_mode")
+        val POMODORO_TIMER_MODE = stringPreferencesKey("pomodoro_timer_mode")
 
         val PAUSE_POINT_ENABLED = booleanPreferencesKey("pause_point_enabled")
         val PAUSE_POINT_TASK_TYPES = stringPreferencesKey("pause_point_task_types")
@@ -539,6 +571,8 @@ val ACHIEVEMENT_BANNERS_SEEN = stringPreferencesKey("achievement_banners_seen")
         val LAST_WEEKLY_RESET_DATE = longPreferencesKey("last_weekly_reset_date")
         val DISMISSED_UNINSTALLED_APPS = stringPreferencesKey("dismissed_uninstalled_apps")
         val POMODORO_SESSION_END_TIMESTAMP = longPreferencesKey("pomodoro_session_end_timestamp")
+        val POMODORO_SESSION_START_TIMESTAMP = longPreferencesKey("pomodoro_session_start_timestamp")
+        val POMODORO_PAUSED_ELAPSED_MILLIS = longPreferencesKey("pomodoro_paused_elapsed_millis")
         val POMODORO_BREAK_END_TIMESTAMP = longPreferencesKey("pomodoro_break_end_timestamp")
         val POMODORO_NEXT_BREAK_ALLOWED_TIMESTAMP = longPreferencesKey("pomodoro_next_break_allowed_timestamp")
         val POMODORO_CURRENT_SESSION_NUMBER = intPreferencesKey("pomodoro_current_session_number")
@@ -913,26 +947,33 @@ achievementBannersSeen = settings[PreferencesKeys.ACHIEVEMENT_BANNERS_SEEN] ?: "
                     val parts = entry.split(":")
                     parts[0] to parts.getOrElse(1) { "" }
                 } ?: emptyMap(),
-            pomodoroEnabled = settings[PreferencesKeys.POMODORO_ENABLED] ?: false,
-            pomodoroAllowedPackages = settings[PreferencesKeys.POMODORO_ALLOWED_PACKAGES]?.split(",")?.filter { it.isNotEmpty() }?.toSet() ?: emptySet(),
-            pomodoroBreakDurationMinutes = settings[PreferencesKeys.POMODORO_BREAK_DURATION_MINUTES] ?: 5,
-            pomodoroBlockAllowedApps = settings[PreferencesKeys.POMODORO_BLOCK_ALLOWED_APPS] ?: true,
-            pomodoroSessionDurationMinutes = settings[PreferencesKeys.POMODORO_SESSION_DURATION_MINUTES] ?: 25,
-            pomodoroMaxAllowedApps = settings[PreferencesKeys.POMODORO_MAX_ALLOWED_APPS] ?: 7,
-            pomodoroPauseable = settings[PreferencesKeys.POMODORO_PAUSEABLE] ?: true,
-            pomodoroLongBreakDurationMinutes = settings[PreferencesKeys.POMODORO_LONG_BREAK_DURATION_MINUTES] ?: 15,
-            pomodoroSessionCount = settings[PreferencesKeys.POMODORO_SESSION_COUNT] ?: 4,
-            pomodoroSessionsBeforeLongBreak = settings[PreferencesKeys.POMODORO_SESSIONS_BEFORE_LONG_BREAK] ?: 4,
-            pomodoroCurrentSessionNumber = runtime[RuntimeKeys.POMODORO_CURRENT_SESSION_NUMBER] ?: 1,
-            pomodoroPresets = settings[PreferencesKeys.POMODORO_PRESETS] ?: "{}",
-            pomodoroRelaxedMode = settings[PreferencesKeys.POMODORO_RELAXED_MODE] ?: false,
-            pomodoroStrictLockMode = settings[PreferencesKeys.POMODORO_STRICT_LOCK_MODE] ?: false,
-            pomodoroCurrentStreak = runtime[RuntimeKeys.POMODORO_CURRENT_STREAK] ?: 0,
-            pomodoroBestStreak = runtime[RuntimeKeys.POMODORO_BEST_STREAK] ?: 0,
-            pomodoroLastStreakDate = runtime[RuntimeKeys.POMODORO_LAST_STREAK_DATE] ?: "",
-            pomodoroSessionEndTimestamp = runtime[RuntimeKeys.POMODORO_SESSION_END_TIMESTAMP] ?: 0L,
-            pomodoroBreakEndTimestamp = runtime[RuntimeKeys.POMODORO_BREAK_END_TIMESTAMP] ?: 0L,
-            pomodoroNextBreakAllowedTimestamp = runtime[RuntimeKeys.POMODORO_NEXT_BREAK_ALLOWED_TIMESTAMP] ?: 0L,
+            pomodoro = PomodoroPrefs(
+                enabled = settings[PreferencesKeys.POMODORO_ENABLED] ?: false,
+                allowedPackages = settings[PreferencesKeys.POMODORO_ALLOWED_PACKAGES]?.split(",")?.filter { it.isNotEmpty() }?.toSet() ?: emptySet(),
+                breakDurationMinutes = settings[PreferencesKeys.POMODORO_BREAK_DURATION_MINUTES] ?: 5,
+                blockAllowedApps = settings[PreferencesKeys.POMODORO_BLOCK_ALLOWED_APPS] ?: true,
+                sessionDurationMinutes = settings[PreferencesKeys.POMODORO_SESSION_DURATION_MINUTES] ?: 25,
+                maxAllowedApps = settings[PreferencesKeys.POMODORO_MAX_ALLOWED_APPS] ?: 7,
+                pauseable = settings[PreferencesKeys.POMODORO_PAUSEABLE] ?: true,
+                longBreakDurationMinutes = settings[PreferencesKeys.POMODORO_LONG_BREAK_DURATION_MINUTES] ?: 15,
+                sessionCount = settings[PreferencesKeys.POMODORO_SESSION_COUNT] ?: 4,
+                sessionsBeforeLongBreak = settings[PreferencesKeys.POMODORO_SESSIONS_BEFORE_LONG_BREAK] ?: 4,
+                currentSessionNumber = runtime[RuntimeKeys.POMODORO_CURRENT_SESSION_NUMBER] ?: 1,
+                presets = settings[PreferencesKeys.POMODORO_PRESETS] ?: "{}",
+                relaxedMode = settings[PreferencesKeys.POMODORO_RELAXED_MODE] ?: false,
+                strictLockMode = settings[PreferencesKeys.POMODORO_STRICT_LOCK_MODE] ?: false,
+                timerMode = settings[PreferencesKeys.POMODORO_TIMER_MODE]
+                    ?.let { runCatching { PomodoroTimerMode.valueOf(it) }.getOrNull() }
+                    ?: PomodoroTimerMode.COUNTDOWN,
+                currentStreak = runtime[RuntimeKeys.POMODORO_CURRENT_STREAK] ?: 0,
+                bestStreak = runtime[RuntimeKeys.POMODORO_BEST_STREAK] ?: 0,
+                lastStreakDate = runtime[RuntimeKeys.POMODORO_LAST_STREAK_DATE] ?: "",
+                sessionEndTimestamp = runtime[RuntimeKeys.POMODORO_SESSION_END_TIMESTAMP] ?: 0L,
+                sessionStartTimestamp = runtime[RuntimeKeys.POMODORO_SESSION_START_TIMESTAMP] ?: 0L,
+                pausedElapsedMillis = runtime[RuntimeKeys.POMODORO_PAUSED_ELAPSED_MILLIS] ?: PomodoroCountUp.PAUSED_ELAPSED_NONE,
+                breakEndTimestamp = runtime[RuntimeKeys.POMODORO_BREAK_END_TIMESTAMP] ?: 0L,
+                nextBreakAllowedTimestamp = runtime[RuntimeKeys.POMODORO_NEXT_BREAK_ALLOWED_TIMESTAMP] ?: 0L
+            ),
             pausePointEnabled = settings[PreferencesKeys.PAUSE_POINT_ENABLED] ?: false,
             pausePointTaskTypes = settings[PreferencesKeys.PAUSE_POINT_TASK_TYPES]
                 ?.split(",")
@@ -2647,6 +2688,18 @@ achievementBannersSeen = settings[PreferencesKeys.ACHIEVEMENT_BANNERS_SEEN] ?: "
         context.runtimeDataStore.edit { preferences -> preferences[RuntimeKeys.POMODORO_SESSION_END_TIMESTAMP] = timestamp }
     }
 
+    suspend fun setPomodoroSessionStartTimestamp(timestamp: Long) {
+        context.runtimeDataStore.edit { preferences -> preferences[RuntimeKeys.POMODORO_SESSION_START_TIMESTAMP] = timestamp }
+    }
+
+    suspend fun setPomodoroPausedElapsedMillis(elapsedMillis: Long) {
+        context.runtimeDataStore.edit { preferences -> preferences[RuntimeKeys.POMODORO_PAUSED_ELAPSED_MILLIS] = elapsedMillis }
+    }
+
+    suspend fun setPomodoroTimerMode(mode: PomodoroTimerMode) {
+        context.dataStore.edit { preferences -> preferences[PreferencesKeys.POMODORO_TIMER_MODE] = mode.name }
+    }
+
     suspend fun setPomodoroBreakEndTimestamp(timestamp: Long) {
         context.runtimeDataStore.edit { preferences -> preferences[RuntimeKeys.POMODORO_BREAK_END_TIMESTAMP] = timestamp }
     }
@@ -3201,26 +3254,7 @@ data class UserPreferences(
     val tamperProtectionEnabled: Boolean = false,
     val tamperLockToLockdown: Boolean = true,
     val dismissedUninstalledApps: Map<String, String> = emptyMap(),
-    val pomodoroEnabled: Boolean = false,
-    val pomodoroAllowedPackages: Set<String> = emptySet(),
-    val pomodoroBreakDurationMinutes: Int = 5,
-    val pomodoroBlockAllowedApps: Boolean = true,
-    val pomodoroSessionDurationMinutes: Int = 25,
-    val pomodoroMaxAllowedApps: Int = 7,
-    val pomodoroPauseable: Boolean = true,
-    val pomodoroLongBreakDurationMinutes: Int = 15,
-    val pomodoroSessionCount: Int = 4,
-    val pomodoroSessionsBeforeLongBreak: Int = 4,
-    val pomodoroCurrentSessionNumber: Int = 1,
-    val pomodoroPresets: String = "{}",
-    val pomodoroRelaxedMode: Boolean = false,
-    val pomodoroStrictLockMode: Boolean = false,
-    val pomodoroCurrentStreak: Int = 0,
-    val pomodoroBestStreak: Int = 0,
-    val pomodoroLastStreakDate: String = "",
-    val pomodoroSessionEndTimestamp: Long = 0L,
-    val pomodoroBreakEndTimestamp: Long = 0L,
-    val pomodoroNextBreakAllowedTimestamp: Long = 0L,
+    val pomodoro: PomodoroPrefs = PomodoroPrefs(),
     val pausePointEnabled: Boolean = false,
     val pausePointTaskTypes: Set<PausePointTaskType> = emptySet(),
     val pausePointQrCodes: List<String> = emptyList(),
@@ -3268,6 +3302,30 @@ data class UserPreferences(
     val neuroWakeHistoryJson: String = "[]",
 
 ) {
+    val pomodoroEnabled: Boolean get() = pomodoro.enabled
+    val pomodoroAllowedPackages: Set<String> get() = pomodoro.allowedPackages
+    val pomodoroBreakDurationMinutes: Int get() = pomodoro.breakDurationMinutes
+    val pomodoroBlockAllowedApps: Boolean get() = pomodoro.blockAllowedApps
+    val pomodoroSessionDurationMinutes: Int get() = pomodoro.sessionDurationMinutes
+    val pomodoroMaxAllowedApps: Int get() = pomodoro.maxAllowedApps
+    val pomodoroPauseable: Boolean get() = pomodoro.pauseable
+    val pomodoroLongBreakDurationMinutes: Int get() = pomodoro.longBreakDurationMinutes
+    val pomodoroSessionCount: Int get() = pomodoro.sessionCount
+    val pomodoroSessionsBeforeLongBreak: Int get() = pomodoro.sessionsBeforeLongBreak
+    val pomodoroCurrentSessionNumber: Int get() = pomodoro.currentSessionNumber
+    val pomodoroPresets: String get() = pomodoro.presets
+    val pomodoroRelaxedMode: Boolean get() = pomodoro.relaxedMode
+    val pomodoroStrictLockMode: Boolean get() = pomodoro.strictLockMode
+    val pomodoroTimerMode: PomodoroTimerMode get() = pomodoro.timerMode
+    val pomodoroCurrentStreak: Int get() = pomodoro.currentStreak
+    val pomodoroBestStreak: Int get() = pomodoro.bestStreak
+    val pomodoroLastStreakDate: String get() = pomodoro.lastStreakDate
+    val pomodoroSessionEndTimestamp: Long get() = pomodoro.sessionEndTimestamp
+    val pomodoroSessionStartTimestamp: Long get() = pomodoro.sessionStartTimestamp
+    val pomodoroPausedElapsedMillis: Long get() = pomodoro.pausedElapsedMillis
+    val pomodoroBreakEndTimestamp: Long get() = pomodoro.breakEndTimestamp
+    val pomodoroNextBreakAllowedTimestamp: Long get() = pomodoro.nextBreakAllowedTimestamp
+
     val pausePointConfig: PausePointConfig
         get() = PausePointConfig(
             waitingVariants = pausePointWaitingVariants,
@@ -3306,6 +3364,34 @@ data class UserPreferences(
         if (performanceLevel.isPreset()) return performanceLevel.toConfig()
         return performanceConfig
     }
+
+    fun isPomodoroRunning(now: Long = System.currentTimeMillis()): Boolean {
+        if (!pomodoroEnabled) return false
+        return when (pomodoroTimerMode) {
+            PomodoroTimerMode.COUNT_UP -> pomodoroSessionStartTimestamp > 0L
+            PomodoroTimerMode.COUNTDOWN -> pomodoroSessionEndTimestamp > now
+        }
+    }
+
+    fun isPomodoroCountUpPersistedPaused(): Boolean =
+        pomodoroTimerMode == PomodoroTimerMode.COUNT_UP &&
+            pomodoroEnabled &&
+            pomodoroSessionStartTimestamp > 0L &&
+            pomodoroPausedElapsedMillis >= 0L &&
+            pomodoroBreakEndTimestamp == 0L
+
+    fun computeCountUpElapsedMillis(
+        now: Long = System.currentTimeMillis(),
+        isPaused: Boolean = isPomodoroCountUpPersistedPaused(),
+        pauseTimestamp: Long = 0L
+    ): Long = PomodoroCountUp.computeElapsedMillis(
+        sessionStartTimestamp = pomodoroSessionStartTimestamp,
+        pausedElapsedMillis = pomodoroPausedElapsedMillis,
+        breakEndTimestamp = pomodoroBreakEndTimestamp,
+        now = now,
+        isPaused = isPaused,
+        pauseTimestamp = pauseTimestamp
+    )
 }
 
 fun isLockdownWindowActive(

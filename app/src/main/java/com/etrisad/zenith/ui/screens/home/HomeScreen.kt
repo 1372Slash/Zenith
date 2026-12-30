@@ -1928,7 +1928,7 @@ fun rememberPomodoroStatus(prefs: UserPreferences): PomodoroStatus {
     var now by remember { mutableStateOf(System.currentTimeMillis()) }
     val sessionEnd = prefs.pomodoroSessionEndTimestamp
     val breakEnd = prefs.pomodoroBreakEndTimestamp
-    val active = prefs.pomodoroEnabled && sessionEnd > now
+    val active = prefs.isPomodoroRunning(now)
     LaunchedEffect(active) {
         if (!active) return@LaunchedEffect
         while (true) {
@@ -1938,6 +1938,22 @@ fun rememberPomodoroStatus(prefs: UserPreferences): PomodoroStatus {
     }
     if (!active) return PomodoroStatus(false, false, 0f)
     val onBreak = breakEnd > now
+    if (prefs.pomodoroTimerMode == com.etrisad.zenith.data.preferences.PomodoroTimerMode.COUNT_UP) {
+        if (onBreak) {
+            val total = com.etrisad.zenith.util.PomodoroCountUp.PUZZLE_UNLOCK_MILLIS
+            val remaining = (breakEnd - now).coerceAtLeast(0L)
+            val progress = (remaining.toFloat() / total).coerceIn(0f, 1f)
+            return PomodoroStatus(true, true, progress)
+        }
+        val isPaused = com.etrisad.zenith.service.SharedMonitoringState.isPomodoroPaused ||
+            prefs.isPomodoroCountUpPersistedPaused()
+        val elapsed = prefs.computeCountUpElapsedMillis(
+            now = now,
+            isPaused = isPaused,
+            pauseTimestamp = com.etrisad.zenith.service.SharedMonitoringState.pomodoroPauseTimestamp
+        )
+        return PomodoroStatus(true, false, com.etrisad.zenith.util.PomodoroCountUp.ringProgress(elapsed))
+    }
     val total = if (onBreak) prefs.pomodoroBreakDurationMinutes * 60_000L
         else prefs.pomodoroSessionDurationMinutes * 60_000L
     val remaining = ((if (onBreak) breakEnd else sessionEnd) - now).coerceAtLeast(0L)

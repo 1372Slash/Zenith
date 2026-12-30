@@ -628,6 +628,21 @@ object StringKey {
         const val thisPeriodSummary = "pomodoro.this_period_summary"
         const val todaySummary = "pomodoro.today_summary"
         const val thisWeekSummary = "pomodoro.this_week_summary"
+        const val modeCountdown = "pomodoro.mode_countdown"
+        const val modeCountUp = "pomodoro.mode_count_up"
+        const val openEndedFocus = "pomodoro.open_ended_focus"
+        const val focusingNow = "pomodoro.focusing_now"
+        const val pausedOpenFocus = "pomodoro.paused_open_focus"
+        const val temporaryAccess = "pomodoro.temporary_access"
+        const val finishAndSave = "pomodoro.finish_and_save"
+        const val stopFocus = "pomodoro.stop_focus"
+        const val earnXpPerMin = "pomodoro.earn_xp_per_min"
+        const val countUpXpExplanation = "pomodoro.count_up_xp_explanation"
+        const val countUpUnderOneMin = "pomodoro.count_up_under_one_min"
+        const val countUpSavedSummary = "pomodoro.count_up_saved_summary"
+        const val countUpCappedSavedSummary = "pomodoro.count_up_capped_saved_summary"
+        const val startedAt = "pomodoro.started_at"
+        const val openFocusBadge = "pomodoro.open_focus_badge"
     }
 
     object Bedtime {
@@ -699,6 +714,9 @@ object StringKey {
         const val pomodoroFocus = "notifications.pomodoro_focus"
         const val pomodoroBreak = "notifications.pomodoro_break"
         const val openApp = "notifications.open_app"
+        const val pomodoroOpenFocus = "notifications.pomodoro_open_focus"
+        const val pomodoroFinish = "notifications.pomodoro_finish"
+        const val pomodoroTemporaryAccess = "notifications.pomodoro_temporary_access"
     }
 
     object Widgets {

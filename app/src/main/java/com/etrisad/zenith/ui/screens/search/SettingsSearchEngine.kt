@@ -70,7 +70,8 @@ object SettingsSearchEngine {
         ),
         "pomodoro" to setOf(
             "pomodoro", "study", "studying", "work", "working", "session", "deep", "timer",
-            "focus", "countdown", "interval", "belajar", "kerja", "sesi", "fokus"
+            "focus", "countdown", "countup", "stopwatch", "infinite", "interval", "belajar",
+            "kerja", "sesi", "fokus"
         ),
         "audio" to setOf(
             "audio", "music", "sound", "media", "spotify", "playback", "mute", "silence",

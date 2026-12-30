@@ -36,6 +36,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.etrisad.zenith.data.preferences.PomodoroTimerMode
 import com.etrisad.zenith.data.preferences.UserPreferences
 import com.etrisad.zenith.data.preferences.UserPreferencesRepository
 import com.etrisad.zenith.i18n.LocalAppStrings
@@ -44,6 +45,7 @@ import com.etrisad.zenith.ui.components.StreakCard
 import com.etrisad.zenith.ui.components.StreakGauge
 import com.etrisad.zenith.ui.viewmodel.PomodoroUiState
 import com.etrisad.zenith.util.DateTimeUtils
+import com.etrisad.zenith.util.PomodoroCountUp
 import com.etrisad.zenith.util.PomodoroStreak
 import com.etrisad.zenith.util.PomodoroXp
 import com.etrisad.zenith.ui.components.ConfirmBottomSheet
@@ -98,6 +100,24 @@ fun PomodoroScreen(
     var pendingDeletePreset by remember { mutableStateOf<String?>(null) }
 
     val pomoContext = LocalContext.current
+    LaunchedEffect(viewModel) {
+        viewModel.countUpFinishEvents.collect { result ->
+            val msg = when {
+                !result.saved -> strings.t(StringKey.Pomodoro.countUpUnderOneMin)
+                result.wasCapped -> strings.t(
+                    StringKey.Pomodoro.countUpCappedSavedSummary,
+                    PomodoroCountUp.formatDuration(result.elapsedMillis),
+                    result.awardedXp
+                )
+                else -> strings.t(
+                    StringKey.Pomodoro.countUpSavedSummary,
+                    PomodoroCountUp.formatDuration(result.elapsedMillis),
+                    result.awardedXp
+                )
+            }
+            Toast.makeText(pomoContext, msg, Toast.LENGTH_SHORT).show()
+        }
+    }
     fun startWithPreflight() {
         if (uiState.relaxedMode) {
             viewModel.startSession()
@@ -195,6 +215,8 @@ fun PomodoroScreen(
                         totalSessions = uiState.sessionCount,
                         isPreview = !uiState.isSessionActive,
                         isLongBreak = isLongBreak,
+                        isCountUp = uiState.timerMode == PomodoroTimerMode.COUNT_UP,
+                        elapsedSessionMillis = uiState.elapsedSessionMillis,
                         circleSize = heroSize
                     )
                 }
@@ -202,19 +224,50 @@ fun PomodoroScreen(
 
             if (!uiState.isSessionActive) {
                 item(key = "settings") {
-                    TimeSettingsCard(
-                        sessionDuration = uiState.sessionDurationMinutes,
-                        breakDuration = uiState.breakDurationMinutes,
-                        longBreakDuration = uiState.longBreakDurationMinutes,
-                        sessionCount = uiState.sessionCount,
-                        sessionsBeforeLongBreak = uiState.sessionsBeforeLongBreak,
-                        onSessionDurationChange = { viewModel.setSessionDurationMinutes(it) },
-                        onBreakDurationChange = { viewModel.setBreakDurationMinutes(it) },
-                        onLongBreakDurationChange = { viewModel.setLongBreakDurationMinutes(it) },
-                        onSessionCountChange = { viewModel.setSessionCount(it) },
-                        onSessionsBeforeLongBreakChange = { viewModel.setSessionsBeforeLongBreak(it) },
-                        containerColor = containerColor
-                    )
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        ZenithToggleButtonGroup(
+                            options = listOf(
+                                ZenithToggleOption(
+                                    text = strings.t(StringKey.Pomodoro.modeCountdown),
+                                    icon = ZenithIcons.HourglassTop
+                                ),
+                                ZenithToggleOption(
+                                    text = strings.t(StringKey.Pomodoro.modeCountUp),
+                                    icon = ZenithIcons.Timer
+                                )
+                            ),
+                            selectedIndices = setOf(if (uiState.timerMode == PomodoroTimerMode.COUNT_UP) 1 else 0),
+                            onToggle = { index ->
+                                viewModel.setTimerMode(
+                                    if (index == 1) PomodoroTimerMode.COUNT_UP else PomodoroTimerMode.COUNTDOWN
+                                )
+                            },
+                            size = ZenithButtonSize.Large,
+                            isShowingCheck = false
+                        )
+                        AnimatedVisibility(
+                            visible = uiState.timerMode == PomodoroTimerMode.COUNTDOWN,
+                            enter = fadeIn() + expandVertically(),
+                            exit = fadeOut() + shrinkVertically()
+                        ) {
+                            Column {
+                                Spacer(modifier = Modifier.height(12.dp))
+                                TimeSettingsCard(
+                                    sessionDuration = uiState.sessionDurationMinutes,
+                                    breakDuration = uiState.breakDurationMinutes,
+                                    longBreakDuration = uiState.longBreakDurationMinutes,
+                                    sessionCount = uiState.sessionCount,
+                                    sessionsBeforeLongBreak = uiState.sessionsBeforeLongBreak,
+                                    onSessionDurationChange = { viewModel.setSessionDurationMinutes(it) },
+                                    onBreakDurationChange = { viewModel.setBreakDurationMinutes(it) },
+                                    onLongBreakDurationChange = { viewModel.setLongBreakDurationMinutes(it) },
+                                    onSessionCountChange = { viewModel.setSessionCount(it) },
+                                    onSessionsBeforeLongBreakChange = { viewModel.setSessionsBeforeLongBreak(it) },
+                                    containerColor = containerColor
+                                )
+                            }
+                        }
+                    }
                 }
 
                 item(key = "stats_and_streak") {
@@ -328,7 +381,8 @@ fun PomodoroScreen(
                             }
                         }
 
-                    if (uiState.isBreakActive) {
+                    val isCountUp = uiState.timerMode == PomodoroTimerMode.COUNT_UP
+                    if (uiState.isBreakActive && !isCountUp) {
                         ZenithButton(
                             onClick = { viewModel.skipToNextSession() },
                             text = if (uiState.currentSessionNumber >= uiState.sessionCount) strings.t(StringKey.Pomodoro.skipToEnd) else strings.t(StringKey.Pomodoro.skipBreak),
@@ -339,15 +393,35 @@ fun PomodoroScreen(
                         )
                     }
 
-                    ZenithButton(
-                        onClick = { showDisableSheet = true },
-                        text = if (uiState.currentSessionNumber >= uiState.sessionCount) strings.t(StringKey.Pomodoro.endPomodoroSession) else strings.t(StringKey.Pomodoro.endSession),
-                        icon = ZenithIcons.Stop,
-                        type = ZenithButtonType.Text,
-                        size = ZenithButtonSize.Large,
-                        contentColor = MaterialTheme.colorScheme.error,
-                        fillMaxWidth = true
-                    )
+                    if (isCountUp) {
+                        val canSave = PomodoroCountUp.shouldSave(uiState.elapsedSessionMillis)
+                        ZenithButton(
+                            onClick = {
+                                if (uiState.relaxedMode) {
+                                    viewModel.finishCountUpSession()
+                                } else {
+                                    showDisableSheet = true
+                                }
+                            },
+                            text = if (canSave) strings.t(StringKey.Pomodoro.finishAndSave) else strings.t(StringKey.Pomodoro.stopFocus),
+                            icon = if (canSave) ZenithIcons.Check else ZenithIcons.Stop,
+                            type = if (canSave) ZenithButtonType.Tonal else ZenithButtonType.Text,
+                            size = ZenithButtonSize.Large,
+                            containerColor = if (canSave) MaterialTheme.colorScheme.primaryContainer else null,
+                            contentColor = if (canSave) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.error,
+                            fillMaxWidth = true
+                        )
+                    } else {
+                        ZenithButton(
+                            onClick = { showDisableSheet = true },
+                            text = if (uiState.currentSessionNumber >= uiState.sessionCount) strings.t(StringKey.Pomodoro.endPomodoroSession) else strings.t(StringKey.Pomodoro.endSession),
+                            icon = ZenithIcons.Stop,
+                            type = ZenithButtonType.Text,
+                            size = ZenithButtonSize.Large,
+                            contentColor = MaterialTheme.colorScheme.error,
+                            fillMaxWidth = true
+                        )
+                    }
                 }
             }
         }
@@ -411,13 +485,14 @@ fun PomodoroScreen(
     }
 
     if (showDisableSheet) {
+        val isCountUp = uiState.timerMode == PomodoroTimerMode.COUNT_UP
         ConfirmBottomSheet(
             onDismiss = { showDisableSheet = false },
             onConfirm = {
-                viewModel.endSession()
+                if (isCountUp) viewModel.finishCountUpSession() else viewModel.endSession()
                 showDisableSheet = false
             },
-            leverCount = 10,
+            leverCount = if (isCountUp) 3 else 10,
             puzzleTimeoutSeconds = 10,
             showTimeSelection = false
         )
@@ -1060,6 +1135,8 @@ fun PomodoroStatusProgress(
     totalSessions: Int,
     isPreview: Boolean = false,
     isLongBreak: Boolean = false,
+    isCountUp: Boolean = false,
+    elapsedSessionMillis: Long = 0L,
     circleSize: androidx.compose.ui.unit.Dp = 240.dp
 ) {
     val strings = LocalAppStrings.current
@@ -1067,6 +1144,8 @@ fun PomodoroStatusProgress(
     val total = if (isBreakActive) totalBreakMillis else totalSessionMillis
     val progressValue = when {
         isPreview -> 0f
+        isCountUp && isBreakActive -> (remainingBreakMillis.toFloat() / PomodoroCountUp.PUZZLE_UNLOCK_MILLIS).coerceIn(0f, 1f)
+        isCountUp -> PomodoroCountUp.ringProgress(elapsedSessionMillis)
         total <= 0L -> 0f
         isBreakActive -> (remaining.toFloat() / total).coerceIn(0f, 1f)
         else -> (1f - remaining.toFloat() / total).coerceIn(0f, 1f)
@@ -1128,7 +1207,7 @@ fun PomodoroStatusProgress(
             wavelength = 48.dp
         )
         AnimatedContent(
-            targetState = Triple(isBreakActive, isPaused, isPreview),
+            targetState = listOf(isCountUp, isBreakActive, isPaused, isPreview),
             transitionSpec = {
                 (fadeIn() + scaleIn(initialScale = 0.85f))
                     .togetherWith(fadeOut() + scaleOut(targetScale = 0.85f))
@@ -1138,6 +1217,7 @@ fun PomodoroStatusProgress(
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 ZenithIcon(
                     symbol = when {
+                        isCountUp && isBreakActive -> ZenithIcons.Schedule
                         isBreakActive -> if (isLongBreak) ZenithIcons.Coffee else ZenithIcons.FreeBreakfast
                         isPaused -> ZenithIcons.Pause
                         else -> ZenithIcons.Timer
@@ -1154,13 +1234,27 @@ fun PomodoroStatusProgress(
                 Spacer(modifier = Modifier.height(8.dp))
                 val minutes = (remaining / 60000).toInt()
                 val seconds = ((remaining % 60000) / 1000).toInt()
+                val isLongCountUp = isCountUp && !isPreview && !isBreakActive && elapsedSessionMillis >= 3_600_000L
+                val timeDisplay = when {
+                    isCountUp && isPreview -> "0m 00s"
+                    isCountUp && isBreakActive -> "${minutes}m ${seconds}s"
+                    isCountUp -> PomodoroCountUp.formatDuration(elapsedSessionMillis)
+                    isPreview -> "${minutes}m"
+                    else -> "${minutes}m ${seconds}s"
+                }
                 Text(
-                    text = if (isPreview) "${minutes}m" else "${minutes}m ${seconds}s",
-                    style = MaterialTheme.typography.headlineLarge,
-                    fontWeight = FontWeight.Black
+                    text = timeDisplay,
+                    style = if (isLongCountUp) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.headlineLarge,
+                    fontWeight = FontWeight.Black,
+                    maxLines = 1,
+                    softWrap = false
                 )
                 Text(
                     text = when {
+                        isCountUp && isPreview -> strings.t(StringKey.Pomodoro.openEndedFocus)
+                        isCountUp && isBreakActive -> strings.t(StringKey.Pomodoro.temporaryAccess)
+                        isCountUp && isPaused -> strings.t(StringKey.Pomodoro.pausedOpenFocus)
+                        isCountUp -> strings.t(StringKey.Pomodoro.focusingNow)
                         isPreview -> strings.t(StringKey.Pomodoro.readyToFocus)
                         isBreakActive -> if (isLongBreak) strings.t(StringKey.Pomodoro.longBreakProgress, currentSession, totalSessions) else strings.t(StringKey.Pomodoro.breakProgress, currentSession, totalSessions)
                         isPaused -> strings.t(StringKey.Pomodoro.pausedProgress, currentSession, totalSessions)
@@ -1169,13 +1263,15 @@ fun PomodoroStatusProgress(
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                Spacer(modifier = Modifier.height(10.dp))
-                SessionDots(
-                    currentSession = currentSession,
-                    totalSessions = totalSessions,
-                    accentColor = accentColor,
-                    isPreview = isPreview
-                )
+                if (!isCountUp) {
+                    Spacer(modifier = Modifier.height(10.dp))
+                    SessionDots(
+                        currentSession = currentSession,
+                        totalSessions = totalSessions,
+                        accentColor = accentColor,
+                        isPreview = isPreview
+                    )
+                }
             }
         }
     }
@@ -1314,10 +1410,32 @@ fun PomodoroXpInfoCard(
     val projected = PomodoroStreak.projectedStreak(
         preferences.pomodoroCurrentStreak, preferences.pomodoroLastStreakDate, todayDate
     )
+    val isCountUp = uiState.timerMode == PomodoroTimerMode.COUNT_UP
     val totalXp = PomodoroXp.totalXpForPlan(
         uiState.sessionDurationMinutes, uiState.sessionCount, uiState.relaxedMode, projected
     )
+    val xpPerMin = PomodoroXp.xpForSession(1, uiState.relaxedMode, projected)
     val multiplier = PomodoroStreak.multiplierLabel(projected)
+    val headlineText = if (isCountUp) {
+        strings.t(StringKey.Pomodoro.earnXpPerMin, xpPerMin, multiplier)
+    } else {
+        strings.t(StringKey.Pomodoro.earnUpToXp, totalXp, multiplier)
+    }
+    val explanationText = if (isCountUp) {
+        strings.t(
+            StringKey.Pomodoro.countUpXpExplanation,
+            multiplier,
+            if (uiState.relaxedMode) strings.t(StringKey.Pomodoro.modeRelaxed) else strings.t(StringKey.Pomodoro.modeFullFocus)
+        )
+    } else {
+        strings.t(
+            StringKey.Pomodoro.xpExplanation,
+            uiState.sessionCount,
+            uiState.sessionDurationMinutes,
+            multiplier,
+            if (uiState.relaxedMode) strings.t(StringKey.Pomodoro.modeRelaxed) else strings.t(StringKey.Pomodoro.modeFullFocus)
+        )
+    }
 
     var isXpDetailExpanded by remember { mutableStateOf(false) }
 
@@ -1341,7 +1459,7 @@ fun PomodoroXpInfoCard(
                 )
                 Spacer(modifier = Modifier.width(12.dp))
                 AnimatedContent(
-                    targetState = strings.t(StringKey.Pomodoro.earnUpToXp, totalXp, multiplier),
+                    targetState = headlineText,
                     transitionSpec = {
                         (fadeIn(animationSpec = tween(220)) + slideInVertically { it / 2 })
                             .togetherWith(fadeOut(animationSpec = tween(140)) + slideOutVertically { -it / 2 })
@@ -1366,13 +1484,7 @@ fun PomodoroXpInfoCard(
                 Column {
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
-                        text = strings.t(
-                            StringKey.Pomodoro.xpExplanation,
-                            uiState.sessionCount,
-                            uiState.sessionDurationMinutes,
-                            multiplier,
-                            if (uiState.relaxedMode) strings.t(StringKey.Pomodoro.modeRelaxed) else strings.t(StringKey.Pomodoro.modeFullFocus)
-                        ),
+                        text = explanationText,
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )

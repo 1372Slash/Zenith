@@ -326,69 +326,63 @@ private fun LiquidGlassPreviewCard(
             Spacer(modifier = Modifier.height(14.dp))
 
             Surface(
-                shape = RoundedCornerShape(20.dp),
+                shape = RoundedCornerShape(24.dp),
                 color = stageBg,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(104.dp)
+                    .height(124.dp)
             ) {
                 Box(
                     modifier = Modifier.fillMaxSize(),
                     contentAlignment = Alignment.Center
                 ) {
-                    Box(
+                    Row(
                         modifier = Modifier
                             .fillMaxSize()
                             .layerBackdrop(previewBackdrop)
                             .background(stageBg)
+                            .padding(horizontal = 14.dp),
+                        horizontalArrangement = Arrangement.SpaceEvenly,
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
                         Box(
                             modifier = Modifier
-                                .align(Alignment.CenterStart)
-                                .offset(x = 18.dp, y = (-8).dp)
-                                .size(60.dp)
+                                .offset(y = (-12).dp)
+                                .size(54.dp)
                                 .clip(MaterialShapes.Sunny.toShape())
                                 .background(MaterialTheme.colorScheme.primary)
                         )
                         Box(
                             modifier = Modifier
-                                .align(Alignment.Center)
-                                .offset(x = (-12).dp, y = 14.dp)
-                                .size(56.dp)
+                                .offset(y = 14.dp)
+                                .size(48.dp)
+                                .clip(MaterialShapes.Clover4Leaf.toShape())
+                                .background(MaterialTheme.colorScheme.secondary)
+                        )
+                        Box(
+                            modifier = Modifier
+                                .offset(y = (-4).dp)
+                                .size(66.dp)
                                 .clip(MaterialShapes.Cookie9Sided.toShape())
                                 .background(MaterialTheme.colorScheme.tertiary)
                         )
                         Box(
                             modifier = Modifier
-                                .align(Alignment.CenterEnd)
-                                .offset(x = (-22).dp, y = (-6).dp)
-                                .size(60.dp)
-                                .clip(MaterialShapes.Clover4Leaf.toShape())
+                                .offset(y = 14.dp)
+                                .size(50.dp)
+                                .clip(MaterialShapes.SoftBurst.toShape())
+                                .background(MaterialTheme.colorScheme.primary)
+                        )
+                        Box(
+                            modifier = Modifier
+                                .offset(y = (-10).dp)
+                                .size(54.dp)
+                                .clip(MaterialShapes.Flower.toShape())
                                 .background(MaterialTheme.colorScheme.secondary)
                         )
-                        Row(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .padding(horizontal = 20.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                text = "ZENITH",
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Black,
-                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.72f)
-                            )
-                            Text(
-                                text = "GLASS",
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Black,
-                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.72f)
-                            )
-                        }
                     }
 
-                    Row(
+                    Box(
                         modifier = Modifier
                             .zenithLiquidGlass(
                                 shape = { RoundedCornerShape(100) },
@@ -408,25 +402,9 @@ private fun LiquidGlassPreviewCard(
                                     Modifier
                                 }
                             )
-                            .height(50.dp)
-                            .padding(horizontal = 24.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        ZenithIcon(
-                            symbol = ZenithIcons.WaterDrop,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.size(18.dp),
-                            filled = enabled
-                        )
-                        Text(
-                            text = strings.t(StringKey.Appearance.liquidGlass),
-                            style = MaterialTheme.typography.labelLarge,
-                            fontWeight = FontWeight.ExtraBold,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                    }
+                            .width(176.dp)
+                            .height(56.dp)
+                    )
                 }
             }
         }
