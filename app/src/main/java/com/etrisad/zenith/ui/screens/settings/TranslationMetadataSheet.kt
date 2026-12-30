@@ -2,8 +2,11 @@ package com.etrisad.zenith.ui.screens.settings
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -34,6 +37,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.etrisad.zenith.i18n.AppLocaleSync
 import com.etrisad.zenith.i18n.LocalAppStrings
 import com.etrisad.zenith.i18n.StringKey
 import com.etrisad.zenith.i18n.TranslationRepository
@@ -43,7 +47,7 @@ import com.etrisad.zenith.ui.components.ZenithInputField
 import com.etrisad.zenith.ui.icons.ZenithIcon
 import com.etrisad.zenith.ui.icons.ZenithIcons
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun TranslationMetadataSheet(
     locale: String,
@@ -51,19 +55,37 @@ fun TranslationMetadataSheet(
     initialAuthor: String,
     initialNotes: String,
     localeEditable: Boolean,
+    lockedAuthors: List<String> = emptyList(),
     onDismiss: () -> Unit,
     onSave: (locale: String, name: String, author: String, notes: String) -> Unit
 ) {
     val strings = LocalAppStrings.current
     var localeText by remember { mutableStateOf(locale) }
+    val normalizedLocked = remember(lockedAuthors, localeText) {
+        TranslationRepository.mergeAuthorLists(
+            AppLocaleSync.bundledAuthorsFor(localeText.trim()),
+            lockedAuthors
+        )
+    }
+    val hasLockedAuthors = normalizedLocked.isNotEmpty()
     var name by remember { mutableStateOf(initialName) }
-    var author by remember { mutableStateOf(initialAuthor) }
+    var author by remember {
+        mutableStateOf(if (lockedAuthors.isNotEmpty()) "" else initialAuthor)
+    }
     var notes by remember { mutableStateOf(initialNotes) }
     var showError by remember { mutableStateOf(false) }
 
+    val combinedAuthor = remember(normalizedLocked, author) {
+        if (hasLockedAuthors) {
+            TranslationRepository.mergeAuthors(normalizedLocked, author)
+        } else {
+            author.trim()
+        }
+    }
+
     val localeValid = TranslationRepository.isValidLocaleTag(localeText.trim())
     val nameMissing = name.isBlank()
-    val authorMissing = author.isBlank()
+    val authorMissing = combinedAuthor.isBlank()
     val hasValidationError = nameMissing || authorMissing || !localeValid
     val missingFields = buildList {
         if (nameMissing) add(strings.t(StringKey.Language.metadataName))
@@ -169,16 +191,66 @@ fun TranslationMetadataSheet(
             Spacer(modifier = Modifier.height(12.dp))
             RequiredFieldLabel(
                 text = strings.t(StringKey.Language.metadataAuthor),
-                required = true
+                required = !hasLockedAuthors
             )
             Spacer(modifier = Modifier.height(6.dp))
+            if (hasLockedAuthors) {
+                FlowRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    normalizedLocked.forEach { lockedName ->
+                        Surface(
+                            shape = CircleShape,
+                            color = MaterialTheme.colorScheme.secondaryContainer
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(5.dp)
+                            ) {
+                                ZenithIcon(
+                                    symbol = ZenithIcons.Lock,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(13.dp),
+                                    tint = MaterialTheme.colorScheme.onSecondaryContainer
+                                )
+                                Text(
+                                    text = lockedName,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = MaterialTheme.colorScheme.onSecondaryContainer
+                                )
+                            }
+                        }
+                    }
+                }
+                Spacer(modifier = Modifier.height(8.dp))
+            }
             ZenithInputField(
                 value = author,
                 onValueChange = { author = it },
                 singleLine = true,
+                placeholder = if (hasLockedAuthors) {
+                    "+ " + strings.t(StringKey.Language.metadataAuthor)
+                } else {
+                    ""
+                },
                 isError = showError && authorMissing,
                 textStyle = MaterialTheme.typography.bodyMedium
             )
+            AnimatedVisibility(visible = hasLockedAuthors && author.isNotBlank()) {
+                Column {
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Text(
+                        text = strings.t(StringKey.Language.byAuthor, combinedAuthor),
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Medium,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
+            }
             if (showError && authorMissing) {
                 Spacer(modifier = Modifier.height(4.dp))
                 FieldError(strings.t(StringKey.Language.metadataAuthorRequired))
@@ -230,7 +302,7 @@ fun TranslationMetadataSheet(
                         showError = true
                     } else {
                         showError = false
-                        onSave(localeText.trim(), name, author, notes)
+                        onSave(localeText.trim(), name, combinedAuthor, notes)
                     }
                 },
                 modifier = Modifier.fillMaxWidth(),

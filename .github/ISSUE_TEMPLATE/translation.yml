@@ -1,0 +1,93 @@
+name: Translation Submission
+description: Submit a new language or update an existing translation for Zenith
+title: "[TRANSLATION] : "
+labels: ["translation"]
+assignees: []
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for helping translate **Zenith**!
+        You can submit translations created in the app (**Settings → Appearance → Language → Translation contributions**) or contribute directly via [Hosted Weblate](https://hosted.weblate.org/engage/zenith/).
+
+  - type: dropdown
+    id: submission_type
+    attributes:
+      label: Submission Type
+      description: Is this a brand-new language or an update to an existing one?
+      options:
+        - New language
+        - Update / continue existing language
+        - Fix / improve existing translation
+    validations:
+      required: true
+
+  - type: input
+    id: language_name
+    attributes:
+      label: Language Name
+      description: Native and/or English name of the language.
+      placeholder: e.g. Japanese (日本語), Italiano, Bahasa Indonesia
+    validations:
+      required: true
+
+  - type: input
+    id: locale_code
+    attributes:
+      label: Locale Code (BCP-47)
+      description: Standard locale code matching the app's translation catalog.
+      placeholder: e.g. ja, it, id, pt-BR, zh-CN
+    validations:
+      required: true
+
+  - type: input
+    id: translator_name
+    attributes:
+      label: Translator / Contributor Name(s)
+      description: How you would like to be credited in the app (GitHub username or display name). If continuing an existing language, please keep previous translator credits intact.
+      placeholder: e.g. YourHandle (or PreviousAuthor, YourHandle)
+    validations:
+      required: true
+
+  - type: input
+    id: app_version
+    attributes:
+      label: App Version
+      description: The version of Zenith this translation was created or updated on.
+      placeholder: v1.6.7
+    validations:
+      required: false
+
+  - type: textarea
+    id: translation_file
+    attributes:
+      label: Translation File
+      description: Drag and drop your compiled submission file (`zenith-<locale>-translation.txt`), exported JSON (`<locale>-zenith-i18n.json`), or Android `strings.xml` here.
+      placeholder: Drop your translation file here...
+    validations:
+      required: true
+
+  - type: textarea
+    id: notes
+    attributes:
+      label: "Optional: Notes & Context"
+      description: Share any notes about regional variants, terminology choices, or strings that might need review.
+      placeholder: Add any helpful context for reviewers here...
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: checklist
+    attributes:
+      label: Checklist
+      options:
+        - label: "I have verified that placeholders (such as %1$s, %1$d, and {count}) are kept intact."
+          required: true
+        - label: I have preserved previous translator credit(s) if updating or continuing an existing language.
+          required: true
+        - label: I have attached the compiled submission file (.txt), JSON, or XML file above.
+          required: true
+        - label: I have searched existing issues/PRs to make sure this translation is not already submitted.
+          required: true
+        - label: I agree to contribute this translation under Zenith's GNU GPL v3.0 license.
+          required: true

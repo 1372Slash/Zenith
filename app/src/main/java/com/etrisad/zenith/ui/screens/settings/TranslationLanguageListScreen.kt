@@ -21,6 +21,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.etrisad.zenith.i18n.AppLocaleSync
 import com.etrisad.zenith.i18n.BaseStrings
 import com.etrisad.zenith.i18n.LocalAppStrings
 import com.etrisad.zenith.i18n.StringKey
@@ -52,7 +53,9 @@ private data class MetadataDraft(
     val author: String,
     val notes: String,
     val isNew: Boolean,
-    val openAfterSave: Boolean
+    val openAfterSave: Boolean,
+    val localeEditable: Boolean = isNew,
+    val lockedAuthors: List<String> = emptyList()
 )
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
@@ -67,6 +70,7 @@ fun TranslationLanguageListScreen(
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
     val catalogs by translationRepository.catalogs.collectAsState()
+    val bundledCatalogs by translationRepository.bundledCatalogs.collectAsState()
     val exportEnglish = rememberEnglishExportAction(translationRepository)
     val restoreTranslation = rememberTranslationRestoreAction(translationRepository)
 
@@ -187,7 +191,13 @@ fun TranslationLanguageListScreen(
     }
 
     val sorted = catalogs.values.sortedBy { it.displayName.lowercase() }
-    val exportable = sorted.filter { !it.isComplete }
+    val incompleteBundled = bundledCatalogs.values
+        .filter { it.locale !in catalogs && !it.isComplete }
+        .sortedWith(
+            compareByDescending<TranslationCatalog> { it.percent }
+                .thenBy { it.displayName.lowercase() }
+        )
+    val exportable = sorted.filter { !it.isComplete } + incompleteBundled
 
     val sharedKey = remember(sharedOrigin) {
         settingsSubScreenContainerSharedKey("translation_languages", sharedOrigin)
@@ -293,7 +303,7 @@ fun TranslationLanguageListScreen(
             Spacer(modifier = Modifier.height(12.dp))
         }
 
-        if (sorted.isEmpty()) {
+        if (sorted.isEmpty() && incompleteBundled.isEmpty()) {
             item {
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
@@ -356,7 +366,8 @@ fun TranslationLanguageListScreen(
                                 author = catalog.author,
                                 notes = catalog.notes,
                                 isNew = false,
-                                openAfterSave = true
+                                openAfterSave = true,
+                                lockedAuthors = catalog.effectiveLockedAuthors
                             )
                         }
                     },
@@ -425,7 +436,8 @@ fun TranslationLanguageListScreen(
                                             author = catalog.author,
                                             notes = catalog.notes,
                                             isNew = false,
-                                            openAfterSave = false
+                                            openAfterSave = false,
+                                            lockedAuthors = catalog.effectiveLockedAuthors
                                         )
                                     }
                                 )
@@ -540,6 +552,165 @@ fun TranslationLanguageListScreen(
                 }
             }
         }
+
+        if (incompleteBundled.isNotEmpty()) {
+            item(key = "bundled_incomplete_header") {
+                Column(
+                    modifier = Modifier.padding(top = if (sorted.isNotEmpty()) 12.dp else 0.dp)
+                ) {
+                    PreferenceCategory(title = strings.t(StringKey.Language.appLanguage))
+                    Text(
+                        text = strings.t(StringKey.Language.addDesc),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(bottom = 8.dp)
+                    )
+                }
+            }
+
+            itemsIndexed(
+                incompleteBundled,
+                key = { _, catalog -> "bundled_${catalog.locale}" }
+            ) { index, catalog ->
+                var menuOpen by remember(catalog.locale) { mutableStateOf(false) }
+                val position = when {
+                    incompleteBundled.size == 1 -> GroupPosition.Single
+                    index == 0 -> GroupPosition.Top
+                    index == incompleteBundled.lastIndex -> GroupPosition.Bottom
+                    else -> GroupPosition.Middle
+                }
+                val shape = when (position) {
+                    GroupPosition.Top -> RoundedCornerShape(
+                        topStart = 24.dp,
+                        topEnd = 24.dp,
+                        bottomStart = 8.dp,
+                        bottomEnd = 8.dp
+                    )
+                    GroupPosition.Middle -> RoundedCornerShape(8.dp)
+                    GroupPosition.Bottom -> RoundedCornerShape(
+                        topStart = 8.dp,
+                        topEnd = 8.dp,
+                        bottomStart = 24.dp,
+                        bottomEnd = 24.dp
+                    )
+                    GroupPosition.Single -> RoundedCornerShape(24.dp)
+                }
+                val openBundledForContribution = {
+                    metadataDraft = MetadataDraft(
+                        locale = catalog.locale,
+                        name = catalog.displayName,
+                        author = catalog.author,
+                        notes = "",
+                        isNew = true,
+                        openAfterSave = true,
+                        localeEditable = false,
+                        lockedAuthors = catalog.effectiveLockedAuthors
+                    )
+                }
+                Surface(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .animateItem()
+                        .clickable(onClick = openBundledForContribution),
+                    shape = shape,
+                    color = MaterialTheme.colorScheme.surfaceContainerLow
+                ) {
+                    Column(modifier = Modifier.padding(16.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = catalog.displayName,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.Bold,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Text(
+                                    text = "${catalog.locale} · " + if (catalog.translated > 0) {
+                                        strings.t(StringKey.Language.resume, catalog.percent)
+                                    } else {
+                                        strings.t(StringKey.Language.notStarted)
+                                    },
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.primary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Text(
+                                    text = strings.t(StringKey.Language.zenRemaining, catalog.remaining),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                if (catalog.author.isNotBlank()) {
+                                    Text(
+                                        text = strings.t(StringKey.Language.byAuthor, catalog.author),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                            }
+                            Box {
+                                IconButton(onClick = { menuOpen = true }) {
+                                    ZenithIcon(ZenithIcons.MoreVert, contentDescription = null)
+                                }
+                                ZenithDropdownMenu(
+                                    expanded = menuOpen,
+                                    onDismissRequest = { menuOpen = false }
+                                ) {
+                                    ZenithDropdownMenuItem(
+                                        text = strings.t(StringKey.Language.edit),
+                                        icon = ZenithIcons.Edit,
+                                        onClick = {
+                                            menuOpen = false
+                                            openBundledForContribution()
+                                        }
+                                    )
+                                    ZenithDropdownMenuItem(
+                                        text = strings.t(StringKey.Language.exportEnglish),
+                                        icon = ZenithIcons.FileDownload,
+                                        onClick = {
+                                            menuOpen = false
+                                            exportEnglish(catalog.locale)
+                                        }
+                                    )
+                                    ZenithDropdownMenuItem(
+                                        text = strings.t(StringKey.Language.restore),
+                                        icon = ZenithIcons.FileUpload,
+                                        onClick = {
+                                            menuOpen = false
+                                            restoreTranslation(catalog.locale)
+                                        }
+                                    )
+                                }
+                            }
+                        }
+                        Spacer(modifier = Modifier.height(8.dp))
+                        LinearWavyProgressIndicator(
+                            progress = { catalog.progressFraction() },
+                            modifier = Modifier.fillMaxWidth(),
+                            color = MaterialTheme.colorScheme.primary,
+                            trackColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                            wavelength = 20.dp
+                        )
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = "${catalog.translated}/${catalog.total} · " +
+                                strings.t(StringKey.Language.percent, catalog.percent) +
+                                " · " + TranslationScreens.estimateLeftText(
+                                    strings,
+                                    catalog.estimateMinutesLeft()
+                                ),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            }
+        }
     }
     }
 
@@ -547,8 +718,10 @@ fun TranslationLanguageListScreen(
         var customTag by remember { mutableStateOf("") }
         val suggested = TranslationRepository.suggestedLocaleTags
             .sortedWith(
-                compareBy(
+                compareBy<String>(
                     { !catalogs.containsKey(it) },
+                    { !bundledCatalogs.containsKey(it) },
+                    { -(catalogs[it]?.percent ?: bundledCatalogs[it]?.percent ?: 0) },
                     { TranslationRepository.displayNameFor(it).lowercase() }
                 )
             )
@@ -593,7 +766,9 @@ fun TranslationLanguageListScreen(
 
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     suggested.forEachIndexed { index, tag ->
-                        val existing = catalogs[tag]
+                        val localDraft = catalogs[tag]
+                        val bundled = bundledCatalogs[tag]
+                        val preview = localDraft ?: bundled
                         val position = when {
                             suggested.size == 1 -> GroupPosition.Single
                             index == 0 -> GroupPosition.Top
@@ -602,29 +777,45 @@ fun TranslationLanguageListScreen(
                         }
                         AddLanguageOptionCard(
                             tag = tag,
-                            existing = existing,
+                            existing = preview,
                             position = position,
                             onClick = {
                                 showAddSheet = false
-                                if (existing != null && existing.hasMetadata) {
+                                if (localDraft != null && localDraft.hasMetadata) {
                                     onOpenLanguage(tag)
-                                } else if (existing != null) {
+                                } else if (localDraft != null) {
                                     metadataDraft = MetadataDraft(
-                                        locale = existing.locale,
-                                        name = existing.displayName,
-                                        author = existing.author,
-                                        notes = existing.notes,
+                                        locale = localDraft.locale,
+                                        name = localDraft.displayName,
+                                        author = localDraft.author,
+                                        notes = localDraft.notes,
                                         isNew = false,
-                                        openAfterSave = true
+                                        openAfterSave = true,
+                                        localeEditable = false,
+                                        lockedAuthors = localDraft.effectiveLockedAuthors
+                                    )
+                                } else if (bundled != null) {
+                                    metadataDraft = MetadataDraft(
+                                        locale = bundled.locale,
+                                        name = bundled.displayName,
+                                        author = bundled.author,
+                                        notes = "",
+                                        isNew = true,
+                                        openAfterSave = true,
+                                        localeEditable = false,
+                                        lockedAuthors = bundled.effectiveLockedAuthors
                                     )
                                 } else {
                                     metadataDraft = MetadataDraft(
                                         locale = tag,
-                                        name = TranslationRepository.displayNameFor(tag),
+                                        name = TranslationRepository.nativeDisplayNameFor(tag)
+                                            .ifBlank { TranslationRepository.displayNameFor(tag) },
                                         author = "",
                                         notes = "",
                                         isNew = true,
-                                        openAfterSave = true
+                                        openAfterSave = true,
+                                        localeEditable = true,
+                                        lockedAuthors = AppLocaleSync.bundledAuthorsFor(tag)
                                     )
                                 }
                             }
@@ -649,20 +840,43 @@ fun TranslationLanguageListScreen(
                 Spacer(modifier = Modifier.height(12.dp))
                 ZenithButton(
                     onClick = {
-                        val tag = customTag.trim()
-                        if (!TranslationRepository.isValidLocaleTag(tag)) {
+                        val rawTag = customTag.trim()
+                        if (!TranslationRepository.isValidLocaleTag(rawTag)) {
                             Toast.makeText(context, strings.t(StringKey.Language.invalidLocale), Toast.LENGTH_SHORT).show()
                             return@ZenithButton
                         }
+                        val tag = AppLocaleSync.canonicalBundledTag(rawTag) ?: rawTag
+                        val localDraft = catalogs[tag]
+                        val bundled = bundledCatalogs[tag]
                         showAddSheet = false
-                        metadataDraft = MetadataDraft(
-                            locale = tag,
-                            name = TranslationRepository.displayNameFor(tag),
-                            author = "",
-                            notes = "",
-                            isNew = true,
-                            openAfterSave = true
-                        )
+                        if (localDraft != null && localDraft.hasMetadata) {
+                            onOpenLanguage(tag)
+                        } else if (localDraft != null) {
+                            metadataDraft = MetadataDraft(
+                                locale = localDraft.locale,
+                                name = localDraft.displayName,
+                                author = localDraft.author,
+                                notes = localDraft.notes,
+                                isNew = false,
+                                openAfterSave = true,
+                                localeEditable = false,
+                                lockedAuthors = localDraft.effectiveLockedAuthors
+                            )
+                        } else {
+                            metadataDraft = MetadataDraft(
+                                locale = tag,
+                                name = bundled?.displayName
+                                    ?: TranslationRepository.nativeDisplayNameFor(tag)
+                                        .ifBlank { TranslationRepository.displayNameFor(tag) },
+                                author = bundled?.author.orEmpty(),
+                                notes = "",
+                                isNew = true,
+                                openAfterSave = true,
+                                localeEditable = bundled == null,
+                                lockedAuthors = bundled?.effectiveLockedAuthors
+                                    ?: AppLocaleSync.bundledAuthorsFor(tag)
+                            )
+                        }
                     },
                     modifier = Modifier.fillMaxWidth(),
                     text = strings.t(StringKey.Language.add),
@@ -678,7 +892,8 @@ fun TranslationLanguageListScreen(
             initialName = draft.name,
             initialAuthor = draft.author,
             initialNotes = draft.notes,
-            localeEditable = draft.isNew,
+            localeEditable = draft.localeEditable,
+            lockedAuthors = draft.lockedAuthors,
             onDismiss = { metadataDraft = null },
             onSave = { tag, name, author, notes ->
                 coroutineScope.launch {
@@ -737,7 +952,7 @@ private fun AddLanguageOptionCard(
 ) {
     val strings = LocalAppStrings.current
     val status = when {
-        existing == null -> strings.t(StringKey.Language.notStarted)
+        existing == null || existing.translated == 0 -> strings.t(StringKey.Language.notStarted)
         existing.isComplete -> strings.t(StringKey.Language.complete)
         else -> strings.t(
             StringKey.Language.resume,
@@ -768,6 +983,8 @@ private fun AddLanguageOptionCard(
         GroupPosition.Single -> RoundedCornerShape(24.dp)
     }
 
+    val hasProgress = existing != null && existing.translated > 0
+
     Surface(
         onClick = onClick,
         modifier = Modifier.fillMaxWidth(),
@@ -785,7 +1002,7 @@ private fun AddLanguageOptionCard(
                 modifier = Modifier
                     .size(44.dp)
                     .background(
-                        if (existing != null) {
+                        if (hasProgress) {
                             MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
                         } else {
                             MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
@@ -794,11 +1011,12 @@ private fun AddLanguageOptionCard(
                     ),
                 contentAlignment = Alignment.Center
             ) {
-                if (existing != null) {
+                if (hasProgress) {
+                    val catalog = existing!!
                     CircularWavyProgressIndicator(
-                        progress = { existing.progressFraction() },
+                        progress = { catalog.progressFraction() },
                         modifier = Modifier.fillMaxSize(),
-                        color = if (existing.isComplete) {
+                        color = if (catalog.isComplete) {
                             MaterialTheme.colorScheme.tertiary
                         } else {
                             MaterialTheme.colorScheme.primary
@@ -807,7 +1025,7 @@ private fun AddLanguageOptionCard(
                         wavelength = 14.dp
                     )
                     Text(
-                        text = strings.t(StringKey.Language.percent, existing.percent),
+                        text = strings.t(StringKey.Language.percent, catalog.percent),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -835,7 +1053,7 @@ private fun AddLanguageOptionCard(
                 Text(
                     text = "$tag · $status",
                     style = MaterialTheme.typography.bodySmall,
-                    color = if (existing != null && !existing.isComplete) {
+                    color = if (hasProgress && existing?.isComplete != true) {
                         MaterialTheme.colorScheme.primary
                     } else {
                         MaterialTheme.colorScheme.onSurfaceVariant

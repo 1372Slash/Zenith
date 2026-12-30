@@ -1,5 +1,14 @@
 import java.security.MessageDigest
 import java.util.zip.Adler32
+import javax.xml.parsers.DocumentBuilderFactory
+import org.gradle.api.DefaultTask
+import org.gradle.api.file.DirectoryProperty
+import org.gradle.api.tasks.InputDirectory
+import org.gradle.api.tasks.OutputDirectory
+import org.gradle.api.tasks.PathSensitive
+import org.gradle.api.tasks.PathSensitivity
+import org.gradle.api.tasks.TaskAction
+import org.w3c.dom.Element
 
 plugins {
     alias(libs.plugins.android.application)
@@ -23,34 +32,63 @@ android {
         versionName = "1.6.7"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
-        val bundledLocaleTags = buildSet {
-            add("en")
-            file("src/main/res").listFiles()
-                ?.filter {
-                    it.isDirectory &&
-                        it.name.startsWith("values-") &&
-                        File(it, "strings.xml").isFile
-                }
-                ?.forEach { dir ->
-                    val qual = dir.name.removePrefix("values-")
-                    val tag = when {
-                        qual.startsWith("b+") -> qual.removePrefix("b+").replace('+', '-')
-                        Regex("^[a-z]{2,3}(-r[A-Z]{2})?$").matches(qual) -> {
-                            val parts = qual.split("-r")
-                            val lang = when (parts[0]) {
-                                "in" -> "id"
-                                "iw" -> "he"
-                                "ji" -> "yi"
-                                else -> parts[0]
-                            }
-                            if (parts.size == 2) "$lang-${parts[1]}" else lang
+        val i18nStringPattern = Regex(
+            """<string\s+[^>]*name="(i18n_[^"]+)"[^>]*>(.*?)</string>""",
+            RegexOption.DOT_MATCHES_ALL
+        )
+        val baseI18nKeys = file("src/main/res/values/strings.xml")
+            .takeIf { it.isFile }
+            ?.readText()
+            ?.let { text -> i18nStringPattern.findAll(text).map { it.groupValues[1] }.toSet() }
+            .orEmpty()
+
+        val bundledCoverageMap = linkedMapOf("en" to 100)
+        file("src/main/res").listFiles()
+            ?.filter {
+                it.isDirectory &&
+                    it.name.startsWith("values-") &&
+                    File(it, "strings.xml").isFile
+            }
+            ?.forEach { dir ->
+                val qual = dir.name.removePrefix("values-")
+                val tag = when {
+                    qual.startsWith("b+") -> qual.removePrefix("b+").replace('+', '-')
+                    Regex("^[a-z]{2,3}(-r[A-Z]{2})?$").matches(qual) -> {
+                        val parts = qual.split("-r")
+                        val lang = when (parts[0]) {
+                            "in" -> "id"
+                            "iw" -> "he"
+                            "ji" -> "yi"
+                            else -> parts[0]
                         }
-                        else -> null
+                        if (parts.size == 2) "$lang-${parts[1]}" else lang
                     }
-                    if (tag != null) add(tag)
+                    else -> null
                 }
-        }.sorted().joinToString(",")
+                if (tag != null) {
+                    val translatedCount = File(dir, "strings.xml").readText().let { text ->
+                        i18nStringPattern.findAll(text)
+                            .mapNotNull { match ->
+                                val key = match.groupValues[1]
+                                if (key in baseI18nKeys && match.groupValues[2].isNotBlank()) key else null
+                            }
+                            .toSet()
+                            .size
+                    }
+                    val percent = if (baseI18nKeys.isEmpty()) {
+                        100
+                    } else {
+                        ((translatedCount * 100) / baseI18nKeys.size).coerceIn(0, 100)
+                    }
+                    bundledCoverageMap[tag] = percent
+                }
+            }
+        val bundledLocaleTags = bundledCoverageMap.keys.sorted().joinToString(",")
+        val bundledLocaleCoverage = bundledCoverageMap.entries
+            .sortedBy { it.key }
+            .joinToString(",") { "${it.key}:${it.value}" }
         buildConfigField("String", "BUNDLED_LOCALES", "\"$bundledLocaleTags\"")
+        buildConfigField("String", "BUNDLED_LOCALE_COVERAGE", "\"$bundledLocaleCoverage\"")
     }
 
     flavorDimensions += "distribution"
@@ -114,6 +152,16 @@ androidComponents {
             val versionName = android.defaultConfig.versionName
             output.outputFileName.set("Zenith-${flavor}-${versionName}.apk")
         }
+        val variantName = variant.name.replaceFirstChar { it.uppercase() }
+        val bundledTask = tasks.register<GenerateBundledTranslationsTask>(
+            "generate${variantName}BundledTranslations"
+        ) {
+            resDir.set(layout.projectDirectory.dir("src/main/res"))
+        }
+        variant.sources.assets?.addGeneratedSourceDirectory(
+            bundledTask,
+            GenerateBundledTranslationsTask::outputDir
+        )
     }
 }
 
@@ -264,6 +312,144 @@ tasks.configureEach {
         val requiresDex = name.contains("WithR8")
         doLast {
             DexTrackingHostPatcher().patchOutputs(outputs.files.files, requiresDex)
+        }
+    }
+}
+
+abstract class GenerateBundledTranslationsTask : DefaultTask() {
+
+    @get:InputDirectory
+    @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val resDir: DirectoryProperty
+
+    @get:OutputDirectory
+    abstract val outputDir: DirectoryProperty
+
+    @TaskAction
+    fun generate() {
+        val resRoot = resDir.get().asFile
+        val outRoot = File(outputDir.get().asFile, "bundled_translations")
+        if (outRoot.exists()) outRoot.deleteRecursively()
+        outRoot.mkdirs()
+
+        val baseFile = File(resRoot, "values/strings.xml")
+        if (!baseFile.isFile) return
+        val baseKeys = parseI18nStrings(baseFile).keys
+        if (baseKeys.isEmpty()) return
+
+        resRoot.listFiles()
+            ?.filter {
+                it.isDirectory &&
+                    it.name.startsWith("values-") &&
+                    File(it, "strings.xml").isFile
+            }
+            ?.sortedBy { it.name }
+            ?.forEach { dir ->
+                val tag = qualifierToTag(dir.name.removePrefix("values-")) ?: return@forEach
+                val entries = parseI18nStrings(File(dir, "strings.xml"))
+                    .filterKeys { it in baseKeys }
+                    .filterValues { it.isNotBlank() }
+
+                val json = buildString {
+                    appendLine("{")
+                    appendLine("  \"locale\": \"${escapeJson(tag)}\",")
+                    appendLine("  \"strings\": {")
+                    val items = entries.entries.toList()
+                    items.forEachIndexed { index, (key, value) ->
+                        val comma = if (index < items.lastIndex) "," else ""
+                        appendLine("    \"${escapeJson(key)}\": \"${escapeJson(value)}\"$comma")
+                    }
+                    appendLine("  }")
+                    appendLine("}")
+                }
+                val fileName = tag.replace(Regex("[^A-Za-z0-9_-]"), "_") + ".json"
+                File(outRoot, fileName).writeText(json, Charsets.UTF_8)
+            }
+    }
+
+    private fun qualifierToTag(qual: String): String? = when {
+        qual.startsWith("b+") -> qual.removePrefix("b+").replace('+', '-')
+        Regex("^[a-z]{2,3}(-r[A-Z]{2})?$").matches(qual) -> {
+            val parts = qual.split("-r")
+            val lang = when (parts[0]) {
+                "in" -> "id"
+                "iw" -> "he"
+                "ji" -> "yi"
+                else -> parts[0]
+            }
+            if (parts.size == 2) "$lang-${parts[1]}" else lang
+        }
+        else -> null
+    }
+
+    private fun parseI18nStrings(xmlFile: File): LinkedHashMap<String, String> {
+        val result = linkedMapOf<String, String>()
+        val factory = DocumentBuilderFactory.newInstance().apply {
+            isNamespaceAware = false
+            setFeature("http://apache.org/xml/features/disallow-doctype-decl", true)
+        }
+        val doc = factory.newDocumentBuilder().parse(xmlFile)
+        val nodes = doc.getElementsByTagName("string")
+        for (i in 0 until nodes.length) {
+            val element = nodes.item(i) as? Element ?: continue
+            val name = element.getAttribute("name")
+            if (!name.startsWith("i18n_")) continue
+            val value = unescapeAndroidString(element.textContent.orEmpty())
+            if (value.isNotEmpty()) {
+                result[name] = value
+            }
+        }
+        return result
+    }
+
+    private fun unescapeAndroidString(raw: String): String {
+        val stripped = if (raw.length >= 2 && raw.startsWith("\"") && raw.endsWith("\"")) {
+            raw.substring(1, raw.length - 1)
+        } else {
+            raw
+        }
+        val out = StringBuilder(stripped.length)
+        var i = 0
+        while (i < stripped.length) {
+            val c = stripped[i]
+            if (c == '\\' && i + 1 < stripped.length) {
+                when (val next = stripped[i + 1]) {
+                    'n' -> out.append('\n')
+                    't' -> out.append('\t')
+                    '\'' -> out.append('\'')
+                    '"' -> out.append('"')
+                    '\\' -> out.append('\\')
+                    else -> {
+                        out.append('\\')
+                        out.append(next)
+                    }
+                }
+                i += 2
+            } else {
+                out.append(c)
+                i++
+            }
+        }
+        return out.toString()
+    }
+
+    private fun escapeJson(value: String): String = buildString(value.length + 8) {
+        value.forEach { c ->
+            when (c) {
+                '\\' -> append("\\\\")
+                '"' -> append("\\\"")
+                '\n' -> append("\\n")
+                '\r' -> append("\\r")
+                '\t' -> append("\\t")
+                '\b' -> append("\\b")
+                '\u000C' -> append("\\f")
+                else -> if (c.code < 0x20) {
+                    append("\\u")
+                    append(c.code.toString(16).padStart(4, '0'))
+                } else {
+                    append(c)
+                }
+            }
         }
     }
 }

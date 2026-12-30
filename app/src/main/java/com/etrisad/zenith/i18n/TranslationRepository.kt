@@ -9,6 +9,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 import java.util.Locale
@@ -18,8 +19,14 @@ data class TranslationCatalog(
     val displayName: String,
     val strings: Map<String, String> = emptyMap(),
     val author: String = "",
-    val notes: String = ""
+    val notes: String = "",
+    val lockedAuthors: List<String> = emptyList()
 ) {
+
+    val effectiveLockedAuthors: List<String>
+        get() = TranslationRepository.parseAuthors(
+            (lockedAuthors + TranslationRepository.parseAuthors(author)).joinToString(", ")
+        )
 
     val hasMetadata: Boolean get() = displayName.isNotBlank() && author.isNotBlank()
     val total: Int get() = BaseStrings.values.size
@@ -56,9 +63,13 @@ class TranslationRepository(context: Context) {
     private val _catalogs = MutableStateFlow<Map<String, TranslationCatalog>>(emptyMap())
     val catalogs: StateFlow<Map<String, TranslationCatalog>> = _catalogs.asStateFlow()
 
+    private val _bundledCatalogs = MutableStateFlow<Map<String, TranslationCatalog>>(emptyMap())
+    val bundledCatalogs: StateFlow<Map<String, TranslationCatalog>> = _bundledCatalogs.asStateFlow()
+
     init {
         scope.launch {
             seedBundledCatalogs()
+            _bundledCatalogs.value = readBundledCatalogs()
             refresh()
         }
     }
@@ -86,14 +97,47 @@ class TranslationRepository(context: Context) {
 
     fun catalog(locale: String): TranslationCatalog? = _catalogs.value[locale]
 
+    fun bundledCatalog(locale: String): TranslationCatalog? {
+        val canonical = AppLocaleSync.canonicalBundledTag(locale) ?: locale.trim()
+        return _bundledCatalogs.value[canonical]
+    }
+
     fun displayNameOf(locale: String): String = displayNameFor(locale)
+
+    private fun bundledStringsOf(locale: String): Map<String, String> {
+        val canonical = AppLocaleSync.canonicalBundledTag(locale) ?: return emptyMap()
+        if (canonical == "en") return emptyMap()
+        val cached = _bundledCatalogs.value
+        if (cached.isNotEmpty()) return cached[canonical]?.strings.orEmpty()
+        val loaded = readBundledCatalogs()
+        if (loaded.isNotEmpty()) _bundledCatalogs.value = loaded
+        return loaded[canonical]?.strings.orEmpty()
+    }
+
+    private fun lockedAuthorsOf(locale: String): List<String> {
+        val canonical = AppLocaleSync.canonicalBundledTag(locale) ?: locale.trim()
+        val bundled = AppLocaleSync.bundledAuthorsFor(canonical)
+        val existing = _catalogs.value[canonical] ?: _catalogs.value[locale]
+        val existingAuthors = existing?.let {
+            it.lockedAuthors + parseAuthors(it.author)
+        }.orEmpty()
+        return mergeAuthorLists(bundled, existingAuthors)
+    }
 
     suspend fun ensureCatalog(locale: String): TranslationCatalog? =
         withContext(Dispatchers.IO) {
-            val tag = locale.trim()
-            if (tag.isEmpty()) return@withContext null
+            val rawTag = locale.trim()
+            if (rawTag.isEmpty()) return@withContext null
+            val tag = AppLocaleSync.canonicalBundledTag(rawTag) ?: rawTag
             _catalogs.value[tag]?.let { return@withContext it }
-            val created = TranslationCatalog(tag, displayNameFor(tag))
+            val locked = AppLocaleSync.bundledAuthorsFor(tag)
+            val created = TranslationCatalog(
+                locale = tag,
+                displayName = nativeDisplayNameFor(tag).ifBlank { displayNameFor(tag) },
+                strings = bundledStringsOf(tag),
+                author = formatAuthors(locked),
+                lockedAuthors = locked
+            )
             write(created)
             _catalogs.value = _catalogs.value + (tag to created)
             created
@@ -106,17 +150,22 @@ class TranslationRepository(context: Context) {
         notes: String = ""
     ): Result<TranslationCatalog> = withContext(Dispatchers.IO) {
         runCatching {
-            val tag = locale.trim()
-            require(isValidLocaleTag(tag)) { "Invalid locale tag" }
+            val rawTag = locale.trim()
+            require(isValidLocaleTag(rawTag)) { "Invalid locale tag" }
+            val tag = AppLocaleSync.canonicalBundledTag(rawTag) ?: rawTag
             require(name.isNotBlank()) { "Missing language name" }
-            require(author.isNotBlank()) { "Missing translator name" }
+            val locked = lockedAuthorsOf(tag)
+            val mergedAuthor = mergeAuthors(locked, author)
+            require(mergedAuthor.isNotBlank()) { "Missing translator name" }
             require(_catalogs.value[tag]?.hasMetadata != true) { "Language already added" }
+            val finalLocked = parseAuthors(mergedAuthor)
             val created = TranslationCatalog(
                 locale = tag,
                 displayName = name.trim(),
-                author = author.trim(),
+                author = mergedAuthor,
                 notes = notes.trim(),
-                strings = _catalogs.value[tag]?.strings.orEmpty()
+                strings = bundledStringsOf(tag) + _catalogs.value[tag]?.strings.orEmpty(),
+                lockedAuthors = finalLocked
             )
             write(created)
             _catalogs.value = _catalogs.value + (tag to created)
@@ -127,10 +176,13 @@ class TranslationRepository(context: Context) {
     suspend fun updateMetadata(locale: String, name: String, author: String, notes: String) =
         withContext(Dispatchers.IO) {
             val current = _catalogs.value[locale] ?: return@withContext
+            val locked = lockedAuthorsOf(locale)
+            val mergedAuthor = mergeAuthors(locked, author)
             val updated = current.copy(
                 displayName = name.trim().ifBlank { current.displayName },
-                author = author.trim(),
-                notes = notes.trim()
+                author = mergedAuthor,
+                notes = notes.trim(),
+                lockedAuthors = parseAuthors(mergedAuthor)
             )
             write(updated)
             _catalogs.value = _catalogs.value + (locale to updated)
@@ -171,20 +223,29 @@ class TranslationRepository(context: Context) {
     suspend fun importJson(text: String): Result<String> = withContext(Dispatchers.IO) {
         runCatching {
             val json = extractJsonObject(text) ?: error("Unsupported file format")
-            val locale = json.optString("locale").trim()
-            require(locale.isNotEmpty()) { "Missing locale" }
-            require(isValidLocaleTag(locale)) { "Invalid locale tag" }
-            val name = json.optString("name").ifBlank { displayNameFor(locale) }
+            val rawLocale = json.optString("locale").trim()
+            require(rawLocale.isNotEmpty()) { "Missing locale" }
+            require(isValidLocaleTag(rawLocale)) { "Invalid locale tag" }
+            val locale = AppLocaleSync.canonicalBundledTag(rawLocale) ?: rawLocale
+            val name = json.optString("name").ifBlank {
+                nativeDisplayNameFor(locale).ifBlank { displayNameFor(locale) }
+            }
             val strings = readStrings(json.optJSONObject("strings") ?: json)
             require(strings.isNotEmpty()) { "No known strings in file" }
             val existing = _catalogs.value[locale]
-            val merged = (existing?.strings ?: emptyMap()) + strings
+            val base = existing?.strings ?: bundledStringsOf(locale)
+            val merged = base + strings
+            val mergedAuthor = mergeAuthors(
+                lockedAuthorsOf(locale),
+                json.optString("author")
+            )
             val updated = TranslationCatalog(
                 locale = locale,
                 displayName = name,
                 strings = merged,
-                author = json.optString("author").ifBlank { existing?.author.orEmpty() },
-                notes = json.optString("notes").ifBlank { existing?.notes.orEmpty() }
+                author = mergedAuthor,
+                notes = json.optString("notes").ifBlank { existing?.notes.orEmpty() },
+                lockedAuthors = parseAuthors(mergedAuthor)
             )
             write(updated)
             _catalogs.value = _catalogs.value + (locale to updated)
@@ -222,7 +283,11 @@ class TranslationRepository(context: Context) {
     }
 
     fun exportEnglishSource(locale: String): Result<String> = runCatching {
-        val catalog = _catalogs.value[locale] ?: error("Unknown language")
+        val canonical = AppLocaleSync.canonicalBundledTag(locale) ?: locale
+        val catalog = _catalogs.value[locale]
+            ?: _catalogs.value[canonical]
+            ?: _bundledCatalogs.value[canonical]
+            ?: error("Unknown language")
         val pending = BaseStrings.values.filter { (key, english) ->
             val value = catalog.strings[key]
             value.isNullOrBlank() ||
@@ -376,23 +441,30 @@ class TranslationRepository(context: Context) {
     private fun applyBundle(json: JSONObject): Int {
         val languages = json.optJSONObject("languages") ?: return 0
         var total = 0
-        languages.keys().forEach { tag ->
-            if (!isValidLocaleTag(tag)) return@forEach
-            val entry = languages.optJSONObject(tag) ?: return@forEach
-            val name = entry.optString("name").ifBlank { displayNameFor(tag) }
+        languages.keys().forEach { rawTag ->
+            if (!isValidLocaleTag(rawTag)) return@forEach
+            val tag = AppLocaleSync.canonicalBundledTag(rawTag) ?: rawTag
+            val entry = languages.optJSONObject(rawTag) ?: return@forEach
+            val name = entry.optString("name").ifBlank {
+                nativeDisplayNameFor(tag).ifBlank { displayNameFor(tag) }
+            }
             val strings = readStrings(entry.optJSONObject("strings") ?: JSONObject())
             if (strings.isEmpty()) return@forEach
-            val merged = (_catalogs.value[tag]?.strings ?: emptyMap()) + strings
+            val base = _catalogs.value[tag]?.strings ?: bundledStringsOf(tag)
+            val merged = base + strings
+            val mergedAuthor = mergeAuthors(
+                lockedAuthorsOf(tag),
+                entry.optString("author")
+            )
             val updated = TranslationCatalog(
                 locale = tag,
                 displayName = name,
                 strings = merged,
-                author = entry.optString("author").ifBlank {
-                    _catalogs.value[tag]?.author.orEmpty()
-                },
+                author = mergedAuthor,
                 notes = entry.optString("notes").ifBlank {
                     _catalogs.value[tag]?.notes.orEmpty()
-                }
+                },
+                lockedAuthors = parseAuthors(mergedAuthor)
             )
             write(updated)
             _catalogs.value = _catalogs.value + (tag to updated)
@@ -403,11 +475,19 @@ class TranslationRepository(context: Context) {
 
     private fun mergeInto(locale: String, strings: Map<String, String>): Int {
         if (strings.isEmpty()) return 0
-        val current = _catalogs.value[locale] ?: TranslationCatalog(locale, displayNameFor(locale))
+        val target = AppLocaleSync.canonicalBundledTag(locale) ?: locale.trim()
+        val bundledAuthors = AppLocaleSync.bundledAuthorsFor(target)
+        val current = _catalogs.value[target] ?: TranslationCatalog(
+            locale = target,
+            displayName = nativeDisplayNameFor(target).ifBlank { displayNameFor(target) },
+            strings = bundledStringsOf(target),
+            author = formatAuthors(bundledAuthors),
+            lockedAuthors = bundledAuthors
+        )
         val merged = current.strings + strings
         val updated = current.copy(strings = merged)
         write(updated)
-        _catalogs.value = _catalogs.value + (locale to updated)
+        _catalogs.value = _catalogs.value + (target to updated)
         return strings.size
     }
 
@@ -446,6 +526,31 @@ class TranslationRepository(context: Context) {
         return ParsedXmlStrings(result, entries, unknown)
     }
 
+    private fun readBundledCatalogs(): Map<String, TranslationCatalog> {
+        val result = linkedMapOf<String, TranslationCatalog>()
+        AppLocaleSync.bundledLocales
+            .filter { it != "en" }
+            .sorted()
+            .forEach { tag ->
+                val assetName = sanitizedFileName(tag)
+                val strings = runCatching {
+                    appContext.assets.open("bundled_translations/$assetName").bufferedReader().use { reader ->
+                        val json = JSONObject(reader.readText())
+                        readStrings(json.optJSONObject("strings") ?: JSONObject())
+                    }
+                }.getOrDefault(emptyMap())
+                val bundledAuthors = AppLocaleSync.bundledAuthorsFor(tag)
+                result[tag] = TranslationCatalog(
+                    locale = tag,
+                    displayName = nativeDisplayNameFor(tag).ifBlank { displayNameFor(tag) },
+                    strings = strings,
+                    author = formatAuthors(bundledAuthors),
+                    lockedAuthors = bundledAuthors
+                )
+            }
+        return result
+    }
+
     private fun readCatalogs(): Map<String, TranslationCatalog> {
         if (!directory.exists()) return emptyMap()
         val result = linkedMapOf<String, TranslationCatalog>()
@@ -460,12 +565,22 @@ class TranslationRepository(context: Context) {
                     val stringsObject = json.optJSONObject("strings") ?: JSONObject()
                     val strings = linkedMapOf<String, String>()
                     stringsObject.keys().forEach { key -> strings[key] = stringsObject.optString(key) }
+                    val persistedLocked = json.optJSONArray("lockedAuthors")?.let { array ->
+                        List(array.length()) { index -> array.optString(index) }
+                    }.orEmpty()
+                    val rawAuthor = json.optString("author")
+                    val allLocked = mergeAuthorLists(
+                        AppLocaleSync.bundledAuthorsFor(locale),
+                        persistedLocked + parseAuthors(rawAuthor)
+                    )
+                    val mergedAuthor = formatAuthors(allLocked)
                     result[locale] = TranslationCatalog(
                         locale = locale,
                         displayName = name,
                         strings = strings,
-                        author = json.optString("author"),
-                        notes = json.optString("notes")
+                        author = mergedAuthor,
+                        notes = json.optString("notes"),
+                        lockedAuthors = allLocked
                     )
                 }
             }
@@ -478,6 +593,12 @@ class TranslationRepository(context: Context) {
         json.put("locale", catalog.locale)
         json.put("name", catalog.displayName)
         json.put("author", catalog.author)
+        val locked = catalog.effectiveLockedAuthors
+        if (locked.isNotEmpty()) {
+            val lockedArray = JSONArray()
+            locked.forEach { lockedArray.put(it) }
+            json.put("lockedAuthors", lockedArray)
+        }
         if (catalog.notes.isNotBlank()) json.put("notes", catalog.notes)
         json.put("version", 1)
         val strings = JSONObject()
@@ -491,8 +612,11 @@ class TranslationRepository(context: Context) {
         temp.renameTo(target)
     }
 
+    private fun sanitizedFileName(locale: String): String =
+        locale.replace(Regex("[^A-Za-z0-9_-]"), "_") + ".json"
+
     private fun fileFor(locale: String): File =
-        File(directory, locale.replace(Regex("[^A-Za-z0-9_-]"), "_") + ".json")
+        File(directory, sanitizedFileName(locale))
 
     companion object {
 
@@ -500,7 +624,12 @@ class TranslationRepository(context: Context) {
 
         fun toKey(name: String): String? {
             if (name in BaseStrings.values) return name
-            return keysByNormalizedForm[normalizeName(name)]
+            val normalized = normalizeName(name)
+            keysByNormalizedForm[normalized]?.let { return it }
+            if (normalized.startsWith("i18n")) {
+                keysByNormalizedForm[normalized.removePrefix("i18n")]?.let { return it }
+            }
+            return null
         }
 
         private fun normalizeName(name: String): String =
@@ -528,8 +657,44 @@ class TranslationRepository(context: Context) {
             }
         }
 
+        fun nativeDisplayNameFor(tag: String): String {
+            if (tag.isBlank()) return ""
+            val locale = Locale.forLanguageTag(tag)
+            val name = locale.getDisplayName(locale).ifBlank { tag }
+            return name.replaceFirstChar {
+                if (it.isLowerCase()) it.titlecase(locale) else it.toString()
+            }
+        }
+
         fun isValidLocaleTag(tag: String): Boolean =
             tag.matches(Regex("[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*"))
+
+        fun parseAuthors(raw: String): List<String> =
+            raw.split(',', ';', '\n')
+                .map { it.trim() }
+                .filter { it.isNotEmpty() }
+                .distinctBy { it.lowercase(Locale.ROOT) }
+
+        fun mergeAuthorLists(locked: List<String>, additions: List<String>): List<String> {
+            val result = mutableListOf<String>()
+            val seen = mutableSetOf<String>()
+            (locked + additions).forEach { raw ->
+                val cleaned = raw.trim()
+                if (cleaned.isNotEmpty()) {
+                    val key = cleaned.lowercase(Locale.ROOT)
+                    if (seen.add(key)) {
+                        result += cleaned
+                    }
+                }
+            }
+            return result
+        }
+
+        fun formatAuthors(authors: List<String>): String =
+            mergeAuthorLists(authors, emptyList()).joinToString(", ")
+
+        fun mergeAuthors(locked: List<String>, additionsRaw: String): String =
+            formatAuthors(mergeAuthorLists(locked, parseAuthors(additionsRaw)))
 
         fun appStringsFor(localeTag: String, catalogs: Map<String, TranslationCatalog>): AppStrings =
             AppStrings(catalogs[localeTag]?.strings.orEmpty(), localeTag)
@@ -539,37 +704,80 @@ class TranslationRepository(context: Context) {
             localeTag: String,
             catalogs: Map<String, TranslationCatalog>
         ): AppStrings {
-            val tag = localeTag.trim()
-            val localized = if (tag.isNotEmpty() && AppLocaleSync.isBundled(tag)) {
-                AndroidStringBridge.localizedResources(context, tag)
+            val rawTag = localeTag.trim()
+            val canonical = if (rawTag.isEmpty()) "" else AppLocaleSync.canonicalTag(rawTag)
+            val localized = if (
+                canonical.isNotEmpty() &&
+                canonical != "en" &&
+                AppLocaleSync.isBundled(canonical)
+            ) {
+                AndroidStringBridge.localizedResources(context, canonical)
             } else {
                 null
             }
+            val overrides = catalogs[canonical]?.strings
+                ?: catalogs[rawTag]?.strings
+                ?: emptyMap()
             return AppStrings(
-                overrides = catalogs[tag]?.strings.orEmpty(),
-                localeTag = tag,
+                overrides = overrides,
+                localeTag = canonical,
                 localizedResources = localized
             )
         }
+        internal fun unescapeXml(value: String): String {
+            val entitiesDecoded = value
+                .replace("&lt;", "<")
+                .replace("&gt;", ">")
+                .replace("&quot;", "\"")
+                .replace("&apos;", "'")
+                .replace("&amp;", "&")
+            val stripped = if (
+                entitiesDecoded.length >= 2 &&
+                entitiesDecoded.startsWith("\"") &&
+                entitiesDecoded.endsWith("\"")
+            ) {
+                entitiesDecoded.substring(1, entitiesDecoded.length - 1)
+            } else {
+                entitiesDecoded
+            }
+            val out = StringBuilder(stripped.length)
+            var i = 0
+            while (i < stripped.length) {
+                val c = stripped[i]
+                if (c == '\\' && i + 1 < stripped.length) {
+                    when (val next = stripped[i + 1]) {
+                        'n' -> out.append('\n')
+                        't' -> out.append('\t')
+                        '\'' -> out.append('\'')
+                        '"' -> out.append('"')
+                        '\\' -> out.append('\\')
+                        else -> {
+                            out.append('\\')
+                            out.append(next)
+                        }
+                    }
+                    i += 2
+                } else {
+                    out.append(c)
+                    i++
+                }
+            }
+            return out.toString()
+        }
     }
 
-    private fun escapedKey(key: String): String = key.replace('.', '_').replace('-', '_')
+    private fun escapedKey(key: String): String =
+        "i18n_" + key.replace('.', '_').replace('-', '_')
 
     private fun escapeXml(value: String): String = value
+        .replace("\\", "\\\\")
         .replace("&", "&amp;")
         .replace("<", "&lt;")
         .replace(">", "&gt;")
-        .replace("\"", "&quot;")
+        .replace("\"", "\\\"")
         .replace("'", "\\'")
-
-    private fun unescapeXml(value: String): String = value
-        .replace("\\'", "'")
-        .replace("\\\"", "\"")
-        .replace("&lt;", "<")
-        .replace("&gt;", ">")
-        .replace("&quot;", "\"")
-        .replace("&apos;", "'")
-        .replace("&amp;", "&")
+        .replace("\n", "\\n")
+        .replace("\t", "\\t")
 
     private fun stripHeaderComments(text: String): String =
         text.lineSequence()

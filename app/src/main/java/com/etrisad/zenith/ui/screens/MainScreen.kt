@@ -446,7 +446,7 @@ fun MainScreen(
     }
 
     val preferencesResult by userPreferencesRepository.userPreferencesFlow.collectAsState(
-        initial = null
+        initial = com.etrisad.zenith.service.SharedMonitoringState.currentPreferences
     )
 
     if (preferencesResult == null) return

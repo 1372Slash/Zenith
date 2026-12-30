@@ -34,6 +34,9 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 
 class ZenithApplication : Application(), ImageLoaderFactory {
 
@@ -43,6 +46,35 @@ class ZenithApplication : Application(), ImageLoaderFactory {
         DbLogBuffer.e("ZenithApp", "Uncaught coroutine error: ${throwable.message}")
     }
     private val applicationScope = CoroutineScope(SupervisorJob() + Dispatchers.Default + appExceptionHandler)
+    private val languageSwitchMutex = Mutex()
+    @Volatile
+    private var latestRequestedLanguageTag: String? = null
+
+    fun selectAppLanguage(tag: String) {
+        val canonical = com.etrisad.zenith.i18n.AppLocaleSync.canonicalTag(tag)
+        latestRequestedLanguageTag = canonical
+        applicationScope.launch(Dispatchers.Main.immediate) {
+            languageSwitchMutex.withLock {
+                val target = latestRequestedLanguageTag ?: canonical
+                if (target != canonical) return@withLock
+                withContext(kotlinx.coroutines.NonCancellable) {
+                    userPreferencesRepository.setActiveLanguageTag(target)
+                    com.etrisad.zenith.service.SharedMonitoringState.currentPreferences =
+                        com.etrisad.zenith.service.SharedMonitoringState.currentPreferences
+                            ?.copy(activeLanguageTag = target)
+                    com.etrisad.zenith.i18n.AppStringsHolder.update(
+                        this@ZenithApplication,
+                        target,
+                        translationRepository.catalogs.value
+                    )
+                    com.etrisad.zenith.i18n.AppLocaleSync.applyToSystem(
+                        this@ZenithApplication,
+                        target
+                    )
+                }
+            }
+        }
+    }
 
     companion object {
         private var workersEnqueued = false

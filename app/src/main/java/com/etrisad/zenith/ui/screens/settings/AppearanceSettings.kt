@@ -270,11 +270,17 @@ fun AppearanceSettings(
         Spacer(modifier = Modifier.height(16.dp))
         PreferenceCategory(title = strings.t(StringKey.Appearance.languageCard))
 
-        val activeLanguageSummary = if (activeLanguageTag.isBlank()) {
+        val canonicalLanguage = com.etrisad.zenith.i18n.AppLocaleSync.canonicalTag(activeLanguageTag)
+        val activeLanguageSummary = if (canonicalLanguage == "en") {
             strings.t(StringKey.Language.english)
         } else {
-            TranslationRepository.displayNameFor(activeLanguageTag) +
-                " (" + activeLanguageTag + ")"
+            val locale = java.util.Locale.forLanguageTag(canonicalLanguage)
+            val nativeName = locale.getDisplayName(locale)
+                .ifBlank { TranslationRepository.displayNameFor(canonicalLanguage) }
+                .replaceFirstChar {
+                    if (it.isLowerCase()) it.titlecase(locale) else it.toString()
+                }
+            "$nativeName ($canonicalLanguage)"
         }
         SettingsActionItem(
             title = strings.t(StringKey.Appearance.languageCard),
