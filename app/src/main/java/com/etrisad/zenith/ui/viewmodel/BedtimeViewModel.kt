@@ -358,6 +358,8 @@ class BedtimeViewModel(
     fun setBedtimeFaceDownOnly(enabled: Boolean) {
         viewModelScope.launch {
             userPreferencesRepository.setBedtimeFaceDownOnly(enabled)
+            val prefs = userPreferencesRepository.userPreferencesFlow.first()
+            com.etrisad.zenith.service.FaceDownSessionCoordinator.sync(context, userPreferencesRepository, prefs)
         }
     }
 

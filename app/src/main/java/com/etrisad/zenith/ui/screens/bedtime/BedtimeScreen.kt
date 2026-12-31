@@ -57,6 +57,9 @@ import com.etrisad.zenith.ui.components.UsageHistoryCard
 import com.etrisad.zenith.ui.components.ZenithButtonSize
 import com.etrisad.zenith.ui.components.ZenithToggleButtonGroup
 import com.etrisad.zenith.ui.components.ZenithToggleOption
+import com.etrisad.zenith.ui.components.focus.CardGroup
+import com.etrisad.zenith.ui.components.focus.PreferenceCategory
+import com.etrisad.zenith.ui.components.focus.SettingsToggle
 import com.etrisad.zenith.ui.viewmodel.AppUsageInfo
 import com.etrisad.zenith.ui.viewmodel.BedtimeViewModel
 import com.etrisad.zenith.ui.viewmodel.HourlyUsageInfo
@@ -290,10 +293,17 @@ fun BedtimeScreen(
                                             color = MaterialTheme.colorScheme.onSurface
                                         )
                                         Text(
-                                            text = if (faceDownState.isBedtimeRestCounting) {
-                                                "Counting while face-down"
-                                            } else {
-                                                "Paused — place phone face-down"
+                                            text = when {
+                                                !com.etrisad.zenith.service.SharedMonitoringState.isBedtimeActive &&
+                                                    preferences.bedtimeOnlyWhenCharging &&
+                                                    !com.etrisad.zenith.service.SharedMonitoringState.isDeviceCharging ->
+                                                    "Waiting for charger during bedtime"
+                                                !com.etrisad.zenith.service.SharedMonitoringState.isBedtimeActive ->
+                                                    "Starts automatically during bedtime"
+                                                faceDownState.isBedtimeRestCounting ->
+                                                    "Counting while face-down"
+                                                else ->
+                                                    "Paused — place phone face-down"
                                             },
                                             style = MaterialTheme.typography.bodySmall,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -638,131 +648,108 @@ fun BedtimeScreen(
                 }
             }
 
-            item(key = "settings_header") {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 8.dp, vertical = 8.dp)
-                        .animateItem(),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = strings.t(StringKey.Bedtime.settings),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
+            item(key = "settings_activation_section") {
+                val topShape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
+                val bottomShape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
+                Column(modifier = Modifier.fillMaxWidth().animateItem()) {
+                    PreferenceCategory(title = "Activation")
+                    CardGroup(shape = topShape, containerColor = containerColor) {
+                        SettingsToggle(
+                            title = "Only while charging",
+                            description = "Turn on bedtime only when plugged in during your schedule",
+                            checked = preferences.bedtimeOnlyWhenCharging,
+                            onCheckedChange = { viewModel.setBedtimeOnlyWhenCharging(it) },
+                            icon = ZenithIcons.BatteryChargingFull,
+                            shape = topShape
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(4.dp))
+                    CardGroup(shape = bottomShape, containerColor = containerColor) {
+                        SettingsToggle(
+                            title = "Face-down rest timer",
+                            description = "Count rest time only while your phone lies face-down (5s grace)",
+                            checked = preferences.bedtimeFaceDownOnly,
+                            onCheckedChange = { viewModel.setBedtimeFaceDownOnly(it) },
+                            icon = ZenithIcons.Smartphone,
+                            shape = bottomShape
+                        )
+                    }
                 }
             }
 
-            item(key = "allowed_apps_card") {
-                Column(modifier = Modifier.animateItem()) {
+            item(key = "settings_lock_apps_section") {
+                val topShape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
+                val bottomShape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
+                Column(modifier = Modifier.fillMaxWidth().animateItem()) {
+                    PreferenceCategory(title = "Lock & Allowed Apps")
                     AllowedAppsCard(
                         allowedCount = preferences.bedtimeWhitelistedPackages.size,
                         onClick = { showAppPicker = true },
                         containerColor = containerColor,
-                        shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
+                        shape = topShape
                     )
                     Spacer(modifier = Modifier.height(4.dp))
+                    CardGroup(shape = bottomShape, containerColor = containerColor) {
+                        SettingsToggle(
+                            title = "Full-screen bedtime lock",
+                            description = "Cover home screen and blocked apps with a dark Material You lock screen",
+                            checked = preferences.bedtimeStrictLockMode,
+                            onCheckedChange = { viewModel.setBedtimeStrictLockMode(it) },
+                            icon = ZenithIcons.Lock,
+                            shape = bottomShape
+                        )
+                    }
                 }
             }
 
-            item(key = "feature_notification") {
-                Column(modifier = Modifier.animateItem()) {
-                    FeatureCard(
-                        icon = ZenithIcons.NotificationsActive,
-                        title = strings.t(StringKey.Bedtime.windDownNotification),
-                        subtitle = strings.t(StringKey.Bedtime.windDownNotificationDesc),
-                        enabled = preferences.bedtimeNotificationEnabled,
-                        onToggle = { viewModel.setBedtimeNotificationEnabled(it) },
-                        containerColor = containerColor,
-                        shape = RoundedCornerShape(8.dp)
-                    )
+            item(key = "settings_wind_down_section") {
+                val topShape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
+                val middleShape = RoundedCornerShape(8.dp)
+                val bottomShape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
+                Column(modifier = Modifier.fillMaxWidth().animateItem()) {
+                    PreferenceCategory(title = "Wind-Down & Silence")
+                    CardGroup(shape = topShape, containerColor = containerColor) {
+                        SettingsToggle(
+                            title = "Do Not Disturb",
+                            description = "Mute calls and notifications while bedtime is active",
+                            checked = preferences.bedtimeDndEnabled,
+                            onCheckedChange = {
+                                if (it && !hasNotificationPolicyAccess(bedtimeContext)) {
+                                    Toast.makeText(bedtimeContext, strings.t(StringKey.Bedtime.dndPermissionToast), Toast.LENGTH_LONG).show()
+                                    bedtimeContext.startActivity(
+                                        Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)
+                                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                    )
+                                } else {
+                                    viewModel.setBedtimeDndEnabled(it)
+                                }
+                            },
+                            icon = ZenithIcons.DoNotDisturbOn,
+                            shape = topShape
+                        )
+                    }
                     Spacer(modifier = Modifier.height(4.dp))
-                }
-            }
-
-            item(key = "feature_dnd") {
-                Column(modifier = Modifier.animateItem()) {
-                    FeatureCard(
-                        icon = ZenithIcons.DoNotDisturbOn,
-                        title = strings.t(StringKey.Bedtime.dnd),
-                        subtitle = strings.t(StringKey.Bedtime.dndDesc),
-                        enabled = preferences.bedtimeDndEnabled,
-                        onToggle = {
-                            if (it && !hasNotificationPolicyAccess(bedtimeContext)) {
-                                Toast.makeText(bedtimeContext, strings.t(StringKey.Bedtime.dndPermissionToast), Toast.LENGTH_LONG).show()
-                                bedtimeContext.startActivity(
-                                    Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)
-                                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                                )
-                            } else {
-                                viewModel.setBedtimeDndEnabled(it)
-                            }
-                        },
-                        containerColor = containerColor,
-                        shape = RoundedCornerShape(8.dp)
-                    )
+                    CardGroup(shape = middleShape, containerColor = containerColor) {
+                        SettingsToggle(
+                            title = "Wind-down reminder",
+                            description = "Notify 30 minutes before bedtime starts",
+                            checked = preferences.bedtimeNotificationEnabled,
+                            onCheckedChange = { viewModel.setBedtimeNotificationEnabled(it) },
+                            icon = ZenithIcons.NotificationsActive,
+                            shape = middleShape
+                        )
+                    }
                     Spacer(modifier = Modifier.height(4.dp))
-                }
-            }
-
-            item(key = "feature_wind_down") {
-                Column(modifier = Modifier.animateItem()) {
-                    FeatureCard(
-                        icon = ZenithIcons.Block,
-                        title = strings.t(StringKey.Bedtime.windDownRestrictions),
-                        subtitle = strings.t(StringKey.Bedtime.windDownRestrictionsDesc),
-                        enabled = preferences.bedtimeWindDownEnabled,
-                        onToggle = { viewModel.setBedtimeWindDownEnabled(it) },
-                        containerColor = containerColor,
-                        shape = RoundedCornerShape(8.dp)
-                    )
-                    Spacer(modifier = Modifier.height(4.dp))
-                }
-            }
-
-            item(key = "feature_only_when_charging") {
-                Column(modifier = Modifier.animateItem()) {
-                    FeatureCard(
-                        icon = ZenithIcons.BatteryChargingFull,
-                        title = "Only When Charging",
-                        subtitle = "Turn on bedtime mode only while plugged in during your schedule",
-                        enabled = preferences.bedtimeOnlyWhenCharging,
-                        onToggle = { viewModel.setBedtimeOnlyWhenCharging(it) },
-                        containerColor = containerColor,
-                        shape = RoundedCornerShape(8.dp)
-                    )
-                    Spacer(modifier = Modifier.height(4.dp))
-                }
-            }
-
-            item(key = "feature_face_down_only") {
-                Column(modifier = Modifier.animateItem()) {
-                    FeatureCard(
-                        icon = ZenithIcons.Smartphone,
-                        title = "Count Only When Face-Down",
-                        subtitle = "Count bedtime rest duration only while your phone is face-down (5s grace)",
-                        enabled = preferences.bedtimeFaceDownOnly,
-                        onToggle = { viewModel.setBedtimeFaceDownOnly(it) },
-                        containerColor = containerColor,
-                        shape = RoundedCornerShape(8.dp)
-                    )
-                    Spacer(modifier = Modifier.height(4.dp))
-                }
-            }
-
-            item(key = "feature_strict_lock_overlay") {
-                Column(modifier = Modifier.animateItem()) {
-                    FeatureCard(
-                        icon = ZenithIcons.Lock,
-                        title = "Full-Screen Bedtime Lock",
-                        subtitle = "Lock screen in dark Material You overlay showing only allowed apps",
-                        enabled = preferences.bedtimeStrictLockMode,
-                        onToggle = { viewModel.setBedtimeStrictLockMode(it) },
-                        containerColor = containerColor,
-                        shape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
-                    )
+                    CardGroup(shape = bottomShape, containerColor = containerColor) {
+                        SettingsToggle(
+                            title = "Wind-down app limits",
+                            description = "Limit distracting apps 30 minutes before bedtime",
+                            checked = preferences.bedtimeWindDownEnabled,
+                            onCheckedChange = { viewModel.setBedtimeWindDownEnabled(it) },
+                            icon = ZenithIcons.Block,
+                            shape = bottomShape
+                        )
+                    }
                 }
             }
         }
@@ -1698,20 +1685,22 @@ fun UsageItem(
 
 @Composable
 fun AllowedAppsCard(
-    allowedCount: Int, 
-    onClick: () -> Unit, 
+    allowedCount: Int,
+    onClick: () -> Unit,
     containerColor: Color,
     shape: androidx.compose.ui.graphics.Shape = RoundedCornerShape(24.dp)
 ) {
     val strings = LocalAppStrings.current
-    Card(
-        onClick = onClick,
-        modifier = Modifier.fillMaxWidth(),
+    CardGroup(
         shape = shape,
-        colors = CardDefaults.cardColors(containerColor = containerColor)
+        containerColor = containerColor
     ) {
         Row(
-            modifier = Modifier.padding(20.dp).fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(shape)
+                .clickable(onClick = onClick)
+                .padding(16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Box(
@@ -1720,17 +1709,30 @@ fun AllowedAppsCard(
                     .background(MaterialTheme.colorScheme.primaryContainer, CircleShape),
                 contentAlignment = Alignment.Center
             ) {
-                ZenithIcon(ZenithIcons.Apps, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimaryContainer, modifier = Modifier.size(20.dp))
+                ZenithIcon(
+                    symbol = ZenithIcons.Apps,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                    modifier = Modifier.size(20.dp)
+                )
             }
             Spacer(modifier = Modifier.width(16.dp))
             Column(modifier = Modifier.weight(1f)) {
-                Text(text = strings.t(StringKey.Bedtime.allowedApps), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                Text(text = strings.t(StringKey.Bedtime.allowedAppsSummary, allowedCount), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(
+                    text = strings.t(StringKey.Bedtime.allowedApps),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Medium
+                )
+                Text(
+                    text = strings.t(StringKey.Bedtime.allowedAppsSummary, allowedCount),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
             ZenithIcon(
                 symbol = ZenithIcons.ChevronRight,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
+                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
             )
         }
     }

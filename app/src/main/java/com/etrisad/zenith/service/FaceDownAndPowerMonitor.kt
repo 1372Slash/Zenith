@@ -40,28 +40,21 @@ object BedtimeChargingPolicy {
 object FaceDownMath {
     const val DEFAULT_GRACE_MILLIS = 5_000L
 
-    /**
-     * In Android's sensor coordinate system, +Z points out of the screen toward the user.
-     * When lying face-down on a flat or slightly cushioned surface (bed/desk), Z is strongly
-     * negative (~ -9.8 m/s^2). Requiring z <= -6.8f (~44° cone from perfectly flat face-down)
-     * tolerates pillows/mattresses while reliably rejecting upright or face-up posture.
-     */
     fun isFaceDown(x: Float, y: Float, z: Float): Boolean {
         val norm = sqrt((x * x + y * y + z * z).toDouble())
         if (norm < 1.0) return false
         val normalizedZ = z / norm
-        return normalizedZ <= -0.70
+        return normalizedZ <= -0.65
+    }
+
+    fun isFaceUp(x: Float, y: Float, z: Float): Boolean {
+        val norm = sqrt((x * x + y * y + z * z).toDouble())
+        if (norm < 1.0) return false
+        val normalizedZ = z / norm
+        return normalizedZ >= 0.35
     }
 }
 
-/**
- * Deterministic state machine for face-down counting with a configurable grace period (default 5s).
- *
- * - If started while face-up, counting remains paused until the device is placed face-down.
- * - Once face-down, counting runs immediately.
- * - When lifted / flipped face-up, counting continues during [graceMillis] before pausing.
- * - Placing face-down again immediately cancels the grace timer and resumes counting.
- */
 class FaceDownGraceTracker(
     val graceMillis: Long = FaceDownMath.DEFAULT_GRACE_MILLIS
 ) {
@@ -94,19 +87,19 @@ class FaceDownGraceTracker(
     }
 }
 
-/**
- * Lightweight gravity/accelerometer listener that tracks whether the phone is lying face-down.
- * Only registers hardware sensors when [start] is called so there is zero battery impact when unused.
- */
 class FaceDownMonitor(
     context: Context,
-    private val onFaceDownChanged: (Boolean) -> Unit
+    private val onFaceDownChanged: (Boolean) -> Unit,
+    private val onFaceUpDetectedWhenArmed: () -> Unit = {}
 ) : SensorEventListener {
 
     private val sensorManager = context.getSystemService(Context.SENSOR_SERVICE) as? SensorManager
-    private val sensor: Sensor? =
-        sensorManager?.getDefaultSensor(Sensor.TYPE_GRAVITY)
-            ?: sensorManager?.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
+    private val accelSensor: Sensor? =
+        sensorManager?.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
+            ?: sensorManager?.getDefaultSensor(Sensor.TYPE_GRAVITY)
+    private val proximitySensor: Sensor? =
+        sensorManager?.getDefaultSensor(Sensor.TYPE_PROXIMITY, true)
+            ?: sensorManager?.getDefaultSensor(Sensor.TYPE_PROXIMITY)
 
     @Volatile
     var isRunning: Boolean = false
@@ -116,39 +109,122 @@ class FaceDownMonitor(
     var isFaceDown: Boolean = false
         private set
 
+    @Volatile
+    var wakeOnFaceUpArmed: Boolean = false
+        private set
+
+    private var accelRegistered = false
+    private var proximityRegistered = false
+    private var sawProximityNear = false
+    private var hasReceivedFirstReading = false
+
     val hasSensor: Boolean
-        get() = sensor != null
+        get() = accelSensor != null
 
     fun start() {
-        if (isRunning || sensorManager == null || sensor == null) return
+        if (isRunning || sensorManager == null || accelSensor == null) return
         isRunning = true
-        try {
-            sensorManager.registerListener(this, sensor, SensorManager.SENSOR_DELAY_NORMAL)
-        } catch (_: Exception) {
-            isRunning = false
-        }
+        hasReceivedFirstReading = false
+        registerAccel()
     }
 
     fun stop() {
         if (!isRunning) return
         isRunning = false
+        disarmFaceUpWake(resumeAccel = false)
+        unregisterAccel()
+        isFaceDown = false
+        hasReceivedFirstReading = false
+        SharedMonitoringState.isDeviceFaceDown = false
+    }
+
+    private fun registerAccel() {
+        val accel = accelSensor ?: return
+        if (accelRegistered || sensorManager == null) return
         try {
-            sensorManager?.unregisterListener(this)
+            sensorManager.registerListener(this, accel, SensorManager.SENSOR_DELAY_NORMAL, 500_000)
+            accelRegistered = true
         } catch (_: Exception) {
+            accelRegistered = false
+        }
+    }
+
+    private fun unregisterAccel() {
+        val accel = accelSensor ?: return
+        if (!accelRegistered || sensorManager == null) return
+        try {
+            sensorManager.unregisterListener(this, accel)
+        } catch (_: Exception) {
+        }
+        accelRegistered = false
+    }
+
+    fun armFaceUpWake() {
+        wakeOnFaceUpArmed = true
+        sawProximityNear = false
+        val prox = proximitySensor ?: return
+        if (!proximityRegistered && sensorManager != null) {
+            try {
+                if (sensorManager.registerListener(this, prox, SensorManager.SENSOR_DELAY_NORMAL)) {
+                    proximityRegistered = true
+                    unregisterAccel()
+                }
+            } catch (_: Exception) {
+            }
+        }
+    }
+
+    fun disarmFaceUpWake(resumeAccel: Boolean = isRunning) {
+        wakeOnFaceUpArmed = false
+        sawProximityNear = false
+        if (proximityRegistered && sensorManager != null && proximitySensor != null) {
+            try {
+                sensorManager.unregisterListener(this, proximitySensor)
+            } catch (_: Exception) {
+            }
+            proximityRegistered = false
+        }
+        if (resumeAccel && isRunning) {
+            registerAccel()
         }
     }
 
     override fun onSensorChanged(event: SensorEvent) {
-        if (event.values.size < 3) return
-        val faceDownNow = FaceDownMath.isFaceDown(
-            event.values[0],
-            event.values[1],
-            event.values[2]
-        )
-        if (faceDownNow != isFaceDown) {
-            isFaceDown = faceDownNow
-            SharedMonitoringState.isDeviceFaceDown = faceDownNow
-            onFaceDownChanged(faceDownNow)
+        if (event.values.isEmpty()) return
+        when (event.sensor.type) {
+            Sensor.TYPE_PROXIMITY -> {
+                if (!wakeOnFaceUpArmed) return
+                val distance = event.values[0]
+                val maxRange = event.sensor.maximumRange.coerceAtLeast(1f)
+                val isNear = distance < maxRange && distance < 5f
+                if (isNear) {
+                    sawProximityNear = true
+                } else if (sawProximityNear) {
+                    disarmFaceUpWake(resumeAccel = isRunning)
+                    isFaceDown = false
+                    SharedMonitoringState.isDeviceFaceDown = false
+                    onFaceDownChanged(false)
+                    onFaceUpDetectedWhenArmed()
+                }
+            }
+            Sensor.TYPE_ACCELEROMETER, Sensor.TYPE_GRAVITY -> {
+                if (event.values.size < 3) return
+                val x = event.values[0]
+                val y = event.values[1]
+                val z = event.values[2]
+                val faceDownNow = FaceDownMath.isFaceDown(x, y, z)
+                val changed = !hasReceivedFirstReading || faceDownNow != isFaceDown
+                hasReceivedFirstReading = true
+                if (changed) {
+                    isFaceDown = faceDownNow
+                    SharedMonitoringState.isDeviceFaceDown = faceDownNow
+                    onFaceDownChanged(faceDownNow)
+                }
+                if (wakeOnFaceUpArmed && !faceDownNow && FaceDownMath.isFaceUp(x, y, z)) {
+                    disarmFaceUpWake(resumeAccel = isRunning)
+                    onFaceUpDetectedWhenArmed()
+                }
+            }
         }
     }
 

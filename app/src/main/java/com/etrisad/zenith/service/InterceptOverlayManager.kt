@@ -81,6 +81,26 @@ class InterceptOverlayManager(
         @Volatile
         var isBedtimeStrictLockOverlayShowing: Boolean = false
         @Volatile
+        var isFaceDownWarningOverlayShowing: Boolean = false
+        private val liveManagers = java.util.concurrent.CopyOnWriteArrayList<InterceptOverlayManager>()
+
+        fun getActiveManager(): InterceptOverlayManager? =
+            activeInstance ?: liveManagers.lastOrNull()
+
+        fun dismissForAlarm() {
+            val mgr = getActiveManager() ?: return
+            if (isShowing || overlayView != null) {
+                mgr.hideOverlay(animated = false, recordCooldown = false)
+            }
+        }
+
+        fun dismissFaceDownWarningIfShowing() {
+            val mgr = getActiveManager() ?: return
+            if (isFaceDownWarningOverlayShowing) {
+                mgr.hideOverlay(animated = false, recordCooldown = false)
+            }
+        }
+        @Volatile
         var lastKickedPackage: String? = null
         @Volatile
         var lastKickTime: Long = 0L
@@ -349,6 +369,78 @@ class InterceptOverlayManager(
         setupAndAddView(composeView, lOwner)
     }
 
+    init {
+        liveManagers.add(this)
+    }
+
+    fun showFaceDownScreenOffOverlay(
+        countdownSeconds: Int = 3,
+        onDismiss: () -> Unit = {}
+    ) {
+        synchronized(this) {
+            if (SharedMonitoringState.isZenithAlarmRinging || AlarmOverlayActivity.isShowing) return
+            if (isShowing && (isStrictLockOverlayShowing || isFaceDownWarningOverlayShowing)) return
+
+            if (Looper.myLooper() != Looper.getMainLooper()) {
+                mainHandler.post {
+                    showFaceDownScreenOffOverlay(countdownSeconds, onDismiss)
+                }
+                return
+            }
+
+            if (isShowing || overlayView != null) hideOverlay(animated = false, recordCooldown = false)
+
+            isShowing = true
+            isFaceDownWarningOverlayShowing = true
+            currentPackage = context.packageName
+        }
+
+        recreateOverlay = null
+
+        val vStore = ViewModelStore()
+        viewModelStore = vStore
+
+        val lOwner = MyLifecycleOwner()
+        lOwner.performRestore(null)
+        lOwner.handleLifecycleEvent(Lifecycle.Event.ON_CREATE)
+        lifecycleOwner = lOwner
+
+        val composeView = ComposeView(context).apply {
+            setViewTreeLifecycleOwner(lOwner)
+            setViewTreeViewModelStoreOwner(object : ViewModelStoreOwner {
+                override val viewModelStore: ViewModelStore = vStore
+            })
+            setViewTreeSavedStateRegistryOwner(lOwner)
+
+            setContent {
+                val userPrefs = SharedMonitoringState.currentPreferences
+                    ?: com.etrisad.zenith.data.preferences.UserPreferences()
+                val darkTheme = when (userPrefs.themeConfig) {
+                    com.etrisad.zenith.data.preferences.ThemeConfig.LIGHT -> false
+                    com.etrisad.zenith.data.preferences.ThemeConfig.DARK -> true
+                    else -> androidx.compose.foundation.isSystemInDarkTheme()
+                }
+                ZenithTheme(
+                    darkTheme = darkTheme,
+                    fontOption = userPrefs.fontOption,
+                    dynamicColor = userPrefs.dynamicColor,
+                    expressiveColors = userPrefs.expressiveColors,
+                    gsFlexSettings = userPrefs.gsFlexSettings
+                ) {
+                    com.etrisad.zenith.ui.components.overlay.FaceDownScreenOffOverlayContent(
+                        userPreferences = userPrefs,
+                        countdownSeconds = countdownSeconds,
+                        onDismiss = {
+                            hideOverlay(animated = false, recordCooldown = false)
+                            onDismiss()
+                        }
+                    )
+                }
+            }
+        }
+        setupAndAddView(composeView, lOwner)
+    }
+
     fun showStrictPhoneLockOverlay(
         packageName: String,
         sessionEndTimestamp: Long,
@@ -359,6 +451,7 @@ class InterceptOverlayManager(
         onTimerFinished: () -> Unit
     ) {
         synchronized(this) {
+            if (SharedMonitoringState.isZenithAlarmRinging || AlarmOverlayActivity.isShowing) return
             if (isShowing && isStrictLockOverlayShowing) return
 
             if (Looper.myLooper() != Looper.getMainLooper()) {
@@ -457,6 +550,7 @@ class InterceptOverlayManager(
         onBedtimeFinished: () -> Unit
     ) {
         synchronized(this) {
+            if (SharedMonitoringState.isZenithAlarmRinging || AlarmOverlayActivity.isShowing) return
             if (isShowing && isBedtimeStrictLockOverlayShowing) return
 
             if (Looper.myLooper() != Looper.getMainLooper()) {
@@ -760,6 +854,7 @@ class InterceptOverlayManager(
 
     private fun setupAndAddView(composeView: ComposeView, lOwner: MyLifecycleOwner) {
         val vStore = viewModelStore ?: return
+        composeView.keepScreenOn = false
 
         @Suppress("DEPRECATION")
         composeView.systemUiVisibility = (android.view.View.SYSTEM_UI_FLAG_LAYOUT_STABLE
@@ -819,9 +914,9 @@ class InterceptOverlayManager(
                                 savedRecreate = null
                             }
                         }
-                        if (savedRecreate != null && savedPkg != null) {
+                        if (savedRecreate != null && savedPkg != null && AppStateHolder.isScreenOn.value) {
                             mainHandler.postDelayed({
-                                if (!InterceptOverlayManager.isShowing) {
+                                if (!InterceptOverlayManager.isShowing && AppStateHolder.isScreenOn.value) {
                                     savedRecreate()
                                 }
                             }, 300)
@@ -958,13 +1053,33 @@ class InterceptOverlayManager(
         }
 
         if (isStrictLockOverlayShowing) {
+            if (SharedMonitoringState.isZenithAlarmRinging ||
+                AlarmOverlayActivity.isShowing ||
+                SharedMonitoringState.isAlarmPackage(newPackage)
+            ) {
+                hideOverlay(animated = false, recordCooldown = false)
+                return
+            }
             val isAllowed = if (isBedtimeStrictLockOverlayShowing) {
-                newPackage in SharedMonitoringState.bedtimeWhitelistedPackages ||
-                    (newPackage == context.packageName && SharedMonitoringState.bedtimeStrictLockAllowZenith) ||
+                val isLauncher = SharedMonitoringState.launcherPackages.contains(newPackage) ||
+                    SharedMonitoringState.defaultLauncherPackage == newPackage ||
+                    newPackage.contains("launcher", ignoreCase = true) ||
+                    newPackage.contains("home", ignoreCase = true)
+                val isSystem = !isLauncher && SharedMonitoringState.systemAppCache.getOrPut(newPackage) {
+                    try {
+                        val appInfo = context.packageManager.getApplicationInfo(newPackage, 0)
+                        (appInfo.flags and (android.content.pm.ApplicationInfo.FLAG_SYSTEM or android.content.pm.ApplicationInfo.FLAG_UPDATED_SYSTEM_APP)) != 0
+                    } catch (_: Exception) { false }
+                }
+                newPackage == context.packageName ||
+                    newPackage in SharedMonitoringState.bedtimeWhitelistedPackages ||
+                    newPackage in SharedMonitoringState.CRITICAL_SYSTEM_PACKAGES ||
                     SharedMonitoringState.isPrivatePackage(newPackage) ||
+                    newPackage.contains("settings", ignoreCase = true) ||
                     newPackage.contains("dialer", ignoreCase = true) ||
                     newPackage.contains("telecom", ignoreCase = true) ||
-                    newPackage.contains("incallui", ignoreCase = true)
+                    newPackage.contains("incallui", ignoreCase = true) ||
+                    (isSystem && newPackage !in SharedMonitoringState.BLOCKABLE_SYSTEM_APPS && newPackage !in SharedMonitoringState.restrictedPackages)
             } else {
                 newPackage in SharedMonitoringState.pomodoroAllowedPackages ||
                     (newPackage == context.packageName && SharedMonitoringState.strictLockAllowZenith) ||
@@ -1022,6 +1137,7 @@ class InterceptOverlayManager(
             isScheduleOverlayShowing = false
             isStrictLockOverlayShowing = false
             isBedtimeStrictLockOverlayShowing = false
+            isFaceDownWarningOverlayShowing = false
             if (recordCooldown) {
                 lastHiddenPackage = hiddenPkg
                 lastHiddenTime = System.currentTimeMillis()
@@ -1334,6 +1450,7 @@ class InterceptOverlayManager(
     }
 
     fun destroy() {
+        liveManagers.remove(this)
         hideOverlay(animated = false)
         managerScope.cancel()
         synchronized(this) {

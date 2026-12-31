@@ -1210,14 +1210,21 @@ class AppUsageMonitorService : Service() {
             SharedMonitoringState.strictLockAllowZenith = false
         }
 
-        val isStrictLockActive = SharedMonitoringState.isPomodoroActive &&
+        val isPomodoroStrictLockActive = SharedMonitoringState.isPomodoroActive &&
             !SharedMonitoringState.isPomodoroRelaxedMode &&
             SharedMonitoringState.isPomodoroStrictLockMode &&
             !SharedMonitoringState.isPomodoroBreakActive &&
             !SharedMonitoringState.isPomodoroPaused
+        val isBedtimeStrictLockActive = SharedMonitoringState.isBedtimeActive &&
+            SharedMonitoringState.isBedtimeStrictLockMode
 
-        val isLauncher = isHomeLauncherPackage(currentApp) || currentApp == packageName
-        if (isLauncher && !isStrictLockActive) {
+        val isHomeLauncher = isHomeLauncherPackage(currentApp)
+        val isZenithSelf = currentApp == packageName
+        val isLauncher = isHomeLauncher || isZenithSelf
+        val shouldBlockHomeLauncher = isPomodoroStrictLockActive || isBedtimeStrictLockActive
+        val shouldBypassAsLauncherOrSelf = (isZenithSelf && !isPomodoroStrictLockActive) ||
+            (isHomeLauncher && !shouldBlockHomeLauncher)
+        if (shouldBypassAsLauncherOrSelf) {
             WebsiteStateHolder.currentWebsiteDomain.value?.let { domain ->
                 overlayActionHandler.pauseWebsiteSession("zenith-web:$domain")
             }
@@ -2574,8 +2581,14 @@ class AppUsageMonitorService : Service() {
 
         val yesterdayDay = now.minusDays(1).dayOfWeek.let { if (it == java.time.DayOfWeek.SUNDAY) 1 else it.value + 1 }
 
-        val startMinutes = SharedMonitoringState.cachedBedtimeStartMinutes
-        val endMinutes = SharedMonitoringState.cachedBedtimeEndMinutes
+        val startMinutes = SharedMonitoringState.cachedBedtimeStartMinutes.takeIf { it >= 0 } ?: run {
+            val p = prefs.bedtimeStartTime.split(":")
+            (p.getOrNull(0)?.toIntOrNull() ?: 22) * 60 + (p.getOrNull(1)?.toIntOrNull() ?: 0)
+        }
+        val endMinutes = SharedMonitoringState.cachedBedtimeEndMinutes.takeIf { it >= 0 } ?: run {
+            val p = prefs.bedtimeEndTime.split(":")
+            (p.getOrNull(0)?.toIntOrNull() ?: 7) * 60 + (p.getOrNull(1)?.toIntOrNull() ?: 0)
+        }
 
         var inScheduleWindow = false
         var windDownActive = false
@@ -2623,6 +2636,7 @@ class AppUsageMonitorService : Service() {
             }
         }
 
+        val wasBedtimeStrictLockMode = SharedMonitoringState.isBedtimeStrictLockMode
         SharedMonitoringState.isBedtimeActive = active
         SharedMonitoringState.isWindDownActive = windDownActive
         SharedMonitoringState.isBedtimeBlockingActive = active || (windDownActive && prefs.bedtimeWindDownEnabled)
@@ -2637,11 +2651,13 @@ class AppUsageMonitorService : Service() {
 
         if (InterceptOverlayManager.isBedtimeStrictLockOverlayShowing && !SharedMonitoringState.isBedtimeStrictLockMode) {
             overlayManager.hideOverlay(animated = false, recordCooldown = false)
-        } else if (SharedMonitoringState.isBedtimeStrictLockMode &&
+        } else if (!wasBedtimeStrictLockMode &&
+            SharedMonitoringState.isBedtimeStrictLockMode &&
             !InterceptOverlayManager.isStrictLockOverlayShowing && !ZenithService.isServiceRunning) {
-            val fg = lastForegroundApp ?: packageName
-            if (fg !in SharedMonitoringState.bedtimeWhitelistedPackages &&
-                !(fg == packageName && SharedMonitoringState.bedtimeStrictLockAllowZenith)) {
+            val fg = AppStateHolder.foregroundApp.value ?: lastForegroundApp ?: return
+            if (fg != packageName &&
+                fg !in SharedMonitoringState.bedtimeWhitelistedPackages &&
+                !shouldBypassBlocking(fg)) {
                 checkSchedules(fg)
             }
         }

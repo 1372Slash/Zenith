@@ -898,6 +898,8 @@ class OverlayActionHandler(
 
     fun shouldBypassBlocking(packageName: String): Boolean {
         if (SharedMonitoringState.isPrivatePackage(packageName)) return true
+        if (SharedMonitoringState.isZenithAlarmRinging || AlarmOverlayActivity.isShowing) return true
+        if (SharedMonitoringState.isAlarmPackage(packageName)) return true
 
         if (SharedMonitoringState.isPomodoroActive && !SharedMonitoringState.isPomodoroRelaxedMode) {
             val strictLockActive = SharedMonitoringState.isPomodoroStrictLockMode &&
@@ -910,7 +912,12 @@ class OverlayActionHandler(
                 packageName.contains("incallui", ignoreCase = true)) return true
             if (strictLockActive) {
                 if (packageName == contextPkg && SharedMonitoringState.strictLockAllowZenith) return true
-                return packageName in SharedMonitoringState.pomodoroAllowedPackages
+                if (packageName in SharedMonitoringState.pomodoroAllowedPackages) {
+                    val hasShieldOrGateway = SharedMonitoringState.allShieldsCache.containsKey(packageName) ||
+                        SharedMonitoringState.currentPreferences?.mindfulGatewayEnabled == true
+                    return !hasShieldOrGateway
+                }
+                return false
             }
             if (packageName == contextPkg) return true
             if (SharedMonitoringState.isBlockingExempt(packageName)) return true
@@ -946,14 +953,32 @@ class OverlayActionHandler(
             } else false
         }
 
-        if (SharedMonitoringState.isBedtimeStrictLockMode) {
+        if (SharedMonitoringState.isBedtimeStrictLockMode &&
+            packageName !in SharedMonitoringState.bedtimeWhitelistedPackages) {
+            if (packageName == contextPkg) return true
             if (packageName in SharedMonitoringState.CRITICAL_SYSTEM_PACKAGES) return true
             if (isKeyboardApp(packageName)) return true
-            if (packageName.contains("dialer", ignoreCase = true) ||
+            if (packageName.contains("settings", ignoreCase = true) ||
+                packageName.contains("dialer", ignoreCase = true) ||
                 packageName.contains("telecom", ignoreCase = true) ||
                 packageName.contains("incallui", ignoreCase = true)) return true
-            if (packageName == contextPkg && SharedMonitoringState.bedtimeStrictLockAllowZenith) return true
-            return packageName in SharedMonitoringState.bedtimeWhitelistedPackages
+            val isLauncher = SharedMonitoringState.launcherPackages.contains(packageName) ||
+                SharedMonitoringState.defaultLauncherPackage == packageName ||
+                packageName.contains("launcher", ignoreCase = true) ||
+                packageName.contains("home", ignoreCase = true)
+            if (isLauncher) return false
+            val isSystem = SharedMonitoringState.systemAppCache.getOrPut(packageName) {
+                try {
+                    val appInfo = packageManager.getApplicationInfo(packageName, 0)
+                    (appInfo.flags and (ApplicationInfo.FLAG_SYSTEM or ApplicationInfo.FLAG_UPDATED_SYSTEM_APP)) != 0
+                } catch (_: Exception) { false }
+            }
+            if (isSystem &&
+                packageName !in SharedMonitoringState.BLOCKABLE_SYSTEM_APPS &&
+                packageName !in SharedMonitoringState.restrictedPackages) {
+                return true
+            }
+            return false
         }
 
         if (packageName == contextPkg) return true
@@ -1093,6 +1118,7 @@ class OverlayActionHandler(
         updateShieldCache: (ShieldEntity?) -> Unit,
         recheckSchedules: (String) -> Unit,
     ): Boolean {
+        if (SharedMonitoringState.isZenithAlarmRinging || AlarmOverlayActivity.isShowing) return false
         if (shouldBypassBlocking(packageName)) return false
 
         if (SharedMonitoringState.isPomodoroActive && !SharedMonitoringState.isPomodoroRelaxedMode) {
@@ -1122,7 +1148,7 @@ class OverlayActionHandler(
                 showPomodoroPuzzle(packageName, isBlocked = true)
                 return true
             }
-            if (!SharedMonitoringState.isPomodoroBreakActive && SharedMonitoringState.pomodoroBlockAllowedApps) {
+            if (!strictLockActive && !SharedMonitoringState.isPomodoroBreakActive && SharedMonitoringState.pomodoroBlockAllowedApps) {
                 showPomodoroPuzzle(packageName)
                 return true
             }
@@ -1157,6 +1183,27 @@ class OverlayActionHandler(
             }
         }
 
+        if (SharedMonitoringState.isBedtimeActive && SharedMonitoringState.isBedtimeStrictLockMode) {
+            val isAllowedBrowserWebsite = WebsiteRepository.isWebsitePackageName(packageName) &&
+                WebsiteStateHolder.lastBrowserPackage in SharedMonitoringState.bedtimeWhitelistedPackages
+            val currentFg = AppStateHolder.foregroundApp.value
+            val isFgAllowed = currentFg != null &&
+                (currentFg in SharedMonitoringState.bedtimeWhitelistedPackages || currentFg == contextPkg)
+            if (packageName !in SharedMonitoringState.bedtimeWhitelistedPackages &&
+                !isAllowedBrowserWebsite &&
+                !isFgAllowed) {
+                scope.launch(Dispatchers.Main) {
+                    overlayManager.showBedtimeStrictLockOverlay(
+                        packageName = packageName,
+                        allowedPackages = SharedMonitoringState.bedtimeWhitelistedPackages,
+                        onLaunchAllowedApp = {},
+                        onBedtimeFinished = {}
+                    )
+                }
+                return true
+            }
+        }
+
         val nowForAllow = System.currentTimeMillis()
         val exactAllowedUntil = allowedApps[packageName] ?: 0L
         if (nowForAllow < exactAllowedUntil) return false
@@ -1167,20 +1214,9 @@ class OverlayActionHandler(
             }
         }
 
-        if (SharedMonitoringState.isBedtimeActive) {
+        if (SharedMonitoringState.isBedtimeActive && !SharedMonitoringState.isBedtimeStrictLockMode) {
             if (packageName !in SharedMonitoringState.bedtimeWhitelistedPackages) {
-                if (SharedMonitoringState.isBedtimeStrictLockMode) {
-                    scope.launch(Dispatchers.Main) {
-                        overlayManager.showBedtimeStrictLockOverlay(
-                            packageName = packageName,
-                            allowedPackages = SharedMonitoringState.bedtimeWhitelistedPackages,
-                            onLaunchAllowedApp = {},
-                            onBedtimeFinished = {}
-                        )
-                    }
-                } else {
-                    showBedtimeOverlay(packageName)
-                }
+                showBedtimeOverlay(packageName)
                 return true
             }
         }

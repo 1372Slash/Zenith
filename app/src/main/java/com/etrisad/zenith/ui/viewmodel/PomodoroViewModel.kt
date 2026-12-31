@@ -246,7 +246,7 @@ class PomodoroViewModel(
                     continue
                 }
 
-                val isActive = state.sessionEndTimestamp > now
+                val isActive = state.sessionEndTimestamp > now || (SharedMonitoringState.isPomodoroPaused && state.sessionEndTimestamp > 0L)
                 val isBreak = isActive && state.breakEndTimestamp > now
                 val isPaused = isActive && SharedMonitoringState.isPomodoroPaused
                 val wasActive = state.isSessionActive
@@ -558,6 +558,20 @@ class PomodoroViewModel(
             SharedMonitoringState.pomodoroPauseTimestamp = 0L
             SharedMonitoringState.pomodoroAllowedPackages = prefs.pomodoroAllowedPackages
             SharedMonitoringState.pomodoroBlockAllowedApps = prefs.pomodoroBlockAllowedApps
+            com.etrisad.zenith.service.FaceDownSessionCoordinator.sync(
+                context,
+                userPreferencesRepository,
+                prefs.copy(
+                    pomodoro = prefs.pomodoro.copy(
+                        enabled = true,
+                        sessionStartTimestamp = SharedMonitoringState.pomodoroSessionStartTimestamp,
+                        sessionEndTimestamp = SharedMonitoringState.pomodoroSessionEndTimestamp,
+                        pausedElapsedMillis = SharedMonitoringState.pomodoroPausedElapsedMillis,
+                        breakEndTimestamp = 0L,
+                        currentSessionNumber = 1
+                    )
+                )
+            )
             startTimer()
         }
     }

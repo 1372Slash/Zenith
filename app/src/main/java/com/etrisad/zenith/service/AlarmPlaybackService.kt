@@ -94,6 +94,8 @@ class AlarmPlaybackService : Service() {
             stopSelf()
             return START_NOT_STICKY
         }
+        SharedMonitoringState.isZenithAlarmRinging = true
+        InterceptOverlayManager.dismissForAlarm()
         val newAlarmTime = intent.getStringExtra(EXTRA_ALARM_TIME) ?: alarmTime
         alarmTime = newAlarmTime
         alarmId = intent.getLongExtra(EXTRA_ALARM_ID, 0L)
@@ -725,6 +727,7 @@ class AlarmPlaybackService : Service() {
 
     override fun onDestroy() {
         isAlarmActive = false
+        SharedMonitoringState.isZenithAlarmRinging = false
         isPreWakePrimer = false
         _isPlaying.value = false
         autoStopJob?.cancel()

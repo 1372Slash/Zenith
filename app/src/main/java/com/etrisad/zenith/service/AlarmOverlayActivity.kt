@@ -117,6 +117,8 @@ class AlarmOverlayActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        SharedMonitoringState.isZenithAlarmRinging = true
+        InterceptOverlayManager.dismissForAlarm()
         enableEdgeToEdge()
         setShowWhenLocked(true)
         setTurnScreenOn(true)
@@ -736,6 +738,7 @@ class AlarmOverlayActivity : ComponentActivity() {
 
     override fun onDestroy() {
         isAlarmActive = false
+        SharedMonitoringState.isZenithAlarmRinging = false
         applyScreenBrightness(-1f)
         wakeSensorMonitor?.stop()
         wakeSensorMonitor = null

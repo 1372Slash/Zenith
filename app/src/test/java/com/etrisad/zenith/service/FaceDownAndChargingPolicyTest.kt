@@ -53,6 +53,11 @@ class FaceDownAndChargingPolicyTest {
         assertFalse(FaceDownMath.isFaceDown(0f, 0f, 9.81f))
         assertFalse(FaceDownMath.isFaceDown(0f, 9.81f, 0f))
         assertFalse(FaceDownMath.isFaceDown(0f, 0f, 0f))
+
+        assertTrue(FaceDownMath.isFaceUp(0f, 0f, 9.81f))
+        assertTrue(FaceDownMath.isFaceUp(2.0f, 2.0f, 6.0f))
+        assertFalse(FaceDownMath.isFaceUp(0f, 0f, -9.81f))
+        assertFalse(FaceDownMath.isFaceUp(0f, 9.81f, 0f))
     }
 
     @Test
@@ -60,23 +65,30 @@ class FaceDownAndChargingPolicyTest {
         val tracker = FaceDownGraceTracker(graceMillis = 5_000L)
         tracker.reset(initiallyFaceDown = false)
 
-        // Started face-up: paused immediately
         assertFalse(tracker.update(isFaceDown = false, nowMillis = 1_000L))
         assertFalse(tracker.isInGracePeriod(isFaceDown = false, nowMillis = 1_000L))
 
-        // Placed face-down: counts immediately
         assertTrue(tracker.update(isFaceDown = true, nowMillis = 2_000L))
 
-        // Lifted face-up: continues counting during 5s grace period
         assertTrue(tracker.update(isFaceDown = false, nowMillis = 3_000L))
         assertTrue(tracker.isInGracePeriod(isFaceDown = false, nowMillis = 3_000L))
         assertTrue(tracker.update(isFaceDown = false, nowMillis = 7_999L))
 
-        // At 5_000ms after lift: pauses
         assertFalse(tracker.update(isFaceDown = false, nowMillis = 8_000L))
         assertFalse(tracker.isInGracePeriod(isFaceDown = false, nowMillis = 8_000L))
 
-        // Placed face-down again: resumes immediately
         assertTrue(tracker.update(isFaceDown = true, nowMillis = 9_000L))
+    }
+
+    @Test
+    fun `alarm package detection recognizes system and third-party alarm apps`() {
+        assertTrue(SharedMonitoringState.isAlarmPackage("com.google.android.deskclock"))
+        assertTrue(SharedMonitoringState.isAlarmPackage("com.sec.android.app.clockpackage"))
+        assertTrue(SharedMonitoringState.isAlarmPackage("com.coloros.alarmclock"))
+        assertTrue(SharedMonitoringState.isAlarmPackage("droom.sleepIfUCan"))
+        assertTrue(SharedMonitoringState.isAlarmPackage("com.urbandroid.sleep"))
+        assertTrue(SharedMonitoringState.isAlarmPackage("com.example.myalarm"))
+        assertFalse(SharedMonitoringState.isAlarmPackage("com.instagram.android"))
+        assertFalse(SharedMonitoringState.isAlarmPackage("com.google.android.youtube"))
     }
 }

@@ -1,6 +1,13 @@
 package com.etrisad.zenith.service
 
+import android.app.admin.DevicePolicyManager
+import android.content.ComponentName
 import android.content.Context
+import android.os.Handler
+import android.os.Looper
+import android.os.PowerManager
+import android.provider.Settings
+import com.etrisad.zenith.admin.ZenithDeviceAdminReceiver
 import com.etrisad.zenith.data.preferences.PomodoroTimerMode
 import com.etrisad.zenith.data.preferences.UserPreferences
 import com.etrisad.zenith.data.preferences.UserPreferencesRepository
@@ -27,17 +34,23 @@ data class FaceDownSessionUiState(
     val isPomodoroInGracePeriod: Boolean = false
 )
 
-/**
- * Single process-wide coordinator for face-down sensor monitoring in both Bedtime Mode and Pomodoro.
- * Registers hardware gravity/accelerometer sensor only while at least one face-down mode is active.
- */
 object FaceDownSessionCoordinator {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private val mainHandler = Handler(Looper.getMainLooper())
     private val lock = Any()
 
     private var monitor: FaceDownMonitor? = null
     private var tickJob: Job? = null
+    private var screenOffJob: Job? = null
+    private var appContextRef: Context? = null
     private var prefsRepoRef: UserPreferencesRepository? = null
+    private var fallbackOverlayManager: InterceptOverlayManager? = null
+
+    @Volatile
+    private var latestPrefs: UserPreferences? = null
+
+    @Volatile
+    private var faceDownAppliedScreenOff: Boolean = false
 
     private val bedtimeTracker = FaceDownGraceTracker(FaceDownMath.DEFAULT_GRACE_MILLIS)
     private val pomodoroTracker = FaceDownGraceTracker(FaceDownMath.DEFAULT_GRACE_MILLIS)
@@ -54,7 +67,12 @@ object FaceDownSessionCoordinator {
         prefs: UserPreferences
     ) {
         synchronized(lock) {
+            appContextRef = context.applicationContext
             prefsRepoRef = prefsRepo
+            latestPrefs = prefs
+            if (SharedMonitoringState.currentPreferences == null) {
+                SharedMonitoringState.currentPreferences = prefs
+            }
 
             val needBedtime = SharedMonitoringState.isBedtimeActive && prefs.bedtimeFaceDownOnly
             val needPomodoro = SharedMonitoringState.isPomodoroActive &&
@@ -69,11 +87,26 @@ object FaceDownSessionCoordinator {
             }
 
             if (monitor == null) {
-                monitor = FaceDownMonitor(context.applicationContext) { faceDown ->
-                    _uiState.update { it.copy(isFaceDown = faceDown) }
+                monitor = FaceDownMonitor(
+                    context = context.applicationContext,
+                    onFaceDownChanged = { faceDown ->
+                        _uiState.update { it.copy(isFaceDown = faceDown) }
+                        handleFaceDownTransition(faceDown)
+                    },
+                    onFaceUpDetectedWhenArmed = {
+                        handleFaceUpWake()
+                    }
+                )
+            }
+            val wasRunning = monitor?.isRunning == true
+            if (!wasRunning) {
+                val m = monitor
+                if (Looper.myLooper() == Looper.getMainLooper()) {
+                    m?.start()
+                } else {
+                    mainHandler.post { m?.start() }
                 }
             }
-            monitor?.start()
 
             if (needBedtime) {
                 val sessionKey = computeBedtimeSessionKey(prefs)
@@ -88,7 +121,7 @@ object FaceDownSessionCoordinator {
             }
 
             if (needPomodoro) {
-                val pomoKey = "${prefs.pomodoroTimerMode}_${prefs.pomodoroSessionStartTimestamp}_${prefs.pomodoroSessionEndTimestamp}_${prefs.pomodoroCurrentSessionNumber}"
+                val pomoKey = "${prefs.pomodoroTimerMode}_${prefs.pomodoroCurrentSessionNumber}"
                 if (activePomodoroSessionKey != pomoKey) {
                     activePomodoroSessionKey = pomoKey
                     pomodoroTracker.reset(initiallyFaceDown = monitor?.isFaceDown == true)
@@ -101,8 +134,8 @@ object FaceDownSessionCoordinator {
             if (tickJob?.isActive != true) {
                 tickJob = scope.launch {
                     while (true) {
-                        tick()
-                        delay(1_000L)
+                        val nextDelayMs = tick()
+                        delay(nextDelayMs)
                     }
                 }
             }
@@ -112,12 +145,22 @@ object FaceDownSessionCoordinator {
     private fun stopLocked() {
         tickJob?.cancel()
         tickJob = null
-        monitor?.stop()
+        screenOffJob?.cancel()
+        screenOffJob = null
+        faceDownAppliedScreenOff = false
+        InterceptOverlayManager.dismissFaceDownWarningIfShowing()
+        val m = monitor
+        if (Looper.myLooper() == Looper.getMainLooper()) {
+            m?.stop()
+        } else {
+            mainHandler.post { m?.stop() }
+        }
         lastBedtimeTickMs = 0L
         activePomodoroSessionKey = ""
         SharedMonitoringState.isPomodoroPausedByFaceDown = false
         _uiState.update {
             it.copy(
+                isFaceDown = false,
                 isBedtimeRestCounting = false,
                 isPomodoroWaitingForFaceDown = false,
                 isPomodoroInGracePeriod = false
@@ -125,9 +168,9 @@ object FaceDownSessionCoordinator {
         }
     }
 
-    private suspend fun tick() {
-        val prefs = SharedMonitoringState.currentPreferences ?: return
-        val repo = prefsRepoRef ?: return
+    private suspend fun tick(): Long {
+        val prefs = latestPrefs ?: SharedMonitoringState.currentPreferences ?: return 2_000L
+        val repo = prefsRepoRef ?: return 2_000L
         val now = System.currentTimeMillis()
         val faceDown = monitor?.isFaceDown == true
         SharedMonitoringState.isDeviceFaceDown = faceDown
@@ -139,16 +182,21 @@ object FaceDownSessionCoordinator {
 
         if (!needBedtime && !needPomodoro) {
             synchronized(lock) { stopLocked() }
-            return
+            return 2_000L
         }
 
-        // 1. Bedtime rest timer
+        val isScreenOn = AppStateHolder.isScreenOn.value
+        if (isScreenOn && monitor?.wakeOnFaceUpArmed == true) {
+            faceDownAppliedScreenOff = false
+            mainHandler.post { monitor?.disarmFaceUpWake(resumeAccel = true) }
+        }
+
         var bedtimeCounting = false
         if (needBedtime) {
             val shouldCount = bedtimeTracker.update(faceDown, now)
             bedtimeCounting = shouldCount
             if (shouldCount && lastBedtimeTickMs > 0L) {
-                val delta = (now - lastBedtimeTickMs).coerceIn(0L, 5_000L)
+                val delta = (now - lastBedtimeTickMs).coerceIn(0L, 15_000L)
                 SharedMonitoringState.bedtimeFaceDownRestMillis += delta
             }
             lastBedtimeTickMs = now
@@ -157,7 +205,6 @@ object FaceDownSessionCoordinator {
             lastBedtimeTickMs = 0L
         }
 
-        // 2. Pomodoro auto-pause / auto-resume
         var pomoWaiting = false
         var pomoInGrace = false
         if (needPomodoro) {
@@ -185,6 +232,8 @@ object FaceDownSessionCoordinator {
                 isPomodoroInGracePeriod = pomoInGrace
             )
         }
+
+        return if (!isScreenOn && !needPomodoro) 10_000L else 1_000L
     }
 
     private suspend fun pausePomodoroForFaceDown(
@@ -233,13 +282,145 @@ object FaceDownSessionCoordinator {
             repo.setPomodoroSessionStartTimestamp(newStartTs)
             repo.setPomodoroPausedElapsedMillis(PomodoroCountUp.PAUSED_ELAPSED_NONE)
         } else {
-            val newEndTs = (prefs.pomodoroSessionEndTimestamp + pauseDuration).coerceAtLeast(now + 1000L)
+            val baseEnd = SharedMonitoringState.pomodoroSessionEndTimestamp
+                .takeIf { it > 0L }
+                ?: prefs.pomodoroSessionEndTimestamp
+            val newEndTs = (baseEnd + pauseDuration).coerceAtLeast(now + 1000L)
             SharedMonitoringState.isPomodoroPaused = false
             SharedMonitoringState.isPomodoroPausedByFaceDown = false
             SharedMonitoringState.pomodoroPauseTimestamp = 0L
             SharedMonitoringState.pomodoroSessionEndTimestamp = newEndTs
             SharedMonitoringState.isPomodoroBlockingActive = !prefs.pomodoroRelaxedMode
             repo.setPomodoroSessionEndTimestamp(newEndTs)
+        }
+    }
+
+    private fun resolveOverlayManager(ctx: Context): InterceptOverlayManager? {
+        InterceptOverlayManager.getActiveManager()?.let { return it }
+        val repo = prefsRepoRef ?: return null
+        if (!Settings.canDrawOverlays(ctx)) return null
+        return fallbackOverlayManager ?: InterceptOverlayManager(ctx.applicationContext, repo).also {
+            fallbackOverlayManager = it
+        }
+    }
+
+    private fun handleFaceDownTransition(faceDown: Boolean) {
+        if (!faceDown) {
+            screenOffJob?.cancel()
+            screenOffJob = null
+            InterceptOverlayManager.dismissFaceDownWarningIfShowing()
+            return
+        }
+
+        val ctx = appContextRef ?: return
+        val prefs = latestPrefs ?: SharedMonitoringState.currentPreferences ?: return
+        if (SharedMonitoringState.isZenithAlarmRinging || AlarmOverlayActivity.isShowing) return
+
+        val bedtimeActive = SharedMonitoringState.isBedtimeActive && prefs.bedtimeFaceDownOnly
+        val pomodoroActive = SharedMonitoringState.isPomodoroActive &&
+            !SharedMonitoringState.isPomodoroBreakActive &&
+            prefs.pomodoroFaceDownOnly
+
+        if (!bedtimeActive && !pomodoroActive) return
+
+        if (pomodoroActive && SharedMonitoringState.isPomodoroPaused && SharedMonitoringState.isPomodoroPausedByFaceDown) {
+            val repo = prefsRepoRef
+            if (repo != null) {
+                val now = System.currentTimeMillis()
+                pomodoroTracker.update(true, now)
+                SharedMonitoringState.isPomodoroPaused = false
+                SharedMonitoringState.isPomodoroPausedByFaceDown = false
+                scope.launch {
+                    resumePomodoroFromFaceDown(repo, prefs, now)
+                }
+            }
+        }
+
+        val powerManager = ctx.getSystemService(Context.POWER_SERVICE) as? PowerManager
+        val isScreenOn = powerManager?.isInteractive == true
+        if (!isScreenOn) {
+            faceDownAppliedScreenOff = true
+            monitor?.armFaceUpWake()
+            return
+        }
+
+        val overlayMgr = resolveOverlayManager(ctx)
+        val useFullScreenBedtime = bedtimeActive && SharedMonitoringState.isBedtimeStrictLockMode
+        val useFullScreenPomodoro = pomodoroActive && SharedMonitoringState.isPomodoroStrictLockMode && !prefs.pomodoroRelaxedMode
+
+        if (useFullScreenBedtime && overlayMgr != null && !InterceptOverlayManager.isBedtimeStrictLockOverlayShowing) {
+            overlayMgr.showBedtimeStrictLockOverlay(
+                packageName = ctx.packageName,
+                allowedPackages = SharedMonitoringState.bedtimeWhitelistedPackages,
+                onLaunchAllowedApp = {},
+                onBedtimeFinished = {}
+            )
+        } else if (useFullScreenPomodoro && overlayMgr != null && !InterceptOverlayManager.isStrictLockOverlayShowing) {
+            overlayMgr.showStrictPhoneLockOverlay(
+                packageName = ctx.packageName,
+                sessionEndTimestamp = SharedMonitoringState.pomodoroSessionEndTimestamp,
+                allowedPackages = SharedMonitoringState.pomodoroAllowedPackages,
+                isCountUp = SharedMonitoringState.isPomodoroCountUp,
+                sessionStartTimestamp = SharedMonitoringState.pomodoroSessionStartTimestamp,
+                onLaunchAllowedApp = {},
+                onTimerFinished = {}
+            )
+        } else if (!useFullScreenBedtime && !useFullScreenPomodoro && overlayMgr != null) {
+            overlayMgr.showFaceDownScreenOffOverlay(
+                countdownSeconds = 3,
+                onDismiss = {
+                    screenOffJob?.cancel()
+                    screenOffJob = null
+                }
+            )
+        }
+
+        screenOffJob?.cancel()
+        screenOffJob = scope.launch {
+            delay(3_000L)
+            if (monitor?.isFaceDown != true) return@launch
+            if (SharedMonitoringState.isZenithAlarmRinging || AlarmOverlayActivity.isShowing) return@launch
+            InterceptOverlayManager.dismissFaceDownWarningIfShowing()
+            val locked = lockScreenForBatterySaver(ctx)
+            if (locked) {
+                faceDownAppliedScreenOff = true
+                mainHandler.post { monitor?.armFaceUpWake() }
+            }
+        }
+    }
+
+    private fun handleFaceUpWake() {
+        if (!faceDownAppliedScreenOff) return
+        faceDownAppliedScreenOff = false
+        val ctx = appContextRef ?: return
+        try {
+            val pm = ctx.getSystemService(Context.POWER_SERVICE) as? PowerManager ?: return
+            if (pm.isInteractive) return
+            @Suppress("DEPRECATION")
+            val wakeLock = pm.newWakeLock(
+                PowerManager.SCREEN_BRIGHT_WAKE_LOCK or
+                    PowerManager.ACQUIRE_CAUSES_WAKEUP or
+                    PowerManager.ON_AFTER_RELEASE,
+                "zenith:face_down_auto_wake"
+            )
+            wakeLock.acquire(1_000L)
+        } catch (_: Exception) {
+        }
+    }
+
+    private fun lockScreenForBatterySaver(context: Context): Boolean {
+        if (ZenithService.requestLockScreen()) return true
+        return try {
+            val dpm = context.getSystemService(Context.DEVICE_POLICY_SERVICE) as? DevicePolicyManager
+            val admin = ComponentName(context, ZenithDeviceAdminReceiver::class.java)
+            if (dpm != null && dpm.isAdminActive(admin)) {
+                dpm.lockNow()
+                true
+            } else {
+                false
+            }
+        } catch (_: Exception) {
+            false
         }
     }
 

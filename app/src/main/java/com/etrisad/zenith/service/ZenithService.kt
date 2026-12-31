@@ -122,6 +122,14 @@ class ZenithService : AccessibilityService() {
         const val BEDTIME_CHANNEL_ID = "zenith_bedtime_channel"
         const val WIND_DOWN_NOTIFICATION_ID = 2006
         private const val WEBSITE_BLOCK_COOLDOWN_MS = 2_000L
+
+        fun requestLockScreen(): Boolean {
+            return try {
+                instance?.performGlobalAction(GLOBAL_ACTION_LOCK_SCREEN) == true
+            } catch (_: Exception) {
+                false
+            }
+        }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -544,6 +552,11 @@ class ZenithService : AccessibilityService() {
                 (ownActivityClasses.isEmpty() && ownActivityClass.endsWith("Activity"))
             if (isWindowState && isOwnActivityWindow) {
                 reelsShield.onForegroundChanged(packageName)
+                if (InterceptOverlayManager.isBedtimeStrictLockOverlayShowing ||
+                    ownActivityClass.contains("AlarmOverlayActivity")
+                ) {
+                    overlayManager.hideOverlay(animated = false, recordCooldown = false)
+                }
             }
             return
         }
@@ -1290,6 +1303,11 @@ class ZenithService : AccessibilityService() {
     }
 
     private suspend fun checkBlockingInstant(currentApp: String, shield: ShieldEntity?) {
+        SharedMonitoringState.currentPreferences?.let { prefs ->
+            if (prefs.bedtimeEnabled) {
+                updateBedtimeStatus(prefs, triggerOverlayCheck = false)
+            }
+        }
         val wd = WebsiteStateHolder.currentWebsiteDomain.value
         val isBrowserWithDomain = wd != null && WebsiteRepository.isKnownBrowser(currentApp)
         val appBypassed = shouldBypassBlocking(currentApp)
@@ -2110,7 +2128,7 @@ class ZenithService : AccessibilityService() {
         performGlobalAction(GLOBAL_ACTION_HOME)
     }
 
-    private fun updateBedtimeStatus(prefs: UserPreferences) {
+    private fun updateBedtimeStatus(prefs: UserPreferences, triggerOverlayCheck: Boolean = true) {
         val currentTime = System.currentTimeMillis()
         val currentDay: Int
         val currentMinutes: Int
@@ -2124,8 +2142,14 @@ class ZenithService : AccessibilityService() {
             yesterdayDay = reusableCalendar.get(Calendar.DAY_OF_WEEK)
         }
 
-        val startMinutes = SharedMonitoringState.cachedBedtimeStartMinutes
-        val endMinutes = SharedMonitoringState.cachedBedtimeEndMinutes
+        val startMinutes = SharedMonitoringState.cachedBedtimeStartMinutes.takeIf { it >= 0 } ?: run {
+            val p = prefs.bedtimeStartTime.split(":")
+            (p.getOrNull(0)?.toIntOrNull() ?: 22) * 60 + (p.getOrNull(1)?.toIntOrNull() ?: 0)
+        }
+        val endMinutes = SharedMonitoringState.cachedBedtimeEndMinutes.takeIf { it >= 0 } ?: run {
+            val p = prefs.bedtimeEndTime.split(":")
+            (p.getOrNull(0)?.toIntOrNull() ?: 7) * 60 + (p.getOrNull(1)?.toIntOrNull() ?: 0)
+        }
 
         var inScheduleWindow = false
         var windDownActive = false
@@ -2173,6 +2197,7 @@ class ZenithService : AccessibilityService() {
             }
         }
 
+        val wasBedtimeStrictLockMode = SharedMonitoringState.isBedtimeStrictLockMode
         SharedMonitoringState.isBedtimeActive = active
         SharedMonitoringState.isWindDownActive = windDownActive
         SharedMonitoringState.isBedtimeBlockingActive = active || (windDownActive && prefs.bedtimeWindDownEnabled)
@@ -2187,11 +2212,14 @@ class ZenithService : AccessibilityService() {
 
         if (InterceptOverlayManager.isBedtimeStrictLockOverlayShowing && !SharedMonitoringState.isBedtimeStrictLockMode) {
             overlayManager.hideOverlay(animated = false, recordCooldown = false)
-        } else if (SharedMonitoringState.isBedtimeStrictLockMode &&
+        } else if (triggerOverlayCheck &&
+            !wasBedtimeStrictLockMode &&
+            SharedMonitoringState.isBedtimeStrictLockMode &&
             !InterceptOverlayManager.isStrictLockOverlayShowing) {
-            val fg = lastForegroundApp ?: packageName
-            if (fg !in SharedMonitoringState.bedtimeWhitelistedPackages &&
-                !(fg == packageName && SharedMonitoringState.bedtimeStrictLockAllowZenith)) {
+            val fg = AppStateHolder.foregroundApp.value ?: lastForegroundApp ?: return
+            if (fg != packageName &&
+                fg !in SharedMonitoringState.bedtimeWhitelistedPackages &&
+                !shouldBypassBlocking(fg)) {
                 serviceScope.launch {
                     checkSchedules(fg)
                 }

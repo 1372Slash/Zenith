@@ -928,11 +928,36 @@ fun AppSelectionCard(
     val bottomShape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
 
     Column {
-        PreferenceCategory(title = strings.t(StringKey.Pomodoro.appProtection))
+        PreferenceCategory(title = "Session Controls")
         CardGroup(shape = topShape, containerColor = containerColor) {
             SettingsToggle(
-                title = strings.t(StringKey.Pomodoro.relaxedMode),
-                description = strings.t(StringKey.Pomodoro.relaxedModeDesc),
+                title = "Face-down timer",
+                description = "Pause focus timer if lifted for 5s, and resume when placed face-down",
+                checked = faceDownOnly,
+                onCheckedChange = onFaceDownOnlyChange,
+                icon = ZenithIcons.Smartphone,
+                shape = topShape
+            )
+        }
+        Spacer(modifier = Modifier.height(4.dp))
+        CardGroup(shape = bottomShape, containerColor = containerColor) {
+            SettingsToggle(
+                title = "Allow manual pause",
+                description = "Let you pause and resume an active focus session",
+                checked = pauseable,
+                onCheckedChange = onPauseableChange,
+                icon = ZenithIcons.PauseCircle,
+                shape = bottomShape
+            )
+        }
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        PreferenceCategory(title = "Blocking & Lock")
+        CardGroup(shape = topShape, containerColor = containerColor) {
+            SettingsToggle(
+                title = "Timer only (no blocking)",
+                description = "Run Pomodoro as a timer without blocking apps or overlays",
                 checked = relaxedMode,
                 onCheckedChange = onRelaxedModeChange,
                 icon = ZenithIcons.Spa,
@@ -942,20 +967,8 @@ fun AppSelectionCard(
         Spacer(modifier = Modifier.height(4.dp))
         CardGroup(shape = middleShape, containerColor = containerColor, enabled = !relaxedMode) {
             SettingsToggle(
-                title = strings.t(StringKey.Pomodoro.blockBehindPuzzle),
-                description = strings.t(StringKey.Pomodoro.blockBehindPuzzleDesc),
-                checked = blockAllowedApps,
-                onCheckedChange = onBlockAllowedAppsChange,
-                icon = ZenithIcons.Lock,
-                shape = middleShape,
-                enabled = !relaxedMode
-            )
-        }
-        Spacer(modifier = Modifier.height(4.dp))
-        CardGroup(shape = middleShape, containerColor = containerColor, enabled = !relaxedMode) {
-            SettingsToggle(
-                title = strings.t(StringKey.Pomodoro.strictPhoneLock),
-                description = strings.t(StringKey.Pomodoro.strictPhoneLockDesc),
+                title = "Full-screen phone lock",
+                description = "Cover home screen and blocked apps with a focus lock screen",
                 checked = strictLockMode,
                 onCheckedChange = onStrictLockModeChange,
                 icon = ZenithIcons.Lock,
@@ -964,29 +977,19 @@ fun AppSelectionCard(
             )
         }
         Spacer(modifier = Modifier.height(4.dp))
-        CardGroup(shape = middleShape, containerColor = containerColor) {
+        CardGroup(shape = bottomShape, containerColor = containerColor, enabled = !relaxedMode) {
             SettingsToggle(
-                title = "Count Only When Face-Down",
-                description = "Auto-pause timer when lifted (5s grace) and resume when placed face-down",
-                checked = faceDownOnly,
-                onCheckedChange = onFaceDownOnlyChange,
-                icon = ZenithIcons.Smartphone,
-                shape = middleShape
-            )
-        }
-        Spacer(modifier = Modifier.height(4.dp))
-        CardGroup(shape = bottomShape, containerColor = containerColor) {
-            SettingsToggle(
-                title = strings.t(StringKey.Pomodoro.pauseableSession),
-                description = strings.t(StringKey.Pomodoro.pauseableSessionDesc),
-                checked = pauseable,
-                onCheckedChange = onPauseableChange,
-                icon = ZenithIcons.PauseCircle,
-                shape = bottomShape
+                title = "Puzzle for allowed apps",
+                description = "Require a quick puzzle before opening allowed apps",
+                checked = blockAllowedApps,
+                onCheckedChange = onBlockAllowedAppsChange,
+                icon = ZenithIcons.ScreenLockPortrait,
+                shape = bottomShape,
+                enabled = !relaxedMode
             )
         }
 
-        Spacer(modifier = Modifier.height(16.dp))
+        Spacer(modifier = Modifier.height(8.dp))
 
         PreferenceCategory(title = strings.t(StringKey.Pomodoro.appSelection))
         CardGroup(shape = topShape, containerColor = containerColor) {

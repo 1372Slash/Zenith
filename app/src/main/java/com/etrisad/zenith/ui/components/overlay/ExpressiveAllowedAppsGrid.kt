@@ -70,11 +70,6 @@ private val AllowedAppIconPolygons by lazy {
 private fun expressiveAppIconShape(position: Int): Shape =
     AllowedAppIconPolygons[position.mod(AllowedAppIconPolygons.size)].toShape()
 
-/**
- * Computes 2D CardGrouped corner radii for a cell inside a grouped grid:
- * outer corners of the grid use [ZenithGroupedCardDefaults.OuterRadius] (24.dp),
- * and interior corners use [ZenithGroupedCardDefaults.InnerRadius] (6.dp).
- */
 private fun groupedGridCellShape(
     rowIndex: Int,
     lastRowIndex: Int,
@@ -137,7 +132,7 @@ fun ExpressiveAllowedAppsGrid(
                         val iconBadgeShape = expressiveAppIconShape(globalPosition)
                         val bitmap = remember(app.packageName) {
                             try {
-                                app.icon?.toBitmap(width = 112, height = 112)?.asImageBitmap()
+                                app.icon?.toBitmap(width = 96, height = 96)?.asImageBitmap()
                             } catch (_: Exception) {
                                 null
                             }

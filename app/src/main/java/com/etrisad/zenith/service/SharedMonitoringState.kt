@@ -57,6 +57,7 @@ object SharedMonitoringState {
     @Volatile var isBedtimeStrictLockMode = false
     @Volatile var bedtimeStrictLockAllowZenith = false
     @Volatile var isDeviceCharging = false
+    @Volatile var isZenithAlarmRinging = false
     @Volatile var isDeviceFaceDown = false
     @Volatile var bedtimeFaceDownRestMillis: Long = 0L
     @Volatile var bedtimeFaceDownSessionKey: String = ""
@@ -152,6 +153,37 @@ object SharedMonitoringState {
         "pl.plusbank.mobile", "pl.nestbank.mobile", "pl.toyota.mobile",
         "com.google.android.apps.walletnfcrel"
     )
+
+    val KNOWN_ALARM_PACKAGES = setOf(
+        "com.google.android.deskclock",
+        "com.android.deskclock",
+        "com.sec.android.app.clockpackage",
+        "com.oneplus.deskclock",
+        "com.coloros.alarmclock",
+        "com.oppo.alarmclock",
+        "com.vivo.alarmclock",
+        "com.huawei.deskclock",
+        "com.miui.clock",
+        "com.asus.deskclock",
+        "com.lge.clock",
+        "com.htc.android.worldclock",
+        "droom.sleepIfUCan",
+        "com.urbandroid.sleep",
+        "com.amdroidalarmclock.amdroid",
+        "com.alarmclock.xtreme.free",
+        "com.alarmclock.xtreme",
+        "com.better.alarm"
+    )
+
+    fun isAlarmPackage(packageName: String): Boolean {
+        if (packageName.isEmpty()) return false
+        if (packageName in KNOWN_ALARM_PACKAGES) return true
+        return packageName.contains("deskclock", ignoreCase = true) ||
+            packageName.contains("alarmclock", ignoreCase = true) ||
+            packageName.contains("clockpackage", ignoreCase = true) ||
+            packageName.contains("alarm", ignoreCase = true) ||
+            packageName.contains(".clock", ignoreCase = true)
+    }
 
     fun isFinancialApp(packageName: String): Boolean =
         packageName in FINANCIAL_APPS
