@@ -353,7 +353,7 @@ class AppUsageMonitorService : Service() {
                         shieldRepository.allShields.first()
                     }
                     if (shields != null) {
-                        SharedMonitoringState.allShieldsCache = shields.associateBy { it.packageName }
+                        SharedMonitoringState.replaceAllShields(shields)
                         refreshPeriodUsageCache()
                     }
 
@@ -898,18 +898,14 @@ class AppUsageMonitorService : Service() {
         serviceScope.launch {
             shieldRepository.isShieldsLoaded.first { it }
             shieldRepository.allShields.collect { shields ->
-                SharedMonitoringState.allShieldsCache = shields.associateBy { it.packageName }
+                SharedMonitoringState.replaceAllShields(shields)
                 lastForegroundApp?.let { currentPkg ->
                     currentShieldCache = SharedMonitoringState.allShieldsCache[currentPkg]
-                }
-                SharedMonitoringState.goalShieldsCache = shields.filter {
-                    it.type == FocusType.GOAL && it.goalReminderPeriodMinutes > 0
                 }
                 if (!isScreenOn) {
                     cancelScreenOffGoalAlarm()
                     scheduleScreenOffGoalAlarm()
                 }
-                SharedMonitoringState.updateRestrictedPackages()
                 refreshPeriodUsageCache()
                 refreshForegroundNotification(force = true)
             }
@@ -1255,7 +1251,10 @@ class AppUsageMonitorService : Service() {
                     SharedMonitoringState.allShieldsCache[prevPkg]?.let { shield ->
                         if (shield.isDelayAppEnabled) {
                             serviceScope.launch {
-                                shieldRepository.updateShield(shield.copy(lastDelayStartTimestamp = 0L))
+                                val fresh = shieldRepository.getShieldByPackageName(prevPkg) ?: return@launch
+                                if (fresh.isDelayAppEnabled && fresh.lastDelayStartTimestamp != 0L) {
+                                    shieldRepository.updateShield(fresh.copy(lastDelayStartTimestamp = 0L))
+                                }
                             }
                         }
                     }
@@ -1484,8 +1483,8 @@ class AppUsageMonitorService : Service() {
                     periodUsageCache[currentApp] = cachedTotalUsage
                 }
             }
-            val shield = currentShieldCache?.takeIf { it.packageName == currentApp }
-                ?: SharedMonitoringState.allShieldsCache[currentApp]
+            val shield = SharedMonitoringState.allShieldsCache[currentApp]
+                ?: currentShieldCache?.takeIf { it.packageName == currentApp }
             val isAppPaused = shield != null && isPaused(shield)
             val allowedUntilVal = allowedApps[currentApp]
             if (shield != null && shield.type != FocusType.GOAL && !isAppPaused) {
@@ -1573,7 +1572,8 @@ class AppUsageMonitorService : Service() {
             return
         }
 
-        val shieldForPauseCheck = currentShieldCache
+        val shieldForPauseCheck = SharedMonitoringState.allShieldsCache[currentApp]
+            ?: currentShieldCache?.takeIf { it.packageName == currentApp }
         val isAppPaused = shieldForPauseCheck != null && isPaused(shieldForPauseCheck)
 
         val allowedUntilVal = allowedApps[currentApp]
@@ -1608,6 +1608,7 @@ class AppUsageMonitorService : Service() {
                                 serviceScope.launch {
                                     val s = SharedMonitoringState.allShieldsCache[currentApp] ?: shieldRepository.getShieldByPackageName(currentApp)
                                     if (s != null) {
+                                        if (isPaused(s)) return@launch
                                         val updated = s.copy(lastSessionEndTimestamp = System.currentTimeMillis())
                                         shieldRepository.updateShield(updated)
                                         currentShieldCache = updated
@@ -1644,8 +1645,8 @@ class AppUsageMonitorService : Service() {
 
         if (!isAppPaused && shouldCheckSchedules && !InterceptOverlayManager.isShowing && !ZenithService.isServiceRunning) {
             if (allowedUntilVal == null || currentTime > allowedUntilVal) {
-                val sh = currentShieldCache?.takeIf { it.packageName == currentApp }
-                    ?: SharedMonitoringState.allShieldsCache[currentApp]
+                val sh = SharedMonitoringState.allShieldsCache[currentApp]
+                    ?: currentShieldCache?.takeIf { it.packageName == currentApp }
                 val prefs = SharedMonitoringState.currentPreferences
                 val gatewayApplies = SharedMonitoringState.appliesMindfulGateway(
                     currentApp,
@@ -1663,7 +1664,10 @@ class AppUsageMonitorService : Service() {
                             sessionUsageOverlayManager.hideHUD(currentApp, invokeOnSessionEnd = false)
                             if (sh.isDelayAppEnabled) {
                                 serviceScope.launch {
-                                    shieldRepository.updateShield(sh.copy(lastDelayStartTimestamp = 0L))
+                                    val fresh = shieldRepository.getShieldByPackageName(currentApp) ?: return@launch
+                                    if (fresh.isDelayAppEnabled && fresh.lastDelayStartTimestamp != 0L) {
+                                        shieldRepository.updateShield(fresh.copy(lastDelayStartTimestamp = 0L))
+                                    }
                                 }
                                 currentShieldCache = currentShieldCache?.copy(lastDelayStartTimestamp = 0L)
                             }
@@ -1785,7 +1789,8 @@ class AppUsageMonitorService : Service() {
         if (ZenithService.isServiceRunning) return
         
         val currentTime = System.currentTimeMillis()
-        val isAppPaused = shield != null && isPaused(shield)
+        val liveShield = SharedMonitoringState.allShieldsCache[currentApp] ?: shield
+        val isAppPaused = liveShield != null && isPaused(liveShield)
         val allowedUntil = allowedApps[currentApp]
         val isSessionActive = allowedUntil?.let { it > currentTime } ?: false
 
@@ -2020,7 +2025,20 @@ class AppUsageMonitorService : Service() {
                     try {
                         val exists = shieldRepository.getShieldByPackageName(finalShield.packageName)
                         if (exists != null) {
-                            shieldRepository.updateShield(finalShield)
+                            val merged = exists.copy(
+                                remainingTimeMillis = finalShield.remainingTimeMillis,
+                                lastUsedTimestamp = finalShield.lastUsedTimestamp,
+                                lastGoalReminderTimestamp = finalShield.lastGoalReminderTimestamp,
+                                emergencyUseCount = finalShield.emergencyUseCount,
+                                lastEmergencyRechargeTimestamp = finalShield.lastEmergencyRechargeTimestamp,
+                                currentStreak = finalShield.currentStreak,
+                                bestStreak = finalShield.bestStreak,
+                                lastStreakUpdateTimestamp = finalShield.lastStreakUpdateTimestamp
+                            )
+                            shieldRepository.updateShield(merged)
+                            if (currentSessionPackage == merged.packageName) {
+                                currentShieldCache = merged
+                            }
                         } else {
                             if (currentSessionPackage == finalShield.packageName) {
                                 currentShieldCache = null
@@ -2188,6 +2206,7 @@ class AppUsageMonitorService : Service() {
             shield = SharedMonitoringState.allShieldsCache[targetPackageName]
         }
         if (shield != null) {
+            if (isPaused(shield)) return
             val todayCal = java.util.Calendar.getInstance()
             val currentDayOfWeek = todayCal.get(java.util.Calendar.DAY_OF_WEEK)
             if (currentDayOfWeek !in shield.activeDays) return

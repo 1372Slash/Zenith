@@ -96,6 +96,7 @@ class ShieldRepository(
         collectorJob = repositoryScope.launch {
             shieldDao.getAllShields().collect {
                 _allShieldsCache.value = it
+                SharedMonitoringState.replaceAllShields(it)
                 _isShieldsLoaded.value = true
                 DbLogBuffer.d("ZenithGoalShield", "DB_LOADED: ${it.size} shields from DB [${it.filter { s -> s.type == com.etrisad.zenith.data.local.entity.FocusType.SHIELD }.size} shields, ${it.filter { s -> s.type == com.etrisad.zenith.data.local.entity.FocusType.GOAL }.size} goals]")
             }
@@ -392,6 +393,15 @@ class ShieldRepository(
         DbLogBuffer.d("ZenithGoalShield", "DB_INSERT: pkg=${shield.packageName} type=${shield.type} appName=${shield.appName} timeLimit=${shield.timeLimitMinutes}m isWebsite=${shield.isWebsite}")
         try {
             shieldDao.insertShield(shield)
+            val currentList = _allShieldsCache.value.toMutableList()
+            val index = currentList.indexOfFirst { it.packageName == shield.packageName }
+            if (index != -1) {
+                currentList[index] = shield
+            } else {
+                currentList.add(shield)
+            }
+            _allShieldsCache.value = currentList
+            SharedMonitoringState.putShield(shield)
             DbLogBuffer.d("ZenithGoalShield", "DB_INSERT_SUCCESS: pkg=${shield.packageName} type=${shield.type}")
         } catch (e: Exception) {
             DbLogBuffer.e("ZenithGoalShield", "DB_INSERT_FAILED: pkg=${shield.packageName} error=${e.message}")
@@ -404,8 +414,11 @@ class ShieldRepository(
         val index = currentList.indexOfFirst { it.packageName == shield.packageName }
         if (index != -1) {
             currentList[index] = shield
-            _allShieldsCache.value = currentList
+        } else {
+            currentList.add(shield)
         }
+        _allShieldsCache.value = currentList
+        SharedMonitoringState.putShield(shield)
 
         try {
             shieldDao.updateShield(shield)
@@ -460,6 +473,8 @@ class ShieldRepository(
 
     suspend fun deleteShield(shield: ShieldEntity) {
         shieldDao.deleteShield(shield)
+        _allShieldsCache.value = _allShieldsCache.value.filterNot { it.packageName == shield.packageName }
+        SharedMonitoringState.removeShield(shield.packageName)
     }
 
     fun isAppShielded(packageName: String): Flow<Boolean> {

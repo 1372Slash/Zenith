@@ -95,12 +95,19 @@ class ShieldOperationsManager(
         val end = if (durationHours != null) System.currentTimeMillis() + (durationHours * 3600000L) else 0L
         val updated = shield.copy(isPaused = true, pauseEndTimestamp = end)
         shieldRepository.updateShield(updated)
+        if (com.etrisad.zenith.service.InterceptOverlayManager.isShowing &&
+            com.etrisad.zenith.service.InterceptOverlayManager.currentPackage == shield.packageName
+        ) {
+            com.etrisad.zenith.service.InterceptOverlayManager.activeInstance?.hideOverlay(recordCooldown = false)
+        }
+        triggerServiceRefresh()
         return updated
     }
 
     suspend fun resumeShield(shield: ShieldEntity): ShieldEntity {
         val updated = shield.copy(isPaused = false, pauseEndTimestamp = 0L)
         shieldRepository.updateShield(updated)
+        triggerServiceRefresh()
         return updated
     }
 

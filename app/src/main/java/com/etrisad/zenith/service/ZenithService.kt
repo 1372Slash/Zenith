@@ -154,7 +154,10 @@ class ZenithService : AccessibilityService() {
                 SharedMonitoringState.mindfulGatewayExcludedPackages = prefs.mindfulGatewayExcludedPackages
 
                 shieldRepository.isShieldsLoaded.first { it }
-                SharedMonitoringState.allShieldsCache = shieldRepository.allShields.first().associateBy { it.packageName }
+                SharedMonitoringState.replaceAllShields(shieldRepository.allShields.first())
+                lastForegroundApp?.let { currentPkg ->
+                    currentShieldCache = SharedMonitoringState.allShieldsCache[currentPkg]
+                }
 
                 val schedules = shieldRepository.allSchedules.first()
                 SharedMonitoringState.activeSchedules = schedules.filter { it.isActive }
@@ -260,11 +263,10 @@ class ZenithService : AccessibilityService() {
         serviceScope.launch {
             shieldRepository.isShieldsLoaded.first { it }
             shieldRepository.allShields.collect { shields ->
-                SharedMonitoringState.allShieldsCache = shields.associateBy { it.packageName }
+                SharedMonitoringState.replaceAllShields(shields)
                 lastForegroundApp?.let { currentPkg ->
                     currentShieldCache = SharedMonitoringState.allShieldsCache[currentPkg]
                 }
-                SharedMonitoringState.updateRestrictedPackages()
             }
         }
 
@@ -850,7 +852,7 @@ class ZenithService : AccessibilityService() {
     private fun checkAndRedirectBlockedUrl(domain: String) {
         val websitePkg = "zenith-web:$domain"
         val shield = SharedMonitoringState.allShieldsCache[websitePkg]
-        if (shield != null && shield.isAutoQuitEnabled) {
+        if (shield != null && !isPaused(shield) && shield.isAutoQuitEnabled) {
             val allowedEnd = allowedApps[websitePkg]
             val isAllowed = allowedEnd != null && System.currentTimeMillis() < allowedEnd
             if (!isAllowed) {
@@ -1091,7 +1093,10 @@ class ZenithService : AccessibilityService() {
                 SharedMonitoringState.allShieldsCache[prevPkg]?.let { shield ->
                     if (shield.isDelayAppEnabled) {
                         serviceScope.launch {
-                            shieldRepository.updateShield(shield.copy(lastDelayStartTimestamp = 0L))
+                            val fresh = shieldRepository.getShieldByPackageName(prevPkg) ?: return@launch
+                            if (fresh.isDelayAppEnabled && fresh.lastDelayStartTimestamp != 0L) {
+                                shieldRepository.updateShield(fresh.copy(lastDelayStartTimestamp = 0L))
+                            }
                         }
                     }
                 }
@@ -1200,7 +1205,12 @@ class ZenithService : AccessibilityService() {
             isExpired = allowedUntil != null && allowedUntil != 0L && currentTime > allowedUntil
         }
         if (isExpired) {
-            val s = shield ?: SharedMonitoringState.allShieldsCache[currentPkg] ?: shieldRepository.getShieldByPackageName(currentPkg)
+            val s = SharedMonitoringState.allShieldsCache[currentPkg] ?: shield ?: shieldRepository.getShieldByPackageName(currentPkg)
+            if (s != null && isPaused(s)) {
+                synchronized(allowedApps) { allowedApps.remove(currentPkg) }
+                sessionUsageOverlayManager.hideHUD(currentPkg, invokeOnSessionEnd = false)
+                return
+            }
             if (s?.isAutoQuitEnabled == true) {
                 if (!SharedMonitoringState.earlyKickManager.wasKicked(currentPkg)) {
                     SharedMonitoringState.earlyKickManager.markKicked(currentPkg)
@@ -1227,7 +1237,7 @@ class ZenithService : AccessibilityService() {
                 }
             }
         } else {
-            val s = shield ?: SharedMonitoringState.allShieldsCache[currentPkg]
+            val s = SharedMonitoringState.allShieldsCache[currentPkg] ?: shield
             if (s != null && s.type != FocusType.GOAL && !isPaused(s)) {
                 val limitMs = s.timeLimitMinutes * 60 * 1000L
                 if (limitMs > 0) {
@@ -1283,7 +1293,8 @@ class ZenithService : AccessibilityService() {
         if (appBypassed && !isBrowserWithDomain) return
 
         val currentTime = System.currentTimeMillis()
-        val isAppPaused = shield != null && isPaused(shield)
+        val liveShield = SharedMonitoringState.allShieldsCache[currentApp] ?: shield
+        val isAppPaused = liveShield != null && isPaused(liveShield)
         val allowedUntil = allowedApps[currentApp] ?: 0L
         val isBedtimeBlocking = SharedMonitoringState.isBedtimeActive || (SharedMonitoringState.isWindDownActive && (SharedMonitoringState.currentPreferences?.bedtimeWindDownEnabled == true))
         val isDailyTargetBlocking = SharedMonitoringState.currentPreferences?.let { it.blockAppsOnTargetReached && it.screenTimeTargetMinutes > 0 } == true
@@ -1375,7 +1386,15 @@ class ZenithService : AccessibilityService() {
                 try {
                     val exists = shieldRepository.getShieldByPackageName(updatedShield.packageName)
                     if (exists != null) {
-                        shieldRepository.updateShield(updatedShield)
+                        val merged = exists.copy(
+                            remainingTimeMillis = updatedShield.remainingTimeMillis,
+                            lastUsedTimestamp = updatedShield.lastUsedTimestamp,
+                            lastGoalReminderTimestamp = updatedShield.lastGoalReminderTimestamp
+                        )
+                        shieldRepository.updateShield(merged)
+                        if (currentShieldCache?.packageName == packageName) {
+                            currentShieldCache = merged
+                        }
                     } else {
                         if (lastForegroundApp == updatedShield.packageName) {
                             currentShieldCache = null
@@ -1513,6 +1532,7 @@ class ZenithService : AccessibilityService() {
                 }
             }
             if (shield != null) {
+                if (isPaused(shield)) return
                 val todayCal = java.util.Calendar.getInstance()
                 val currentDayOfWeek = todayCal.get(java.util.Calendar.DAY_OF_WEEK)
                 if (currentDayOfWeek !in shield.activeDays) return

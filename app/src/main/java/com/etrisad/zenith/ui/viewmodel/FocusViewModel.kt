@@ -831,8 +831,17 @@ class FocusViewModel(
                         isPaused = true,
                         pauseEndTimestamp = pauseEndTimestamp
                     ))
+                    if (com.etrisad.zenith.service.InterceptOverlayManager.isShowing &&
+                        com.etrisad.zenith.service.InterceptOverlayManager.currentPackage == pkg
+                    ) {
+                        com.etrisad.zenith.service.InterceptOverlayManager.activeInstance?.hideOverlay(recordCooldown = false)
+                    }
                 }
             }
+            val intent = android.content.Intent("com.etrisad.zenith.action.REFRESH_SERVICES").apply {
+                setPackage(context.packageName)
+            }
+            context.sendBroadcast(intent)
             toggleSelectionMode()
         }
     }

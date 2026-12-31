@@ -175,6 +175,51 @@ object SharedMonitoringState {
         packageName.isNotEmpty() &&
             (packageName in privatePackages || packageName in notificationExcludedPackages)
 
+    private val shieldsCacheLock = Any()
+
+    fun putShield(shield: ShieldEntity) {
+        synchronized(shieldsCacheLock) {
+            allShieldsCache = allShieldsCache + (shield.packageName to shield)
+            goalShieldsCache = allShieldsCache.values.filter {
+                it.type == com.etrisad.zenith.data.local.entity.FocusType.GOAL && it.goalReminderPeriodMinutes > 0
+            }
+            updateRestrictedPackages()
+        }
+    }
+
+    fun removeShield(packageName: String) {
+        synchronized(shieldsCacheLock) {
+            if (allShieldsCache.containsKey(packageName)) {
+                allShieldsCache = allShieldsCache - packageName
+                goalShieldsCache = allShieldsCache.values.filter {
+                    it.type == com.etrisad.zenith.data.local.entity.FocusType.GOAL && it.goalReminderPeriodMinutes > 0
+                }
+                updateRestrictedPackages()
+            }
+        }
+    }
+
+    fun replaceAllShields(shields: List<ShieldEntity>) {
+        synchronized(shieldsCacheLock) {
+            allShieldsCache = shields.associateBy { it.packageName }
+            goalShieldsCache = shields.filter {
+                it.type == com.etrisad.zenith.data.local.entity.FocusType.GOAL && it.goalReminderPeriodMinutes > 0
+            }
+            updateRestrictedPackages()
+        }
+    }
+
+    fun isShieldPaused(shield: ShieldEntity, nowMillis: Long = System.currentTimeMillis()): Boolean {
+        if (!shield.isPaused) return false
+        if (shield.pauseEndTimestamp == 0L) return true
+        return nowMillis < shield.pauseEndTimestamp
+    }
+
+    fun isPackageShieldPaused(packageName: String, nowMillis: Long = System.currentTimeMillis()): Boolean {
+        val shield = allShieldsCache[packageName] ?: return false
+        return isShieldPaused(shield, nowMillis)
+    }
+
     fun updateRestrictedPackages() {
         val shieldPkgs = allShieldsCache.keys
         val schedulePkgs = activeSchedules.asSequence().filter { it.mode == ScheduleMode.BLOCK }

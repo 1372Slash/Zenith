@@ -94,11 +94,8 @@ class OverlayActionHandler(
         return packageName in keyboardPackages
     }
 
-    fun isPaused(shield: ShieldEntity): Boolean {
-        if (!shield.isPaused) return false
-        if (shield.pauseEndTimestamp == 0L) return true
-        return System.currentTimeMillis() < shield.pauseEndTimestamp
-    }
+    fun isPaused(shield: ShieldEntity): Boolean =
+        SharedMonitoringState.isShieldPaused(shield)
 
     fun getMindfulShield(packageName: String, appName: String): ShieldEntity {
         val existing = mindfulGatewayStates[packageName]
@@ -185,14 +182,23 @@ class OverlayActionHandler(
         if (!screenActive) {
             return
         }
-        if (shield.type == FocusType.GOAL && !shield.isGoalOverlayEnabled) {
+        val effectiveShield = if (!isMindfulGateway) {
+            SharedMonitoringState.allShieldsCache[targetPackageName] ?: shield
+        } else {
+            shield
+        }
+        if (!isMindfulGateway && isPaused(effectiveShield)) {
+            OverlayLogBuffer.d("OverlayAct", "showShieldOverlay skipped (paused): $targetPackageName")
             return
         }
-        if (ShieldLaunchPolicy.shouldBypassLaunchOverlay(shield, totalUsageToday, isMindfulGateway)) {
+        if (effectiveShield.type == FocusType.GOAL && !effectiveShield.isGoalOverlayEnabled) {
             return
         }
-        OverlayLogBuffer.d("OverlayAct", "showShieldOverlay: $targetPackageName (shield type=${shield.type})")
-        val shieldWithTimestamp = processDelayForShield(shield, isMindfulGateway, delayDurationSeconds, targetPackageName)
+        if (ShieldLaunchPolicy.shouldBypassLaunchOverlay(effectiveShield, totalUsageToday, isMindfulGateway)) {
+            return
+        }
+        OverlayLogBuffer.d("OverlayAct", "showShieldOverlay: $targetPackageName (shield type=${effectiveShield.type})")
+        val shieldWithTimestamp = processDelayForShield(effectiveShield, isMindfulGateway, delayDurationSeconds, targetPackageName)
 
         if (targetPackageName.startsWith("zenith-web:")) {
             WebsiteStateHolder.let { holder ->
@@ -205,6 +211,10 @@ class OverlayActionHandler(
         }
 
         scope.launch(Dispatchers.Main) {
+            if (!isMindfulGateway && SharedMonitoringState.isPackageShieldPaused(targetPackageName)) {
+                OverlayLogBuffer.d("OverlayAct", "showShieldOverlay aborted on Main (paused): $targetPackageName")
+                return@launch
+            }
             overlayManager.showOverlay(
                 packageName = targetPackageName,
                 appName = shield.appName,
@@ -290,14 +300,27 @@ class OverlayActionHandler(
         val isGracePeriodActive = lastSessionEnd != 0L && (currentTime - lastSessionEnd < gracePeriodMillis)
 
         return if (isGracePeriodActive) {
-            val updated = shield.copy(lastDelayStartTimestamp = currentTime - (delayDurationSeconds * 1000L) - 1000)
-            if (!isMindfulGateway) scope.launch { shieldRepository.updateShield(updated) }
-            else mindfulGatewayStates[targetPackageName] = updated
+            val newDelayStart = currentTime - (delayDurationSeconds * 1000L) - 1000
+            val updated = shield.copy(lastDelayStartTimestamp = newDelayStart)
+            if (!isMindfulGateway) {
+                scope.launch {
+                    val fresh = shieldRepository.getShieldByPackageName(targetPackageName) ?: return@launch
+                    shieldRepository.updateShield(fresh.copy(lastDelayStartTimestamp = newDelayStart))
+                }
+            } else {
+                mindfulGatewayStates[targetPackageName] = updated
+            }
             updated
         } else if (lastAction == 0L) {
             val updated = shield.copy(lastDelayStartTimestamp = currentTime)
-            if (!isMindfulGateway) scope.launch { shieldRepository.updateShield(updated) }
-            else mindfulGatewayStates[targetPackageName] = updated
+            if (!isMindfulGateway) {
+                scope.launch {
+                    val fresh = shieldRepository.getShieldByPackageName(targetPackageName) ?: return@launch
+                    shieldRepository.updateShield(fresh.copy(lastDelayStartTimestamp = currentTime))
+                }
+            } else {
+                mindfulGatewayStates[targetPackageName] = updated
+            }
             updated
         } else {
             shield
@@ -452,6 +475,10 @@ class OverlayActionHandler(
             }
             allowedApps.remove(packageName)
             val s = SharedMonitoringState.allShieldsCache[packageName]
+            if (s != null && isPaused(s)) {
+                sessionUsageOverlayManager.hideHUD(packageName, invokeOnSessionEnd = false)
+                return@Runnable
+            }
             val mindful = if (SharedMonitoringState.isMindfulGatewayExcluded(packageName)) {
                 null
             } else {
@@ -704,8 +731,8 @@ class OverlayActionHandler(
         OverlayLogBuffer.d("OverlayAct", "handleCloseApp: $targetPackageName")
 
         scope.launch {
-            val s = SharedMonitoringState.allShieldsCache[targetPackageName]
-                ?: shieldRepository.getShieldByPackageName(targetPackageName)
+            val s = shieldRepository.getShieldByPackageName(targetPackageName)
+                ?: SharedMonitoringState.allShieldsCache[targetPackageName]
             if (s != null && s.isDelayAppEnabled) {
                 val updated = s.copy(lastDelayStartTimestamp = 0L, lastSessionEndTimestamp = 0L)
                 shieldRepository.updateShield(updated)
