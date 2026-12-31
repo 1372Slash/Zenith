@@ -605,7 +605,7 @@ fun ShieldSettingsBottomSheet(
 
                 CardGroup(shape = bottomShape, containerColor = containerColor) {
                     SettingsToggle(
-                        title = "Pause Challenge",
+                        title = "Pause Point",
                         description = "Complete a quick mindful task before opening",
                         checked = pausePointEnabled,
                         onCheckedChange = { pausePointEnabled = it },
