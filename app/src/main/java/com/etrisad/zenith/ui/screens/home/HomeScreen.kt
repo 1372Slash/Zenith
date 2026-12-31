@@ -2155,10 +2155,6 @@ fun ShieldItem(
             value = System.currentTimeMillis()
         }
     }
-    val totalLimitMillis = remember(shield.timeLimitMinutes) { shield.timeLimitMinutes.toLong() * 60 * 1000L }
-    val remainingMillis = shield.remainingTimeMillis.coerceAtMost(totalLimitMillis.coerceAtLeast(0L))
-    val progress = if (totalLimitMillis > 0) remainingMillis.toFloat() / totalLimitMillis else 0f
-
     val isEffectivelyPaused = remember(shield.isPaused, shield.pauseEndTimestamp, nowMillis) {
         shield.isPaused && (shield.pauseEndTimestamp == 0L || nowMillis < shield.pauseEndTimestamp)
     }
@@ -2167,8 +2163,20 @@ fun ShieldItem(
         shield.lastPeriodResetTimestamp + (shield.refreshPeriodMinutes * 60 * 1000L)
     }
     val remainingResetMillis = (nextResetTimestamp - nowMillis).coerceAtLeast(0L)
-    val usesExhausted = remember(shield.currentPeriodUses, shield.maxUsesPerPeriod) {
-        shield.currentPeriodUses >= shield.maxUsesPerPeriod && shield.maxUsesPerPeriod > 0
+    val periodExpired = shield.lastPeriodResetTimestamp > 0L && remainingResetMillis <= 0L
+    val effectivePeriodUses = if (periodExpired) 0 else shield.currentPeriodUses
+    val remainingUses = (shield.maxUsesPerPeriod - effectivePeriodUses).coerceAtLeast(0)
+    val isSessionPromptOnly = shield.type == FocusType.SHIELD && !shield.hasTimeLimit
+    val usesExhausted = remember(effectivePeriodUses, shield.maxUsesPerPeriod) {
+        effectivePeriodUses >= shield.maxUsesPerPeriod && shield.maxUsesPerPeriod > 0
+    }
+
+    val totalLimitMillis = remember(shield.timeLimitMinutes) { shield.timeLimitMinutes.toLong() * 60 * 1000L }
+    val remainingMillis = shield.remainingTimeMillis.coerceAtMost(totalLimitMillis.coerceAtLeast(0L))
+    val progress = if (isSessionPromptOnly) {
+        if (shield.maxUsesPerPeriod > 0) (remainingUses.toFloat() / shield.maxUsesPerPeriod).coerceIn(0f, 1f) else 0f
+    } else {
+        if (totalLimitMillis > 0) remainingMillis.toFloat() / totalLimitMillis else 0f
     }
 
     val isLocked = isEffectivelyPaused || (usesExhausted && remainingResetMillis > 0)
@@ -2221,6 +2229,8 @@ fun ShieldItem(
                     ) { (isExhausted, remaining, resetMillis) ->
                         val mainText = if (isExhausted && resetMillis > 0) {
                             strings.t(StringKey.Home.usesExhaustedReset, formatDuration(resetMillis))
+                        } else if (isSessionPromptOnly) {
+                            "$remainingUses/${shield.maxUsesPerPeriod} uses left"
                         } else {
                             "${formatDuration(remaining)} $timeLabel"
                         }

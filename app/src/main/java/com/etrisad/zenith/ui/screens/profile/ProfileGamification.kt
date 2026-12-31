@@ -58,6 +58,24 @@ fun calcShieldXp(limitMillis: Long, usageMillis: Long): Int {
     val savingsRatio = (limitMillis - usageMillis).toFloat() / limitMillis
     return 10 + (savingsRatio * 90).toInt().coerceIn(0, 90)
 }
+fun calcSessionPromptShieldXp(
+    maxUsesPerPeriod: Int,
+    refreshPeriodMinutes: Int,
+    usedEmergencyToday: Boolean
+): Int {
+    if (usedEmergencyToday) return 0
+    val safeRefresh = refreshPeriodMinutes.coerceAtLeast(1)
+    val usesPerDay = maxUsesPerPeriod.coerceAtLeast(0).toDouble() * (1440.0 / safeRefresh)
+    return when {
+        usesPerDay <= 2.0 -> 50
+        usesPerDay <= 4.0 -> 45
+        usesPerDay <= 8.0 -> 40
+        usesPerDay <= 12.0 -> 32
+        usesPerDay <= 24.0 -> 22
+        usesPerDay <= 48.0 -> 12
+        else -> 5
+    }
+}
 fun calcGoalXp(targetMillis: Long, usageMillis: Long): Int {
     if (targetMillis <= 0L) return 0
     val ratio = usageMillis.toFloat() / targetMillis

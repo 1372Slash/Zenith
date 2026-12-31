@@ -67,7 +67,7 @@ class EarlyKickHandler(
         isOverlayShowing: Boolean,
         isAppPaused: (ShieldEntity) -> Boolean
     ): EarlyKickDecision {
-        if (shield == null || shield.type == FocusType.GOAL || isAppPaused(shield) || isOverlayShowing) {
+        if (shield == null || shield.type == FocusType.GOAL || !shield.hasTimeLimit || isAppPaused(shield) || isOverlayShowing) {
             return EarlyKickDecision(false)
         }
         val todayCal = java.util.Calendar.getInstance()
@@ -112,7 +112,7 @@ class EarlyKickHandler(
 
         val websitePkg = "zenith-web:$websiteDomain"
         val websiteShield = allShieldsCache[websitePkg]
-        if (websiteShield == null || websiteShield.type == FocusType.GOAL || isAppPaused(websiteShield)) {
+        if (websiteShield == null || websiteShield.type == FocusType.GOAL || !websiteShield.hasTimeLimit || isAppPaused(websiteShield)) {
             return EarlyKickDecision(false)
         }
         val todayCal = java.util.Calendar.getInstance()

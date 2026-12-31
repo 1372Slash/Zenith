@@ -274,7 +274,11 @@ class FocusViewModel(
         return when (sortType) {
             ShieldSortType.ALPHABETICAL -> shields.sortedBy { it.appName.lowercase() }
             ShieldSortType.REMAINING_TIME -> shields.sortedBy {
-                if (it.timeLimitMinutes > 0) it.remainingTimeMillis.toDouble() / (it.timeLimitMinutes * 60 * 1000L) else 0.0
+                if (it.timeLimitMinutes > 0) {
+                    it.remainingTimeMillis.toDouble() / (it.timeLimitMinutes * 60 * 1000L)
+                } else if (it.maxUsesPerPeriod > 0) {
+                    (it.maxUsesPerPeriod - it.currentPeriodUses).coerceAtLeast(0).toDouble() / it.maxUsesPerPeriod
+                } else 0.0
             }
         }
     }

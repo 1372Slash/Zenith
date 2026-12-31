@@ -2,6 +2,7 @@ package com.etrisad.zenith.ui.components.focus
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
@@ -15,6 +16,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
@@ -64,7 +66,8 @@ fun ShieldSettingsBottomSheet(
     )
 
     val screenHeight = configuration.screenHeightDp.dp
-    val initialMinutes = existingShield?.timeLimitMinutes ?: 30
+    var timeLimitEnabled by remember { mutableStateOf(existingShield?.hasTimeLimit ?: true) }
+    val initialMinutes = existingShield?.takeIf { it.hasTimeLimit }?.timeLimitMinutes ?: 30
     val initialHours = initialMinutes / 60
     var selectedPeriod by remember { mutableStateOf(existingShield?.limitPeriod ?: LimitPeriod.DAILY) }
     var selectedHours by remember { mutableIntStateOf(initialHours) }
@@ -109,8 +112,17 @@ fun ShieldSettingsBottomSheet(
 
     val isPreventEdit = remember(existingShield, usageToday) {
         if (existingShield != null) {
-            val limitMillis = existingShield.timeLimitMinutes * 60 * 1000L
-            limitMillis > 0 && usageToday >= (limitMillis * 0.5)
+            if (existingShield.hasTimeLimit) {
+                val limitMillis = existingShield.timeLimitMinutes * 60 * 1000L
+                limitMillis > 0 && usageToday >= (limitMillis * 0.5)
+            } else {
+                val now = System.currentTimeMillis()
+                val refreshMillis = existingShield.refreshPeriodMinutes * 60 * 1000L
+                val periodExpired = existingShield.lastPeriodResetTimestamp > 0L &&
+                    (now - existingShield.lastPeriodResetTimestamp) >= refreshMillis
+                val effectiveUses = if (periodExpired) 0 else existingShield.currentPeriodUses
+                existingShield.maxUsesPerPeriod > 0 && effectiveUses >= (existingShield.maxUsesPerPeriod * 0.5)
+            }
         } else false
     }
 
@@ -212,133 +224,146 @@ fun ShieldSettingsBottomSheet(
 
                         Spacer(modifier = Modifier.height(24.dp))
 
-                        ZenithGroupedButton(size = ZenithButtonSize.Medium) {
-                            val isDaily = selectedPeriod == LimitPeriod.DAILY
-                            ZenithButtonWeighted(
-                                onClick = { selectedPeriod = LimitPeriod.DAILY },
-                                text = "Daily",
-                                type = if (isDaily) ZenithButtonType.Filled else ZenithButtonType.Tonal,
-                                selected = isDaily,
-                                size = ZenithButtonSize.Medium,
-                                shape = RoundedCornerShape(topStart = 28.dp, bottomStart = 8.dp, topEnd = 8.dp, bottomEnd = 8.dp),
-                                isLast = false,
-                                isDisableWeight = true,
-                                containerColor = if (isDaily) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.4f),
-                                contentColor = if (isDaily) MaterialTheme.colorScheme.onTertiary else MaterialTheme.colorScheme.onTertiaryContainer
-                            )
-                            ZenithButtonWeighted(
-                                onClick = { selectedPeriod = LimitPeriod.WEEKLY },
-                                text = "Weekly",
-                                type = if (!isDaily) ZenithButtonType.Filled else ZenithButtonType.Tonal,
-                                selected = !isDaily,
-                                size = ZenithButtonSize.Medium,
-                                shape = RoundedCornerShape(topEnd = 28.dp, bottomEnd = 8.dp, topStart = 8.dp, bottomStart = 8.dp),
-                                isFirst = false,
-                                isDisableWeight = true,
-                                containerColor = if (!isDaily) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.4f),
-                                contentColor = if (!isDaily) MaterialTheme.colorScheme.onTertiary else MaterialTheme.colorScheme.onTertiaryContainer
-                            )
-                        }
+                        val timeLimitBlockAlpha by animateFloatAsState(
+                            targetValue = if (timeLimitEnabled) 1f else 0.5f,
+                            animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+                            label = "timeLimitBlockAlpha"
+                        )
 
-                        Spacer(modifier = Modifier.height(4.dp))
-
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            Surface(
-                                modifier = Modifier.weight(1f),
-                                shape = middleShape,
-                                color = containerColor
-                            ) {
-                                Column(
-                                    modifier = Modifier.padding(10.dp),
-                                    horizontalAlignment = Alignment.CenterHorizontally
-                                ) {
-                                    Text(
-                                        text = "Hours",
-                                        style = MaterialTheme.typography.labelMedium,
-                                        color = MaterialTheme.colorScheme.primary,
-                                        fontWeight = FontWeight.Bold
-                                    )
-                                    Spacer(modifier = Modifier.height(4.dp))
-                                    ZenithScrollField(
-                                        state = hourState,
-                                        contentDescription = "Select hours between 0 and ${hourItemCount - 1}",
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .height(76.dp),
-                                        parentContainerColor = containerColor,
-                                        showContainer = false,
-                                        fieldAccessibilityDescription = { index ->
-                                            if (index == 1) "$index hour" else "$index hours"
-                                        }
-                                    )
-                                }
-                            }
-
-                            Surface(
-                                modifier = Modifier.weight(1f),
-                                shape = middleShape,
-                                color = containerColor
-                            ) {
-                                Column(
-                                    modifier = Modifier.padding(10.dp),
-                                    horizontalAlignment = Alignment.CenterHorizontally
-                                ) {
-                                    Text(
-                                        text = "Minutes",
-                                        style = MaterialTheme.typography.labelMedium,
-                                        color = MaterialTheme.colorScheme.primary,
-                                        fontWeight = FontWeight.Bold
-                                    )
-                                    Spacer(modifier = Modifier.height(4.dp))
-                                    ZenithScrollField(
-                                        state = minuteState,
-                                        contentDescription = "Select minutes between 0 and 59",
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .height(76.dp),
-                                        parentContainerColor = containerColor,
-                                        showContainer = false,
-                                        fieldAccessibilityDescription = { index ->
-                                            if (index == 1) "$index minute" else "$index minutes"
-                                        }
-                                    )
-                                }
-                            }
-                        }
-
-                        Spacer(modifier = Modifier.height(4.dp))
-
-                        ZenithGroupedButton(size = ZenithButtonSize.Small) {
-                            val presets = when (selectedPeriod) {
-                                LimitPeriod.DAILY -> listOf(15, 30, 60, 120)
-                                LimitPeriod.WEEKLY -> listOf(60, 120, 300, 600)
-                            }
-                            presets.forEachIndexed { index, preset ->
-                                val isPresetSelected = (hourState.selectedOption * 60 + minuteState.selectedOption) == preset
-                                val pShape = RoundedCornerShape(8.dp)
+                        Column(modifier = Modifier.alpha(timeLimitBlockAlpha)) {
+                            ZenithGroupedButton(size = ZenithButtonSize.Medium) {
+                                val isDaily = selectedPeriod == LimitPeriod.DAILY
                                 ZenithButtonWeighted(
-                                    onClick = {
-                                        scope.launch {
-                                            launch { hourState.animateScrollToOption(preset / 60) }
-                                            launch { minuteState.animateScrollToOption(preset % 60) }
-                                        }
-                                    },
-                                    text = if (preset >= 60) "${preset / 60}h" else "${preset}m",
-                                    type = if (isPresetSelected) ZenithButtonType.Filled else ZenithButtonType.Tonal,
-                                    size = ZenithButtonSize.Small,
-                                    selected = isPresetSelected,
-                                    shape = pShape,
-                                    isFirst = index == 0,
-                                    isLast = index == presets.lastIndex,
-                                    contentScaleEnabled = false
+                                    onClick = { selectedPeriod = LimitPeriod.DAILY },
+                                    text = "Daily",
+                                    type = if (isDaily) ZenithButtonType.Filled else ZenithButtonType.Tonal,
+                                    selected = isDaily,
+                                    enabled = timeLimitEnabled,
+                                    size = ZenithButtonSize.Medium,
+                                    shape = RoundedCornerShape(topStart = 28.dp, bottomStart = 8.dp, topEnd = 8.dp, bottomEnd = 8.dp),
+                                    isLast = false,
+                                    isDisableWeight = true,
+                                    containerColor = if (isDaily) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.4f),
+                                    contentColor = if (isDaily) MaterialTheme.colorScheme.onTertiary else MaterialTheme.colorScheme.onTertiaryContainer
+                                )
+                                ZenithButtonWeighted(
+                                    onClick = { selectedPeriod = LimitPeriod.WEEKLY },
+                                    text = "Weekly",
+                                    type = if (!isDaily) ZenithButtonType.Filled else ZenithButtonType.Tonal,
+                                    selected = !isDaily,
+                                    enabled = timeLimitEnabled,
+                                    size = ZenithButtonSize.Medium,
+                                    shape = RoundedCornerShape(topEnd = 28.dp, bottomEnd = 8.dp, topStart = 8.dp, bottomStart = 8.dp),
+                                    isFirst = false,
+                                    isDisableWeight = true,
+                                    containerColor = if (!isDaily) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.4f),
+                                    contentColor = if (!isDaily) MaterialTheme.colorScheme.onTertiary else MaterialTheme.colorScheme.onTertiaryContainer
                                 )
                             }
+
+                            Spacer(modifier = Modifier.height(4.dp))
+
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                Surface(
+                                    modifier = Modifier.weight(1f),
+                                    shape = middleShape,
+                                    color = containerColor
+                                ) {
+                                    Column(
+                                        modifier = Modifier.padding(10.dp),
+                                        horizontalAlignment = Alignment.CenterHorizontally
+                                    ) {
+                                        Text(
+                                            text = "Hours",
+                                            style = MaterialTheme.typography.labelMedium,
+                                            color = MaterialTheme.colorScheme.primary,
+                                            fontWeight = FontWeight.Bold
+                                        )
+                                        Spacer(modifier = Modifier.height(4.dp))
+                                        ZenithScrollField(
+                                            state = hourState,
+                                            contentDescription = "Select hours between 0 and ${hourItemCount - 1}",
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .height(76.dp),
+                                            enabled = timeLimitEnabled,
+                                            parentContainerColor = containerColor,
+                                            showContainer = false,
+                                            fieldAccessibilityDescription = { index ->
+                                                if (index == 1) "$index hour" else "$index hours"
+                                            }
+                                        )
+                                    }
+                                }
+
+                                Surface(
+                                    modifier = Modifier.weight(1f),
+                                    shape = middleShape,
+                                    color = containerColor
+                                ) {
+                                    Column(
+                                        modifier = Modifier.padding(10.dp),
+                                        horizontalAlignment = Alignment.CenterHorizontally
+                                    ) {
+                                        Text(
+                                            text = "Minutes",
+                                            style = MaterialTheme.typography.labelMedium,
+                                            color = MaterialTheme.colorScheme.primary,
+                                            fontWeight = FontWeight.Bold
+                                        )
+                                        Spacer(modifier = Modifier.height(4.dp))
+                                        ZenithScrollField(
+                                            state = minuteState,
+                                            contentDescription = "Select minutes between 0 and 59",
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .height(76.dp),
+                                            enabled = timeLimitEnabled,
+                                            parentContainerColor = containerColor,
+                                            showContainer = false,
+                                            fieldAccessibilityDescription = { index ->
+                                                if (index == 1) "$index minute" else "$index minutes"
+                                            }
+                                        )
+                                    }
+                                }
+                            }
+
+                            Spacer(modifier = Modifier.height(4.dp))
+
+                            ZenithGroupedButton(size = ZenithButtonSize.Small) {
+                                val presets = when (selectedPeriod) {
+                                    LimitPeriod.DAILY -> listOf(15, 30, 60, 120)
+                                    LimitPeriod.WEEKLY -> listOf(60, 120, 300, 600)
+                                }
+                                presets.forEachIndexed { index, preset ->
+                                    val isPresetSelected = (hourState.selectedOption * 60 + minuteState.selectedOption) == preset
+                                    val pShape = RoundedCornerShape(8.dp)
+                                    ZenithButtonWeighted(
+                                        onClick = {
+                                            scope.launch {
+                                                launch { hourState.animateScrollToOption(preset / 60) }
+                                                launch { minuteState.animateScrollToOption(preset % 60) }
+                                            }
+                                        },
+                                        text = if (preset >= 60) "${preset / 60}h" else "${preset}m",
+                                        type = if (isPresetSelected) ZenithButtonType.Filled else ZenithButtonType.Tonal,
+                                        size = ZenithButtonSize.Small,
+                                        selected = isPresetSelected,
+                                        enabled = timeLimitEnabled,
+                                        shape = pShape,
+                                        isFirst = index == 0,
+                                        isLast = index == presets.lastIndex,
+                                        contentScaleEnabled = false
+                                    )
+                                }
+                            }
                         }
 
-                Spacer(modifier = Modifier.height(4.dp))
+                        Spacer(modifier = Modifier.height(4.dp))
 
                 val dayNames = listOf("S", "M", "T", "W", "T", "F", "S")
                 ZenithGroupedButton(size = ZenithButtonSize.Small) {
@@ -397,12 +422,12 @@ fun ShieldSettingsBottomSheet(
                         Spacer(modifier = Modifier.width(16.dp))
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "Times of Uses",
+                                text = "Opening Limit",
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold
                             )
                             Text(
-                                text = "Daily opening limit",
+                                text = "Max opens per refresh period",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -446,12 +471,12 @@ fun ShieldSettingsBottomSheet(
                         Spacer(modifier = Modifier.width(16.dp))
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "Refresh Period",
+                                text = "Reset Every",
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold
                             )
                             Text(
-                                text = "Usage reset interval",
+                                text = "How often your opening limit refreshes",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -491,12 +516,12 @@ fun ShieldSettingsBottomSheet(
                         Spacer(modifier = Modifier.width(16.dp))
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "Emergency Uses",
+                                text = "Emergency Passes",
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold
                             )
                             Text(
-                                text = "Emergency access uses",
+                                text = "Extra unlocks for urgent moments",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -516,15 +541,49 @@ fun ShieldSettingsBottomSheet(
 
                 Spacer(modifier = Modifier.height(24.dp))
 
-                PreferenceCategory(title = "Settings")
+                PreferenceCategory(title = "Protection Mode")
 
                 CardGroup(shape = topShape, containerColor = containerColor) {
                     SettingsToggle(
+                        title = "Time Limit",
+                        description = "Cap total daily or weekly screen time. Turn off to only prompt on open",
+                        checked = timeLimitEnabled,
+                        onCheckedChange = { value ->
+                            timeLimitEnabled = value
+                            if (!value) sessionPromptEnabled = true
+                        },
+                        icon = ZenithIcons.Timer,
+                        shape = topShape
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(4.dp))
+
+                CardGroup(shape = bottomShape, containerColor = containerColor) {
+                    SettingsToggle(
                         title = "Session Prompt",
-                        description = "Ask for session duration on open. Turn off for a basic time limit",
+                        description = "Choose how long to stay each time you open this app",
                         checked = sessionPromptEnabled,
-                        onCheckedChange = { sessionPromptEnabled = it },
+                        onCheckedChange = { value ->
+                            sessionPromptEnabled = value
+                            if (!value) timeLimitEnabled = true
+                        },
                         icon = ZenithIcons.HourglassTop,
+                        shape = bottomShape
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(20.dp))
+
+                PreferenceCategory(title = "Extra Friction")
+
+                CardGroup(shape = topShape, containerColor = containerColor) {
+                    SettingsToggle(
+                        title = "Strict Mode",
+                        description = "Block extra time extensions once your limit runs out",
+                        checked = strictModeEnabled,
+                        onCheckedChange = { strictModeEnabled = it },
+                        icon = ZenithIcons.GppGood,
                         shape = topShape
                     )
                 }
@@ -533,38 +592,40 @@ fun ShieldSettingsBottomSheet(
 
                 CardGroup(shape = middleShape, containerColor = containerColor) {
                     SettingsToggle(
-                        title = "Show Reminders",
-                        description = "Get notified before limit is reached",
-                        checked = remindersEnabled,
-                        onCheckedChange = { remindersEnabled = it },
-                        icon = ZenithIcons.NotificationsActive,
+                        title = "Reopen Cooldown",
+                        description = "Wait briefly before reopening after leaving the app",
+                        checked = isDelayAppEnabled,
+                        onCheckedChange = { isDelayAppEnabled = it },
+                        icon = ZenithIcons.History,
                         shape = middleShape
                     )
                 }
 
                 Spacer(modifier = Modifier.height(4.dp))
 
-                CardGroup(shape = middleShape, containerColor = containerColor) {
+                CardGroup(shape = bottomShape, containerColor = containerColor) {
                     SettingsToggle(
-                        title = "Strict Mode",
-                        description = "No extensions allowed after limit",
-                        checked = strictModeEnabled,
-                        onCheckedChange = { strictModeEnabled = it },
-                        icon = ZenithIcons.GppGood,
-                        shape = middleShape
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(4.dp))
-
-                CardGroup(shape = middleShape, containerColor = containerColor) {
-                    SettingsToggle(
-                        title = "Pause Point",
-                        description = "Guard this app with a Pause Point task",
+                        title = "Pause Challenge",
+                        description = "Complete a quick mindful task before opening",
                         checked = pausePointEnabled,
                         onCheckedChange = { pausePointEnabled = it },
                         icon = ZenithIcons.PauseCircle,
-                        shape = middleShape
+                        shape = bottomShape
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(20.dp))
+
+                PreferenceCategory(title = "When Time Runs Out")
+
+                CardGroup(shape = topShape, containerColor = containerColor) {
+                    SettingsToggle(
+                        title = "Time-Up Warning",
+                        description = "Notify you shortly before your session or limit ends",
+                        checked = remindersEnabled,
+                        onCheckedChange = { remindersEnabled = it },
+                        icon = ZenithIcons.NotificationsActive,
+                        shape = topShape
                     )
                 }
 
@@ -572,8 +633,8 @@ fun ShieldSettingsBottomSheet(
 
                 CardGroup(shape = middleShape, containerColor = containerColor) {
                     SettingsToggle(
-                        title = "End Overlay",
-                        description = "Show shield screen when a session ends",
+                        title = "Shield Screen",
+                        description = "Show the blocking screen when your session ends",
                         checked = endOverlayEnabled,
                         onCheckedChange = { value ->
                             endOverlayEnabled = value
@@ -586,29 +647,16 @@ fun ShieldSettingsBottomSheet(
 
                 Spacer(modifier = Modifier.height(4.dp))
 
-                CardGroup(shape = middleShape, containerColor = containerColor) {
+                CardGroup(shape = bottomShape, containerColor = containerColor) {
                     SettingsToggle(
-                        title = "Auto Quit",
-                        description = "Exit app automatically when session ends",
+                        title = "Auto Close App",
+                        description = "Automatically return to the home screen when time is up",
                         checked = autoQuitEnabled,
                         onCheckedChange = { value ->
                             autoQuitEnabled = value
                             if (!value) endOverlayEnabled = true
                         },
                         icon = ZenithIcons.ExitToApp,
-                        shape = middleShape
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(4.dp))
-
-                CardGroup(shape = bottomShape, containerColor = containerColor) {
-                    SettingsToggle(
-                        title = "Delay App",
-                        description = "Wait before reopening after being kicked out",
-                        checked = isDelayAppEnabled,
-                        onCheckedChange = { isDelayAppEnabled = it },
-                        icon = ZenithIcons.History,
                         shape = bottomShape
                     )
                 }
@@ -630,19 +678,26 @@ fun ShieldSettingsBottomSheet(
             }
 
             val currentLimit = hourState.selectedOption * 60 + minuteState.selectedOption
+            val effectiveLimit = if (timeLimitEnabled) currentLimit else 0
             val currentMaxUses = maxUsesState.selectedOption
             val currentMaxEmergency = maxEmergencyState.selectedOption
 
             val canSave = remember(
-                existingShield, isPreventEdit, currentLimit, currentMaxUses, currentMaxEmergency,
+                existingShield, isPreventEdit, timeLimitEnabled, currentLimit, currentMaxUses, currentMaxEmergency,
                 sessionPromptEnabled, remindersEnabled, strictModeEnabled, pausePointEnabled, autoQuitEnabled, endOverlayEnabled,
                 isDelayAppEnabled, refreshPeriodMinutes, selectedPeriod, activeDays
             ) {
-                if (existingShield == null) {
-                    currentLimit > 0
+                if (timeLimitEnabled && currentLimit <= 0) {
+                    false
+                } else if (existingShield == null) {
+                    true
                 } else {
-                    val limitDecreased = currentLimit < existingShield.timeLimitMinutes
-                    val limitIncreased = currentLimit > existingShield.timeLimitMinutes
+                    val timeLimitEnabledNew = !existingShield.hasTimeLimit && timeLimitEnabled
+                    val timeLimitDisabled = existingShield.hasTimeLimit && !timeLimitEnabled
+                    val timeLimitChanged = timeLimitEnabled != existingShield.hasTimeLimit
+
+                    val limitDecreased = existingShield.hasTimeLimit && timeLimitEnabled && currentLimit < existingShield.timeLimitMinutes
+                    val limitIncreased = existingShield.hasTimeLimit && timeLimitEnabled && currentLimit > existingShield.timeLimitMinutes
 
                     val usesDecreased = currentMaxUses < existingShield.maxUsesPerPeriod
                     val usesIncreased = currentMaxUses > existingShield.maxUsesPerPeriod
@@ -674,16 +729,16 @@ fun ShieldSettingsBottomSheet(
 
                     val remindersChanged = remindersEnabled != existingShield.isRemindersEnabled
                     val refreshChanged = refreshPeriodMinutes != existingShield.refreshPeriodMinutes
-                    val periodChanged = selectedPeriod != existingShield.limitPeriod
+                    val periodChanged = timeLimitEnabled && selectedPeriod != existingShield.limitPeriod
                     val daysChanged = activeDays != existingShield.activeDays
 
-                    val hasPositiveChange = limitDecreased || usesDecreased || emergencyDecreased ||
+                    val hasPositiveChange = timeLimitEnabledNew || limitDecreased || usesDecreased || emergencyDecreased ||
                             sessionPromptEnabledNew || strictEnabled || autoQuitEnabledNew || pausePointEnabledNew || endOverlayDisabled || delayEnabledNew || remindersEnabledNew || daysChanged
 
-                    val hasNegativeChange = limitIncreased || usesIncreased || emergencyIncreased ||
+                    val hasNegativeChange = timeLimitDisabled || limitIncreased || usesIncreased || emergencyIncreased ||
                             sessionPromptDisabled || strictDisabled || autoQuitDisabled || endOverlayEnabledNew || pausePointDisabled || delayDisabled || (!remindersEnabledNew && remindersChanged)
 
-                    val hasAnyChange = hasPositiveChange || hasNegativeChange || sessionPromptChanged || remindersChanged || pausePointChanged || endOverlayChanged || refreshChanged || periodChanged || daysChanged
+                    val hasAnyChange = hasPositiveChange || hasNegativeChange || timeLimitChanged || sessionPromptChanged || remindersChanged || pausePointChanged || endOverlayChanged || refreshChanged || periodChanged || daysChanged
 
                     if (isPreventEdit) {
                         hasPositiveChange && !hasNegativeChange
@@ -742,7 +797,11 @@ fun ShieldSettingsBottomSheet(
                                 Column {
                                     Spacer(modifier = Modifier.height(8.dp))
                                     Text(
-                                        text = "Shield settings are locked because your remaining limit is less than 50%. You can only save changes that make the shield more restrictive (e.g., lower limit) to prevent bypassing.",
+                                        text = if (existingShield?.hasTimeLimit == false) {
+                                            "Shield settings are locked because you've used at least 50% of your opening uses for this period. You can only save changes that make the shield more restrictive (e.g., fewer uses or enabling a time limit) to prevent bypassing."
+                                        } else {
+                                            "Shield settings are locked because your remaining limit is less than 50%. You can only save changes that make the shield more restrictive (e.g., lower limit) to prevent bypassing."
+                                        },
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
@@ -757,7 +816,7 @@ fun ShieldSettingsBottomSheet(
                         scope.launch {
                             sheetState.hide()
                             onSave(
-                                currentLimit,
+                                effectiveLimit,
                                 currentMaxEmergency,
                                 sessionPromptEnabled,
                                 remindersEnabled,

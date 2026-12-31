@@ -75,5 +75,10 @@ data class ShieldEntity(
     @androidx.room.ColumnInfo(defaultValue = "1")
     val isGoalOverlayEnabled: Boolean = true,
     @androidx.room.ColumnInfo(defaultValue = "1")
-    val isSessionPromptEnabled: Boolean = true
-)
+    val isSessionPromptEnabled: Boolean = true,
+    @androidx.room.ColumnInfo(defaultValue = "0")
+    val lastEmergencyUseTimestamp: Long = 0L
+) {
+    val hasTimeLimit: Boolean
+        get() = timeLimitMinutes > 0
+}

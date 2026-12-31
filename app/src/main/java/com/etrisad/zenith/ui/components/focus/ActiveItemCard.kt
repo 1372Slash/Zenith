@@ -205,8 +205,12 @@ fun ActiveShieldCard(
         shield.lastPeriodResetTimestamp + (shield.refreshPeriodMinutes * 60 * 1000L)
     }
     val remainingResetMillis = (nextResetTimestamp - nowMillis).coerceAtLeast(0L)
-    val usesExhausted = remember(shield.currentPeriodUses, shield.maxUsesPerPeriod) {
-        shield.currentPeriodUses >= shield.maxUsesPerPeriod && shield.maxUsesPerPeriod > 0
+    val periodExpired = shield.lastPeriodResetTimestamp > 0L && remainingResetMillis <= 0L
+    val effectivePeriodUses = if (periodExpired) 0 else shield.currentPeriodUses
+    val remainingUses = (shield.maxUsesPerPeriod - effectivePeriodUses).coerceAtLeast(0)
+    val isSessionPromptOnly = shield.type == FocusType.SHIELD && !shield.hasTimeLimit
+    val usesExhausted = remember(effectivePeriodUses, shield.maxUsesPerPeriod) {
+        effectivePeriodUses >= shield.maxUsesPerPeriod && shield.maxUsesPerPeriod > 0
     }
 
     val isLocked = isEffectivelyPaused || (usesExhausted && remainingResetMillis > 0)
@@ -230,7 +234,11 @@ fun ActiveShieldCard(
 
     val totalLimitMillis = shield.timeLimitMinutes.toLong() * 60 * 1000L
     val remainingMillis = shield.remainingTimeMillis.coerceAtMost(totalLimitMillis.coerceAtLeast(0L))
-    val progress = if (totalLimitMillis > 0) remainingMillis.toFloat() / totalLimitMillis else 0f
+    val progress = if (isSessionPromptOnly) {
+        if (shield.maxUsesPerPeriod > 0) (remainingUses.toFloat() / shield.maxUsesPerPeriod).coerceIn(0f, 1f) else 0f
+    } else {
+        if (totalLimitMillis > 0) remainingMillis.toFloat() / totalLimitMillis else 0f
+    }
 
     val cardColor by animateColorAsState(
         targetValue = if (isSelected) MaterialTheme.colorScheme.primaryContainer
@@ -469,19 +477,24 @@ fun ActiveShieldCard(
                     }
 
                     if (!isHomeScreen) {
-                        val hours = shield.timeLimitMinutes / 60
-                        val mins = shield.timeLimitMinutes % 60
-                        val typeText = if (shield.type == FocusType.GOAL) "target" else "limit"
-                        val periodText = when (shield.limitPeriod) {
-                            LimitPeriod.DAILY -> "/day"
-                            LimitPeriod.WEEKLY -> "/week"
-                        }
-                        val limitText = if (hours > 0) "${hours}h ${mins}m $typeText" else "${mins}m $typeText"
                         val statusText = if (shield.type == FocusType.GOAL) "Productive" else {
                             if (shield.isStrictModeEnabled) "Strict" else "Normal"
                         }
+                        val subtitleText = if (isSessionPromptOnly) {
+                            "Session prompt only • $statusText"
+                        } else {
+                            val hours = shield.timeLimitMinutes / 60
+                            val mins = shield.timeLimitMinutes % 60
+                            val typeText = if (shield.type == FocusType.GOAL) "target" else "limit"
+                            val periodText = when (shield.limitPeriod) {
+                                LimitPeriod.DAILY -> "/day"
+                                LimitPeriod.WEEKLY -> "/week"
+                            }
+                            val limitText = if (hours > 0) "${hours}h ${mins}m $typeText" else "${mins}m $typeText"
+                            "$limitText$periodText • $statusText"
+                        }
                         Text(
-                            text = "$limitText$periodText • $statusText",
+                            text = subtitleText,
                             style = MaterialTheme.typography.bodySmall,
                             color = secondaryColor
                         )
@@ -497,6 +510,8 @@ fun ActiveShieldCard(
                     ) { (isExhausted, remaining, resetMillis) ->
                         val displayText = if (isExhausted && resetMillis > 0) {
                             "Reset in ${formatRemainingTime(resetMillis)}"
+                        } else if (isSessionPromptOnly) {
+                            "$remainingUses/${shield.maxUsesPerPeriod} uses left"
                         } else {
                             "${formatRemainingTime(remaining)} $timeLabel"
                         }

@@ -9,6 +9,7 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import com.etrisad.zenith.data.local.entity.FocusType
 import com.etrisad.zenith.data.local.entity.LimitPeriod
+import com.etrisad.zenith.data.local.entity.ShieldEntity
 import com.etrisad.zenith.data.repository.ShieldRepository
 import com.etrisad.zenith.data.website.WebsiteRepository
 import com.etrisad.zenith.util.DateTimeUtils
@@ -398,7 +399,7 @@ class StreakCalculator(
             val isWeekly = shield.limitPeriod == LimitPeriod.WEEKLY
 
             if (limitMillis <= 0 && shield.type == FocusType.SHIELD) {
-                shieldRepository.updateShield(shield.copy(currentStreak = 0, bestStreak = 0))
+                updateSessionPromptShieldStreak(shield, todayStart, now, shieldRepository)
                 return@forEach
             }
 
@@ -629,7 +630,7 @@ class StreakCalculator(
             val isWeekly = shield.limitPeriod == LimitPeriod.WEEKLY
 
             if (limitMillis <= 0 && shield.type == FocusType.SHIELD) {
-                shieldRepository.updateShield(shield.copy(currentStreak = 0, bestStreak = 0))
+                updateSessionPromptShieldStreak(shield, todayStart, now, shieldRepository)
                 return@forEach
             }
             val domain = WebsiteRepository.extractDomainFromPackageName(pkg)
@@ -820,6 +821,40 @@ class StreakCalculator(
                     lastStreakUpdateTimestamp = if (isTodayActive && isSuccessToday) now else shield.lastStreakUpdateTimestamp
                 ))
             }
+        }
+    }
+
+    private suspend fun updateSessionPromptShieldStreak(
+        shield: ShieldEntity,
+        todayStart: Long,
+        now: Long,
+        shieldRepository: ShieldRepository
+    ) {
+        val todayCal = Calendar.getInstance().apply { timeInMillis = todayStart }
+        val isTodayActive = todayCal.get(Calendar.DAY_OF_WEEK) in shield.activeDays
+        if (!isTodayActive) return
+
+        val usedEmergencyToday = shield.lastEmergencyUseTimestamp >= todayStart
+        if (usedEmergencyToday) {
+            if (shield.currentStreak != 0 || shield.lastStreakUpdateTimestamp < todayStart || shield.remainingTimeMillis != 0L) {
+                shieldRepository.updateShield(
+                    shield.copy(
+                        currentStreak = 0,
+                        remainingTimeMillis = 0L,
+                        lastStreakUpdateTimestamp = now
+                    )
+                )
+            }
+        } else if (shield.lastStreakUpdateTimestamp < todayStart) {
+            val newStreak = shield.currentStreak + 1
+            shieldRepository.updateShield(
+                shield.copy(
+                    currentStreak = newStreak,
+                    bestStreak = maxOf(shield.bestStreak, newStreak),
+                    remainingTimeMillis = 0L,
+                    lastStreakUpdateTimestamp = now
+                )
+            )
         }
     }
 

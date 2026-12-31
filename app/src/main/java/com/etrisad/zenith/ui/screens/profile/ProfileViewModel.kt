@@ -466,18 +466,35 @@ class ProfileViewModel(
                 val key = "$name • $kind"
                 breakdown[key] = (breakdown[key] ?: 0) + amount
             }
+            val todayStartMillis = try {
+                SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).parse(todayStr)?.time ?: 0L
+            } catch (_: Exception) { 0L }
             shields.forEach { shield ->
                 val limit = shield.timeLimitMinutes * 60_000L
                 val usage = usageByPkg[shield.packageName] ?: 0L
                 val appName = shield.appName.ifBlank { resolveAppName(shield.packageName) }
                 when (shield.type) {
                     FocusType.SHIELD -> {
-                        val gained = com.etrisad.zenith.util.StreakBonus.applyMultiplier(
-                            calcShieldXp(limit, usage), shield.currentStreak
-                        )
-                        xp += gained
-                        recordSource(appName, "Shield", gained)
-                        if (usage <= limit) saved += (limit - usage).coerceAtLeast(0L)
+                        if (shield.hasTimeLimit) {
+                            val gained = com.etrisad.zenith.util.StreakBonus.applyMultiplier(
+                                calcShieldXp(limit, usage), shield.currentStreak
+                            )
+                            xp += gained
+                            recordSource(appName, "Shield", gained)
+                            if (usage <= limit) saved += (limit - usage).coerceAtLeast(0L)
+                        } else {
+                            val usedEmergencyToday = shield.lastEmergencyUseTimestamp >= todayStartMillis && todayStartMillis > 0L
+                            val gained = com.etrisad.zenith.util.StreakBonus.applyMultiplier(
+                                calcSessionPromptShieldXp(
+                                    maxUsesPerPeriod = shield.maxUsesPerPeriod,
+                                    refreshPeriodMinutes = shield.refreshPeriodMinutes,
+                                    usedEmergencyToday = usedEmergencyToday
+                                ),
+                                shield.currentStreak
+                            )
+                            xp += gained
+                            recordSource(appName, "Shield", gained)
+                        }
                     }
                     FocusType.GOAL -> {
                         val gained = com.etrisad.zenith.util.StreakBonus.applyMultiplier(

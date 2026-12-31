@@ -39,7 +39,14 @@ class ShieldOperationsManager(
                 DbLogBuffer.d("ZenithGoalShield", "OPS_SAVE_EXISTING: ${if (existing != null) "UPDATE existing ${existing.type}" else "NEW insert"}")
                 val periodChanged = existing != null && existing.limitPeriod != limitPeriod
                 val effectiveAutoQuit = isAutoQuitEnabled || !isEndOverlayEnabled
-                val newRemainingMillis = if (periodChanged) timeLimitMinutes * 60 * 1000L else (existing?.remainingTimeMillis ?: (timeLimitMinutes * 60 * 1000L))
+                val effectiveSessionPrompt = if (type == FocusType.SHIELD && timeLimitMinutes <= 0) true else isSessionPromptEnabled
+                val newRemainingMillis = if (timeLimitMinutes <= 0) {
+                    0L
+                } else if (periodChanged) {
+                    timeLimitMinutes * 60 * 1000L
+                } else {
+                    existing?.remainingTimeMillis ?: (timeLimitMinutes * 60 * 1000L)
+                }
                 val shield = existing?.copy(
                     appName = appName,
                     type = type,
@@ -54,7 +61,7 @@ class ShieldOperationsManager(
                     isGoalCallerSoundEnabled = isGoalCallerSoundEnabled, goalCallerSoundUri = goalCallerSoundUri,
                     isHUDEnabled = isHUDEnabled,
                     isGoalOverlayEnabled = isGoalOverlayEnabled,
-                    isSessionPromptEnabled = isSessionPromptEnabled,
+                    isSessionPromptEnabled = effectiveSessionPrompt,
                     activeDays = activeDays
                 ) ?: ShieldEntity(
                     packageName = packageName, appName = appName, type = type,
@@ -69,7 +76,7 @@ class ShieldOperationsManager(
                     isGoalCallerSoundEnabled = isGoalCallerSoundEnabled, goalCallerSoundUri = goalCallerSoundUri,
                     isHUDEnabled = isHUDEnabled,
                     isGoalOverlayEnabled = isGoalOverlayEnabled,
-                    isSessionPromptEnabled = isSessionPromptEnabled,
+                    isSessionPromptEnabled = effectiveSessionPrompt,
                     activeDays = activeDays
                 )
                 shieldRepository.insertShield(shield)

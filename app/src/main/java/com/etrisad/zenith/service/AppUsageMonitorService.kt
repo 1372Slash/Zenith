@@ -1492,7 +1492,8 @@ class AppUsageMonitorService : Service() {
                 val limitMs = shield.timeLimitMinutes * 60 * 1000L
                 val remainingMs = (limitMs - cachedTotalUsage).coerceAtLeast(0L)
                 val isAllowedExpired = allowedUntilVal != null && allowedUntilVal > 0L && currentTime > allowedUntilVal
-                if (isAllowedExpired || (remainingMs <= 0L && (allowedUntilVal == null || currentTime > allowedUntilVal))) {
+                val isTimeLimitReached = shield.hasTimeLimit && remainingMs <= 0L && (allowedUntilVal == null || currentTime > allowedUntilVal)
+                if (isAllowedExpired || isTimeLimitReached) {
                     if (shield.isAutoQuitEnabled && !earlyKickManager.wasKicked(currentApp)) {
                         earlyKickManager.markKicked(currentApp)
                         lastKickTime = System.currentTimeMillis()
@@ -1519,7 +1520,8 @@ class AppUsageMonitorService : Service() {
                     val wsUsage = getWebsiteUsageToday(wsDomain)
                     val wsRemaining = (wsLimit - wsUsage).coerceAtLeast(0L)
                     val wsAllowedExpired = wsGrant != null && wsGrant > 0L && currentTime > wsGrant
-                    if (wsAllowedExpired || (wsRemaining <= 0L && (wsGrant == null || currentTime > wsGrant))) {
+                    val wsTimeLimitReached = wsShield.hasTimeLimit && wsRemaining <= 0L && (wsGrant == null || currentTime > wsGrant)
+                    if (wsAllowedExpired || wsTimeLimitReached) {
                         if (wsShield.isAutoQuitEnabled && !earlyKickManager.wasKicked(wsPkg)) {
                             earlyKickManager.markKicked(wsPkg)
                             lastKickTime = System.currentTimeMillis()

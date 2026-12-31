@@ -350,6 +350,7 @@ class OverlayActionHandler(
                         currentShield.copy(
                             emergencyUseCount = (currentShield.emergencyUseCount - 1).coerceAtLeast(0),
                             lastEmergencyRechargeTimestamp = if (currentShield.emergencyUseCount == currentShield.maxEmergencyUses) System.currentTimeMillis() else currentShield.lastEmergencyRechargeTimestamp,
+                            lastEmergencyUseTimestamp = currentTimeOnAllow,
                             lastDelayStartTimestamp = 0L,
                             lastSessionEndTimestamp = currentTimeOnAllow
                         )
