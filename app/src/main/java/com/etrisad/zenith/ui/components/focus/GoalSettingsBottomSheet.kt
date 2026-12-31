@@ -613,7 +613,7 @@ fun GoalSettingsBottomSheet(
                     }
                 }
 
-                Spacer(modifier = Modifier.height(120.dp))
+                Spacer(modifier = Modifier.height(28.dp))
                     }
                     Box(
                         modifier = Modifier
@@ -626,42 +626,46 @@ fun GoalSettingsBottomSheet(
                                 )
                             )
                     )
-                }
-            }
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .align(Alignment.BottomCenter)
-                    .background(
-                        Brush.verticalGradient(
-                            listOf(Color.Transparent, MaterialTheme.colorScheme.surface),
-                            startY = 0f,
-                            endY = 40f
-                        )
-                    )
-                    .padding(16.dp)
-                    .navigationBarsPadding()
-            ) {
-                ZenithButton(
-                    onClick = {
-                        scope.launch {
-                            sheetState.hide()
-                            onSave(
-                                (hourState.selectedOption * 60 + minuteState.selectedOption).coerceAtMost(10080),
-                                remindersEnabled,
-                                goalReminderPeriodMinutes,
-                                isGoalCallerEnabled,
-                                isGoalCallerSoundEnabled,
-                                goalCallerSoundUri,
-                                selectedPeriod,
-                                isHUDEnabled,
-                                isGoalOverlayEnabled
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(24.dp)
+                            .align(Alignment.BottomCenter)
+                            .background(
+                                Brush.verticalGradient(
+                                    listOf(Color.Transparent, MaterialTheme.colorScheme.surface)
+                                )
                             )
-                        }
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                    text = "Set Goal"
-                )
+                    )
+                }
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(MaterialTheme.colorScheme.surface)
+                        .padding(horizontal = 16.dp, vertical = 12.dp)
+                        .navigationBarsPadding()
+                ) {
+                    ZenithButton(
+                        onClick = {
+                            scope.launch {
+                                sheetState.hide()
+                                onSave(
+                                    (hourState.selectedOption * 60 + minuteState.selectedOption).coerceAtMost(10080),
+                                    remindersEnabled,
+                                    goalReminderPeriodMinutes,
+                                    isGoalCallerEnabled,
+                                    isGoalCallerSoundEnabled,
+                                    goalCallerSoundUri,
+                                    selectedPeriod,
+                                    isHUDEnabled,
+                                    isGoalOverlayEnabled
+                                )
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        text = "Set Goal"
+                    )
+                }
             }
         }
     }

@@ -362,7 +362,7 @@ fun WebsiteBlockerKeywordsBottomSheet(
                             }
                         }
 
-                        Spacer(modifier = Modifier.height(120.dp))
+                        Spacer(modifier = Modifier.height(28.dp))
                     }
 
                     Box(
@@ -376,38 +376,42 @@ fun WebsiteBlockerKeywordsBottomSheet(
                                 )
                             )
                     )
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(24.dp)
+                            .align(Alignment.BottomCenter)
+                            .background(
+                                Brush.verticalGradient(
+                                    listOf(Color.Transparent, MaterialTheme.colorScheme.surface)
+                                )
+                            )
+                    )
                 }
-            }
 
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .align(Alignment.BottomCenter)
-                    .background(
-                        Brush.verticalGradient(
-                            listOf(Color.Transparent, MaterialTheme.colorScheme.surface),
-                            startY = 0f,
-                            endY = 40f
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(MaterialTheme.colorScheme.surface)
+                        .padding(horizontal = 16.dp, vertical = 12.dp)
+                        .navigationBarsPadding()
+                ) {
+                    ZenithGroupedButton {
+                        ZenithButtonWeighted(
+                            onClick = {
+                                scope.launch {
+                                    sheetState.hide()
+                                    onSave(keywords)
+                                    onDismiss()
+                                }
+                            },
+                            text = "Done",
+                            type = ZenithButtonType.Filled,
+                            weight = 1f,
+                            isFirst = true,
+                            isLast = true
                         )
-                    )
-                    .padding(16.dp)
-                    .navigationBarsPadding()
-            ) {
-                ZenithGroupedButton {
-                    ZenithButtonWeighted(
-                        onClick = {
-                            scope.launch {
-                                sheetState.hide()
-                                onSave(keywords)
-                                onDismiss()
-                            }
-                        },
-                        text = "Done",
-                        type = ZenithButtonType.Filled,
-                        weight = 1f,
-                        isFirst = true,
-                        isLast = true
-                    )
+                    }
                 }
             }
         }

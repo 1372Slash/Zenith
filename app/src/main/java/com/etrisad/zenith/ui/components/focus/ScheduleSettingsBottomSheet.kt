@@ -413,7 +413,7 @@ fun ScheduleSettingsBottomSheet(
                             }
                         }
 
-                        Spacer(modifier = Modifier.height(120.dp))
+                        Spacer(modifier = Modifier.height(28.dp))
                     }
                     Box(
                         modifier = Modifier
@@ -426,45 +426,49 @@ fun ScheduleSettingsBottomSheet(
                                 )
                             )
                     )
-                }
-            }
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .align(Alignment.BottomCenter)
-                    .background(
-                        Brush.verticalGradient(
-                            listOf(Color.Transparent, MaterialTheme.colorScheme.surface),
-                            startY = 0f,
-                            endY = 40f
-                        )
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(24.dp)
+                            .align(Alignment.BottomCenter)
+                            .background(
+                                Brush.verticalGradient(
+                                    listOf(Color.Transparent, MaterialTheme.colorScheme.surface)
+                                )
+                            )
                     )
-                    .padding(16.dp)
-                    .navigationBarsPadding()
-            ) {
-                ZenithButton(
-                    onClick = {
-                        scope.launch {
-                            val startStr = String.format(
-                                java.util.Locale.US,
-                                "%02d:%02d",
-                                startHour,
-                                startMinute
-                            )
-                            val endStr = String.format(
-                                java.util.Locale.US,
-                                "%02d:%02d",
-                                endHour,
-                                endMinute
-                            )
-                            sheetState.hide()
-                            onSave(name, startStr, endStr, mode, maxEmergencyState.selectedOption, interceptNotifications, linkedGoalPackageName.ifBlank { null }, activeDays)
-                        }
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                    text = if (editingSchedule != null) "Update Schedule" else "Save Schedule",
-                    enabled = uiState.selectedAppsForSchedule.isNotEmpty()
-                )
+                }
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(MaterialTheme.colorScheme.surface)
+                        .padding(horizontal = 16.dp, vertical = 12.dp)
+                        .navigationBarsPadding()
+                ) {
+                    ZenithButton(
+                        onClick = {
+                            scope.launch {
+                                val startStr = String.format(
+                                    java.util.Locale.US,
+                                    "%02d:%02d",
+                                    startHour,
+                                    startMinute
+                                )
+                                val endStr = String.format(
+                                    java.util.Locale.US,
+                                    "%02d:%02d",
+                                    endHour,
+                                    endMinute
+                                )
+                                sheetState.hide()
+                                onSave(name, startStr, endStr, mode, maxEmergencyState.selectedOption, interceptNotifications, linkedGoalPackageName.ifBlank { null }, activeDays)
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        text = if (editingSchedule != null) "Update Schedule" else "Save Schedule",
+                        enabled = uiState.selectedAppsForSchedule.isNotEmpty()
+                    )
+                }
             }
         }
     }

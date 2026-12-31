@@ -661,7 +661,7 @@ fun ShieldSettingsBottomSheet(
                     )
                 }
 
-                Spacer(modifier = Modifier.height(120.dp))
+                Spacer(modifier = Modifier.height(28.dp))
                     }
                     Box(
                         modifier = Modifier
@@ -674,8 +674,18 @@ fun ShieldSettingsBottomSheet(
                                 )
                             )
                     )
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(24.dp)
+                            .align(Alignment.BottomCenter)
+                            .background(
+                                Brush.verticalGradient(
+                                    listOf(Color.Transparent, MaterialTheme.colorScheme.surface)
+                                )
+                            )
+                    )
                 }
-            }
 
             val currentLimit = hourState.selectedOption * 60 + minuteState.selectedOption
             val effectiveLimit = if (timeLimitEnabled) currentLimit else 0
@@ -750,15 +760,8 @@ fun ShieldSettingsBottomSheet(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .align(Alignment.BottomCenter)
-                    .background(
-                        Brush.verticalGradient(
-                            listOf(Color.Transparent, MaterialTheme.colorScheme.surface),
-                            startY = 0f,
-                            endY = 40f
-                        )
-                    )
-                    .padding(16.dp)
+                    .background(MaterialTheme.colorScheme.surface)
+                    .padding(horizontal = 16.dp, vertical = 12.dp)
                     .navigationBarsPadding()
             ) {
                 if (isPreventEdit) {
@@ -836,6 +839,7 @@ fun ShieldSettingsBottomSheet(
                     text = "Save Shield",
                     enabled = canSave
                 )
+            }
             }
         }
     }
