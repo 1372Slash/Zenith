@@ -222,6 +222,47 @@ fun PomodoroScreen(
                 }
             }
 
+            if (uiState.isSessionActive && !uiState.isBreakActive && uiState.faceDownOnly) {
+                item(key = "pomodoro_face_down_banner") {
+                    val faceDownState by com.etrisad.zenith.service.FaceDownSessionCoordinator.uiState.collectAsState()
+                    val statusText = when {
+                        faceDownState.isPomodoroInGracePeriod -> "Phone lifted — pausing in 5s…"
+                        faceDownState.isPomodoroWaitingForFaceDown -> "Paused — place phone face-down to count"
+                        else -> "Face-down mode active"
+                    }
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(24.dp),
+                        color = if (faceDownState.isPomodoroWaitingForFaceDown || faceDownState.isPomodoroInGracePeriod) {
+                            MaterialTheme.colorScheme.secondaryContainer
+                        } else {
+                            containerColor
+                        }
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            ZenithIcon(
+                                symbol = ZenithIcons.Smartphone,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Text(
+                                text = statusText,
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.Medium,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                        }
+                    }
+                }
+            }
+
             if (!uiState.isSessionActive) {
                 item(key = "settings") {
                     Column(modifier = Modifier.fillMaxWidth()) {
@@ -299,12 +340,14 @@ fun PomodoroScreen(
                         pauseable = uiState.pauseable,
                         relaxedMode = uiState.relaxedMode,
                         strictLockMode = uiState.strictLockMode,
+                        faceDownOnly = uiState.faceDownOnly,
                         presetsJson = uiState.presetsJson,
                         onAppPickerClick = { showAppPicker = true },
                         onBlockAllowedAppsChange = { viewModel.setBlockAllowedApps(it) },
                         onPauseableChange = { viewModel.setPauseable(it) },
                         onRelaxedModeChange = { viewModel.setRelaxedMode(it) },
                         onStrictLockModeChange = { viewModel.setStrictLockMode(it) },
+                        onFaceDownOnlyChange = { viewModel.setFaceDownOnly(it) },
                         onMaxSelectionChange = { viewModel.setMaxSelection(it) },
                         onSavePreset = { presetNameInput = ""; showPresetSaveSheet = true },
                         onApplyPreset = { showPresetApplySheet = true },
@@ -863,12 +906,14 @@ fun AppSelectionCard(
     pauseable: Boolean,
     relaxedMode: Boolean,
     strictLockMode: Boolean,
+    faceDownOnly: Boolean,
     presetsJson: String,
     onAppPickerClick: () -> Unit,
     onBlockAllowedAppsChange: (Boolean) -> Unit,
     onPauseableChange: (Boolean) -> Unit,
     onRelaxedModeChange: (Boolean) -> Unit,
     onStrictLockModeChange: (Boolean) -> Unit,
+    onFaceDownOnlyChange: (Boolean) -> Unit,
     onMaxSelectionChange: (Int) -> Unit,
     onSavePreset: () -> Unit,
     onApplyPreset: () -> Unit,
@@ -916,6 +961,17 @@ fun AppSelectionCard(
                 icon = ZenithIcons.Lock,
                 shape = middleShape,
                 enabled = !relaxedMode
+            )
+        }
+        Spacer(modifier = Modifier.height(4.dp))
+        CardGroup(shape = middleShape, containerColor = containerColor) {
+            SettingsToggle(
+                title = "Count Only When Face-Down",
+                description = "Auto-pause timer when lifted (5s grace) and resume when placed face-down",
+                checked = faceDownOnly,
+                onCheckedChange = onFaceDownOnlyChange,
+                icon = ZenithIcons.Smartphone,
+                shape = middleShape
             )
         }
         Spacer(modifier = Modifier.height(4.dp))

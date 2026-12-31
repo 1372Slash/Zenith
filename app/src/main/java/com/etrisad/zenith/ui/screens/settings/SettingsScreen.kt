@@ -314,12 +314,36 @@ fun SettingsScreen(
                     summary = strings.t(com.etrisad.zenith.i18n.StringKey.Hub.dataSummary),
                     onClick = { navController.navigate(Screen.SettingsCategory.createRoute("Data Management")) },
                     icon = ZenithIcons.Storage,
+                    shape = RoundedCornerShape(8.dp),
+                    containerSharedKey = remember { settingsCategoryContainerSharedKey("data management") }
+                )
+
+                Spacer(modifier = Modifier.height(4.dp))
+                SettingsActionItem(
+                    title = strings.t(com.etrisad.zenith.i18n.StringKey.Hub.experimental),
+                    summary = strings.t(com.etrisad.zenith.i18n.StringKey.Hub.experimentalSummary),
+                    onClick = { navController.navigate(Screen.SettingsCategory.createRoute("experimental")) },
+                    icon = ZenithIcons.Science,
                     shape = RoundedCornerShape(
                         topStart = 8.dp, topEnd = 8.dp,
                         bottomStart = if (preferences.developerModeEnabled) 8.dp else 24.dp,
                         bottomEnd = if (preferences.developerModeEnabled) 8.dp else 24.dp
                     ),
-                    containerSharedKey = remember { settingsCategoryContainerSharedKey("data management") }
+                    containerSharedKey = remember { settingsCategoryContainerSharedKey("experimental") },
+                    badge = {
+                        Surface(
+                            color = MaterialTheme.colorScheme.tertiary,
+                            shape = CircleShape
+                        ) {
+                            Text(
+                                text = "BETA",
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 2.dp),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onTertiary,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
                 )
 
                 if (preferences.developerModeEnabled) {

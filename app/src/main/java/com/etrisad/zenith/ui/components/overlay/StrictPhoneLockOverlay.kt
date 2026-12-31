@@ -124,7 +124,7 @@ fun StrictPhoneLockOverlayContent(
                 val appInfo = pm.getApplicationInfo(pkg, 0)
                 val label = pm.getApplicationLabel(appInfo).toString()
                 val icon = try { pm.getApplicationIcon(pkg) } catch (_: Exception) { null }
-                StrictLockAllowedApp(pkg, label, icon)
+                ExpressiveAllowedApp(pkg, label, icon)
             } catch (_: Exception) {
                 null
             }
@@ -252,111 +252,13 @@ fun StrictPhoneLockOverlayContent(
                 }
             }
 
-            Column(
+            ExpressiveAllowedAppsGrid(
+                allowedApps = allowedApps,
+                onLaunchAllowedApp = onLaunchAllowedApp,
                 modifier = Modifier
-                    .fillMaxWidth()
                     .weight(1f)
-                    .padding(vertical = 20.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                if (allowedApps.isNotEmpty()) {
-                    Box(modifier = Modifier.fillMaxWidth()) {
-                        PreferenceCategory(title = "Allowed Apps")
-                    }
-                    val columns = 3
-                    val rows = remember(allowedApps) { allowedApps.chunked(columns) }
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .verticalScroll(rememberScrollState()),
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        rows.forEach { rowApps ->
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(4.dp)
-                            ) {
-                                rowApps.forEachIndexed { index, app ->
-                                    val shape = when {
-                                        rowApps.size == 1 -> RoundedCornerShape(24.dp)
-                                        index == 0 -> RoundedCornerShape(
-                                            topStart = 24.dp,
-                                            bottomStart = 24.dp,
-                                            topEnd = 8.dp,
-                                            bottomEnd = 8.dp
-                                        )
-                                        index == rowApps.lastIndex -> RoundedCornerShape(
-                                            topStart = 8.dp,
-                                            bottomStart = 8.dp,
-                                            topEnd = 24.dp,
-                                            bottomEnd = 24.dp
-                                        )
-                                        else -> RoundedCornerShape(8.dp)
-                                    }
-                                    val bitmap = remember(app.packageName) {
-                                        try {
-                                            app.icon?.toBitmap(width = 112, height = 112)?.asImageBitmap()
-                                        } catch (_: Exception) {
-                                            null
-                                        }
-                                    }
-                                    Card(
-                                        onClick = { onLaunchAllowedApp(app.packageName) },
-                                        shape = shape,
-                                        colors = CardDefaults.cardColors(
-                                            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
-                                        ),
-                                        modifier = Modifier.weight(1f)
-                                    ) {
-                                        Column(
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .padding(vertical = 14.dp, horizontal = 8.dp),
-                                            horizontalAlignment = Alignment.CenterHorizontally
-                                        ) {
-                                            if (bitmap != null) {
-                                                Image(
-                                                    bitmap = bitmap,
-                                                    contentDescription = app.label,
-                                                    modifier = Modifier
-                                                        .size(48.dp)
-                                                        .clip(CircleShape)
-                                                )
-                                            } else {
-                                                Box(
-                                                    modifier = Modifier
-                                                        .size(48.dp)
-                                                        .clip(CircleShape)
-                                                        .background(MaterialTheme.colorScheme.primaryContainer),
-                                                    contentAlignment = Alignment.Center
-                                                ) {
-                                                    Text(
-                                                        text = app.label.take(1).uppercase(),
-                                                        style = MaterialTheme.typography.titleMedium,
-                                                        color = MaterialTheme.colorScheme.onPrimaryContainer
-                                                    )
-                                                }
-                                            }
-                                            Spacer(modifier = Modifier.height(8.dp))
-                                            Text(
-                                                text = app.label,
-                                                style = MaterialTheme.typography.labelMedium,
-                                                color = MaterialTheme.colorScheme.onSurface,
-                                                maxLines = 1,
-                                                overflow = TextOverflow.Ellipsis,
-                                                textAlign = TextAlign.Center
-                                            )
-                                        }
-                                    }
-                                }
-                                repeat(columns - rowApps.size) {
-                                    Spacer(modifier = Modifier.weight(1f))
-                                }
-                            }
-                        }
-                    }
-                }
-            }
+                    .padding(vertical = 20.dp)
+            )
 
             Column(
                 modifier = Modifier.fillMaxWidth(),

@@ -20,6 +20,8 @@ object BaseStrings {
         StringKey.Hub.privacySummary to "Private & hidden apps, accessibility mode, notification privacy",
         StringKey.Hub.data to "Data Management",
         StringKey.Hub.dataSummary to "Backup, Restore, and Usage Sync",
+        StringKey.Hub.experimental to "Experimental",
+        StringKey.Hub.experimentalSummary to "Alternative screen time engines and raw event cache",
         StringKey.Hub.developer to "Developer",
         StringKey.Hub.developerSummary to "Database Editor, Logs, Testing, and more",
         StringKey.Hub.applySettings to "Apply Settings",

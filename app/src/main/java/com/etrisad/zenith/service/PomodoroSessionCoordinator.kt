@@ -66,6 +66,7 @@ object PomodoroSessionCoordinator {
         SharedMonitoringState.pomodoroPausedElapsedMillis = PomodoroCountUp.PAUSED_ELAPSED_NONE
         SharedMonitoringState.isPomodoroBreakActive = false
         SharedMonitoringState.isPomodoroPaused = false
+        SharedMonitoringState.isPomodoroPausedByFaceDown = false
         SharedMonitoringState.pomodoroPauseTimestamp = 0L
 
         PomodoroNotificationHelper.cancelNotification(context)

@@ -1108,6 +1108,25 @@ object SettingsSearchCatalog {
                 concepts = setOf("help", "backup")
             ),
 
+            SearchableFeature(
+                id = "experimental_hub",
+                title = strings.t(H.experimental),
+                subtitle = strings.t(H.experimentalSummary),
+                breadcrumb = "Settings › ${strings.t(H.experimental)}",
+                section = SearchSection.GENERAL,
+                icon = ZenithIcons.Science,
+                destination = SearchDestination.Route(Screen.SettingsCategory.createRoute("experimental")),
+                keywords = listOf(
+                    "experimental", "beta", "screen time engine", "digital wellbeing",
+                    "stayfree", "raw event cache", "usage engine", "eksperimental"
+                ),
+                intents = listOf(
+                    "Try alternative screen time calculation engines like Digital Wellbeing Style or StayFree Style",
+                    "Enable local raw usage event cache in Room"
+                ),
+                concepts = setOf("stats", "backup")
+            ),
+
             // ========================
             // DEVELOPER TOOLS (gated)
             // ========================

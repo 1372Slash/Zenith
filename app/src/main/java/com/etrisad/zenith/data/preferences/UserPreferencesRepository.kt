@@ -100,6 +100,12 @@ enum class ThemeConfig {
     FOLLOW_SYSTEM, LIGHT, DARK
 }
 
+enum class ScreenTimeEngineMode {
+    STANDARD,
+    WELLBEING_STYLE,
+    STAYFREE_STYLE
+}
+
 enum class FontOption {
     SYSTEM, GOOGLE_SANS_FLEX, NUNITO
 }
@@ -283,6 +289,7 @@ data class PomodoroPrefs(
     val presets: String = "{}",
     val relaxedMode: Boolean = false,
     val strictLockMode: Boolean = false,
+    val faceDownOnly: Boolean = false,
     val timerMode: PomodoroTimerMode = PomodoroTimerMode.COUNTDOWN,
     val currentStreak: Int = 0,
     val bestStreak: Int = 0,
@@ -298,6 +305,8 @@ class UserPreferencesRepository(private val context: Context) {
 
     private object PreferencesKeys {
         val THEME_CONFIG = stringPreferencesKey("theme_config")
+        val SCREEN_TIME_ENGINE_MODE = stringPreferencesKey("screen_time_engine_mode")
+        val EXPERIMENTAL_RAW_EVENT_CACHE_ENABLED = booleanPreferencesKey("experimental_raw_event_cache_enabled")
         val ACTIVE_LANGUAGE_TAG = stringPreferencesKey("active_language_tag")
         val FONT_OPTION = stringPreferencesKey("font_option")
         val DYNAMIC_COLOR = booleanPreferencesKey("dynamic_color")
@@ -341,6 +350,9 @@ class UserPreferencesRepository(private val context: Context) {
         val BEDTIME_WIND_DOWN_ENABLED = booleanPreferencesKey("bedtime_wind_down_enabled")
         val BEDTIME_NOTIFICATION_ENABLED = booleanPreferencesKey("bedtime_notification_enabled")
         val BEDTIME_WHITELISTED_PACKAGES = stringPreferencesKey("bedtime_whitelisted_packages")
+        val BEDTIME_ONLY_WHEN_CHARGING = booleanPreferencesKey("bedtime_only_when_charging")
+        val BEDTIME_FACE_DOWN_ONLY = booleanPreferencesKey("bedtime_face_down_only")
+        val BEDTIME_STRICT_LOCK_MODE = booleanPreferencesKey("bedtime_strict_lock_mode")
         val GRACE_PERIOD_ENABLED = booleanPreferencesKey("grace_period_enabled")
         val GRACE_PERIOD_START_TIME = stringPreferencesKey("grace_period_start_time")
         val GRACE_PERIOD_END_TIME = stringPreferencesKey("grace_period_end_time")
@@ -529,6 +541,7 @@ val ACHIEVEMENT_BANNERS_SEEN = stringPreferencesKey("achievement_banners_seen")
         val POMODORO_PRESETS = stringPreferencesKey("pomodoro_presets")
         val POMODORO_RELAXED_MODE = booleanPreferencesKey("pomodoro_relaxed_mode")
         val POMODORO_STRICT_LOCK_MODE = booleanPreferencesKey("pomodoro_strict_lock_mode")
+        val POMODORO_FACE_DOWN_ONLY = booleanPreferencesKey("pomodoro_face_down_only")
         val POMODORO_TIMER_MODE = stringPreferencesKey("pomodoro_timer_mode")
 
         val PAUSE_POINT_ENABLED = booleanPreferencesKey("pause_point_enabled")
@@ -651,6 +664,10 @@ val ACHIEVEMENT_BANNERS_SEEN = stringPreferencesKey("achievement_banners_seen")
     ) { settings, runtime ->
         UserPreferences(
             themeConfig = ThemeConfig.valueOf(settings[PreferencesKeys.THEME_CONFIG] ?: ThemeConfig.FOLLOW_SYSTEM.name),
+            screenTimeEngineMode = settings[PreferencesKeys.SCREEN_TIME_ENGINE_MODE]
+                ?.let { runCatching { ScreenTimeEngineMode.valueOf(it) }.getOrNull() }
+                ?: ScreenTimeEngineMode.STANDARD,
+            experimentalRawEventCacheEnabled = settings[PreferencesKeys.EXPERIMENTAL_RAW_EVENT_CACHE_ENABLED] ?: false,
             activeLanguageTag = settings[PreferencesKeys.ACTIVE_LANGUAGE_TAG] ?: "",
             fontOption = FontOption.valueOf(settings[PreferencesKeys.FONT_OPTION] ?: FontOption.GOOGLE_SANS_FLEX.name),
             dynamicColor = settings[PreferencesKeys.DYNAMIC_COLOR] ?: true,
@@ -721,6 +738,9 @@ val ACHIEVEMENT_BANNERS_SEEN = stringPreferencesKey("achievement_banners_seen")
             bedtimeWindDownEnabled = settings[PreferencesKeys.BEDTIME_WIND_DOWN_ENABLED] ?: false,
             bedtimeNotificationEnabled = settings[PreferencesKeys.BEDTIME_NOTIFICATION_ENABLED] ?: true,
             bedtimeWhitelistedPackages = settings[PreferencesKeys.BEDTIME_WHITELISTED_PACKAGES]?.split(",")?.filter { it.isNotEmpty() }?.toSet() ?: emptySet(),
+            bedtimeOnlyWhenCharging = settings[PreferencesKeys.BEDTIME_ONLY_WHEN_CHARGING] ?: false,
+            bedtimeFaceDownOnly = settings[PreferencesKeys.BEDTIME_FACE_DOWN_ONLY] ?: false,
+            bedtimeStrictLockMode = settings[PreferencesKeys.BEDTIME_STRICT_LOCK_MODE] ?: false,
             bedtimeCurrentStreak = runtime[RuntimeKeys.BEDTIME_CURRENT_STREAK] ?: 0,
             bedtimeBestStreak = runtime[RuntimeKeys.BEDTIME_BEST_STREAK] ?: 0,
             bedtimeStreakResetDate = runtime[RuntimeKeys.BEDTIME_STREAK_RESET_DATE] ?: "",
@@ -962,6 +982,7 @@ achievementBannersSeen = settings[PreferencesKeys.ACHIEVEMENT_BANNERS_SEEN] ?: "
                 presets = settings[PreferencesKeys.POMODORO_PRESETS] ?: "{}",
                 relaxedMode = settings[PreferencesKeys.POMODORO_RELAXED_MODE] ?: false,
                 strictLockMode = settings[PreferencesKeys.POMODORO_STRICT_LOCK_MODE] ?: false,
+                faceDownOnly = settings[PreferencesKeys.POMODORO_FACE_DOWN_ONLY] ?: false,
                 timerMode = settings[PreferencesKeys.POMODORO_TIMER_MODE]
                     ?.let { runCatching { PomodoroTimerMode.valueOf(it) }.getOrNull() }
                     ?: PomodoroTimerMode.COUNTDOWN,
@@ -2079,6 +2100,18 @@ achievementBannersSeen = settings[PreferencesKeys.ACHIEVEMENT_BANNERS_SEEN] ?: "
         context.dataStore.edit { preferences -> preferences[PreferencesKeys.BEDTIME_NOTIFICATION_ENABLED] = enabled }
     }
 
+    suspend fun setBedtimeOnlyWhenCharging(enabled: Boolean) {
+        context.dataStore.edit { preferences -> preferences[PreferencesKeys.BEDTIME_ONLY_WHEN_CHARGING] = enabled }
+    }
+
+    suspend fun setBedtimeFaceDownOnly(enabled: Boolean) {
+        context.dataStore.edit { preferences -> preferences[PreferencesKeys.BEDTIME_FACE_DOWN_ONLY] = enabled }
+    }
+
+    suspend fun setBedtimeStrictLockMode(enabled: Boolean) {
+        context.dataStore.edit { preferences -> preferences[PreferencesKeys.BEDTIME_STRICT_LOCK_MODE] = enabled }
+    }
+
     suspend fun setBedtimeWhitelistedPackages(packages: Set<String>) {
         context.dataStore.edit { preferences -> preferences[PreferencesKeys.BEDTIME_WHITELISTED_PACKAGES] = packages.joinToString(",") }
     }
@@ -2216,6 +2249,14 @@ achievementBannersSeen = settings[PreferencesKeys.ACHIEVEMENT_BANNERS_SEEN] ?: "
 
     suspend fun setDeveloperModeEnabled(enabled: Boolean) {
         context.dataStore.edit { preferences -> preferences[PreferencesKeys.DEVELOPER_MODE_ENABLED] = enabled }
+    }
+
+    suspend fun setScreenTimeEngineMode(mode: ScreenTimeEngineMode) {
+        context.dataStore.edit { preferences -> preferences[PreferencesKeys.SCREEN_TIME_ENGINE_MODE] = mode.name }
+    }
+
+    suspend fun setExperimentalRawEventCacheEnabled(enabled: Boolean) {
+        context.dataStore.edit { preferences -> preferences[PreferencesKeys.EXPERIMENTAL_RAW_EVENT_CACHE_ENABLED] = enabled }
     }
 
     private var lastSavedSyncTimestamp = 0L
@@ -2744,6 +2785,10 @@ achievementBannersSeen = settings[PreferencesKeys.ACHIEVEMENT_BANNERS_SEEN] ?: "
         context.dataStore.edit { preferences -> preferences[PreferencesKeys.POMODORO_STRICT_LOCK_MODE] = enabled }
     }
 
+    suspend fun setPomodoroFaceDownOnly(enabled: Boolean) {
+        context.dataStore.edit { preferences -> preferences[PreferencesKeys.POMODORO_FACE_DOWN_ONLY] = enabled }
+    }
+
     suspend fun recordPomodoroStreak(todayDate: String): Int {
         var result = 0
         context.runtimeDataStore.edit { preferences ->
@@ -3093,6 +3138,8 @@ private fun encodeCustomCategories(categories: List<AppCategory>): String =
 
 data class UserPreferences(
     val themeConfig: ThemeConfig = ThemeConfig.FOLLOW_SYSTEM,
+    val screenTimeEngineMode: ScreenTimeEngineMode = ScreenTimeEngineMode.STANDARD,
+    val experimentalRawEventCacheEnabled: Boolean = false,
     val activeLanguageTag: String = "",
     val fontOption: FontOption = FontOption.GOOGLE_SANS_FLEX,
     val dynamicColor: Boolean = true,
@@ -3153,6 +3200,9 @@ data class UserPreferences(
     val bedtimeWindDownEnabled: Boolean = false,
     val bedtimeNotificationEnabled: Boolean = true,
     val bedtimeWhitelistedPackages: Set<String> = emptySet(),
+    val bedtimeOnlyWhenCharging: Boolean = false,
+    val bedtimeFaceDownOnly: Boolean = false,
+    val bedtimeStrictLockMode: Boolean = false,
     val bedtimeCurrentStreak: Int = 0,
     val bedtimeBestStreak: Int = 0,
     val bedtimeStreakResetDate: String = "",
@@ -3316,6 +3366,7 @@ data class UserPreferences(
     val pomodoroPresets: String get() = pomodoro.presets
     val pomodoroRelaxedMode: Boolean get() = pomodoro.relaxedMode
     val pomodoroStrictLockMode: Boolean get() = pomodoro.strictLockMode
+    val pomodoroFaceDownOnly: Boolean get() = pomodoro.faceDownOnly
     val pomodoroTimerMode: PomodoroTimerMode get() = pomodoro.timerMode
     val pomodoroCurrentStreak: Int get() = pomodoro.currentStreak
     val pomodoroBestStreak: Int get() = pomodoro.bestStreak

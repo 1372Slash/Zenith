@@ -129,7 +129,13 @@ data class ScreenTimeDiagnosticSnapshot(
     val recentRawEvents: List<RawEventPreview>,
     val recentSyncLogs: List<String>,
     val recentGraphLogs: List<String>,
-    val warnings: List<String>
+    val warnings: List<String>,
+    val activeEngineMode: String = "STANDARD",
+    val rawEventCacheEnabled: Boolean = false,
+    val rawEventCacheCount: Int = 0,
+    val standardEngineTodayMs: Long = 0L,
+    val wellbeingEngineTodayMs: Long = 0L,
+    val stayFreeEngineTodayMs: Long = 0L
 ) {
     fun buildPackageAliasMap(): Map<String, String> =
         ScreenTimeDiagnosticCollector.buildPackageAliasMap(this)
@@ -259,6 +265,7 @@ object ScreenTimeDiagnosticCollector {
         var firstScreenEvent = "NONE"
         var lastRawEventTs = 0L
 
+        val rawEventListForComparison = ArrayList<ScreenUsageHelper.RawUsageEvent>(1024)
         if (hasPerm) {
             try {
                 val queryStart = (todayStart - LOOKBACK_12H_MS).coerceAtLeast(0L)
@@ -268,6 +275,14 @@ object ScreenTimeDiagnosticCollector {
                 val midHigh = todayStart + MIDNIGHT_TRACE_WINDOW_MS
                 while (usageEvents != null && usageEvents.hasNextEvent()) {
                     usageEvents.getNextEvent(ev)
+                    rawEventListForComparison.add(
+                        ScreenUsageHelper.RawUsageEvent(
+                            packageName = ev.packageName,
+                            className = ev.className,
+                            timeStamp = ev.timeStamp,
+                            eventType = ev.eventType
+                        )
+                    )
                     if (ev.timeStamp > lastRawEventTs) lastRawEventTs = ev.timeStamp
                     val typeName = eventTypeLabel(ev.eventType)
                     if (ev.timeStamp >= todayStart) {
@@ -553,6 +568,50 @@ object ScreenTimeDiagnosticCollector {
             }
         }
 
+        val comparisonExclude: (String) -> Boolean = { pkg ->
+            !UsagePackageFilter.isTrackableUserApp(context, pkg, excluded, snapshot)
+        }
+        val stdCompMs = if (hasPerm && rawEventListForComparison.isNotEmpty()) {
+            ScreenUsageHelper.calculateUsageFromEvents(
+                events = rawEventListForComparison,
+                windowStart = todayStart,
+                windowEnd = now,
+                zoneId = zone,
+                includeHourly = false,
+                isLiveWindow = true,
+                isInteractiveAtEnd = pmInteractive,
+                isPrivatePackage = { it in privateSet },
+                isExcludedFromGlobalTotal = comparisonExclude
+            ).totalGlobalUsage
+        } else 0L
+        val dwbCompMs = if (hasPerm && rawEventListForComparison.isNotEmpty()) {
+            ExperimentalScreenUsageEngine.calculateWellbeingStyle(
+                events = rawEventListForComparison,
+                windowStart = todayStart,
+                windowEnd = now,
+                zoneId = zone,
+                includeHourly = false,
+                isLiveWindow = true,
+                isInteractiveAtEnd = pmInteractive,
+                isPrivatePackage = { it in privateSet },
+                isExcludedFromGlobalTotal = comparisonExclude
+            ).totalGlobalUsage
+        } else 0L
+        val sfCompMs = if (hasPerm && rawEventListForComparison.isNotEmpty()) {
+            ExperimentalScreenUsageEngine.calculateStayFreeStyle(
+                events = rawEventListForComparison,
+                windowStart = todayStart,
+                windowEnd = now,
+                zoneId = zone,
+                includeHourly = false,
+                isLiveWindow = true,
+                isInteractiveAtEnd = pmInteractive,
+                isPrivatePackage = { it in privateSet },
+                isExcludedFromGlobalTotal = comparisonExclude
+            ).totalGlobalUsage
+        } else 0L
+        val cachedRawCount = RawUsageEventCache.getCachedEventCount(context)
+
         val utcOffset = zone.rules.getOffset(Instant.ofEpochMilli(now)).id
         val bedtimeSummary = if (prefs.bedtimeEnabled) {
             "ON (${prefs.bedtimeStartTime}-${prefs.bedtimeEndTime})"
@@ -618,6 +677,12 @@ object ScreenTimeDiagnosticCollector {
             lastRawEventAgeMs = lastRawEventAgeMs,
             rawEventCounts = eventCounts,
             keyguardTracked = keyguardHiddenCount > 0,
+            activeEngineMode = prefs.screenTimeEngineMode.name,
+            rawEventCacheEnabled = prefs.experimentalRawEventCacheEnabled,
+            rawEventCacheCount = cachedRawCount,
+            standardEngineTodayMs = stdCompMs,
+            wellbeingEngineTodayMs = dwbCompMs,
+            stayFreeEngineTodayMs = sfCompMs,
             firstScreenEventType = firstScreenEvent,
             hadRawEventsToday = todayEventsResult.hadRawEvents,
             systemBucketSummary = systemBucketSummary,

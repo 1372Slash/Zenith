@@ -5,6 +5,7 @@ import com.etrisad.zenith.data.local.entity.ShieldEntity
 import com.etrisad.zenith.data.preferences.BlockingMode
 import com.etrisad.zenith.data.preferences.PerformanceConfig
 import com.etrisad.zenith.data.preferences.PerformanceLevel
+import com.etrisad.zenith.data.preferences.ScreenTimeEngineMode
 import com.etrisad.zenith.data.preferences.UserPreferences
 import com.etrisad.zenith.service.earlykick.EarlyKickManager
 import com.etrisad.zenith.util.DateTimeUtils
@@ -24,6 +25,9 @@ object SharedMonitoringState {
     @Volatile var goalShieldsCache = listOf<ShieldEntity>()
     @Volatile var parsedSchedulesCache = listOf<ParsedSchedule>()
     @Volatile var currentPreferences: UserPreferences? = null
+    @Volatile var appContext: android.content.Context? = null
+    @Volatile var screenTimeEngineMode: ScreenTimeEngineMode = ScreenTimeEngineMode.STANDARD
+    @Volatile var experimentalRawEventCacheEnabled: Boolean = false
     @Volatile var whitelistedPackages = emptySet<String>()
     @Volatile var blacklistedPackages = emptySet<String>()
     @Volatile var blockingMode = BlockingMode.WHITELIST
@@ -50,10 +54,20 @@ object SharedMonitoringState {
     @Volatile var isBedtimeActive = false
     @Volatile var isWindDownActive = false
     @Volatile var isBedtimeBlockingActive = false
+    @Volatile var isBedtimeStrictLockMode = false
+    @Volatile var bedtimeStrictLockAllowZenith = false
+    @Volatile var isDeviceCharging = false
+    @Volatile var isDeviceFaceDown = false
+    @Volatile var bedtimeFaceDownRestMillis: Long = 0L
+    @Volatile var bedtimeFaceDownSessionKey: String = ""
+    @Volatile var bedtimeFaceDownLastTickMs: Long = 0L
     @Volatile var isPomodoroActive = false
     @Volatile var isPomodoroBlockingActive = false
     @Volatile var isPomodoroRelaxedMode = false
     @Volatile var isPomodoroStrictLockMode = false
+    @Volatile var isPomodoroFaceDownOnly = false
+    @Volatile var isPomodoroPausedByFaceDown = false
+    @Volatile var pomodoroFaceDownGraceStartMs: Long = 0L
     @Volatile var strictLockAllowZenith = false
     @Volatile var isPomodoroCountUp = false
     @Volatile var pomodoroSessionEndTimestamp: Long = 0L

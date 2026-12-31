@@ -79,6 +79,8 @@ class InterceptOverlayManager(
         @Volatile
         var isStrictLockOverlayShowing: Boolean = false
         @Volatile
+        var isBedtimeStrictLockOverlayShowing: Boolean = false
+        @Volatile
         var lastKickedPackage: String? = null
         @Volatile
         var lastKickTime: Long = 0L
@@ -440,6 +442,99 @@ class InterceptOverlayManager(
                         onTimerFinished = {
                             hideOverlay(animated = false, recordCooldown = false)
                             onTimerFinished()
+                        }
+                    )
+                }
+            }
+        }
+        setupAndAddView(composeView, lOwner)
+    }
+
+    fun showBedtimeStrictLockOverlay(
+        packageName: String,
+        allowedPackages: Set<String>,
+        onLaunchAllowedApp: (String) -> Unit,
+        onBedtimeFinished: () -> Unit
+    ) {
+        synchronized(this) {
+            if (isShowing && isBedtimeStrictLockOverlayShowing) return
+
+            if (Looper.myLooper() != Looper.getMainLooper()) {
+                mainHandler.post {
+                    showBedtimeStrictLockOverlay(packageName, allowedPackages, onLaunchAllowedApp, onBedtimeFinished)
+                }
+                return
+            }
+
+            if (isShowing || overlayView != null) hideOverlay(animated = false, recordCooldown = false)
+
+            isShowing = true
+            isScheduleOverlayShowing = true
+            isStrictLockOverlayShowing = true
+            isBedtimeStrictLockOverlayShowing = true
+            currentPackage = packageName
+        }
+
+        recreateOverlay = {
+            showBedtimeStrictLockOverlay(packageName, allowedPackages, onLaunchAllowedApp, onBedtimeFinished)
+        }
+
+        val vStore = ViewModelStore()
+        viewModelStore = vStore
+
+        val lOwner = MyLifecycleOwner()
+        lOwner.performRestore(null)
+        lOwner.handleLifecycleEvent(Lifecycle.Event.ON_CREATE)
+        lifecycleOwner = lOwner
+
+        val composeView = ComposeView(context).apply {
+            setViewTreeLifecycleOwner(lOwner)
+            setViewTreeViewModelStoreOwner(object : ViewModelStoreOwner {
+                override val viewModelStore: ViewModelStore = vStore
+            })
+            setViewTreeSavedStateRegistryOwner(lOwner)
+
+            setContent {
+                val userPrefs = SharedMonitoringState.currentPreferences
+                    ?: com.etrisad.zenith.data.preferences.UserPreferences()
+                ZenithTheme(
+                    darkTheme = true,
+                    fontOption = userPrefs.fontOption,
+                    dynamicColor = true,
+                    expressiveColors = userPrefs.expressiveColors,
+                    gsFlexSettings = userPrefs.gsFlexSettings
+                ) {
+                    com.etrisad.zenith.ui.components.overlay.BedtimeStrictLockOverlayContent(
+                        userPreferences = userPrefs,
+                        allowedPackages = allowedPackages,
+                        onLaunchAllowedApp = { pkg ->
+                            SharedMonitoringState.bedtimeStrictLockAllowZenith = false
+                            hideOverlay(animated = false, recordCooldown = false)
+                            try {
+                                val launchIntent = context.packageManager.getLaunchIntentForPackage(pkg)?.apply {
+                                    addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                                }
+                                if (launchIntent != null) {
+                                    context.startActivity(launchIntent)
+                                }
+                            } catch (_: Exception) {}
+                            onLaunchAllowedApp(pkg)
+                        },
+                        onBackToZenith = {
+                            SharedMonitoringState.bedtimeStrictLockAllowZenith = true
+                            hideOverlay(animated = false, recordCooldown = false)
+                            try {
+                                val launchIntent = context.packageManager.getLaunchIntentForPackage(context.packageName)?.apply {
+                                    addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)
+                                }
+                                if (launchIntent != null) {
+                                    context.startActivity(launchIntent)
+                                }
+                            } catch (_: Exception) {}
+                        },
+                        onBedtimeFinished = {
+                            hideOverlay(animated = false, recordCooldown = false)
+                            onBedtimeFinished()
                         }
                     )
                 }
@@ -863,12 +958,21 @@ class InterceptOverlayManager(
         }
 
         if (isStrictLockOverlayShowing) {
-            val isAllowed = newPackage in SharedMonitoringState.pomodoroAllowedPackages ||
-                (newPackage == context.packageName && SharedMonitoringState.strictLockAllowZenith) ||
-                SharedMonitoringState.isPrivatePackage(newPackage) ||
-                newPackage.contains("dialer", ignoreCase = true) ||
-                newPackage.contains("telecom", ignoreCase = true) ||
-                newPackage.contains("incallui", ignoreCase = true)
+            val isAllowed = if (isBedtimeStrictLockOverlayShowing) {
+                newPackage in SharedMonitoringState.bedtimeWhitelistedPackages ||
+                    (newPackage == context.packageName && SharedMonitoringState.bedtimeStrictLockAllowZenith) ||
+                    SharedMonitoringState.isPrivatePackage(newPackage) ||
+                    newPackage.contains("dialer", ignoreCase = true) ||
+                    newPackage.contains("telecom", ignoreCase = true) ||
+                    newPackage.contains("incallui", ignoreCase = true)
+            } else {
+                newPackage in SharedMonitoringState.pomodoroAllowedPackages ||
+                    (newPackage == context.packageName && SharedMonitoringState.strictLockAllowZenith) ||
+                    SharedMonitoringState.isPrivatePackage(newPackage) ||
+                    newPackage.contains("dialer", ignoreCase = true) ||
+                    newPackage.contains("telecom", ignoreCase = true) ||
+                    newPackage.contains("incallui", ignoreCase = true)
+            }
             if (isAllowed) {
                 hideOverlay(animated = false, recordCooldown = false)
             }
@@ -917,6 +1021,7 @@ class InterceptOverlayManager(
             isShowing = false
             isScheduleOverlayShowing = false
             isStrictLockOverlayShowing = false
+            isBedtimeStrictLockOverlayShowing = false
             if (recordCooldown) {
                 lastHiddenPackage = hiddenPkg
                 lastHiddenTime = System.currentTimeMillis()

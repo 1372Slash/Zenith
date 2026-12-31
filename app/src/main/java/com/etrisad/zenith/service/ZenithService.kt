@@ -252,6 +252,8 @@ class ZenithService : AccessibilityService() {
         )
 
         AppStateHolder.refreshInteractiveState(this)
+        SharedMonitoringState.isDeviceCharging = BedtimeChargingPolicy.isDeviceCharging(this)
+        registerPowerReceiver()
         createBedtimeNotificationChannel()
 
         refreshLauncherCache()
@@ -988,6 +990,7 @@ class ZenithService : AccessibilityService() {
         reelsShield.onForegroundChanged(currentApp)
         if (currentApp != packageName && !InterceptOverlayManager.isSystemUiPackage(currentApp) && !isKeyboardApp(currentApp)) {
             SharedMonitoringState.strictLockAllowZenith = false
+            SharedMonitoringState.bedtimeStrictLockAllowZenith = false
         }
         val isNoise = InterceptOverlayManager.isSystemUiPackage(currentApp) ||
             isKeyboardApp(currentApp) || currentApp == packageName
@@ -2124,23 +2127,23 @@ class ZenithService : AccessibilityService() {
         val startMinutes = SharedMonitoringState.cachedBedtimeStartMinutes
         val endMinutes = SharedMonitoringState.cachedBedtimeEndMinutes
 
-        var active = false
+        var inScheduleWindow = false
         var windDownActive = false
 
         if (prefs.bedtimeEnabled) {
             if (startMinutes <= endMinutes) {
                 if (currentDay in prefs.bedtimeDays) {
-                    active = currentMinutes in startMinutes until endMinutes
+                    inScheduleWindow = currentMinutes in startMinutes until endMinutes
                 }
             } else {
                 if (currentDay in prefs.bedtimeDays && currentMinutes >= startMinutes) {
-                    active = true
+                    inScheduleWindow = true
                 } else if (yesterdayDay in prefs.bedtimeDays && currentMinutes < endMinutes) {
-                    active = true
+                    inScheduleWindow = true
                 }
             }
 
-            if (!active) {
+            if (!inScheduleWindow) {
                 val windDownStartMinutes = (startMinutes - 30 + 1440) % 1440
                 if (windDownStartMinutes < startMinutes) {
                     if (currentDay in prefs.bedtimeDays) {
@@ -2156,6 +2159,12 @@ class ZenithService : AccessibilityService() {
             }
         }
 
+        val active = BedtimeChargingPolicy.shouldActivateBedtime(
+            inScheduleWindow = inScheduleWindow,
+            onlyWhenCharging = prefs.bedtimeOnlyWhenCharging,
+            isCharging = SharedMonitoringState.isDeviceCharging
+        )
+
         val wasWindDownActive = SharedMonitoringState.isWindDownActive
         if (windDownActive && !wasWindDownActive) {
             SharedMonitoringState.windDownUsedPackages.clear()
@@ -2167,11 +2176,27 @@ class ZenithService : AccessibilityService() {
         SharedMonitoringState.isBedtimeActive = active
         SharedMonitoringState.isWindDownActive = windDownActive
         SharedMonitoringState.isBedtimeBlockingActive = active || (windDownActive && prefs.bedtimeWindDownEnabled)
+        SharedMonitoringState.isBedtimeStrictLockMode = active && prefs.bedtimeStrictLockMode
 
         updateDndAndWindDown(
             active && prefs.bedtimeDndEnabled,
             (active || windDownActive) && prefs.bedtimeWindDownEnabled
         )
+
+        FaceDownSessionCoordinator.sync(this, preferencesRepository, prefs)
+
+        if (InterceptOverlayManager.isBedtimeStrictLockOverlayShowing && !SharedMonitoringState.isBedtimeStrictLockMode) {
+            overlayManager.hideOverlay(animated = false, recordCooldown = false)
+        } else if (SharedMonitoringState.isBedtimeStrictLockMode &&
+            !InterceptOverlayManager.isStrictLockOverlayShowing) {
+            val fg = lastForegroundApp ?: packageName
+            if (fg !in SharedMonitoringState.bedtimeWhitelistedPackages &&
+                !(fg == packageName && SharedMonitoringState.bedtimeStrictLockAllowZenith)) {
+                serviceScope.launch {
+                    checkSchedules(fg)
+                }
+            }
+        }
     }
 
     private fun updateGracePeriodStatus(prefs: UserPreferences) {
@@ -2275,7 +2300,9 @@ class ZenithService : AccessibilityService() {
         SharedMonitoringState.isPomodoroBreakActive = isBreak
         SharedMonitoringState.pomodoroAllowedPackages = prefs.pomodoroAllowedPackages
         SharedMonitoringState.pomodoroBlockAllowedApps = prefs.pomodoroBlockAllowedApps
+        FaceDownSessionCoordinator.sync(this, preferencesRepository, prefs)
         if (InterceptOverlayManager.isStrictLockOverlayShowing &&
+            !InterceptOverlayManager.isBedtimeStrictLockOverlayShowing &&
             (!isActive || isBreak || isPaused || !SharedMonitoringState.isPomodoroStrictLockMode)) {
             overlayManager.hideOverlay(animated = false, recordCooldown = false)
         } else if (SharedMonitoringState.isPomodoroStrictLockMode && !isBreak && !isPaused &&
@@ -2412,7 +2439,47 @@ class ZenithService : AccessibilityService() {
         }
     }
 
+    private var powerReceiverRegistered = false
+    private val powerStateReceiver = object : android.content.BroadcastReceiver() {
+        override fun onReceive(context: android.content.Context?, intent: android.content.Intent?) {
+            when (intent?.action) {
+                android.content.Intent.ACTION_POWER_CONNECTED -> {
+                    SharedMonitoringState.isDeviceCharging = true
+                    SharedMonitoringState.currentPreferences?.let { updateBedtimeStatus(it) }
+                }
+                android.content.Intent.ACTION_POWER_DISCONNECTED -> {
+                    SharedMonitoringState.isDeviceCharging = false
+                    SharedMonitoringState.currentPreferences?.let { updateBedtimeStatus(it) }
+                }
+            }
+        }
+    }
+
+    private fun registerPowerReceiver() {
+        if (powerReceiverRegistered) return
+        try {
+            val filter = android.content.IntentFilter().apply {
+                addAction(android.content.Intent.ACTION_POWER_CONNECTED)
+                addAction(android.content.Intent.ACTION_POWER_DISCONNECTED)
+            }
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
+                registerReceiver(powerStateReceiver, filter, android.content.Context.RECEIVER_NOT_EXPORTED)
+            } else {
+                registerReceiver(powerStateReceiver, filter)
+            }
+            powerReceiverRegistered = true
+        } catch (_: Exception) {
+        }
+    }
+
     override fun onDestroy() {
+        if (powerReceiverRegistered) {
+            try {
+                unregisterReceiver(powerStateReceiver)
+            } catch (_: Exception) {
+            }
+            powerReceiverRegistered = false
+        }
         super.onDestroy()
         if (instance === this) {
             instance = null

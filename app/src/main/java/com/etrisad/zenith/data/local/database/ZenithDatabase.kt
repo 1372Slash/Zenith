@@ -16,12 +16,14 @@ import com.etrisad.zenith.data.local.dao.RecapDao
 import com.etrisad.zenith.data.local.dao.DailyUsageDao
 import com.etrisad.zenith.data.local.dao.HourlyUsageDao
 import com.etrisad.zenith.data.local.dao.InterceptedNotificationDao
+import com.etrisad.zenith.data.local.dao.RawUsageEventDao
 import com.etrisad.zenith.data.local.dao.WebsiteUsageDao
 import com.etrisad.zenith.data.local.entity.ShieldEntity
 import com.etrisad.zenith.data.local.entity.ScheduleEntity
 import com.etrisad.zenith.data.local.entity.DailyUsageEntity
 import com.etrisad.zenith.data.local.entity.HourlyUsageEntity
 import com.etrisad.zenith.data.local.entity.InterceptedNotificationEntity
+import com.etrisad.zenith.data.local.entity.RawUsageEventEntity
 import com.etrisad.zenith.data.local.entity.WebsiteUsageEntity
 import com.etrisad.zenith.data.local.entity.PomodoroSessionEntity
 import com.etrisad.zenith.data.local.Converters
@@ -34,9 +36,10 @@ import com.etrisad.zenith.data.local.Converters
         HourlyUsageEntity::class,
         InterceptedNotificationEntity::class,
         WebsiteUsageEntity::class,
-        PomodoroSessionEntity::class
+        PomodoroSessionEntity::class,
+        RawUsageEventEntity::class
     ],
-    version = 40,
+    version = 41,
     exportSchema = true,
     autoMigrations = [
         androidx.room.AutoMigration(from = 12, to = 13),
@@ -53,6 +56,7 @@ abstract class ZenithDatabase : RoomDatabase() {
     abstract fun interceptedNotificationDao(): InterceptedNotificationDao
     abstract fun websiteUsageDao(): WebsiteUsageDao
     abstract fun pomodoroSessionDao(): PomodoroSessionDao
+    abstract fun rawUsageEventDao(): RawUsageEventDao
 
     abstract fun recapDao(): RecapDao
 
@@ -121,6 +125,16 @@ abstract class ZenithDatabase : RoomDatabase() {
             override fun migrate(db: SupportSQLiteDatabase) {
                 try {
                     db.execSQL("ALTER TABLE schedules ADD COLUMN activeDays TEXT NOT NULL DEFAULT '1,2,3,4,5,6,7'")
+                } catch (_: Exception) {}
+            }
+        }
+
+        private val MIGRATION_40_41 = object : Migration(40, 41) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                try {
+                    db.execSQL("CREATE TABLE IF NOT EXISTS `raw_usage_events` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `packageName` TEXT NOT NULL, `className` TEXT, `timeStamp` INTEGER NOT NULL, `eventType` INTEGER NOT NULL)")
+                    db.execSQL("CREATE INDEX IF NOT EXISTS `index_raw_usage_events_timeStamp` ON `raw_usage_events` (`timeStamp`)")
+                    db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_raw_usage_events_timeStamp_eventType_packageName` ON `raw_usage_events` (`timeStamp`, `eventType`, `packageName`)")
                 } catch (_: Exception) {}
             }
         }
@@ -476,7 +490,7 @@ abstract class ZenithDatabase : RoomDatabase() {
                         INSTANCE = instance
                         return@run instance
                     }
-                    DbLogBuffer.d("ZenithDB", "Creating database instance (version=40, journal=WAL)")
+                    DbLogBuffer.d("ZenithDB", "Creating database instance (version=41, journal=WAL)")
                     val instance = Room.databaseBuilder(
                         context.applicationContext,
                         ZenithDatabase::class.java,
@@ -488,7 +502,7 @@ abstract class ZenithDatabase : RoomDatabase() {
                             MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12,
                             MIGRATION_15_16, MIGRATION_16_17, MIGRATION_17_18,
                             MIGRATION_18_19, MIGRATION_19_20, MIGRATION_20_21,
-                            MIGRATION_21_22, MIGRATION_22_23, MIGRATION_23_24, MIGRATION_24_25,                             MIGRATION_25_26, MIGRATION_26_27, MIGRATION_27_28, MIGRATION_28_29, MIGRATION_29_30, MIGRATION_30_31, MIGRATION_31_32, MIGRATION_32_33, MIGRATION_33_34, MIGRATION_34_35, MIGRATION_35_36, MIGRATION_36_37, MIGRATION_37_38, MIGRATION_38_39, MIGRATION_39_40
+                            MIGRATION_21_22, MIGRATION_22_23, MIGRATION_23_24, MIGRATION_24_25,                             MIGRATION_25_26, MIGRATION_26_27, MIGRATION_27_28, MIGRATION_28_29, MIGRATION_29_30, MIGRATION_30_31, MIGRATION_31_32, MIGRATION_32_33, MIGRATION_33_34, MIGRATION_34_35, MIGRATION_35_36, MIGRATION_36_37, MIGRATION_37_38, MIGRATION_38_39, MIGRATION_39_40, MIGRATION_40_41
                         )
                         .setQueryExecutor(Executors.newFixedThreadPool(4))
                         .setTransactionExecutor(Executors.newSingleThreadExecutor())

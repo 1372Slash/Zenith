@@ -273,7 +273,10 @@ class ZenithApplication : Application(), ImageLoaderFactory {
         applicationScope.launch {
             try {
                 userPreferencesRepository.userPreferencesFlow.collect { prefs ->
+                    com.etrisad.zenith.service.SharedMonitoringState.appContext = this@ZenithApplication.applicationContext
                     com.etrisad.zenith.service.SharedMonitoringState.currentPreferences = prefs
+                    com.etrisad.zenith.service.SharedMonitoringState.screenTimeEngineMode = prefs.screenTimeEngineMode
+                    com.etrisad.zenith.service.SharedMonitoringState.experimentalRawEventCacheEnabled = prefs.experimentalRawEventCacheEnabled
                     com.etrisad.zenith.service.SharedMonitoringState.cachedDayStartHour = prefs.dayStartHour
                     com.etrisad.zenith.service.SharedMonitoringState.cachedDayStartMinute = prefs.dayStartMinute
                     com.etrisad.zenith.service.SharedMonitoringState.privatePackages = prefs.privatePackages

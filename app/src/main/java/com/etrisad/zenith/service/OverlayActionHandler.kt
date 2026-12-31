@@ -946,6 +946,16 @@ class OverlayActionHandler(
             } else false
         }
 
+        if (SharedMonitoringState.isBedtimeStrictLockMode) {
+            if (packageName in SharedMonitoringState.CRITICAL_SYSTEM_PACKAGES) return true
+            if (isKeyboardApp(packageName)) return true
+            if (packageName.contains("dialer", ignoreCase = true) ||
+                packageName.contains("telecom", ignoreCase = true) ||
+                packageName.contains("incallui", ignoreCase = true)) return true
+            if (packageName == contextPkg && SharedMonitoringState.bedtimeStrictLockAllowZenith) return true
+            return packageName in SharedMonitoringState.bedtimeWhitelistedPackages
+        }
+
         if (packageName == contextPkg) return true
 
         if (SharedMonitoringState.isGracePeriodActive) return true
@@ -1159,7 +1169,18 @@ class OverlayActionHandler(
 
         if (SharedMonitoringState.isBedtimeActive) {
             if (packageName !in SharedMonitoringState.bedtimeWhitelistedPackages) {
-                showBedtimeOverlay(packageName)
+                if (SharedMonitoringState.isBedtimeStrictLockMode) {
+                    scope.launch(Dispatchers.Main) {
+                        overlayManager.showBedtimeStrictLockOverlay(
+                            packageName = packageName,
+                            allowedPackages = SharedMonitoringState.bedtimeWhitelistedPackages,
+                            onLaunchAllowedApp = {},
+                            onBedtimeFinished = {}
+                        )
+                    }
+                } else {
+                    showBedtimeOverlay(packageName)
+                }
                 return true
             }
         }

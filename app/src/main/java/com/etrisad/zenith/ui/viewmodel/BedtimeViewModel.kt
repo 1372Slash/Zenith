@@ -348,4 +348,22 @@ class BedtimeViewModel(
             userPreferencesRepository.setBedtimeWhitelistedPackages(packages)
         }
     }
+
+    fun setBedtimeOnlyWhenCharging(enabled: Boolean) {
+        viewModelScope.launch {
+            userPreferencesRepository.setBedtimeOnlyWhenCharging(enabled)
+        }
+    }
+
+    fun setBedtimeFaceDownOnly(enabled: Boolean) {
+        viewModelScope.launch {
+            userPreferencesRepository.setBedtimeFaceDownOnly(enabled)
+        }
+    }
+
+    fun setBedtimeStrictLockMode(enabled: Boolean) {
+        viewModelScope.launch {
+            userPreferencesRepository.setBedtimeStrictLockMode(enabled)
+        }
+    }
 }

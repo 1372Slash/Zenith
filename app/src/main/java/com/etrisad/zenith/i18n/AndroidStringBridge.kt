@@ -32,6 +32,8 @@ object AndroidStringBridge {
         StringKey.Hub.privacySummary to R.string.i18n_hub_privacy_summary,
         StringKey.Hub.data to R.string.i18n_hub_data,
         StringKey.Hub.dataSummary to R.string.i18n_hub_data_summary,
+        StringKey.Hub.experimental to R.string.i18n_hub_experimental,
+        StringKey.Hub.experimentalSummary to R.string.i18n_hub_experimental_summary,
         StringKey.Hub.developer to R.string.i18n_hub_developer,
         StringKey.Hub.developerSummary to R.string.i18n_hub_developer_summary,
         StringKey.Hub.applySettings to R.string.i18n_hub_apply_settings,

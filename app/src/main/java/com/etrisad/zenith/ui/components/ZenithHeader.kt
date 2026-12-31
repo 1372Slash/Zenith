@@ -245,6 +245,7 @@ fun ZenithHeader(
                         "appearance" -> "Appearance"
                         "performance" -> "Performance"
                         "data management" -> "Data Management"
+                        "experimental" -> "Experimental"
                         else -> raw.replaceFirstChar { if (it.isLowerCase()) it.uppercase() else it.toString() }
                     }.ifEmpty { "Settings" }
                 }

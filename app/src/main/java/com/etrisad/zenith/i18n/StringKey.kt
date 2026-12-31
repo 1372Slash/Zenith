@@ -20,6 +20,8 @@ object StringKey {
         const val privacySummary = "hub.privacy_summary"
         const val data = "hub.data"
         const val dataSummary = "hub.data_summary"
+        const val experimental = "hub.experimental"
+        const val experimentalSummary = "hub.experimental_summary"
         const val developer = "hub.developer"
         const val developerSummary = "hub.developer_summary"
         const val applySettings = "hub.apply_settings"

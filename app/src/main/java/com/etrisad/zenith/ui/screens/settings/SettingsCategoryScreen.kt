@@ -373,6 +373,22 @@ fun SettingsCategoryScreen(
                         activeLanguageTag = preferences.activeLanguageTag,
                         onNavigateToLanguageSettings = { navController.navigate(Screen.LanguageSettings.createRoute(AppSharedTransition.ORIGIN_SETTINGS_APPEARANCE)) }
                     )
+                    "experimental" -> ExperimentalSettings(
+                        preferences = preferences,
+                        onEngineModeChange = { mode ->
+                            coroutineScope.launch {
+                                preferencesRepository.setScreenTimeEngineMode(mode)
+                            }
+                        },
+                        onRawEventCacheEnabledChange = { enabled ->
+                            coroutineScope.launch {
+                                preferencesRepository.setExperimentalRawEventCacheEnabled(enabled)
+                            }
+                        },
+                        onOpenScreenTimeDebug = {
+                            navController.navigate(Screen.ScreenTimeDebug.route)
+                        }
+                    )
                     "data management" -> DataManagementSettings(
                         preferences = preferences,
                         onAutoBackupEnabledChange = { enabled ->

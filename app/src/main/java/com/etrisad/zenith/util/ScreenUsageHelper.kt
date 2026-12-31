@@ -6,6 +6,7 @@ import android.app.usage.UsageStatsManager
 import android.content.Context
 import android.os.PowerManager
 import com.etrisad.zenith.data.local.entity.DailyUsageEntity
+import com.etrisad.zenith.data.preferences.ScreenTimeEngineMode
 import com.etrisad.zenith.data.preferences.UserPreferences
 import com.etrisad.zenith.data.repository.ShieldRepository
 import com.etrisad.zenith.service.AppStateHolder
@@ -80,6 +81,8 @@ object ScreenUsageHelper {
         var result = SharedMonitoringState.privatePackages.hashCode()
         result = 31 * result + SharedMonitoringState.excludedFromTrackingPackages.hashCode()
         result = 31 * result + (SharedMonitoringState.defaultLauncherPackage?.hashCode() ?: 0)
+        result = 31 * result + SharedMonitoringState.screenTimeEngineMode.ordinal
+        result = 31 * result + if (SharedMonitoringState.experimentalRawEventCacheEnabled) 1 else 0
         return result
     }
 
@@ -170,22 +173,46 @@ object ScreenUsageHelper {
         }
 
         val queryStart = (windowStart - lookbackMs).coerceAtLeast(0L)
-        val rawEvents = ArrayList<RawUsageEvent>(1024)
-        try {
-            val usageEvents = usageStatsManager.queryEvents(queryStart, windowEnd)
-            val reusable = UsageEvents.Event()
-            while (usageEvents != null && usageEvents.hasNextEvent()) {
-                usageEvents.getNextEvent(reusable)
-                rawEvents.add(
-                    RawUsageEvent(
-                        packageName = reusable.packageName,
-                        className = reusable.className,
-                        timeStamp = reusable.timeStamp,
-                        eventType = reusable.eventType
-                    )
+        val engineMode = SharedMonitoringState.screenTimeEngineMode
+        val useLocalCache = SharedMonitoringState.experimentalRawEventCacheEnabled &&
+            SharedMonitoringState.appContext != null
+
+        val rawEvents: List<RawUsageEvent> = when {
+            engineMode != ScreenTimeEngineMode.STANDARD && useLocalCache -> {
+                RawUsageEventCache.getEventsForRange(
+                    context = SharedMonitoringState.appContext!!,
+                    usageStatsManager = usageStatsManager,
+                    queryStart = queryStart,
+                    windowEnd = windowEnd
                 )
             }
-        } catch (_: Exception) {
+            engineMode != ScreenTimeEngineMode.STANDARD -> {
+                ExperimentalScreenUsageEngine.queryEventsChunked(
+                    usageStatsManager = usageStatsManager,
+                    queryStart = queryStart,
+                    windowEnd = windowEnd
+                )
+            }
+            else -> {
+                val list = ArrayList<RawUsageEvent>(1024)
+                try {
+                    val usageEvents = usageStatsManager.queryEvents(queryStart, windowEnd)
+                    val reusable = UsageEvents.Event()
+                    while (usageEvents != null && usageEvents.hasNextEvent()) {
+                        usageEvents.getNextEvent(reusable)
+                        list.add(
+                            RawUsageEvent(
+                                packageName = reusable.packageName,
+                                className = reusable.className,
+                                timeStamp = reusable.timeStamp,
+                                eventType = reusable.eventType
+                            )
+                        )
+                    }
+                } catch (_: Exception) {
+                }
+                list
+            }
         }
 
         val defaultGlobalExclude: (String) -> Boolean = isExcludedFromGlobalTotal ?: { pkg ->
@@ -198,17 +225,41 @@ object ScreenUsageHelper {
                 (SharedMonitoringState.launcherAppsCache.isNotEmpty() && pkg !in SharedMonitoringState.launcherAppsCache)
         }
 
-        val calculated = calculateUsageFromEvents(
-            events = rawEvents,
-            windowStart = windowStart,
-            windowEnd = windowEnd,
-            zoneId = zoneId,
-            includeHourly = includeHourly,
-            isLiveWindow = isLiveWindow,
-            isInteractiveAtEnd = isInteractiveAtEnd,
-            isPrivatePackage = { SharedMonitoringState.isPrivatePackage(it) },
-            isExcludedFromGlobalTotal = defaultGlobalExclude
-        )
+        val calculated = when (engineMode) {
+            ScreenTimeEngineMode.WELLBEING_STYLE -> ExperimentalScreenUsageEngine.calculateWellbeingStyle(
+                events = rawEvents,
+                windowStart = windowStart,
+                windowEnd = windowEnd,
+                zoneId = zoneId,
+                includeHourly = includeHourly,
+                isLiveWindow = isLiveWindow,
+                isInteractiveAtEnd = isInteractiveAtEnd,
+                isPrivatePackage = { SharedMonitoringState.isPrivatePackage(it) },
+                isExcludedFromGlobalTotal = defaultGlobalExclude
+            )
+            ScreenTimeEngineMode.STAYFREE_STYLE -> ExperimentalScreenUsageEngine.calculateStayFreeStyle(
+                events = rawEvents,
+                windowStart = windowStart,
+                windowEnd = windowEnd,
+                zoneId = zoneId,
+                includeHourly = includeHourly,
+                isLiveWindow = isLiveWindow,
+                isInteractiveAtEnd = isInteractiveAtEnd,
+                isPrivatePackage = { SharedMonitoringState.isPrivatePackage(it) },
+                isExcludedFromGlobalTotal = defaultGlobalExclude
+            )
+            ScreenTimeEngineMode.STANDARD -> calculateUsageFromEvents(
+                events = rawEvents,
+                windowStart = windowStart,
+                windowEnd = windowEnd,
+                zoneId = zoneId,
+                includeHourly = includeHourly,
+                isLiveWindow = isLiveWindow,
+                isInteractiveAtEnd = isInteractiveAtEnd,
+                isPrivatePackage = { SharedMonitoringState.isPrivatePackage(it) },
+                isExcludedFromGlobalTotal = defaultGlobalExclude
+            )
+        }
 
         val rawAppUsageMap = calculated.appUsageMap.mapValues { (it.value / 1000L) * 1000L }
             .filterValues { it > 0L }

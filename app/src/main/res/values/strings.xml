@@ -172,6 +172,8 @@
     <string name="i18n_hub_privacy_summary">Private &amp; hidden apps, accessibility mode, notification privacy</string>
     <string name="i18n_hub_data">Data Management</string>
     <string name="i18n_hub_data_summary">Backup, Restore, and Usage Sync</string>
+    <string name="i18n_hub_experimental">Experimental</string>
+    <string name="i18n_hub_experimental_summary">Alternative screen time engines and raw event cache</string>
     <string name="i18n_hub_developer">Developer</string>
     <string name="i18n_hub_developer_summary">Database Editor, Logs, Testing, and more</string>
     <string name="i18n_hub_apply_settings">Apply Settings</string>

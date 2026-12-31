@@ -55,6 +55,7 @@ data class PomodoroUiState(
     val pauseable: Boolean = true,
     val relaxedMode: Boolean = false,
     val strictLockMode: Boolean = false,
+    val faceDownOnly: Boolean = false,
     val presetsJson: String = "{}",
     val installedApps: List<AppInfo> = emptyList(),
     val searchQuery: String = "",
@@ -130,6 +131,7 @@ class PomodoroViewModel(
                         pauseable = prefs.pomodoroPauseable,
                         relaxedMode = prefs.pomodoroRelaxedMode,
                         strictLockMode = prefs.pomodoroStrictLockMode,
+                        faceDownOnly = prefs.pomodoroFaceDownOnly,
                         presetsJson = prefs.pomodoroPresets,
                         remainingBreakMillis = if (isPaused) it.remainingBreakMillis else (prefs.pomodoroBreakEndTimestamp - now).coerceAtLeast(0L),
                         remainingSessionMillis = if (isPaused) it.remainingSessionMillis else (prefs.pomodoroSessionEndTimestamp - now).coerceAtLeast(0L),
@@ -147,6 +149,7 @@ class PomodoroViewModel(
                 SharedMonitoringState.isPomodoroBreakActive = isBreak
                 SharedMonitoringState.pomodoroAllowedPackages = prefs.pomodoroAllowedPackages
                 SharedMonitoringState.pomodoroBlockAllowedApps = prefs.pomodoroBlockAllowedApps
+                com.etrisad.zenith.service.FaceDownSessionCoordinator.sync(context, userPreferencesRepository, prefs)
                 if (!installedAppsLoaded) {
                     installedAppsLoaded = true
                     loadInstalledApps()
@@ -368,6 +371,7 @@ class PomodoroViewModel(
         if (!state.isSessionActive || !state.pauseable || state.isPaused) return
         val now = System.currentTimeMillis()
         SharedMonitoringState.isPomodoroPaused = true
+        SharedMonitoringState.isPomodoroPausedByFaceDown = false
         SharedMonitoringState.pomodoroPauseTimestamp = now
         SharedMonitoringState.isPomodoroBlockingActive = false
         if (state.timerMode == PomodoroTimerMode.COUNT_UP) {
@@ -415,6 +419,7 @@ class PomodoroViewModel(
             }
             val nextPausedElapsed = if (resumeDuringBreak) frozenElapsed else PomodoroCountUp.PAUSED_ELAPSED_NONE
             SharedMonitoringState.isPomodoroPaused = false
+            SharedMonitoringState.isPomodoroPausedByFaceDown = false
             SharedMonitoringState.pomodoroPauseTimestamp = 0L
             SharedMonitoringState.pomodoroSessionStartTimestamp = newStartTs
             SharedMonitoringState.pomodoroPausedElapsedMillis = nextPausedElapsed
@@ -549,6 +554,7 @@ class PomodoroViewModel(
             SharedMonitoringState.strictLockAllowZenith = false
             SharedMonitoringState.isPomodoroBreakActive = false
             SharedMonitoringState.isPomodoroPaused = false
+            SharedMonitoringState.isPomodoroPausedByFaceDown = false
             SharedMonitoringState.pomodoroPauseTimestamp = 0L
             SharedMonitoringState.pomodoroAllowedPackages = prefs.pomodoroAllowedPackages
             SharedMonitoringState.pomodoroBlockAllowedApps = prefs.pomodoroBlockAllowedApps
@@ -649,6 +655,13 @@ class PomodoroViewModel(
             if (_uiState.value.isSessionActive) {
                 SharedMonitoringState.isPomodoroStrictLockMode = enabled && !_uiState.value.relaxedMode
             }
+        }
+    }
+
+    fun setFaceDownOnly(enabled: Boolean) {
+        viewModelScope.launch {
+            userPreferencesRepository.setPomodoroFaceDownOnly(enabled)
+            SharedMonitoringState.isPomodoroFaceDownOnly = enabled && _uiState.value.isSessionActive && !_uiState.value.isBreakActive
         }
     }
 

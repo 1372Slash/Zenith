@@ -245,6 +245,76 @@ fun BedtimeScreen(
                 }
             }
 
+            if (preferences.bedtimeFaceDownOnly) {
+                item(key = "bedtime_face_down_rest_card") {
+                    val faceDownState by com.etrisad.zenith.service.FaceDownSessionCoordinator.uiState.collectAsState()
+                    val formattedRest = remember(faceDownState.bedtimeRestMillis) {
+                        com.etrisad.zenith.util.PomodoroCountUp.formatClock(faceDownState.bedtimeRestMillis)
+                    }
+                    Column(modifier = Modifier.animateItem()) {
+                        Surface(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(24.dp),
+                            color = containerColor
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(40.dp)
+                                            .clip(CircleShape)
+                                            .background(MaterialTheme.colorScheme.secondaryContainer),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        ZenithIcon(
+                                            symbol = ZenithIcons.Smartphone,
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                                            modifier = Modifier.size(20.dp)
+                                        )
+                                    }
+                                    Column {
+                                        Text(
+                                            text = "Face-down Rest",
+                                            style = MaterialTheme.typography.titleSmall,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = MaterialTheme.colorScheme.onSurface
+                                        )
+                                        Text(
+                                            text = if (faceDownState.isBedtimeRestCounting) {
+                                                "Counting while face-down"
+                                            } else {
+                                                "Paused — place phone face-down"
+                                            },
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                }
+                                Text(
+                                    text = formattedRest,
+                                    style = MaterialTheme.typography.titleLarge.copy(
+                                        fontFeatureSettings = "tnum"
+                                    ),
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                            }
+                        }
+                        Spacer(modifier = Modifier.height(12.dp))
+                    }
+                }
+            }
+
             item(key = "usage_header") {
                 Row(
                     modifier = Modifier
@@ -645,6 +715,51 @@ fun BedtimeScreen(
                         subtitle = strings.t(StringKey.Bedtime.windDownRestrictionsDesc),
                         enabled = preferences.bedtimeWindDownEnabled,
                         onToggle = { viewModel.setBedtimeWindDownEnabled(it) },
+                        containerColor = containerColor,
+                        shape = RoundedCornerShape(8.dp)
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                }
+            }
+
+            item(key = "feature_only_when_charging") {
+                Column(modifier = Modifier.animateItem()) {
+                    FeatureCard(
+                        icon = ZenithIcons.BatteryChargingFull,
+                        title = "Only When Charging",
+                        subtitle = "Turn on bedtime mode only while plugged in during your schedule",
+                        enabled = preferences.bedtimeOnlyWhenCharging,
+                        onToggle = { viewModel.setBedtimeOnlyWhenCharging(it) },
+                        containerColor = containerColor,
+                        shape = RoundedCornerShape(8.dp)
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                }
+            }
+
+            item(key = "feature_face_down_only") {
+                Column(modifier = Modifier.animateItem()) {
+                    FeatureCard(
+                        icon = ZenithIcons.Smartphone,
+                        title = "Count Only When Face-Down",
+                        subtitle = "Count bedtime rest duration only while your phone is face-down (5s grace)",
+                        enabled = preferences.bedtimeFaceDownOnly,
+                        onToggle = { viewModel.setBedtimeFaceDownOnly(it) },
+                        containerColor = containerColor,
+                        shape = RoundedCornerShape(8.dp)
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                }
+            }
+
+            item(key = "feature_strict_lock_overlay") {
+                Column(modifier = Modifier.animateItem()) {
+                    FeatureCard(
+                        icon = ZenithIcons.Lock,
+                        title = "Full-Screen Bedtime Lock",
+                        subtitle = "Lock screen in dark Material You overlay showing only allowed apps",
+                        enabled = preferences.bedtimeStrictLockMode,
+                        onToggle = { viewModel.setBedtimeStrictLockMode(it) },
                         containerColor = containerColor,
                         shape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
                     )
