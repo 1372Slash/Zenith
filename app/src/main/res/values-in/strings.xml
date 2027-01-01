@@ -6,7 +6,6 @@
     <string name="total_screen_time_widget_description">Menampilkan total waktu layar hari ini.</string>
     <string name="remaining_target_widget_description">Menampilkan sisa waktu sebelum mencapai target waktu layar harian.</string>
     <string name="phone_free_time_widget_description">Menampilkan waktu bebas ponsel hari ini - berapa lama kamu tidak menggunakan ponsel, direset setiap hari.</string>
-
     <!-- Guided Path -->
     <string name="onboarding_next">Lanjut</string>
     <string name="onboarding_back">Kembali</string>
@@ -55,13 +54,11 @@
     <string name="onboarding_quest_title">Misi opsional · Buat batasan pertamamu</string>
     <string name="onboarding_quest_done">Sudah selesai — keren.</string>
     <string name="onboarding_quest_pending">Buat Perisai atau Target kapan pun kamu siap. Lencananya sudah jadi milikmu.</string>
-
     <string name="onboarding_chapter_first_light">Cahaya Pertama</string>
     <string name="onboarding_chapter_first_light_sub">Lihat harimu sebelum mengubahnya</string>
     <string name="onboarding_chapter_first_light_badge">Cahaya Pertama</string>
     <string name="onboarding_chapter_first_light_close">Dasbor kini milikmu. Selanjutnya: buat batasan pertamamu.</string>
     <string name="onboarding_chapter_first_light_also">Riwayat penggunaan: ketuk satu hari untuk memeriksanya.\nAplikasi teratas: tiga pengguna waktu terbesar hari ini.\nAvatarmu adalah pintu menuju level dan pencapaian.\nRiwayat mulai akurat setelah sekitar tiga hari.</string>
-
     <string name="onboarding_step_dashboard_title">Harimu, sekilas</string>
     <string name="onboarding_step_dashboard_body">Cincin ini menampilkan waktu layar hari ini dibanding targetmu. Api adalah Runtutan saat ini. Ketuk target kapan saja untuk mengubahnya.</string>
     <string name="onboarding_step_trends_title">Tiga hari menuju akurasi</string>
@@ -70,13 +67,11 @@
     <string name="onboarding_step_focus_list_body">Perisai memblokir. Target memberi hadiah. Keduanya muncul di daftar ini; ketuk salah satunya untuk membuka detail aplikasi.</string>
     <string name="onboarding_step_quick_actions_title">Pintasan kamu</string>
     <string name="onboarding_step_quick_actions_body">Waktu Tidur, Alarm, Statistik, dan Pomodoro cukup satu ketukan. Gunakan menu Atur untuk memilih pintasan yang ditampilkan.</string>
-
     <string name="onboarding_chapter_shield">Perisai</string>
     <string name="onboarding_chapter_shield_sub">Perlindungan adalah batasan, bukan hukuman</string>
     <string name="onboarding_chapter_shield_badge">Pembawa Perisai</string>
     <string name="onboarding_chapter_shield_close">Buat batasan pertamamu, sisanya akan terasa lebih mudah.</string>
     <string name="onboarding_chapter_shield_also">Tunda Aplikasi: jeda sebelum aplikasi terlindungi terbuka.\nMode Ketat menghilangkan jalan keluar mudah.\nPenggunaan darurat adalah jalan keluar yang terencana.\nKeluar otomatis menutup aplikasi saat batas tercapai.\nLewati Pembatasan melewati Jadwal namun tetap tercatat.</string>
-
     <string name="onboarding_step_focus_tabs_title">Tiga alat, satu layar</string>
     <string name="onboarding_step_focus_tabs_body">Fokus berisi Perisai, Target, dan Jadwal. Aplikasi dan Situs Web terpisah, dan tiap daftar hanya menampilkan yang kamu buat.</string>
     <string name="onboarding_step_fab_title">Satu tombol</string>
@@ -87,13 +82,11 @@
     <string name="onboarding_step_add_goal_body">Target tidak memblokir. Target memberimu hadiah karena tetap di bawah sasaran, dan menambah XP kamu.</string>
     <string name="onboarding_step_add_schedule_title">Biarkan waktu yang menentukan</string>
     <string name="onboarding_step_add_schedule_body">Jadwal mengotomatiskan jendela BLOKIR atau IZINKAN berdasarkan hari dan jam. Jadwal BLOKIR dapat mencegat notifikasi.</string>
-
     <string name="onboarding_chapter_pause">Jeda</string>
     <string name="onboarding_chapter_pause_sub">Hambatan kecil memutus autopilot</string>
     <string name="onboarding_chapter_pause_badge">Ketenangan</string>
     <string name="onboarding_chapter_pause_close">Hambatan kecil, pilihanmu sendiri.</string>
     <string name="onboarding_chapter_pause_also">Tugas QR dan NFC perlu kode atau tag yang didaftarkan lebih dulu.\nHUD Sesi mengambang menampilkan sisa waktumu.\nSekilas Penggunaan menampilkan total singkat tiap lima menit.\nPencegat Fokus Audio menjeda media saat overlay tampil.</string>
-
     <string name="onboarding_step_mindful_title">Jeda, bukan penjara</string>
     <string name="onboarding_step_mindful_body">Gerbang Reflektif menjeda setiap aplikasi di luar daftar putih, meski tanpa Perisai. Pengaturan default mengontrol jumlah pakai, darurat, dan perilaku jeda.</string>
     <string name="onboarding_step_pause_point_title">Putuskan autopilot</string>
@@ -104,13 +97,11 @@
     <string name="onboarding_step_early_kick_body">Peringatan Dini mengeluarkanmu lima menit sebelum batas, sehingga berhentinya terasa sebagai pengingat bukan kejutan.</string>
     <string name="onboarding_step_eye_care_title">Alihkan pandangan dengan sadar</string>
     <string name="onboarding_step_eye_care_body">Perawatan Mata menjalankan aturan 20-20-20 dengan overlay istirahat yang tidak bisa dilewati. Durasi kerja dan istirahat bisa kamu atur sendiri.</string>
-
     <string name="onboarding_chapter_clock">Waktu</string>
     <string name="onboarding_chapter_clock_sub">Rutinitas seharusnya berjalan tanpa menguras tekad</string>
     <string name="onboarding_chapter_clock_badge">Penjaga Waktu</string>
     <string name="onboarding_chapter_clock_close">Biarkan harimu berjalan teratur.</string>
     <string name="onboarding_chapter_clock_also">Riwayat Waktu Tidur dan persiapan tidur ada di layar Waktu Tidur.\nPomodoro menyimpan preset dan statistik sesi.\nMasa Tenggang dapat melewati tengah malam dengan kunci edit mingguan.\nProteksi Gangguan menambahkan langkah copot pemasangan dan PIN.</string>
-
     <string name="onboarding_step_bedtime_title">Akhiri hari dengan sadar</string>
     <string name="onboarding_step_bedtime_body">Waktu Tidur memblokir aplikasi yang mengganggu, membantu relaksasi, dan bisa membisukan notifikasi. Tambahkan aplikasi tepercaya ke daftar izin.</string>
     <string name="onboarding_step_pomodoro_title">Bekerja dalam ritme</string>
@@ -121,13 +112,11 @@
     <string name="onboarding_step_lockdown_body">Kunci Penuh memblokir pengeditan Perisai, Target, dan Jadwal pada jam pilihan. Mematikannya memerlukan konfirmasi sadar.</string>
     <string name="onboarding_step_alarm_title">Bangun dengan lembut</string>
     <string name="onboarding_step_alarm_body">Alarm mendukung teks-ke-suara, misi matikan alarm, volume bertahap, dan meluncurkan aplikasi bangun tidur.</string>
-
     <string name="onboarding_chapter_mirror">Cermin</string>
     <string name="onboarding_chapter_mirror_sub">Data mengubah niat menjadi umpan balik</string>
     <string name="onboarding_chapter_mirror_badge">Visioner</string>
     <string name="onboarding_chapter_mirror_close">Angka-angka ini siap kamu baca.</string>
     <string name="onboarding_chapter_mirror_also">Wawasan Notifikasi merangkum hari dan minggumu.\nNotifikasi yang dicegat menambah pencapaian.\nRingkasan mingguan dan bulanan menyimpan riwayat tanpa batas.\nDetail Aplikasi bisa mengedit, menjeda, atau menghapus Perisai maupun Target.</string>
-
     <string name="onboarding_step_donut_title">Ke mana jam-jammu pergi</string>
     <string name="onboarding_step_donut_body">Grafik donat ini membagi harimu menjadi Perisai, Target, dan Lainnya. Jam sibuk dan profil waktu ada tepat di bawahnya.</string>
     <string name="onboarding_step_heatmap_title">Gambaran jangka panjang</string>
@@ -136,13 +125,11 @@
     <string name="onboarding_step_top_apps_body">Ketuk aplikasi mana saja untuk Detail Aplikasi: grafik 21 hari dan per jam, baterai, jam sibuk, serta Perisai atau Target yang terpasang.</string>
     <string name="onboarding_step_websites_title">Situs juga dihitung</string>
     <string name="onboarding_step_websites_body">Pelacakan otomatis situs web mencatat waktu pada domain di browser yang didukung, dan Perisai situs web bekerja seperti Perisai aplikasi.</string>
-
     <string name="onboarding_chapter_summit">Puncak</string>
     <string name="onboarding_chapter_summit_sub">Identitas dan ketahanan membuatnya bertahan</string>
     <string name="onboarding_chapter_summit_badge">Kurator</string>
     <string name="onboarding_chapter_summit_close">Jadikan milikmu, lalu pertahankan.</string>
     <string name="onboarding_chapter_summit_also">Widget menaruh Runtutan dan progres fokus di layar utama.\nPrivasi menyembunyikan aplikasi dan isi notifikasi.\nPerbaikan Cerdas dan ekspor diagnostik ada di Manajemen Data.\nProteksi Gangguan dan Kunci Penuh menjaga dirimu di masa depan.</string>
-
     <string name="onboarding_step_identity_title">Bangun identitasmu</string>
     <string name="onboarding_step_identity_body">Avatar, spanduk, nama, dan bio tersimpan lokal di perangkatmu. Kartu bagikan dibuat dari data tersebut.</string>
     <string name="onboarding_step_xp_title">Diraih, bukan dibeli</string>
@@ -153,7 +140,6 @@
     <string name="onboarding_step_appearance_body">Tema, Warna Dinamis, Warna Ekspresif, font, bilah tab mengambang, dan Tampilan Overlay semuanya ada di sini.</string>
     <string name="onboarding_step_data_title">Jaga tetap aman</string>
     <string name="onboarding_step_data_body">Cadangan otomatis dan manual, pemulihan, Perbaikan Cerdas, privasi, serta profil performa. Atur cadangan sekali lalu tenang.</string>
-
     <!-- In-app UI strings (Weblate / Android XML) -->
     <string name="i18n_hub_categories">Kategori</string>
     <string name="i18n_hub_features">Fitur</string>
@@ -721,4 +707,51 @@
     <string name="i18n_widgets_no_target">TANPA TARGET</string>
     <string name="i18n_widgets_tap_to_select_app">Ketuk untuk memilih aplikasi</string>
     <string name="i18n_widgets_select_app_title">Pilih Aplikasi untuk Runtutan</string>
+    <string name="i18n_hub_protection">Perlindungan</string>
+    <string name="i18n_hub_protection_summary">Mindful Gateway, Reels Shield, Lockdown, dan Website Blocker</string>
+    <string name="i18n_hub_focus_tracking">Fokus &amp; Statistik</string>
+    <string name="i18n_hub_focus_tracking_summary">Pomodoro, Masa Tenggang, Perawatan Mata, dan Kategori Aplikasi</string>
+    <string name="i18n_hub_notifications_overlays">Peringatan &amp; HUD</string>
+    <string name="i18n_hub_notifications_overlays_summary">HUD Sesi, Gambaran Penggunaan, Pemberitahuan Status, dan Rekap</string>
+    <string name="i18n_hub_experimental">Eksperimental</string>
+    <string name="i18n_hub_experimental_summary">Mesin pengukur waktu layar alternatif dan cache peristiwa mentah</string>
+    <string name="i18n_appearance_theme_typography">Tema &amp; Tipografi</string>
+    <string name="i18n_appearance_theme_mode">Tema</string>
+    <string name="i18n_appearance_theme_system">Sistem</string>
+    <string name="i18n_appearance_theme_light">Terang</string>
+    <string name="i18n_appearance_theme_dark">Gelap</string>
+    <string name="i18n_appearance_font_style">Font</string>
+    <string name="i18n_appearance_customize_gs_flex">Kustomisasi GS Flex</string>
+    <string name="i18n_appearance_visual_effects">Efek Visual</string>
+    <string name="i18n_appearance_liquid_glass">Liquid Glass</string>
+    <string name="i18n_appearance_liquid_glass_desc">Efek kaca tembus pandang pada bilah mengambang, tombol header, FAB, dan pop-up.</string>
+    <string name="i18n_appearance_customize_glass_style">Sesuaikan Gaya Kaca</string>
+    <string name="i18n_appearance_glass_preview_section">Pratinjau</string>
+    <string name="i18n_appearance_glass_preview">Pratinjau Kaca</string>
+    <string name="i18n_appearance_glass_preview_desc">Pembaruan akan ditampilkan secara langsung saat Anda menyesuaikan kontrol di bawah ini.</string>
+    <string name="i18n_appearance_glass_reset">Reset</string>
+    <string name="i18n_appearance_glass_style_section">Kontrol Gaya</string>
+    <string name="i18n_appearance_glass_frost">Embun Kaca</string>
+    <string name="i18n_appearance_glass_frost_desc">Melembutkan apa yang terlihat dari balik kaca.</string>
+    <string name="i18n_appearance_glass_clear">Transparan</string>
+    <string name="i18n_appearance_lens_bend">Lengkungan Kaca</string>
+    <string name="i18n_appearance_lens_bend_desc">Mengontrol seberapa kuat tepi kaca melengkungkan latar belakang.</string>
+    <string name="i18n_appearance_glass_off">Mati</string>
+    <string name="i18n_appearance_color_pop">Warna Pop</string>
+    <string name="i18n_appearance_color_pop_desc">Meningkatkan kecerahan warna yang terlihat melalui permukaan kaca.</string>
+    <string name="i18n_appearance_rainbow_edge">Tepi Pelangi</string>
+    <string name="i18n_appearance_rainbow_edge_desc">Kilauan prisma halus di sepanjang tepi kaca pada Android 13+.</string>
+    <string name="i18n_appearance_customize_glow">Sesuaikan Kilauan</string>
+    <string name="i18n_appearance_glow_sheet_subtitle">Sesuaikan ukuran kilauan dan gerakan diam yang lembut</string>
+    <string name="i18n_appearance_glow_motion_paused_desc">Dijeda saat fitur Kurangi Gerakan aktif.</string>
+    <string name="i18n_appearance_interface_motion">Antarmuka &amp; Gerakan</string>
+    <string name="i18n_appearance_motion_transitions">Gerakan &amp; Transisi</string>
+    <string name="i18n_appearance_motion_sheet_subtitle">Mengontrol perilaku transisi dan kecepatan animasi</string>
+    <string name="i18n_appearance_motion_summary_system">Dikurangi oleh sistem</string>
+    <string name="i18n_appearance_motion_summary_reduced">Kurangi gerakan hidup</string>
+    <string name="i18n_appearance_reduce_motion">Kurangi Gerakan</string>
+    <string name="i18n_appearance_reduce_motion_desc">Sederhanakan transisi dan jeda gerakan dekoratif. Juga mengikuti pengaturan sistem.</string>
+    <string name="i18n_appearance_reduce_motion_system_desc">Diaktifkan oleh pengaturan aksesibilitas sistem perangkat Anda.</string>
+    <string name="i18n_appearance_animation_speed">Kecepatan Animasi</string>
+    <string name="i18n_appearance_animation_speed_desc">Material 3 Expressive spring untuk transisi dan gerakan.</string>
 </resources>
