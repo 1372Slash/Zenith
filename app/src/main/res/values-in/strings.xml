@@ -754,4 +754,27 @@
     <string name="i18n_appearance_reduce_motion_system_desc">Diaktifkan oleh pengaturan aksesibilitas sistem perangkat Anda.</string>
     <string name="i18n_appearance_animation_speed">Kecepatan Animasi</string>
     <string name="i18n_appearance_animation_speed_desc">Material 3 Expressive spring untuk transisi dan gerakan.</string>
+    <string name="i18n_appearance_speed_fast">Cepat</string>
+    <string name="i18n_appearance_speed_snappy">Tajam</string>
+    <string name="i18n_appearance_speed_default">Bawaan</string>
+    <string name="i18n_appearance_speed_relaxed">Santai</string>
+    <string name="i18n_appearance_speed_slow">Lambat</string>
+    <string name="i18n_features_live_hud_overlays">HUD &amp; Hamparan Langsung</string>
+    <string name="i18n_features_notifications_recaps">Notifikasi &amp; Ringkasan</string>
+    <string name="i18n_features_app_content_shields">Pelindung Aplikasi &amp; Konten</string>
+    <string name="i18n_features_strictness_anti_bypass">Ketegasan &amp; Anti-Pengabaian</string>
+    <string name="i18n_features_website_blocking">Pemblokiran Web</string>
+    <string name="i18n_features_focus_breaks">Fokus &amp; Istirahat</string>
+    <string name="i18n_features_usage_insights">Penggunaan &amp; Wawasan</string>
+    <string name="i18n_features_customize_hud">Sesuaikan HUD</string>
+    <string name="i18n_features_hud_preview">Pratinjau HUD</string>
+    <string name="i18n_features_hud_size">Ukuran HUD</string>
+    <string name="i18n_features_hud_size_desc">Sesuaikan ukuran tampilan timer sesi mengambang.</string>
+    <string name="i18n_features_hud_opacity">Opasitas HUD</string>
+    <string name="i18n_features_hud_opacity_desc">Sesuaikan seberapa transparan timer mengambang tetap berada di atas aplikasi.</string>
+    <string name="i18n_features_status_notification">Pemberitahuan Status</string>
+    <string name="i18n_features_status_notification_desc">Pilih apa yang ditampilkan Zenith saat pemantauan aktif.</string>
+    <string name="i18n_features_status_mode_usage">Penggunaan</string>
+    <string name="i18n_features_status_mode_focus">Fokus</string>
+    <string name="i18n_features_status_mode_default">Bawaan</string>
 </resources>
