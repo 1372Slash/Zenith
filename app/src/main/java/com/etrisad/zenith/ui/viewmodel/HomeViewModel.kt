@@ -477,6 +477,7 @@ class HomeViewModel(
                     old.homeQuickActions == new.homeQuickActions &&
                     old.showDatabaseIndicator == new.showDatabaseIndicator &&
                     old.expressiveColors == new.expressiveColors &&
+                    old.homeFocusCardStyle == new.homeFocusCardStyle &&
                     old.heroGradientBallsEnabled == new.heroGradientBallsEnabled &&
                     old.heroBallsIdleAnimationEnabled == new.heroBallsIdleAnimationEnabled &&
                     old.heroAmbientGlowScale == new.heroAmbientGlowScale &&
@@ -494,6 +495,7 @@ class HomeViewModel(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), UserPreferences())
 
     @Volatile private var allShields: List<ShieldEntity> = emptyList()
+    @Volatile private var latestLiveShields: List<ShieldEntity> = emptyList()
     @Volatile private var allHistory: List<DailyUsageEntity> = emptyList()
     @Volatile private var globalHistory: List<DailyUsageEntity> = emptyList()
     @Volatile private var dismissedUninstalledApps: Map<String, String> = emptyMap()
@@ -659,6 +661,7 @@ class HomeViewModel(
                         shields
                     }
                 }
+                latestLiveShields = liveShields
                 _uiState.update { it.copy(
                     activeShields = sortShields(liveShields.filter { it.type == FocusType.SHIELD }, it.shieldSortType),
                     activeGoals = sortShields(liveShields.filter { it.type == FocusType.GOAL }, it.goalSortType)
@@ -1376,6 +1379,7 @@ class HomeViewModel(
             allHistory.isEmpty() && globalHistory.isEmpty()
 
         UsageGraphLogBuffer.d("GRAPH_UI", "COMMIT[$refreshId]: transientEmptyGuard=$freshIsTransientlyEmpty barsLostAllData=$barsLostAllData prevBars=${prevState.dailyUsageHistory.size} newBars=${history.size} prevTotal=${prevState.totalScreenTime} newTotal=$selectedDayTotal")
+        latestLiveShields = liveShields
         _uiState.update { state -> state.copy(
             totalScreenTime      = if (freshIsTransientlyEmpty) state.totalScreenTime else selectedDayTotal,
             yesterdayScreenTime  = totalYesterday,
@@ -1594,11 +1598,19 @@ class HomeViewModel(
     }
 
     fun onShieldSortTypeChange(sortType: ShieldSortType) {
-        _uiState.update { it.copy(shieldSortType = sortType, activeShields = sortShields(it.activeShields, sortType)) }
+        val baseShields = latestLiveShields.filter { it.type == FocusType.SHIELD }
+        _uiState.update { state ->
+            val source = baseShields.ifEmpty { state.activeShields }
+            state.copy(shieldSortType = sortType, activeShields = sortShields(source, sortType))
+        }
     }
 
     fun onGoalSortTypeChange(sortType: ShieldSortType) {
-        _uiState.update { it.copy(goalSortType = sortType, activeGoals = sortShields(it.activeGoals, sortType)) }
+        val baseGoals = latestLiveShields.filter { it.type == FocusType.GOAL }
+        _uiState.update { state ->
+            val source = baseGoals.ifEmpty { state.activeGoals }
+            state.copy(goalSortType = sortType, activeGoals = sortShields(source, sortType))
+        }
     }
 
     fun onHourlySortTypeChange(sortType: HourlySortType) {
@@ -1645,7 +1657,11 @@ class HomeViewModel(
         return when (sortType) {
             ShieldSortType.ALPHABETICAL -> shields.sortedBy { it.appName.lowercase() }
             ShieldSortType.REMAINING_TIME -> shields.sortedBy {
-                if (it.timeLimitMinutes > 0) it.remainingTimeMillis.toDouble() / (it.timeLimitMinutes * 60 * 1000L) else 0.0
+                if (it.timeLimitMinutes > 0) {
+                    it.remainingTimeMillis.toDouble() / (it.timeLimitMinutes * 60 * 1000L)
+                } else if (it.maxUsesPerPeriod > 0) {
+                    (it.maxUsesPerPeriod - it.currentPeriodUses).coerceAtLeast(0).toDouble() / it.maxUsesPerPeriod
+                } else 0.0
             }
         }
     }

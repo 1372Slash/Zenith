@@ -100,6 +100,10 @@ enum class ThemeConfig {
     FOLLOW_SYSTEM, LIGHT, DARK
 }
 
+enum class HomeFocusCardStyle {
+    EXPRESSIVE_SHAPES, CLASSIC_LIST
+}
+
 enum class ScreenTimeEngineMode {
     STANDARD,
     WELLBEING_STYLE,
@@ -335,6 +339,7 @@ class UserPreferencesRepository(private val context: Context) {
         val ANIMATION_DURATION_SCALE = floatPreferencesKey("animation_duration_scale")
         val HEADER_INFO_BUTTON_ENABLED = booleanPreferencesKey("header_info_button_enabled")
         val EXPRESSIVE_COLORS = booleanPreferencesKey("expressive_colors")
+        val HOME_FOCUS_CARD_STYLE = stringPreferencesKey("home_focus_card_style")
         val HERO_GRADIENT_BALLS_ENABLED = booleanPreferencesKey("hero_gradient_balls_enabled")
         val HERO_BALLS_IDLE_ANIMATION_ENABLED = booleanPreferencesKey("hero_balls_idle_animation_enabled")
         val HERO_AMBIENT_GLOW_SCALE = floatPreferencesKey("hero_ambient_glow_scale")
@@ -714,6 +719,12 @@ val ACHIEVEMENT_BANNERS_SEEN = stringPreferencesKey("achievement_banners_seen")
             animationDurationScale = (settings[PreferencesKeys.ANIMATION_DURATION_SCALE] ?: 1.0f).coerceIn(0.5f, 2.0f),
             headerInfoButtonEnabled = settings[PreferencesKeys.HEADER_INFO_BUTTON_ENABLED] ?: true,
             expressiveColors = settings[PreferencesKeys.EXPRESSIVE_COLORS] ?: true,
+            homeFocusCardStyle = runCatching {
+                HomeFocusCardStyle.valueOf(
+                    settings[PreferencesKeys.HOME_FOCUS_CARD_STYLE]
+                        ?: HomeFocusCardStyle.EXPRESSIVE_SHAPES.name
+                )
+            }.getOrDefault(HomeFocusCardStyle.EXPRESSIVE_SHAPES),
             heroGradientBallsEnabled = settings[PreferencesKeys.HERO_GRADIENT_BALLS_ENABLED] ?: false,
             heroBallsIdleAnimationEnabled = settings[PreferencesKeys.HERO_BALLS_IDLE_ANIMATION_ENABLED] ?: true,
             heroAmbientGlowScale = settings[PreferencesKeys.HERO_AMBIENT_GLOW_SCALE] ?: 1.4f,
@@ -2024,6 +2035,12 @@ achievementBannersSeen = settings[PreferencesKeys.ACHIEVEMENT_BANNERS_SEEN] ?: "
         context.dataStore.edit { preferences -> preferences[PreferencesKeys.EXPRESSIVE_COLORS] = enabled }
     }
 
+    suspend fun setHomeFocusCardStyle(style: HomeFocusCardStyle) {
+        context.dataStore.edit { preferences ->
+            preferences[PreferencesKeys.HOME_FOCUS_CARD_STYLE] = style.name
+        }
+    }
+
     suspend fun setHeroGradientBallsEnabled(enabled: Boolean) {
         context.dataStore.edit { preferences -> preferences[PreferencesKeys.HERO_GRADIENT_BALLS_ENABLED] = enabled }
     }
@@ -3184,6 +3201,7 @@ data class UserPreferences(
     val animationDurationScale: Float = 1.0f,
     val headerInfoButtonEnabled: Boolean = true,
     val expressiveColors: Boolean = true,
+    val homeFocusCardStyle: HomeFocusCardStyle = HomeFocusCardStyle.EXPRESSIVE_SHAPES,
     val heroGradientBallsEnabled: Boolean = false,
     val heroBallsIdleAnimationEnabled: Boolean = true,
     val heroAmbientGlowScale: Float = 1.4f,

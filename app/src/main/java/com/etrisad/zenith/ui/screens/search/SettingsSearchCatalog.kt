@@ -1,6 +1,7 @@
 package com.etrisad.zenith.ui.screens.search
 
 import com.etrisad.zenith.i18n.AppStrings
+import com.etrisad.zenith.i18n.BaseStrings
 import com.etrisad.zenith.i18n.StringKey
 import com.etrisad.zenith.ui.icons.ZenithIcons
 import com.etrisad.zenith.ui.navigation.Screen
@@ -750,6 +751,26 @@ object SettingsSearchCatalog {
                     "Change the bottom navigation bar style"
                 ),
                 concepts = setOf("navigation", "theme")
+            ),
+            SearchableFeature(
+                id = "home_focus_style",
+                title = strings.t(A.homeFocusStyle),
+                subtitle = strings.t(A.homeFocusStyleDesc),
+                breadcrumb = "Settings › ${strings.t(H.appearance)} › ${strings.t(A.interfaceMotion)}",
+                section = SearchSection.APPEARANCE,
+                icon = ZenithIcons.Category,
+                destination = SearchDestination.Route(Screen.SettingsCategory.createRoute("Appearance")),
+                keywords = (
+                    strings.t(A.searchHomeFocusStyleKeywords).split(',') +
+                        BaseStrings.english(A.searchHomeFocusStyleKeywords).split(',')
+                    ).map { it.trim() }.filter { it.isNotEmpty() }.distinct(),
+                intents = listOf(
+                    strings.t(A.searchHomeFocusStyleIntent1),
+                    BaseStrings.english(A.searchHomeFocusStyleIntent1),
+                    strings.t(A.searchHomeFocusStyleIntent2),
+                    BaseStrings.english(A.searchHomeFocusStyleIntent2)
+                ).distinct(),
+                concepts = setOf("theme", "home", "focus", "shield")
             ),
             SearchableFeature(
                 id = "header_info_button",

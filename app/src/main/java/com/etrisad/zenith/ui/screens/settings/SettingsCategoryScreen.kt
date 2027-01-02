@@ -359,6 +359,7 @@ fun SettingsCategoryScreen(
                         onFontChange = { font -> coroutineScope.launch { preferencesRepository.setFontOption(font) } },
                         onDynamicColorChange = { enabled -> coroutineScope.launch { preferencesRepository.setDynamicColor(enabled) } },
                         onExpressiveColorsChange = { enabled -> coroutineScope.launch { preferencesRepository.setExpressiveColors(enabled) } },
+                        onHomeFocusCardStyleChange = { style -> coroutineScope.launch { preferencesRepository.setHomeFocusCardStyle(style) } },
                         onLiquidGlassEnabledChange = { enabled -> coroutineScope.launch { preferencesRepository.setLiquidGlassEnabled(enabled) } },
                         onFloatingTabBarEnabledChange = { enabled -> coroutineScope.launch { preferencesRepository.setFloatingTabBarEnabled(enabled) } },
                         onHeaderInfoButtonEnabledChange = { enabled -> coroutineScope.launch { preferencesRepository.setHeaderInfoButtonEnabled(enabled) } },

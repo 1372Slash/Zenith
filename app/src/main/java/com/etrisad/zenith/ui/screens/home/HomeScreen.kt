@@ -75,11 +75,13 @@ import com.etrisad.zenith.ui.components.appSharedBounds
 import com.etrisad.zenith.ui.components.appTitleSharedKey
 import com.etrisad.zenith.ui.components.UninstalledAppCard
 import com.etrisad.zenith.ui.components.focus.AppTypeTab
-import com.etrisad.zenith.ui.components.focus.ShieldSectionContent
 import com.etrisad.zenith.ui.components.focus.AccessibilityWarningCard
+import com.etrisad.zenith.ui.components.focus.isWebsiteType
 import com.etrisad.zenith.ui.components.focus.rememberAccessibilityServiceEnabled
 import com.etrisad.zenith.ui.components.focus.activeShieldSection
 import com.etrisad.zenith.ui.components.focus.activeTypeTabRow
+import com.etrisad.zenith.ui.components.ZenithToggleButtonGroup
+import com.etrisad.zenith.ui.components.ZenithToggleOption
 import com.etrisad.zenith.ui.onboarding.LocalOnboardingScroll
 import com.etrisad.zenith.ui.onboarding.LocalOnboardingTargets
 import com.etrisad.zenith.ui.onboarding.onboardingAnchor
@@ -88,7 +90,9 @@ import com.etrisad.zenith.ui.components.ZenithButtonWeighted
 import com.etrisad.zenith.ui.components.ZenithButtonType
 import com.etrisad.zenith.ui.components.ZenithGroupedButton
 import com.etrisad.zenith.ui.components.appCategoryColor
+import com.etrisad.zenith.ui.theme.LocalAnimationDurationScale
 import com.etrisad.zenith.ui.theme.LocalReduceMotion
+import com.etrisad.zenith.ui.theme.ZenithMotion
 import com.etrisad.zenith.ui.navigation.Screen
 import com.etrisad.zenith.data.local.entity.ShieldEntity
 import com.etrisad.zenith.ui.components.ShieldSortHeader
@@ -119,6 +123,7 @@ import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextAlign
 import com.etrisad.zenith.data.model.recap.RecapRange
 import com.etrisad.zenith.data.preferences.HomeQuickActionsDefaults
+import com.etrisad.zenith.data.preferences.HomeFocusCardStyle
 import com.etrisad.zenith.data.preferences.UserPreferences
 import com.etrisad.zenith.data.preferences.UserPreferencesRepository
 import com.etrisad.zenith.i18n.LocalAppStrings
@@ -251,6 +256,57 @@ fun HomeScreenContent(
             .filter { it.value > 0L }
     }
     var activeTab by remember { mutableStateOf(AppTypeTab.APPS) }
+    var isClassicTabSliding by remember { mutableStateOf(false) }
+    var classicTabSlideStartPending by remember { mutableStateOf(false) }
+    var classicTabSlideDirection by remember { mutableIntStateOf(1) }
+    val classicTabSlideProgress = remember { Animatable(1f) }
+    val classicReduceMotion = LocalReduceMotion.current
+    val classicDurationScale = LocalAnimationDurationScale.current
+
+    LaunchedEffect(activeTab) {
+        if (!isClassicTabSliding) return@LaunchedEffect
+        try {
+            if (classicReduceMotion) {
+                classicTabSlideProgress.snapTo(1f)
+                classicTabSlideStartPending = false
+            } else {
+                classicTabSlideProgress.snapTo(0f)
+                classicTabSlideStartPending = false
+                classicTabSlideProgress.animateTo(
+                    targetValue = 1f,
+                    animationSpec = tween(
+                        durationMillis = ZenithMotion.scaledDurationMillis(300, classicDurationScale),
+                        easing = FastOutSlowInEasing
+                    )
+                )
+            }
+        } finally {
+            classicTabSlideStartPending = false
+            isClassicTabSliding = false
+        }
+    }
+
+    val classicTabSlideModifier = if (isClassicTabSliding) {
+        Modifier.graphicsLayer {
+            val p = if (classicTabSlideStartPending) 0f else classicTabSlideProgress.value
+            translationX = (1f - p) * (size.width / 4f) * classicTabSlideDirection
+            alpha = p
+        }
+    } else {
+        Modifier
+    }
+
+    var focusFilterMode by remember { mutableStateOf(HomeFocusFilterMode.ALL) }
+    val hasWebsiteShield = remember(uiState.activeShields) {
+        uiState.activeShields.any { it.isWebsiteType() }
+    }
+    val hasWebsiteGoal = remember(uiState.activeGoals) {
+        uiState.activeGoals.any { it.isWebsiteType() }
+    }
+    val hasAnyWebsite = hasWebsiteShield || hasWebsiteGoal
+    val effectiveFilterMode = resolveEffectiveHomeFocusFilter(focusFilterMode, hasAnyWebsite)
+    val showAppsFilter = effectiveFilterMode != HomeFocusFilterMode.WEBSITES
+    val showWebsitesFilter = effectiveFilterMode != HomeFocusFilterMode.APPS
     val nowMillis by produceState(initialValue = System.currentTimeMillis()) {
         while (true) {
             delay(60000)
@@ -395,12 +451,12 @@ fun HomeScreenContent(
         modifier = Modifier.fillMaxSize()
     ) {
         val targetMillis = preferences.screenTimeTargetMinutes * 60 * 1000L
+        val useExpressiveFocusShapes = preferences.homeFocusCardStyle == HomeFocusCardStyle.EXPRESSIVE_SHAPES
         LazyColumn(
             state = listState,
             userScrollEnabled = !customizeState.quickEditOpen,
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = 16.dp)
                 .onGloballyPositioned { guideListTopPx = it.positionInWindow().y.roundToInt() },
             contentPadding = PaddingValues(
                 top = innerPadding.calculateTopPadding() + 16.dp,
@@ -408,43 +464,49 @@ fun HomeScreenContent(
             )
         ) {
             item(key = "usage_dashboard") {
-                UsageDashboard(
-                    totalScreenTime = uiState.totalScreenTime,
-                    globalCurrentStreak = uiState.globalCurrentStreak,
-                    screenTimeTargetMinutes = preferences.screenTimeTargetMinutes,
-                    formatDuration = formatDuration,
-                    shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp),
-                    bannerUri = bannerUri,
-                    showBanner = showBanner,
-                    heroGradientBallsEnabled = preferences.heroGradientBallsEnabled,
-                    heroBallsIdleAnimationEnabled = preferences.heroBallsIdleAnimationEnabled && !LocalReduceMotion.current && isResumed && isHeroVisible,
-                    heroAmbientGlowScale = preferences.heroAmbientGlowScale,
-                    dataDayKey = uiState.selectedDateMillis,
-                    dataReady = !uiState.isLoading,
-                    todayCategoryUsage = todayCategoryUsage
-                )
-                val today = remember { LocalDate.now() }
-                val lastDayOfMonth = today.lengthOfMonth()
-                val isInLastWeekOfMonth = today.dayOfMonth > (lastDayOfMonth - 7)
-                val currentMonthKey = remember(today) { RecapRange.monthOf(today).key }
-                val hasOpenedThisMonthRecap = preferences.recapLastOpened == currentMonthKey
-                val showRecapBanner = preferences.recapDebugForce || (isInLastWeekOfMonth && !hasOpenedThisMonthRecap)
-
-                if (showRecapBanner) {
-                    Spacer(modifier = Modifier.height(4.dp))
-                    RecapBanner(
-                        onClick = {
-                            onNavigateRoute(
-                                Screen.Recap.createRoute(AppSharedTransition.ORIGIN_HOME_RECAP)
-                            )
-                        }
+                Column(modifier = Modifier.padding(horizontal = 16.dp)) {
+                    UsageDashboard(
+                        totalScreenTime = uiState.totalScreenTime,
+                        globalCurrentStreak = uiState.globalCurrentStreak,
+                        screenTimeTargetMinutes = preferences.screenTimeTargetMinutes,
+                        formatDuration = formatDuration,
+                        shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp),
+                        bannerUri = bannerUri,
+                        showBanner = showBanner,
+                        heroGradientBallsEnabled = preferences.heroGradientBallsEnabled,
+                        heroBallsIdleAnimationEnabled = preferences.heroBallsIdleAnimationEnabled && !LocalReduceMotion.current && isResumed && isHeroVisible,
+                        heroAmbientGlowScale = preferences.heroAmbientGlowScale,
+                        dataDayKey = uiState.selectedDateMillis,
+                        dataReady = !uiState.isLoading,
+                        todayCategoryUsage = todayCategoryUsage
                     )
+                    val today = remember { LocalDate.now() }
+                    val lastDayOfMonth = today.lengthOfMonth()
+                    val isInLastWeekOfMonth = today.dayOfMonth > (lastDayOfMonth - 7)
+                    val currentMonthKey = remember(today) { RecapRange.monthOf(today).key }
+                    val hasOpenedThisMonthRecap = preferences.recapLastOpened == currentMonthKey
+                    val showRecapBanner = preferences.recapDebugForce || (isInLastWeekOfMonth && !hasOpenedThisMonthRecap)
+
+                    if (showRecapBanner) {
+                        Spacer(modifier = Modifier.height(4.dp))
+                        RecapBanner(
+                            onClick = {
+                                onNavigateRoute(
+                                    Screen.Recap.createRoute(AppSharedTransition.ORIGIN_HOME_RECAP)
+                                )
+                            }
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(4.dp))
                 }
-                Spacer(modifier = Modifier.height(4.dp))
             }
 
             item(key = "usage_trends") {
-                Box(modifier = Modifier.onboardingAnchor("home.trends")) {
+                Box(
+                    modifier = Modifier
+                        .padding(horizontal = 16.dp)
+                        .onboardingAnchor("home.trends")
+                ) {
                     UsageTrendsRow(
                         yesterdayScreenTime = uiState.yesterdayScreenTime,
                         percentageChange = uiState.percentageChange,
@@ -474,7 +536,8 @@ fun HomeScreenContent(
                 AnimatedVisibility(
                     visible = showSystemWarning || showFreshInstallWarning,
                     enter = expandVertically(animationSpec = spring(dampingRatio = Spring.DampingRatioLowBouncy, stiffness = Spring.StiffnessLow)) + fadeIn(),
-                    exit = shrinkVertically(animationSpec = spring(dampingRatio = Spring.DampingRatioLowBouncy, stiffness = Spring.StiffnessLow)) + fadeOut()
+                    exit = shrinkVertically(animationSpec = spring(dampingRatio = Spring.DampingRatioLowBouncy, stiffness = Spring.StiffnessLow)) + fadeOut(),
+                    modifier = Modifier.padding(horizontal = 16.dp)
                 ) {
                     val containerColor = if (showFreshInstallWarning) {
                         MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.8f)
@@ -529,24 +592,30 @@ fun HomeScreenContent(
             }
 
             item(key = "usage_history") {
-                UsageHistoryCard(
-                    history = uiState.dailyUsageHistory,
-                    targetMillis = targetMillis,
-                    showDatabaseIndicator = preferences.showDatabaseIndicator,
-                    selectedDateMillis = uiState.selectedDateMillis,
-                    formatDuration = formatDuration,
-                    onDaySelected = { usage ->
-                        onDaySelected(usage?.date)
-                    },
-                    olderWeekLoader = olderWeekLoader,
-                    loaderKey = "global",
-                    shape = RoundedCornerShape(8.dp)
-                )
+                Box(modifier = Modifier.padding(horizontal = 16.dp)) {
+                    UsageHistoryCard(
+                        history = uiState.dailyUsageHistory,
+                        targetMillis = targetMillis,
+                        showDatabaseIndicator = preferences.showDatabaseIndicator,
+                        selectedDateMillis = uiState.selectedDateMillis,
+                        formatDuration = formatDuration,
+                        onDaySelected = { usage ->
+                            onDaySelected(usage?.date)
+                        },
+                        olderWeekLoader = olderWeekLoader,
+                        loaderKey = "global",
+                        shape = RoundedCornerShape(8.dp)
+                    )
+                }
                 Spacer(modifier = Modifier.height(4.dp))
             }
 
             item(key = "top_apps") {
-                Box(modifier = Modifier.onboardingAnchor("home.top_apps")) {
+                Box(
+                    modifier = Modifier
+                        .padding(horizontal = 16.dp)
+                        .onboardingAnchor("home.top_apps")
+                ) {
                     TopAppsSection(
                         topApps = uiState.topApps,
                         formatDuration = formatDuration,
@@ -568,7 +637,11 @@ fun HomeScreenContent(
             }
 
             item(key = "quick_actions") {
-                Box(modifier = Modifier.onboardingAnchor("home.quick_actions")) {
+                Box(
+                    modifier = Modifier
+                        .padding(horizontal = 16.dp)
+                        .onboardingAnchor("home.quick_actions")
+                ) {
                 AnimatedContent(
                     targetState = customizeState.quickEditOpen,
                     transitionSpec = {
@@ -619,172 +692,215 @@ fun HomeScreenContent(
                 Spacer(modifier = Modifier.height(16.dp))
             }
 
-            activeTypeTabRow(tabValue = activeTab, onTabChange = { activeTab = it })
+            if (useExpressiveFocusShapes) {
+                item(key = "home_focus_filter") {
+                    val showWebsiteA11yBanner = !isAccessibilityEnabled && hasAnyWebsite
 
-            activeShieldSection(
-                key = "goals",
-                title = strings.t(StringKey.Home.activeGoals),
-                shields = uiState.activeGoals,
-                sortType = uiState.goalSortType,
-                onSortTypeChange = onGoalSortTypeChange,
-                tabValue = activeTab,
-                isHomeScreen = true,
-                onClick = onAppClick,
-                sharedOrigin = AppSharedTransition.ORIGIN_HOME,
-                nowMillis = nowMillis,
-                uninstalledPackages = uiState.uninstalledShieldPackageNames,
-                onDeleteShield = onDeleteShield,
-                onDismissUninstalled = onDismissUninstalled,
-                showHeader = true
-            )
-
-            item { Spacer(modifier = Modifier.height(24.dp)) }
-
-            item(key = "shields_header") {
-                ShieldSortHeader(
-                    title = strings.t(StringKey.Home.activeShields),
-                    currentSortType = uiState.shieldSortType,
-                    onSortTypeChange = onShieldSortTypeChange
-                )
-                Spacer(modifier = Modifier.height(8.dp))
-            }
-
-            if (preferences.incentiveLockEnabled && !preferences.incentiveLockGoalsMetToday) {
-                item(key = "incentive_lock") {
-                    Card(
+                    Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(bottom = 16.dp),
-                        shape = RoundedCornerShape(24.dp),
-                        colors = CardDefaults.cardColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
-                        )
+                            .padding(horizontal = 16.dp)
                     ) {
-                        val tierLabel = when {
-                            uiState.incentiveProgress < 0.25f -> strings.t(StringKey.Home.incentiveLocked)
-                            uiState.incentiveProgress < 0.5f -> strings.t(StringKey.Home.incentiveLimited)
-                            uiState.incentiveProgress < 0.75f -> strings.t(StringKey.Home.incentiveModerate)
-                            else -> strings.t(StringKey.Home.incentiveAlmost)
-                        }
-                        val animatedProgress by animateFloatAsState(
-                            targetValue = uiState.incentiveProgress,
-                            animationSpec = spring(dampingRatio = 0.5f, stiffness = 100f),
-                            label = "IncentiveProgress"
-                        )
-                        val percentage = (uiState.incentiveProgress * 100).toInt()
-                        Column(modifier = Modifier.padding(16.dp)) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(48.dp)
-                                        .background(MaterialTheme.colorScheme.tertiaryContainer, CircleShape),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Box(
-                                        modifier = Modifier.matchParentSize(),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        ZenithIcon(
-                                            symbol = ZenithIcons.Lock,
-                                            contentDescription = null,
-                                            tint = MaterialTheme.colorScheme.onTertiaryContainer,
-                                            modifier = Modifier.size(24.dp),
-                                            filled = true
-                                        )
-                                    }
-                                if (uiState.incentiveTier.bonusUses < Int.MAX_VALUE) {
-                                    val total = uiState.incentiveTier.bonusUses
-                                    Surface(
-                                        shape = RoundedCornerShape(8.dp),
-                                        color = if (uiState.bonusUsesLeft > 0) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.surfaceVariant,
-                                        tonalElevation = 2.dp,
-                                        shadowElevation = 2.dp,
-                                        modifier = Modifier
-                                            .align(Alignment.BottomCenter)
-                                            .offset(y = 3.dp)
-                                    ) {
-                                        Row(
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.dp)
-                                        ) {
-                                            ZenithIcon(
-                                                symbol = ZenithIcons.Timer,
-                                                contentDescription = strings.t(StringKey.Home.bonus),
-                                                modifier = Modifier.size(10.dp),
-                                                tint = if (uiState.bonusUsesLeft > 0) MaterialTheme.colorScheme.onTertiary else MaterialTheme.colorScheme.onSurfaceVariant,
-                                                filled = uiState.bonusUsesLeft > 0
-                                            )
-                                            Text(
-                                                text = "${uiState.bonusUsesLeft}/$total",
-                                                style = MaterialTheme.typography.labelSmall,
-                                                fontSize = 8.sp,
-                                                fontWeight = FontWeight.Bold,
-                                                color = if (uiState.bonusUsesLeft > 0) MaterialTheme.colorScheme.onTertiary else MaterialTheme.colorScheme.onSurfaceVariant,
-                                                modifier = Modifier.padding(start = 2.dp)
-                                            )
-                                        }
-                                    }
-                                }
-                                }
-                                Spacer(modifier = Modifier.width(16.dp))
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        text = strings.t(StringKey.Home.shieldsTier, tierLabel),
-                                        style = MaterialTheme.typography.titleSmall,
-                                        fontWeight = FontWeight.Bold,
-                                        color = MaterialTheme.colorScheme.onSurface
-                                    )
-                                    Text(
-                                        text = strings.t(StringKey.Home.shieldsHint),
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Text(
-                                    text = "$percentage%",
-                                    style = MaterialTheme.typography.labelLarge,
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                        AnimatedVisibility(
+                            visible = showWebsiteA11yBanner,
+                            enter = expandVertically(
+                                animationSpec = spring(
+                                    dampingRatio = Spring.DampingRatioLowBouncy,
+                                    stiffness = Spring.StiffnessLow
                                 )
+                            ) + fadeIn(),
+                            exit = shrinkVertically(
+                                animationSpec = spring(
+                                    dampingRatio = Spring.DampingRatioLowBouncy,
+                                    stiffness = Spring.StiffnessLow
+                                )
+                            ) + fadeOut()
+                        ) {
+                            val compactMessage = when {
+                                hasWebsiteShield && hasWebsiteGoal -> strings.t(StringKey.Home.webA11yBothCompact)
+                                hasWebsiteShield -> strings.t(StringKey.Home.webA11yShieldCompact)
+                                else -> strings.t(StringKey.Home.webA11yGoalCompact)
                             }
-                            Spacer(modifier = Modifier.height(12.dp))
-                            LinearWavyProgressIndicator(
-                                progress = { animatedProgress },
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(10.dp),
-                                color = MaterialTheme.colorScheme.tertiary,
-                                trackColor = MaterialTheme.colorScheme.surfaceVariant
+                            Column {
+                                CompactWebsiteAccessibilityBanner(
+                                    message = compactMessage,
+                                    actionLabel = strings.t(StringKey.Home.enable)
+                                )
+                                Spacer(modifier = Modifier.height(10.dp))
+                            }
+                        }
+
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .onboardingAnchor("home.focus_list"),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            if (hasAnyWebsite) {
+                                HomeFocusFilterChip(
+                                    selected = effectiveFilterMode,
+                                    onSelect = { focusFilterMode = it }
+                                )
+                            } else {
+                                Spacer(modifier = Modifier.weight(1f))
+                            }
+                            ZenithToggleButtonGroup(
+                                modifier = Modifier.width(104.dp),
+                                size = ZenithButtonSize.Medium,
+                                options = listOf(
+                                    ZenithToggleOption(icon = ZenithIcons.SortByAlpha),
+                                    ZenithToggleOption(icon = ZenithIcons.Timer)
+                                ),
+                                selectedIndices = setOf(
+                                    if (uiState.shieldSortType == ShieldSortType.ALPHABETICAL) 0 else 1
+                                ),
+                                onToggle = { index ->
+                                    val sort = if (index == 0) {
+                                        ShieldSortType.ALPHABETICAL
+                                    } else {
+                                        ShieldSortType.REMAINING_TIME
+                                    }
+                                    onShieldSortTypeChange(sort)
+                                    onGoalSortTypeChange(sort)
+                                }
                             )
                         }
+                        Spacer(modifier = Modifier.height(6.dp))
                     }
                 }
-            }
+                if (preferences.incentiveLockEnabled && !preferences.incentiveLockGoalsMetToday) {
+                    item(key = "incentive_lock") {
+                        HomeIncentiveLockCard(
+                            uiState = uiState,
+                            modifier = Modifier
+                                .padding(horizontal = 16.dp)
+                                .padding(bottom = 16.dp)
+                        )
+                    }
+                }
 
-            if (activeTab == AppTypeTab.WEBSITES && !isAccessibilityEnabled) {
-                item(key = "accessibility_warning") {
-                    AccessibilityWarningCard()
+                homeFocusLiquidSection(
+                    key = "unified_focus",
+                    title = strings.t(StringKey.Home.activeFocus),
+                    shields = uiState.activeGoals + uiState.activeShields,
+                    sortType = uiState.shieldSortType,
+                    onSortTypeChange = { sort ->
+                        onShieldSortTypeChange(sort)
+                        onGoalSortTypeChange(sort)
+                    },
+                    includeApps = showAppsFilter,
+                    includeWebsites = showWebsitesFilter,
+                    onClick = onAppClick,
+                    sharedOrigin = AppSharedTransition.ORIGIN_HOME,
+                    nowMillis = nowMillis,
+                    uninstalledPackages = uiState.uninstalledShieldPackageNames,
+                    onDeleteShield = onDeleteShield,
+                    onDismissUninstalled = onDismissUninstalled,
+                    showHeader = false,
+                    showTypeBadge = true,
+                    toneStartOffset = 0
+                )
+            } else {
+                activeTypeTabRow(
+                    tabValue = activeTab,
+                    onTabChange = { newTab ->
+                        if (newTab != activeTab) {
+                            classicTabSlideDirection = if (newTab.ordinal > activeTab.ordinal) 1 else -1
+                            if (!classicReduceMotion) {
+                                classicTabSlideStartPending = true
+                                isClassicTabSliding = true
+                            }
+                            activeTab = newTab
+                        }
+                    },
+                    horizontalPadding = 16.dp
+                )
+
+                activeShieldSection(
+                    key = "goals",
+                    title = strings.t(StringKey.Home.activeGoals),
+                    shields = uiState.activeGoals,
+                    sortType = uiState.goalSortType,
+                    onSortTypeChange = onGoalSortTypeChange,
+                    tabValue = activeTab,
+                    isHomeScreen = true,
+                    onClick = onAppClick,
+                    sharedOrigin = AppSharedTransition.ORIGIN_HOME,
+                    nowMillis = nowMillis,
+                    uninstalledPackages = uiState.uninstalledShieldPackageNames,
+                    onDeleteShield = onDeleteShield,
+                    onDismissUninstalled = onDismissUninstalled,
+                    showHeader = true,
+                    horizontalPadding = 16.dp,
+                    itemModifier = classicTabSlideModifier,
+                    suppressItemFade = isClassicTabSliding
+                )
+
+                item(key = "classic_shields_spacer") {
+                    Spacer(modifier = Modifier.height(24.dp))
+                }
+
+                item(key = "shields_header") {
+                    Box(
+                        modifier = Modifier
+                            .padding(horizontal = 16.dp)
+                            .then(classicTabSlideModifier)
+                    ) {
+                        ShieldSortHeader(
+                            title = strings.t(StringKey.Home.activeShields),
+                            currentSortType = uiState.shieldSortType,
+                            onSortTypeChange = onShieldSortTypeChange
+                        )
+                    }
                     Spacer(modifier = Modifier.height(8.dp))
                 }
-            }
 
-            activeShieldSection(
-                key = "shields",
-                title = strings.t(StringKey.Home.shields),
-                shields = uiState.activeShields,
-                sortType = uiState.shieldSortType,
-                onSortTypeChange = onShieldSortTypeChange,
-                tabValue = activeTab,
-                isHomeScreen = true,
-                onClick = onAppClick,
-                sharedOrigin = AppSharedTransition.ORIGIN_HOME,
-                nowMillis = nowMillis,
-                uninstalledPackages = uiState.uninstalledShieldPackageNames,
-                onDeleteShield = onDeleteShield,
-                onDismissUninstalled = onDismissUninstalled,
-                showHeader = false
-            )
+                if (preferences.incentiveLockEnabled && !preferences.incentiveLockGoalsMetToday) {
+                    item(key = "incentive_lock") {
+                        HomeIncentiveLockCard(
+                            uiState = uiState,
+                            modifier = Modifier
+                                .padding(horizontal = 16.dp)
+                                .padding(bottom = 16.dp)
+                                .then(classicTabSlideModifier)
+                        )
+                    }
+                }
+
+                if (activeTab == AppTypeTab.WEBSITES && !isAccessibilityEnabled) {
+                    item(key = "accessibility_warning") {
+                        Box(
+                            modifier = Modifier
+                                .padding(horizontal = 16.dp)
+                                .then(classicTabSlideModifier)
+                        ) {
+                            AccessibilityWarningCard()
+                        }
+                        Spacer(modifier = Modifier.height(8.dp))
+                    }
+                }
+
+                activeShieldSection(
+                    key = "shields",
+                    title = strings.t(StringKey.Home.shields),
+                    shields = uiState.activeShields,
+                    sortType = uiState.shieldSortType,
+                    onSortTypeChange = onShieldSortTypeChange,
+                    tabValue = activeTab,
+                    isHomeScreen = true,
+                    onClick = onAppClick,
+                    sharedOrigin = AppSharedTransition.ORIGIN_HOME,
+                    nowMillis = nowMillis,
+                    uninstalledPackages = uiState.uninstalledShieldPackageNames,
+                    onDeleteShield = onDeleteShield,
+                    onDismissUninstalled = onDismissUninstalled,
+                    showHeader = false,
+                    horizontalPadding = 16.dp,
+                    itemModifier = classicTabSlideModifier,
+                    suppressItemFade = isClassicTabSliding
+                )
+            }
         }
     }
 
@@ -856,6 +972,121 @@ fun HomeScreenContent(
             },
             onBlockOnTargetReachedChange = onSetBlockAppsOnTargetReached
         )
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun HomeIncentiveLockCard(
+    uiState: HomeUiState,
+    modifier: Modifier = Modifier
+) {
+    val strings = LocalAppStrings.current
+    Card(
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(24.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
+        )
+    ) {
+        val tierLabel = when {
+            uiState.incentiveProgress < 0.25f -> strings.t(StringKey.Home.incentiveLocked)
+            uiState.incentiveProgress < 0.5f -> strings.t(StringKey.Home.incentiveLimited)
+            uiState.incentiveProgress < 0.75f -> strings.t(StringKey.Home.incentiveModerate)
+            else -> strings.t(StringKey.Home.incentiveAlmost)
+        }
+        val animatedProgress by animateFloatAsState(
+            targetValue = uiState.incentiveProgress,
+            animationSpec = spring(dampingRatio = 0.5f, stiffness = 100f),
+            label = "IncentiveProgress"
+        )
+        val percentage = (uiState.incentiveProgress * 100).toInt()
+        Column(modifier = Modifier.padding(16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    modifier = Modifier
+                        .size(48.dp)
+                        .background(MaterialTheme.colorScheme.tertiaryContainer, CircleShape),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Box(
+                        modifier = Modifier.matchParentSize(),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        ZenithIcon(
+                            symbol = ZenithIcons.Lock,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onTertiaryContainer,
+                            modifier = Modifier.size(24.dp),
+                            filled = true
+                        )
+                    }
+                    if (uiState.incentiveTier.bonusUses < Int.MAX_VALUE) {
+                        val total = uiState.incentiveTier.bonusUses
+                        Surface(
+                            shape = RoundedCornerShape(8.dp),
+                            color = if (uiState.bonusUsesLeft > 0) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.surfaceVariant,
+                            tonalElevation = 2.dp,
+                            shadowElevation = 2.dp,
+                            modifier = Modifier
+                                .align(Alignment.BottomCenter)
+                                .offset(y = 3.dp)
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.dp)
+                            ) {
+                                ZenithIcon(
+                                    symbol = ZenithIcons.Timer,
+                                    contentDescription = strings.t(StringKey.Home.bonus),
+                                    modifier = Modifier.size(10.dp),
+                                    tint = if (uiState.bonusUsesLeft > 0) MaterialTheme.colorScheme.onTertiary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    filled = uiState.bonusUsesLeft > 0
+                                )
+                                Text(
+                                    text = "${uiState.bonusUsesLeft}/$total",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontSize = 8.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = if (uiState.bonusUsesLeft > 0) MaterialTheme.colorScheme.onTertiary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.padding(start = 2.dp)
+                                )
+                            }
+                        }
+                    }
+                }
+                Spacer(modifier = Modifier.width(16.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = strings.t(StringKey.Home.shieldsTier, tierLabel),
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Text(
+                        text = strings.t(StringKey.Home.shieldsHint),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = "$percentage%",
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            Spacer(modifier = Modifier.height(12.dp))
+            LinearWavyProgressIndicator(
+                progress = { animatedProgress },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(10.dp),
+                color = MaterialTheme.colorScheme.tertiary,
+                trackColor = MaterialTheme.colorScheme.surfaceVariant
+            )
+        }
     }
 }
 

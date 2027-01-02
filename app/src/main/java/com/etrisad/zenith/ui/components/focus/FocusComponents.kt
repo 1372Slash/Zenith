@@ -856,7 +856,12 @@ fun rememberAccessibilityServiceEnabled(): Boolean {
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun AccessibilityWarningCard(modifier: Modifier = Modifier) {
+fun AccessibilityWarningCard(
+    modifier: Modifier = Modifier,
+    title: String = "Accessibility Required",
+    description: String = "Website blocking requires the Accessibility Service to be enabled.",
+    actionLabel: String = "Enable"
+) {
     val context = LocalContext.current
     Surface(
         onClick = {
@@ -872,14 +877,14 @@ fun AccessibilityWarningCard(modifier: Modifier = Modifier) {
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = 64.dp)
-                .padding(horizontal = 16.dp, vertical = 12.dp),
+                .padding(horizontal = 16.dp, vertical = 14.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Box(
                 modifier = Modifier
                     .size(40.dp)
                     .background(
-                        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                        MaterialTheme.colorScheme.primaryContainer,
                         CircleShape
                     ),
                 contentAlignment = Alignment.Center
@@ -888,7 +893,7 @@ fun AccessibilityWarningCard(modifier: Modifier = Modifier) {
                     symbol = ZenithIcons.AccessibilityNew,
                     contentDescription = null,
                     modifier = Modifier.size(20.dp),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    tint = MaterialTheme.colorScheme.onPrimaryContainer
                 )
             }
 
@@ -899,26 +904,26 @@ fun AccessibilityWarningCard(modifier: Modifier = Modifier) {
                 verticalArrangement = Arrangement.Center
             ) {
                 Text(
-                    text = "Accessibility Required",
+                    text = title,
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = MaterialTheme.colorScheme.onSurface
                 )
                 Text(
-                    text = "Website blocking requires the Accessibility Service to be enabled.",
+                    text = description,
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
 
-            Spacer(modifier = Modifier.width(16.dp))
+            Spacer(modifier = Modifier.width(12.dp))
 
             Surface(
                 color = MaterialTheme.colorScheme.primary,
                 shape = CircleShape
             ) {
                 Text(
-                    text = "Enable",
+                    text = actionLabel,
                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
                     color = MaterialTheme.colorScheme.onPrimary,
                     fontWeight = FontWeight.Bold,

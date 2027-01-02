@@ -76,6 +76,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.SubcomposeAsyncImage
@@ -886,7 +887,10 @@ fun LazyListScope.activeShieldSection(
     onEditShield: (ShieldEntity) -> Unit = {},
     onLongClick: (String) -> Unit = {},
     onToggleSelection: (String) -> Unit = {},
-    showHeader: Boolean = true
+    showHeader: Boolean = true,
+    horizontalPadding: Dp = 0.dp,
+    itemModifier: Modifier = Modifier,
+    suppressItemFade: Boolean = false
 ) {
     val filteredShields = shields.filter { shield ->
         if (tabValue == AppTypeTab.APPS) !shield.isWebsiteType() else shield.isWebsiteType()
@@ -894,7 +898,13 @@ fun LazyListScope.activeShieldSection(
 
     if (showHeader) {
         item(key = "${key}_header") {
-            ShieldSortHeader(title = title, currentSortType = sortType, onSortTypeChange = onSortTypeChange)
+            Box(
+                modifier = Modifier
+                    .padding(horizontal = horizontalPadding)
+                    .then(itemModifier)
+            ) {
+                ShieldSortHeader(title = title, currentSortType = sortType, onSortTypeChange = onSortTypeChange)
+            }
             Spacer(modifier = Modifier.height(8.dp))
         }
     }
@@ -902,7 +912,10 @@ fun LazyListScope.activeShieldSection(
     if (filteredShields.isEmpty()) {
         item(key = "${key}_empty") {
             Card(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = horizontalPadding)
+                    .then(itemModifier),
                 shape = RoundedCornerShape(24.dp),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
             ) {
@@ -925,11 +938,14 @@ fun LazyListScope.activeShieldSection(
             }
 
             Column(
-                modifier = Modifier.animateItem(
-                    fadeInSpec = spring(stiffness = Spring.StiffnessLow),
-                    fadeOutSpec = spring(stiffness = Spring.StiffnessLow),
-                    placementSpec = spring(dampingRatio = 0.8f, stiffness = Spring.StiffnessLow)
-                )
+                modifier = Modifier
+                    .padding(horizontal = horizontalPadding)
+                    .animateItem(
+                        fadeInSpec = if (suppressItemFade) null else spring(stiffness = Spring.StiffnessLow),
+                        fadeOutSpec = if (suppressItemFade) null else spring(stiffness = Spring.StiffnessLow),
+                        placementSpec = spring(dampingRatio = 0.8f, stiffness = Spring.StiffnessLow)
+                    )
+                    .then(itemModifier)
             ) {
                 if (isHomeScreen) {
                     ActiveShieldCard(
@@ -938,6 +954,7 @@ fun LazyListScope.activeShieldSection(
                         isHomeScreen = true,
                         onClick = onClick,
                         sharedOrigin = sharedOrigin,
+                        nowMillis = nowMillis,
                         isFirst = isFirst,
                         isLast = isLast,
                         isSingle = isSingle
@@ -1091,11 +1108,14 @@ fun LazyListScope.activeScheduleSection(
 
 fun LazyListScope.activeTypeTabRow(
     tabValue: AppTypeTab,
-    onTabChange: (AppTypeTab) -> Unit
+    onTabChange: (AppTypeTab) -> Unit,
+    horizontalPadding: Dp = 0.dp
 ) {
     item(key = "global_tab") {
         androidx.compose.foundation.layout.Box(
-            modifier = Modifier.onboardingAnchor("home.focus_list")
+            modifier = Modifier
+                .padding(horizontal = horizontalPadding)
+                .onboardingAnchor("home.focus_list")
         ) {
             AppTypeTabRow(selectedTab = tabValue, onTabChange = onTabChange)
         }
@@ -1113,6 +1133,7 @@ fun ShieldSectionContent(
     isHomeScreen: Boolean,
     onClick: (AppClickTarget) -> Unit,
     sharedOrigin: String? = null,
+    nowMillis: Long = System.currentTimeMillis(),
     uninstalledPackages: Set<String> = emptySet(),
     onDeleteShield: (ShieldEntity) -> Unit = {},
     onDismissUninstalled: (String) -> Unit = {},
@@ -1137,44 +1158,40 @@ fun ShieldSectionContent(
                 EmptyFocusMessage(message = "No active $title. Go to Focus to add one!")
             }
         } else {
-            filteredShields.forEachIndexed { index, shield ->
-                val shape = when {
-                    filteredShields.size == 1 -> RoundedCornerShape(24.dp)
-                    index == 0 -> RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
-                    index == filteredShields.size - 1 -> RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
-                    else -> RoundedCornerShape(8.dp)
-                }
+            Column {
+                filteredShields.forEachIndexed { index, shield ->
+                    val shape = when {
+                        filteredShields.size == 1 -> RoundedCornerShape(24.dp)
+                        index == 0 -> RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
+                        index == filteredShields.size - 1 -> RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
+                        else -> RoundedCornerShape(8.dp)
+                    }
 
-                AnimatedVisibility(
-                    visible = true,
-                    enter = fadeIn(animationSpec = spring(stiffness = Spring.StiffnessLow)) +
-                            scaleIn(initialScale = 0.92f, animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy)),
-                    exit = fadeOut(animationSpec = spring(stiffness = Spring.StiffnessLow)) +
-                            scaleOut(targetScale = 0.92f, animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy))
-                ) {
-                    Column {
-                        if (isHomeScreen) {
-                            ActiveShieldCard(
-                                shield = shield,
-                                shape = shape,
-                                isHomeScreen = true,
-                                onClick = onClick,
-                                sharedOrigin = sharedOrigin
-                            )
-                        }
+                    if (isHomeScreen) {
+                        ActiveShieldCard(
+                            shield = shield,
+                            shape = shape,
+                            isHomeScreen = true,
+                            onClick = onClick,
+                            sharedOrigin = sharedOrigin,
+                            nowMillis = nowMillis,
+                            isFirst = index == 0,
+                            isLast = index == filteredShields.size - 1,
+                            isSingle = filteredShields.size == 1
+                        )
+                    }
 
-                        if (shield.packageName in uninstalledPackages) {
-                            Spacer(modifier = Modifier.height(4.dp))
-                            UninstalledAppCard(
-                                appName = shield.appName,
-                                onDelete = { onDeleteShield(shield) },
-                                onDismissToday = { onDismissUninstalled(shield.packageName) }
-                            )
-                        }
+                    if (shield.packageName in uninstalledPackages) {
+                        Spacer(modifier = Modifier.height(4.dp))
+                        UninstalledAppCard(
+                            appName = shield.appName,
+                            onDelete = { onDeleteShield(shield) },
+                            onDismissToday = { onDismissUninstalled(shield.packageName) }
+                        )
+                    }
 
-                        if (index < filteredShields.size - 1) {
-                            Spacer(modifier = Modifier.height(4.dp))
-                        }
+                    if (index < filteredShields.size - 1) {
+                        Spacer(modifier = Modifier.height(4.dp))
                     }
                 }
             }

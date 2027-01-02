@@ -66,8 +66,12 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.etrisad.zenith.data.preferences.FontOption
+import com.etrisad.zenith.data.preferences.HomeFocusCardStyle
 import com.etrisad.zenith.data.preferences.ThemeConfig
 import com.etrisad.zenith.data.preferences.UserPreferences
+import com.etrisad.zenith.ui.components.drawExpressiveWaveFill
+import com.etrisad.zenith.ui.components.expressiveLiquidPaletteFor
+import com.etrisad.zenith.ui.components.resolveExpressiveShape
 import com.etrisad.zenith.i18n.AppStrings
 import com.etrisad.zenith.i18n.LocalAppStrings
 import com.etrisad.zenith.i18n.StringKey
@@ -97,6 +101,7 @@ fun AppearanceSettings(
     onFontChange: (FontOption) -> Unit,
     onDynamicColorChange: (Boolean) -> Unit,
     onExpressiveColorsChange: (Boolean) -> Unit,
+    onHomeFocusCardStyleChange: (HomeFocusCardStyle) -> Unit = {},
     onLiquidGlassEnabledChange: (Boolean) -> Unit = {},
     onHeroGradientBallsChange: (Boolean) -> Unit,
     onHeroBallsIdleAnimationChange: (Boolean) -> Unit = {},
@@ -224,13 +229,20 @@ fun AppearanceSettings(
         Spacer(modifier = Modifier.height(16.dp))
         PreferenceCategory(title = strings.t(StringKey.Appearance.interfaceMotion))
 
+        HomeFocusStyleSelector(
+            selectedStyle = preferences.homeFocusCardStyle,
+            onStyleChange = onHomeFocusCardStyleChange,
+            shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
+        )
+
+        Spacer(modifier = Modifier.height(4.dp))
         SettingsToggle(
             title = strings.t(StringKey.Appearance.floatingTabBar),
             description = strings.t(StringKey.Appearance.floatingTabBarDesc),
             checked = preferences.floatingTabBarEnabled,
             onCheckedChange = onFloatingTabBarEnabledChange,
             icon = ZenithIcons.Flaky,
-            shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
+            shape = RoundedCornerShape(8.dp)
         )
 
         Spacer(modifier = Modifier.height(4.dp))
@@ -295,6 +307,235 @@ fun AppearanceSettings(
                 )
             }
         )
+    }
+}
+
+@Composable
+private fun HomeFocusStyleSelector(
+    selectedStyle: HomeFocusCardStyle,
+    onStyleChange: (HomeFocusCardStyle) -> Unit,
+    shape: Shape
+) {
+    val strings = LocalAppStrings.current
+    val colorScheme = MaterialTheme.colorScheme
+    val options = listOf(
+        HomeFocusCardStyle.EXPRESSIVE_SHAPES to strings.t(StringKey.Appearance.homeFocusStyleExpressive),
+        HomeFocusCardStyle.CLASSIC_LIST to strings.t(StringKey.Appearance.homeFocusStyleClassic)
+    )
+    val selectedIndex = options.indexOfFirst { it.first == selectedStyle }.coerceAtLeast(0)
+
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = shape,
+        colors = CardDefaults.cardColors(
+            containerColor = colorScheme.surfaceContainerLow
+        )
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(40.dp)
+                        .background(colorScheme.primaryContainer, CircleShape),
+                    contentAlignment = Alignment.Center
+                ) {
+                    ZenithIcon(
+                        symbol = ZenithIcons.Category,
+                        contentDescription = null,
+                        tint = colorScheme.onPrimaryContainer,
+                        modifier = Modifier.size(20.dp),
+                        filled = selectedStyle == HomeFocusCardStyle.EXPRESSIVE_SHAPES
+                    )
+                }
+                Spacer(modifier = Modifier.width(16.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = strings.t(StringKey.Appearance.homeFocusStyle),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = colorScheme.onSurface
+                    )
+                    Text(
+                        text = strings.t(StringKey.Appearance.homeFocusStyleDesc),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(14.dp))
+
+            Surface(
+                shape = RoundedCornerShape(20.dp),
+                color = colorScheme.surface,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                AnimatedContent(
+                    targetState = selectedStyle,
+                    transitionSpec = {
+                        (fadeIn(animationSpec = spring(stiffness = Spring.StiffnessMediumLow)) +
+                            scaleIn(initialScale = 0.96f)).togetherWith(
+                            fadeOut(animationSpec = spring(stiffness = Spring.StiffnessMediumLow)) +
+                                scaleOut(targetScale = 0.96f)
+                        )
+                    },
+                    label = "HomeFocusStylePreview",
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 14.dp, vertical = 12.dp)
+                ) { style ->
+                    if (style == HomeFocusCardStyle.EXPRESSIVE_SHAPES) {
+                        val previewRows = listOf(
+                            listOf(
+                                Triple(0, 0.72f, "45m"),
+                                Triple(1, 0.48f, "25m"),
+                                Triple(5, 0.88f, "1h")
+                            ),
+                            listOf(
+                                Triple(4, 0.62f, "15m"),
+                                Triple(6, 0.34f, "3/5")
+                            ),
+                            listOf(
+                                Triple(2, 0.55f, "20m"),
+                                Triple(3, 0.80f, "50m"),
+                                Triple(7, 0.42f, "12m")
+                            )
+                        )
+                        Column(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            previewRows.forEachIndexed { rowIdx, rowItems ->
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    rowItems.forEachIndexed { colIdx, (shapeIdx, fill, label) ->
+                                        val palette = expressiveLiquidPaletteFor(colIdx + rowIdx * 2, colorScheme)
+                                        val previewShape = resolveExpressiveShape(shapeIdx)
+                                        Box(
+                                            modifier = Modifier
+                                                .size(42.dp)
+                                                .clip(previewShape)
+                                                .drawExpressiveWaveFill(
+                                                    progress = fill,
+                                                    baseColor = palette.baseContainer,
+                                                    liquidColor = palette.liquidColor,
+                                                    phaseOffset = (rowIdx * 3 + colIdx) * 1.15f
+                                                ),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                                ZenithIcon(
+                                                    symbol = when {
+                                                        rowIdx == 0 && colIdx == 0 -> ZenithIcons.Flag
+                                                        rowIdx == 1 && colIdx == 1 -> ZenithIcons.Language
+                                                        else -> ZenithIcons.Shield
+                                                    },
+                                                    contentDescription = null,
+                                                    tint = if (fill >= 0.8f) palette.onLiquidColor else palette.accentColor,
+                                                    modifier = Modifier.size(11.dp),
+                                                    filled = true
+                                                )
+                                                Text(
+                                                    text = label,
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    fontWeight = FontWeight.Black,
+                                                    color = if (fill >= 0.75f) palette.onLiquidColor else colorScheme.onSurface
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    } else {
+                        Column(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            listOf(0.75f to colorScheme.primary, 0.45f to colorScheme.tertiary).forEachIndexed { idx, (fill, barColor) ->
+                                val rowShape = if (idx == 0) {
+                                    RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp, bottomStart = 6.dp, bottomEnd = 6.dp)
+                                } else {
+                                    RoundedCornerShape(topStart = 6.dp, topEnd = 6.dp, bottomStart = 16.dp, bottomEnd = 16.dp)
+                                }
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clip(rowShape)
+                                        .background(colorScheme.surfaceContainerLow)
+                                        .padding(horizontal = 12.dp, vertical = 9.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(22.dp)
+                                            .clip(CircleShape)
+                                            .background(barColor.copy(alpha = 0.18f)),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        ZenithIcon(
+                                            symbol = if (idx == 0) ZenithIcons.Shield else ZenithIcons.Language,
+                                            contentDescription = null,
+                                            tint = barColor,
+                                            modifier = Modifier.size(13.dp),
+                                            filled = true
+                                        )
+                                    }
+                                    Spacer(modifier = Modifier.width(10.dp))
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Box(
+                                            modifier = Modifier
+                                                .fillMaxWidth(0.45f)
+                                                .height(6.dp)
+                                                .clip(CircleShape)
+                                                .background(colorScheme.onSurface.copy(alpha = 0.32f))
+                                        )
+                                        Spacer(modifier = Modifier.height(6.dp))
+                                        Box(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .height(5.dp)
+                                                .clip(CircleShape)
+                                                .background(colorScheme.surfaceVariant)
+                                        ) {
+                                            Box(
+                                                modifier = Modifier
+                                                    .fillMaxWidth(fill)
+                                                    .height(5.dp)
+                                                    .clip(CircleShape)
+                                                    .background(barColor)
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            ZenithToggleButtonGroup(
+                options = options.map { (_, label) -> ZenithToggleOption(text = label) },
+                selectedIndices = setOf(selectedIndex),
+                onToggle = { index -> onStyleChange(options[index].first) },
+                size = ZenithButtonSize.Small,
+                isInsideContainer = true,
+                isShowingCheck = true
+            )
+        }
     }
 }
 
