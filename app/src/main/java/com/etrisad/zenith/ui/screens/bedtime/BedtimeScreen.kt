@@ -268,6 +268,7 @@ fun BedtimeScreen(
                                 horizontalArrangement = Arrangement.SpaceBetween
                             ) {
                                 Row(
+                                    modifier = Modifier.weight(1f),
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                                 ) {
@@ -287,7 +288,7 @@ fun BedtimeScreen(
                                     }
                                     Column {
                                         Text(
-                                            text = "Face-down Rest",
+                                            text = strings.t(StringKey.Bedtime.faceDownRest),
                                             style = MaterialTheme.typography.titleSmall,
                                             fontWeight = FontWeight.SemiBold,
                                             color = MaterialTheme.colorScheme.onSurface
@@ -297,19 +298,20 @@ fun BedtimeScreen(
                                                 !com.etrisad.zenith.service.SharedMonitoringState.isBedtimeActive &&
                                                     preferences.bedtimeOnlyWhenCharging &&
                                                     !com.etrisad.zenith.service.SharedMonitoringState.isDeviceCharging ->
-                                                    "Waiting for charger during bedtime"
+                                                    strings.t(StringKey.Bedtime.faceDownWaitingCharger)
                                                 !com.etrisad.zenith.service.SharedMonitoringState.isBedtimeActive ->
-                                                    "Starts automatically during bedtime"
+                                                    strings.t(StringKey.Bedtime.faceDownStartsAuto)
                                                 faceDownState.isBedtimeRestCounting ->
-                                                    "Counting while face-down"
+                                                    strings.t(StringKey.Bedtime.faceDownCounting)
                                                 else ->
-                                                    "Paused — place phone face-down"
+                                                    strings.t(StringKey.Bedtime.faceDownPaused)
                                             },
                                             style = MaterialTheme.typography.bodySmall,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant
                                         )
                                     }
                                 }
+                                Spacer(modifier = Modifier.width(12.dp))
                                 Text(
                                     text = formattedRest,
                                     style = MaterialTheme.typography.titleLarge.copy(
@@ -652,11 +654,11 @@ fun BedtimeScreen(
                 val topShape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
                 val bottomShape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
                 Column(modifier = Modifier.fillMaxWidth().animateItem()) {
-                    PreferenceCategory(title = "Activation")
+                    PreferenceCategory(title = strings.t(StringKey.Bedtime.sectionActivation))
                     CardGroup(shape = topShape, containerColor = containerColor) {
                         SettingsToggle(
-                            title = "Only while charging",
-                            description = "Turn on bedtime only when plugged in during your schedule",
+                            title = strings.t(StringKey.Bedtime.onlyWhenCharging),
+                            description = strings.t(StringKey.Bedtime.onlyWhenChargingDesc),
                             checked = preferences.bedtimeOnlyWhenCharging,
                             onCheckedChange = { viewModel.setBedtimeOnlyWhenCharging(it) },
                             icon = ZenithIcons.BatteryChargingFull,
@@ -666,8 +668,8 @@ fun BedtimeScreen(
                     Spacer(modifier = Modifier.height(4.dp))
                     CardGroup(shape = bottomShape, containerColor = containerColor) {
                         SettingsToggle(
-                            title = "Face-down rest timer",
-                            description = "Count rest time only while your phone lies face-down (5s grace)",
+                            title = strings.t(StringKey.Bedtime.faceDownRestTimer),
+                            description = strings.t(StringKey.Bedtime.faceDownRestTimerDesc),
                             checked = preferences.bedtimeFaceDownOnly,
                             onCheckedChange = { viewModel.setBedtimeFaceDownOnly(it) },
                             icon = ZenithIcons.Smartphone,
@@ -681,7 +683,7 @@ fun BedtimeScreen(
                 val topShape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
                 val bottomShape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
                 Column(modifier = Modifier.fillMaxWidth().animateItem()) {
-                    PreferenceCategory(title = "Lock & Allowed Apps")
+                    PreferenceCategory(title = strings.t(StringKey.Bedtime.sectionLockApps))
                     AllowedAppsCard(
                         allowedCount = preferences.bedtimeWhitelistedPackages.size,
                         onClick = { showAppPicker = true },
@@ -691,8 +693,8 @@ fun BedtimeScreen(
                     Spacer(modifier = Modifier.height(4.dp))
                     CardGroup(shape = bottomShape, containerColor = containerColor) {
                         SettingsToggle(
-                            title = "Full-screen bedtime lock",
-                            description = "Cover home screen and blocked apps with a dark Material You lock screen",
+                            title = strings.t(StringKey.Bedtime.strictLockMode),
+                            description = strings.t(StringKey.Bedtime.strictLockModeDesc),
                             checked = preferences.bedtimeStrictLockMode,
                             onCheckedChange = { viewModel.setBedtimeStrictLockMode(it) },
                             icon = ZenithIcons.Lock,
@@ -707,11 +709,11 @@ fun BedtimeScreen(
                 val middleShape = RoundedCornerShape(8.dp)
                 val bottomShape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
                 Column(modifier = Modifier.fillMaxWidth().animateItem()) {
-                    PreferenceCategory(title = "Wind-Down & Silence")
+                    PreferenceCategory(title = strings.t(StringKey.Bedtime.sectionWindDown))
                     CardGroup(shape = topShape, containerColor = containerColor) {
                         SettingsToggle(
-                            title = "Do Not Disturb",
-                            description = "Mute calls and notifications while bedtime is active",
+                            title = strings.t(StringKey.Bedtime.dnd),
+                            description = strings.t(StringKey.Bedtime.dndDesc),
                             checked = preferences.bedtimeDndEnabled,
                             onCheckedChange = {
                                 if (it && !hasNotificationPolicyAccess(bedtimeContext)) {
@@ -731,8 +733,8 @@ fun BedtimeScreen(
                     Spacer(modifier = Modifier.height(4.dp))
                     CardGroup(shape = middleShape, containerColor = containerColor) {
                         SettingsToggle(
-                            title = "Wind-down reminder",
-                            description = "Notify 30 minutes before bedtime starts",
+                            title = strings.t(StringKey.Bedtime.windDownNotification),
+                            description = strings.t(StringKey.Bedtime.windDownNotificationDesc),
                             checked = preferences.bedtimeNotificationEnabled,
                             onCheckedChange = { viewModel.setBedtimeNotificationEnabled(it) },
                             icon = ZenithIcons.NotificationsActive,
@@ -742,8 +744,8 @@ fun BedtimeScreen(
                     Spacer(modifier = Modifier.height(4.dp))
                     CardGroup(shape = bottomShape, containerColor = containerColor) {
                         SettingsToggle(
-                            title = "Wind-down app limits",
-                            description = "Limit distracting apps 30 minutes before bedtime",
+                            title = strings.t(StringKey.Bedtime.windDownRestrictions),
+                            description = strings.t(StringKey.Bedtime.windDownRestrictionsDesc),
                             checked = preferences.bedtimeWindDownEnabled,
                             onCheckedChange = { viewModel.setBedtimeWindDownEnabled(it) },
                             icon = ZenithIcons.Block,

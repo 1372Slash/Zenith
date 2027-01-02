@@ -598,6 +598,9 @@ class InterceptOverlayManager(
                     expressiveColors = userPrefs.expressiveColors,
                     gsFlexSettings = userPrefs.gsFlexSettings
                 ) {
+                    androidx.compose.runtime.CompositionLocalProvider(
+                        com.etrisad.zenith.i18n.LocalAppStrings provides com.etrisad.zenith.i18n.AppStringsHolder.current
+                    ) {
                     com.etrisad.zenith.ui.components.overlay.BedtimeStrictLockOverlayContent(
                         userPreferences = userPrefs,
                         allowedPackages = allowedPackages,
@@ -631,6 +634,7 @@ class InterceptOverlayManager(
                             onBedtimeFinished()
                         }
                     )
+                    }
                 }
             }
         }

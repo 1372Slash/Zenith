@@ -41,6 +41,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.etrisad.zenith.R
 import com.etrisad.zenith.data.preferences.UserPreferences
+import com.etrisad.zenith.i18n.LocalAppStrings
+import com.etrisad.zenith.i18n.StringKey
 import com.etrisad.zenith.service.FaceDownSessionCoordinator
 import com.etrisad.zenith.service.SharedMonitoringState
 import com.etrisad.zenith.ui.components.ZenithButton
@@ -63,6 +65,7 @@ fun BedtimeStrictLockOverlayContent(
     onBedtimeFinished: () -> Unit
 ) {
     val context = LocalContext.current
+    val strings = LocalAppStrings.current
     val configuration = LocalConfiguration.current
     val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
     val is24Hour = com.etrisad.zenith.ui.components.focus.rememberIs24HourFormat()
@@ -158,7 +161,7 @@ fun BedtimeStrictLockOverlayContent(
                         modifier = Modifier.size(16.dp)
                     )
                     Text(
-                        text = "Bedtime Mode",
+                        text = strings.t(StringKey.Bedtime.bedtimeMode),
                         style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.onPrimaryContainer,
                         fontWeight = FontWeight.SemiBold
@@ -181,7 +184,7 @@ fun BedtimeStrictLockOverlayContent(
             if (userPreferences.bedtimeFaceDownOnly && remainingText.isNotEmpty()) {
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
-                    text = "$remainingText left until wake-up",
+                    text = strings.t(StringKey.Bedtime.leftUntilWakeUp, remainingText),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -210,7 +213,7 @@ fun BedtimeStrictLockOverlayContent(
                                 modifier = Modifier.size(15.dp)
                             )
                             Text(
-                                text = "Ends at $formattedEndTime",
+                                text = strings.t(StringKey.Bedtime.endsAt, formattedEndTime),
                                 style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 fontWeight = FontWeight.Medium
@@ -236,7 +239,7 @@ fun BedtimeStrictLockOverlayContent(
                                 modifier = Modifier.size(15.dp)
                             )
                             Text(
-                                text = "Charging",
+                                text = strings.t(StringKey.Bedtime.charging),
                                 style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.onTertiaryContainer,
                                 fontWeight = FontWeight.Medium
@@ -271,7 +274,11 @@ fun BedtimeStrictLockOverlayContent(
                                 modifier = Modifier.size(15.dp)
                             )
                             Text(
-                                text = if (isCounting) "Face-down counting" else "Flip face-down to count",
+                                text = if (isCounting) {
+                                    strings.t(StringKey.Bedtime.faceDownLockCounting)
+                                } else {
+                                    strings.t(StringKey.Bedtime.faceDownLockPrompt)
+                                },
                                 style = MaterialTheme.typography.labelMedium,
                                 color = if (isCounting) {
                                     MaterialTheme.colorScheme.onSecondaryContainer
@@ -307,7 +314,7 @@ fun BedtimeStrictLockOverlayContent(
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                    text = "Back to Zenith",
+                    text = strings.t(StringKey.Bedtime.backToZenith),
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.SemiBold
                 )
@@ -323,7 +330,7 @@ fun BedtimeStrictLockOverlayContent(
                     } catch (_: Exception) {
                     }
                 },
-                text = "Emergency Call",
+                text = strings.t(StringKey.Bedtime.emergencyCall),
                 icon = ZenithIcons.Call,
                 type = ZenithButtonType.Outlined,
                 size = if (isLandscape) ZenithButtonSize.Medium else ZenithButtonSize.Large,

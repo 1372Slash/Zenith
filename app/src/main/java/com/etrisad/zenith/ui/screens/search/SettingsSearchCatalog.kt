@@ -65,6 +65,7 @@ object SettingsSearchCatalog {
         val A = StringKey.Appearance
         val P = StringKey.Privacy
         val H = StringKey.Hub
+        val B = StringKey.Bedtime
 
         val items = listOf(
             // ========================
@@ -167,6 +168,26 @@ object SettingsSearchCatalog {
                     "Choose which essential apps stay allowed during sleep hours"
                 ),
                 concepts = setOf("sleep", "block", "calendar")
+            ),
+            SearchableFeature(
+                id = "bedtime_only_when_charging",
+                title = strings.t(B.onlyWhenCharging),
+                subtitle = strings.t(B.onlyWhenChargingDesc),
+                breadcrumb = "${strings.t(B.bedtimeMode)} › ${strings.t(B.sectionActivation)}",
+                section = SearchSection.NAVIGATION,
+                icon = ZenithIcons.BatteryChargingFull,
+                destination = SearchDestination.Route(Screen.Bedtime.createRoute()),
+                keywords = (
+                    strings.t(B.searchOnlyWhenChargingKeywords).split(',') +
+                        BaseStrings.english(B.searchOnlyWhenChargingKeywords).split(',')
+                    ).map { it.trim() }.filter { it.isNotEmpty() }.distinct(),
+                intents = listOf(
+                    strings.t(B.searchOnlyWhenChargingIntent1),
+                    BaseStrings.english(B.searchOnlyWhenChargingIntent1),
+                    strings.t(B.searchOnlyWhenChargingIntent2),
+                    BaseStrings.english(B.searchOnlyWhenChargingIntent2)
+                ).distinct(),
+                concepts = setOf("sleep", "battery")
             ),
             SearchableFeature(
                 id = "alarm",
