@@ -1,8 +1,6 @@
 package com.etrisad.zenith.ui.components
 
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -22,6 +20,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.etrisad.zenith.ui.icons.MaterialSymbol
 import com.etrisad.zenith.ui.icons.ZenithIcon
+import com.etrisad.zenith.ui.theme.LocalAnimationDurationScale
+import com.etrisad.zenith.ui.theme.LocalReduceMotion
+import com.etrisad.zenith.ui.theme.ZenithMotion
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -31,17 +32,20 @@ fun ZenithDropdownMenu(
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit
 ) {
+    val reduceMotion = LocalReduceMotion.current
+    val durationScale = LocalAnimationDurationScale.current
     val menuScale by animateFloatAsState(
-        targetValue = if (expanded) 1f else 0.8f,
-        animationSpec = spring(
-            dampingRatio = Spring.DampingRatioMediumBouncy,
-            stiffness = Spring.StiffnessMediumLow
+        targetValue = if (expanded || reduceMotion) 1f else 0.92f,
+        animationSpec = ZenithMotion.scaledSpring(
+            dampingRatio = 0.85f,
+            baseStiffness = ZenithMotion.DEFAULT_SPATIAL_STIFFNESS,
+            durationScale = durationScale
         ),
         label = "zenithDropdownMenuScale"
     )
     val menuAlpha by animateFloatAsState(
         targetValue = if (expanded) 1f else 0f,
-        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+        animationSpec = ZenithMotion.defaultEffects(durationScale = durationScale),
         label = "zenithDropdownMenuAlpha"
     )
 
@@ -54,7 +58,7 @@ fun ZenithDropdownMenu(
             alpha = menuAlpha
             transformOrigin = TransformOrigin(0.5f, 0f)
         },
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(22.dp),
         containerColor = MaterialTheme.colorScheme.tertiaryContainer,
         tonalElevation = 0.dp,
         shadowElevation = 6.dp,

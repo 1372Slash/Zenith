@@ -106,6 +106,9 @@ import kotlinx.coroutines.withContext
 import com.etrisad.zenith.ui.icons.MaterialSymbol
 import com.etrisad.zenith.ui.icons.ZenithIcon
 import com.etrisad.zenith.ui.icons.ZenithIcons
+import com.etrisad.zenith.ui.theme.LocalAnimationDurationScale
+import com.etrisad.zenith.ui.theme.LocalReduceMotion
+import com.etrisad.zenith.ui.theme.ZenithMotion
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -571,8 +574,13 @@ fun <T> ZenithDropdown(
     onOptionSelected: (T) -> Unit,
     modifier: Modifier = Modifier,
     width: Dp = 150.dp,
+    height: Dp = 44.dp,
+    shape: Shape = RoundedCornerShape(20.dp),
+    containerColor: Color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
     enabled: Boolean = true
 ) {
+    val reduceMotion = LocalReduceMotion.current
+    val durationScale = LocalAnimationDurationScale.current
     var expanded by remember { mutableStateOf(false) }
     LaunchedEffect(enabled) {
         if (!enabled) expanded = false
@@ -580,17 +588,18 @@ fun <T> ZenithDropdown(
     val selectedText = options.find { it.second == selectedOption }?.first ?: "Select"
 
     val menuScale by animateFloatAsState(
-        targetValue = if (expanded) 1f else 0.8f,
-        animationSpec = spring(
-            dampingRatio = Spring.DampingRatioMediumBouncy,
-            stiffness = Spring.StiffnessMediumLow
+        targetValue = if (expanded || reduceMotion) 1f else 0.92f,
+        animationSpec = ZenithMotion.scaledSpring(
+            dampingRatio = 0.85f,
+            baseStiffness = ZenithMotion.DEFAULT_SPATIAL_STIFFNESS,
+            durationScale = durationScale
         ),
         label = "menuScale"
     )
 
     val menuAlpha by animateFloatAsState(
         targetValue = if (expanded) 1f else 0f,
-        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+        animationSpec = ZenithMotion.defaultEffects(durationScale = durationScale),
         label = "menuAlpha"
     )
 
@@ -602,17 +611,17 @@ fun <T> ZenithDropdown(
         Surface(
             modifier = Modifier
                 .width(width)
-                .height(44.dp)
+                .height(height)
                 .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable, enabled),
-            shape = RoundedCornerShape(16.dp),
-            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+            shape = shape,
+            color = containerColor,
             enabled = enabled,
             onClick = { }
         ) {
             Row(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(horizontal = 12.dp),
+                    .padding(horizontal = 14.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
@@ -623,22 +632,23 @@ fun <T> ZenithDropdown(
                     fontWeight = FontWeight.Bold,
                     maxLines = 1
                 )
-                
+
                 val rotation by animateFloatAsState(
                     targetValue = if (expanded) 180f else 0f,
-                    animationSpec = spring(
-                        dampingRatio = Spring.DampingRatioLowBouncy,
-                        stiffness = Spring.StiffnessLow
+                    animationSpec = ZenithMotion.scaledSpring(
+                        dampingRatio = 0.85f,
+                        baseStiffness = ZenithMotion.DEFAULT_SPATIAL_STIFFNESS,
+                        durationScale = durationScale
                     ),
                     label = "Rotation"
                 )
-                
+
                 ZenithIcon(
                     symbol = ZenithIcons.KeyboardArrowDown,
                     contentDescription = null,
                     modifier = Modifier
-                        .size(24.dp)
-                        .graphicsLayer { rotationZ = rotation },
+                        .size(22.dp)
+                        .graphicsLayer { rotationZ = if (reduceMotion) (if (expanded) 180f else 0f) else rotation },
                     tint = MaterialTheme.colorScheme.primary
                 )
             }
@@ -656,7 +666,7 @@ fun <T> ZenithDropdown(
                 }
                 .width(width + 40.dp),
             containerColor = MaterialTheme.colorScheme.tertiaryContainer,
-            shape = RoundedCornerShape(16.dp)
+            shape = RoundedCornerShape(22.dp)
         ) {
                 options.forEach { option ->
                     val isSelected = option.second == selectedOption
@@ -664,14 +674,14 @@ fun <T> ZenithDropdown(
                     val backgroundColor by animateColorAsState(
                         targetValue = if (isSelected) MaterialTheme.colorScheme.tertiary
                                       else Color.Transparent,
-                        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+                        animationSpec = ZenithMotion.defaultEffects(durationScale = durationScale),
                         label = "itemBg"
                     )
 
                     val contentColor by animateColorAsState(
                         targetValue = if (isSelected) MaterialTheme.colorScheme.onTertiary
                                       else MaterialTheme.colorScheme.onTertiaryContainer,
-                        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+                        animationSpec = ZenithMotion.defaultEffects(durationScale = durationScale),
                         label = "itemContent"
                     )
 
@@ -683,8 +693,8 @@ fun <T> ZenithDropdown(
                             ) {
                                 AnimatedVisibility(
                                     visible = isSelected,
-                                    enter = fadeIn() + scaleIn(initialScale = 0.5f),
-                                    exit = fadeOut() + scaleOut(targetScale = 0.5f)
+                                    enter = fadeIn() + scaleIn(initialScale = 0.7f),
+                                    exit = fadeOut() + scaleOut(targetScale = 0.7f)
                                 ) {
                                     ZenithIcon(
                                         symbol = ZenithIcons.Check,
@@ -708,7 +718,7 @@ fun <T> ZenithDropdown(
                         },
                         modifier = Modifier
                             .padding(horizontal = 8.dp, vertical = 2.dp)
-                            .clip(RoundedCornerShape(12.dp))
+                            .clip(RoundedCornerShape(16.dp))
                             .background(backgroundColor)
                     )
                 }
