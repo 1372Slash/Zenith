@@ -401,6 +401,7 @@ object AndroidStringBridge {
         StringKey.Language.moduleAlarm to R.string.i18n_language_module_alarm,
         StringKey.Language.modulePomodoro to R.string.i18n_language_module_pomodoro,
         StringKey.Language.moduleBedtime to R.string.i18n_language_module_bedtime,
+        StringKey.Language.moduleProfile to R.string.i18n_language_module_profile,
         StringKey.Language.screenSettings to R.string.i18n_language_screen_settings,
         StringKey.Language.screenLanguages to R.string.i18n_language_screen_languages,
         StringKey.Language.screenStrings to R.string.i18n_language_screen_strings,
@@ -695,7 +696,13 @@ object AndroidStringBridge {
         StringKey.Widgets.today to R.string.i18n_widgets_today,
         StringKey.Widgets.noTarget to R.string.i18n_widgets_no_target,
         StringKey.Widgets.tapToSelectApp to R.string.i18n_widgets_tap_to_select_app,
-        StringKey.Widgets.selectAppTitle to R.string.i18n_widgets_select_app_title
+        StringKey.Widgets.selectAppTitle to R.string.i18n_widgets_select_app_title,
+        StringKey.Profile.achievements to R.string.i18n_profile_achievements,
+        StringKey.Profile.seeAllAchievements to R.string.i18n_profile_see_all_achievements,
+        StringKey.Profile.achievementToTarget to R.string.i18n_profile_achievement_to_target,
+        StringKey.Profile.achievementDone to R.string.i18n_profile_achievement_done,
+        StringKey.Profile.achievementMax to R.string.i18n_profile_achievement_max,
+        StringKey.Profile.achievementsUnlockedCount to R.string.i18n_profile_achievements_unlocked_count
     )
 
     @StringRes

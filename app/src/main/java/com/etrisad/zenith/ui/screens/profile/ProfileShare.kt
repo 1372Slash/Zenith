@@ -52,6 +52,9 @@ import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import kotlin.math.sqrt
 import com.etrisad.zenith.R
+import com.etrisad.zenith.i18n.AppStringsHolder
+import com.etrisad.zenith.i18n.LocalAppStrings
+import com.etrisad.zenith.i18n.StringKey
 import com.etrisad.zenith.ui.components.renderComposableImage
 import com.etrisad.zenith.ui.components.sharePng
 import com.etrisad.zenith.ui.screens.recap.RecapIcon
@@ -116,7 +119,8 @@ internal suspend fun shareProfileImage(
     ) {
         MaterialTheme(colorScheme = colors, typography = cardTypography, shapes = shapes) {
             CompositionLocalProvider(
-                LocalDensity provides Density(ProfileShareWidthPx / ProfileShareWidthDp, fontScale = 1f)
+                LocalDensity provides Density(ProfileShareWidthPx / ProfileShareWidthDp, fontScale = 1f),
+                LocalAppStrings provides AppStringsHolder.current
             ) {
                 ProfileShareCard(
                     userName = userName,
@@ -177,6 +181,7 @@ internal fun ProfileShareCard(
     bannerTintAlpha: Float
 ) {
     val cs = MaterialTheme.colorScheme
+    val strings = LocalAppStrings.current
     val name = userName.trim().ifBlank { "User" }
     val unlocked = achievements.count { it.earnedTier != null }
     val equippedShape = remember(profileShapeId, level) {
@@ -416,27 +421,46 @@ internal fun ProfileShareCard(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "Achievements",
+                        text = strings.t(StringKey.Profile.achievements),
                         style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
                         color = cs.onSurface,
                         modifier = Modifier.weight(1f)
                     )
                     Text(
-                        text = "$unlocked of ${achievements.size}",
+                        text = strings.t(
+                            StringKey.Profile.achievementsUnlockedCount,
+                            unlocked,
+                            achievements.size
+                        ),
                         style = MaterialTheme.typography.bodyMedium,
                         color = cs.onSurfaceVariant
                     )
                 }
                 Spacer(Modifier.weight(16f))
+                val achievementShapeIndices = remember(achievementCards) {
+                    resolveAchievementShapeIndices(achievementCards, preferAllUnique = true)
+                }
                 Row(
-                    modifier = Modifier.fillMaxWidth().weight(156f * ui),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    modifier = Modifier.fillMaxWidth().weight(196f * ui),
+                    horizontalArrangement = Arrangement.spacedBy((12f * ui).dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
                     achievementCards.forEachIndexed { index, achievement ->
-                        ShareAchievementCard(
+                        AchievementLiquidBadge(
                             achievement = achievement,
-                            shape = statCardShape(index, achievementCards.size),
-                            ui = ui,
+                            index = index,
+                            shapeIndex = achievementShapeIndices.getOrElse(index) { index },
+                            shapeSize = (112f * ui).dp,
+                            iconSize = (24f * ui).dp,
+                            tierIconSize = (15f * ui).dp,
+                            valueTextStyle = MaterialTheme.typography.bodyLarge,
+                            targetTextStyle = MaterialTheme.typography.titleSmall.copy(
+                                fontSize = (13f * ui).sp,
+                                lineHeight = (15f * ui).sp
+                            ),
+                            titleTextStyle = MaterialTheme.typography.titleSmall,
+                            animateProgress = false,
+                            maxTierIcons = 4,
                             modifier = Modifier.weight(1f)
                         )
                     }
@@ -558,75 +582,6 @@ private fun ShareStatCard(
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
-    }
-}
-
-@Composable
-private fun ShareAchievementCard(
-    achievement: AchievementState,
-    shape: Shape,
-    ui: Float = 1f,
-    modifier: Modifier = Modifier
-) {
-    val cs = MaterialTheme.colorScheme
-    val earned = achievement.earnedTier != null
-    Column(
-        modifier = modifier
-            .fillMaxHeight()
-            .clip(shape)
-            .background(
-                if (earned) cs.secondaryContainer.copy(alpha = 0.65f) else cs.surfaceContainerLow
-            )
-            .padding(horizontal = 12.dp, vertical = (16f * ui).dp),
-        verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Box(
-            modifier = Modifier
-                .size((48f * ui).dp)
-                .clip(CircleShape)
-                .background(
-                    if (earned) cs.primary.copy(alpha = 0.18f)
-                    else cs.surfaceVariant.copy(alpha = 0.5f)
-                ),
-            contentAlignment = Alignment.Center
-        ) {
-            ZenithIcon(
-                symbol = achievement.def.icon,
-                contentDescription = null,
-                tint = if (earned) cs.primary else cs.onSurfaceVariant.copy(alpha = 0.5f),
-                modifier = Modifier.size((26f * ui).dp)
-            )
-        }
-        Spacer(Modifier.height((8f * ui).dp))
-        Text(
-            text = if (earned) tierDisplayName(achievement.def, achievement.earnedLevel)
-            else achievement.def.title,
-            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
-            color = if (earned) cs.tertiary else cs.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis
-        )
-        Spacer(Modifier.height((10f * ui).dp))
-        if (earned) {
-            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                tierIconsForLevel(achievement.earnedLevel).take(4).forEach { icon ->
-                    ZenithIcon(
-                        symbol = icon,
-                        contentDescription = null,
-                        tint = cs.tertiary,
-                        modifier = Modifier.size((16f * ui).dp)
-                    )
-                }
-            }
-        } else {
-            Text(
-                text = "${(achievement.progressFraction * 100).toInt()}%",
-                style = MaterialTheme.typography.bodyMedium,
-                color = cs.onSurfaceVariant
-            )
-        }
     }
 }
 

@@ -407,6 +407,7 @@ object StringKey {
         const val moduleAlarm = "language.module_alarm"
         const val modulePomodoro = "language.module_pomodoro"
         const val moduleBedtime = "language.module_bedtime"
+        const val moduleProfile = "language.module_profile"
         const val screenSettings = "language.screen_settings"
         const val screenLanguages = "language.screen_languages"
         const val screenStrings = "language.screen_strings"
@@ -726,5 +727,14 @@ object StringKey {
         const val noTarget = "widgets.no_target"
         const val tapToSelectApp = "widgets.tap_to_select_app"
         const val selectAppTitle = "widgets.select_app_title"
+    }
+
+    object Profile {
+        const val achievements = "profile.achievements"
+        const val seeAllAchievements = "profile.see_all_achievements"
+        const val achievementToTarget = "profile.achievement_to_target"
+        const val achievementDone = "profile.achievement_done"
+        const val achievementMax = "profile.achievement_max"
+        const val achievementsUnlockedCount = "profile.achievements_unlocked_count"
     }
 }

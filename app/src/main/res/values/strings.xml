@@ -541,6 +541,7 @@
     <string name="i18n_language_module_alarm">Alarm</string>
     <string name="i18n_language_module_pomodoro">Pomodoro</string>
     <string name="i18n_language_module_bedtime">Bedtime</string>
+    <string name="i18n_language_module_profile">Profile</string>
     <string name="i18n_language_screen_settings">Language settings</string>
     <string name="i18n_language_screen_languages">Translation contributions</string>
     <string name="i18n_language_screen_strings">String list</string>
@@ -836,4 +837,10 @@
     <string name="i18n_widgets_no_target">NO TARGET</string>
     <string name="i18n_widgets_tap_to_select_app">Tap to select app</string>
     <string name="i18n_widgets_select_app_title">Select App for Streak</string>
+    <string name="i18n_profile_achievements">Achievements</string>
+    <string name="i18n_profile_see_all_achievements">See all achievements</string>
+    <string name="i18n_profile_achievement_to_target">to %1$s</string>
+    <string name="i18n_profile_achievement_done">Done</string>
+    <string name="i18n_profile_achievement_max">Max</string>
+    <string name="i18n_profile_achievements_unlocked_count">%1$d of %2$d</string>
 </resources>

@@ -395,6 +395,7 @@ object BaseStrings {
         StringKey.Language.moduleAlarm to "Alarm",
         StringKey.Language.modulePomodoro to "Pomodoro",
         StringKey.Language.moduleBedtime to "Bedtime",
+        StringKey.Language.moduleProfile to "Profile",
         StringKey.Language.screenSettings to "Language settings",
         StringKey.Language.screenLanguages to "Translation contributions",
         StringKey.Language.screenStrings to "String list",
@@ -697,7 +698,13 @@ object BaseStrings {
         StringKey.Widgets.today to "TODAY",
         StringKey.Widgets.noTarget to "NO TARGET",
         StringKey.Widgets.tapToSelectApp to "Tap to select app",
-        StringKey.Widgets.selectAppTitle to "Select App for Streak"
+        StringKey.Widgets.selectAppTitle to "Select App for Streak",
+        StringKey.Profile.achievements to "Achievements",
+        StringKey.Profile.seeAllAchievements to "See all achievements",
+        StringKey.Profile.achievementToTarget to "to %1\$s",
+        StringKey.Profile.achievementDone to "Done",
+        StringKey.Profile.achievementMax to "Max",
+        StringKey.Profile.achievementsUnlockedCount to "%1\$d of %2\$d"
     )
 
     val keys: List<String> get() = values.keys.toList()
@@ -720,6 +727,7 @@ object TranslationModules {
         TranslationModule("alarm", StringKey.Language.moduleAlarm),
         TranslationModule("pomodoro", StringKey.Language.modulePomodoro),
         TranslationModule("bedtime", StringKey.Language.moduleBedtime),
+        TranslationModule("profile", StringKey.Language.moduleProfile),
         TranslationModule("overlay", StringKey.Language.moduleOverlay),
         TranslationModule("notifications", StringKey.Language.moduleNotifications),
         TranslationModule("widgets", StringKey.Language.moduleWidgets),

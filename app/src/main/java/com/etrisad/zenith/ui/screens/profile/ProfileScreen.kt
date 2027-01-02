@@ -127,6 +127,8 @@ import coil.compose.SubcomposeAsyncImage
 import coil.request.ImageRequest
 import com.etrisad.zenith.data.preferences.UserPreferences
 import com.etrisad.zenith.data.preferences.UserPreferencesRepository
+import com.etrisad.zenith.i18n.LocalAppStrings
+import com.etrisad.zenith.i18n.StringKey
 import com.etrisad.zenith.ui.components.LongTermSection
 import com.etrisad.zenith.ui.components.StreakCard
 import com.etrisad.zenith.ui.components.AppClickTarget
@@ -587,16 +589,27 @@ fun ProfileScreen(
         item(key = "achievements_section") {
             StaggeredItem(
                 index = 3,
-                staggerStage = staggerStage,
-                modifier = Modifier.padding(horizontal = 16.dp)
+                staggerStage = staggerStage
             ) {
+                val strings = LocalAppStrings.current
+                val explorerShapes = remember(explorer) {
+                    resolveAchievementShapeIndices(explorer)
+                }
+                val accumulationShapes = remember(accumulation) {
+                    resolveAchievementShapeIndices(accumulation)
+                }
                 Column(modifier = Modifier.onboardingAnchor("profile.achievements")) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.padding(top = 16.dp, bottom = 8.dp)
+                        modifier = Modifier.padding(
+                            start = 16.dp,
+                            end = 16.dp,
+                            top = 16.dp,
+                            bottom = 8.dp
+                        )
                     ) {
                         Text(
-                            text = "Achievements",
+                            text = strings.t(StringKey.Profile.achievements),
                             style = MaterialTheme.typography.labelLarge,
                             color = MaterialTheme.colorScheme.onSurface,
                             modifier = Modifier.weight(1f)
@@ -607,59 +620,52 @@ fun ProfileScreen(
                         ) {
                             ZenithIcon(
                                 symbol = ZenithIcons.ChevronRight,
-                                contentDescription = "See all achievements",
+                                contentDescription = strings.t(StringKey.Profile.seeAllAchievements),
                                 tint = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier.size(20.dp)
                             )
                         }
                     }
-                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        val tierStripKey = remember { achievementsTierStripSharedKey() }
-                        TierCountStrip(
-                            counts = symbolCounts,
-                            modifier = Modifier.appSharedBounds(
+                    val tierStripKey = remember { achievementsTierStripSharedKey() }
+                    TierCountStrip(
+                        counts = symbolCounts,
+                        modifier = Modifier
+                            .padding(horizontal = 16.dp)
+                            .appSharedBounds(
                                 key = tierStripKey,
                                 zIndexInOverlay = AppSharedTransition.Z_ICON,
                                 clipShape = RoundedCornerShape(20.dp)
                             )
-                        )
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(24.dp))
-                        ) {
-                            LazyRow(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(4.dp)
-                            ) {
-                                itemsIndexed(explorer, key = { _, s -> "ach-${s.def.id}" }) { index, ach ->
-                                    AchievementSquareCard(
-                                        achievement = ach,
-                                        index = index,
-                                        total = explorer.size,
-                                        onClick = { selectedAchId = ach.def.id }
-                                    )
-                                }
-                            }
+                    )
+                    Spacer(modifier = Modifier.height(6.dp))
+                    LazyRow(
+                        modifier = Modifier.fillMaxWidth(),
+                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        itemsIndexed(explorer, key = { _, s -> "ach-${s.def.id}" }) { index, ach ->
+                            AchievementLiquidBadge(
+                                achievement = ach,
+                                index = index,
+                                shapeIndex = explorerShapes.getOrElse(index) { index },
+                                modifier = Modifier.width(106.dp),
+                                onClick = { selectedAchId = ach.def.id }
+                            )
                         }
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(24.dp))
-                        ) {
-                            LazyRow(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(4.dp)
-                            ) {
-                                itemsIndexed(accumulation, key = { _, s -> "ach-${s.def.id}" }) { index, ach ->
-                                    AchievementSquareCard(
-                                        achievement = ach,
-                                        index = index,
-                                        total = accumulation.size,
-                                        onClick = { selectedAchId = ach.def.id }
-                                    )
-                                }
-                            }
+                    }
+                    LazyRow(
+                        modifier = Modifier.fillMaxWidth(),
+                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        itemsIndexed(accumulation, key = { _, s -> "ach-${s.def.id}" }) { index, ach ->
+                            AchievementLiquidBadge(
+                                achievement = ach,
+                                index = index + 1,
+                                shapeIndex = accumulationShapes.getOrElse(index) { index },
+                                modifier = Modifier.width(106.dp),
+                                onClick = { selectedAchId = ach.def.id }
+                            )
                         }
                     }
                 }
@@ -1984,112 +1990,6 @@ private fun XpCard(
 
 
 
-
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
-@Composable
-private fun AchievementSquareCard(
-    achievement: AchievementState,
-    index: Int,
-    total: Int,
-    onClick: () -> Unit
-) {
-    val earned = achievement.earnedTier != null
-    val shape = when {
-        earned || total == 1 -> RoundedCornerShape(24.dp)
-        index == 0 -> RoundedCornerShape(
-            topStart = 24.dp, bottomStart = 24.dp, topEnd = 8.dp, bottomEnd = 8.dp
-        )
-        index == total - 1 -> RoundedCornerShape(
-            topStart = 8.dp, bottomStart = 8.dp, topEnd = 24.dp, bottomEnd = 24.dp
-        )
-        else -> RoundedCornerShape(8.dp)
-    }
-    Card(
-        onClick = onClick,
-        shape = shape,
-        colors = CardDefaults.cardColors(
-            containerColor = if (earned) {
-                MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.6f)
-            } else {
-                MaterialTheme.colorScheme.surfaceContainerHigh
-            }
-        ),
-        modifier = Modifier.width(124.dp).aspectRatio(0.78f)
-    ) {
-        Column(
-            modifier = Modifier.fillMaxSize().padding(10.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(36.dp)
-                    .clip(CircleShape)
-                    .background(
-                        if (earned) MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)
-                        else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
-                    ),
-                contentAlignment = Alignment.Center
-            ) {
-                ZenithIcon(
-                    symbol = achievement.def.icon,
-                    contentDescription = null,
-                    tint = if (earned) MaterialTheme.colorScheme.primary
-                    else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
-                    modifier = Modifier.size(20.dp)
-                )
-            }
-            Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                text = if (earned) tierDisplayName(achievement.def, achievement.earnedLevel)
-                else achievement.def.title,
-                style = MaterialTheme.typography.labelMedium,
-                fontWeight = FontWeight.Bold,
-                textAlign = TextAlign.Center,
-                color = if (earned) MaterialTheme.colorScheme.tertiary
-                else MaterialTheme.colorScheme.onSurface,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f)
-            )
-            if (earned) {
-                Box(
-                    modifier = Modifier.height(20.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    TierSymbolsRow(
-                        level = achievement.earnedLevel,
-                        iconSize = 14.dp,
-                        tint = MaterialTheme.colorScheme.tertiary
-                    )
-                }
-            } else {
-                Text(
-                    text = "Locked",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
-                    textAlign = TextAlign.Center,
-                    maxLines = 1
-                )
-            }
-            Spacer(modifier = Modifier.height(6.dp))
-            LinearProgressIndicator(
-                progress = { achievement.progressFraction },
-                modifier = Modifier.fillMaxWidth().height(4.dp),
-                color = MaterialTheme.colorScheme.tertiary,
-                trackColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
-            )
-            Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                text = achievementProgressLabel(achievement),
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
-    }
-}
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable

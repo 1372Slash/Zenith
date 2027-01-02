@@ -70,7 +70,8 @@ object TranslationScreens {
         StringKey.Language.moduleWidgets,
         StringKey.Language.moduleAlarm,
         StringKey.Language.modulePomodoro,
-        StringKey.Language.moduleBedtime
+        StringKey.Language.moduleBedtime,
+        StringKey.Language.moduleProfile
     )
 
     private val languageEditorKeys = setOf(
@@ -159,6 +160,7 @@ object TranslationScreens {
         "alarm" to ZenithIcons.Alarm,
         "pomodoro" to ZenithIcons.Timer,
         "bedtime" to ZenithIcons.Bedtime,
+        "profile" to ZenithIcons.Person,
         "overlay" to ZenithIcons.Layers,
         "notifications" to ZenithIcons.Notifications,
         "widgets" to ZenithIcons.Widgets,
