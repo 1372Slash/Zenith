@@ -140,6 +140,7 @@ class ZenithService : AccessibilityService() {
     }
 
     private fun refreshService() {
+        AppStateHolder.refreshInteractiveState(this)
         if (!AppStateHolder.isScreenOn.value) {
             return
         }

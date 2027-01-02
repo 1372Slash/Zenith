@@ -313,6 +313,11 @@ class AppUsageMonitorService : Service() {
     }
 
     private fun refreshData() {
+        val interactive = try { powerManager.isInteractive } catch (_: Exception) { isScreenOn }
+        if (interactive != isScreenOn) {
+            isScreenOn = interactive
+            AppStateHolder.isScreenOn.value = interactive
+        }
         if (!isScreenOn) {
             return
         }
@@ -3106,6 +3111,13 @@ class AppUsageMonitorService : Service() {
     }
 
     override fun onBind(intent: Intent?): IBinder? = null
+
+    override fun onTaskRemoved(rootIntent: Intent?) {
+        super.onTaskRemoved(rootIntent)
+        if (hasActiveMonitoringWork()) {
+            try { scheduleHeartbeatAlarm() } catch (_: Exception) {}
+        }
+    }
 
     override fun onDestroy() {
         super.onDestroy()

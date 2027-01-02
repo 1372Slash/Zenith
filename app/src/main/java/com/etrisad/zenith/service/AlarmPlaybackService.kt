@@ -706,6 +706,7 @@ class AlarmPlaybackService : Service() {
 
     fun stopPlayback() {
         isAlarmActive = false
+        SharedMonitoringState.isZenithAlarmRinging = false
         isPreWakePrimer = false
         hasCrossfadedToMelodic = false
         _isPlaying.value = false

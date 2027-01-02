@@ -152,7 +152,7 @@ class AlarmOverlayActivity : ComponentActivity() {
 
         val testJson = testAlarmJson
         if (testJson != null) AlarmPlaybackService.startTest(this, alarmTime, testJson)
-        else AlarmPlaybackService.start(this, alarmTime, alarmId, snoozeCount)
+        else if (!AlarmPlaybackService.isPlaying.value) AlarmPlaybackService.start(this, alarmTime, alarmId, snoozeCount)
         bindService(Intent(this, AlarmPlaybackService::class.java), connection, Context.BIND_AUTO_CREATE)
 
         setShowWhenLocked(true)
@@ -425,6 +425,7 @@ class AlarmOverlayActivity : ComponentActivity() {
         restartKey++
 
         isAlarmActive = true
+        SharedMonitoringState.isZenithAlarmRinging = true
         scheduleAutoDismiss()
         val retestJson = testAlarmJson
         if (retestJson != null) AlarmPlaybackService.startTest(this, alarmTime, retestJson)
@@ -708,6 +709,9 @@ class AlarmOverlayActivity : ComponentActivity() {
 
     private fun stopAlarmAndFinish() {
         isAlarmActive = false
+        SharedMonitoringState.isZenithAlarmRinging = false
+        isShowing = false
+        showingAlarmKey = null
         applyScreenBrightness(-1f)
         wakeSensorMonitor?.stop()
         wakeSensorMonitor = null
@@ -727,13 +731,32 @@ class AlarmOverlayActivity : ComponentActivity() {
             bound = false
         } else {
             playbackService?.stopPlayback()
-            try { stopService(Intent(this, AlarmPlaybackService::class.java)) } catch (_: Exception) { }
         }
+        try { stopService(Intent(this, AlarmPlaybackService::class.java)) } catch (_: Exception) { }
         if (wakeLock?.isHeld == true) {
             try { wakeLock?.release() } catch (_: Exception) { }
         }
         wakeLock = null
-        finishAndRemoveTask()
+        ensureMonitoringServicesAlive()
+        finish()
+    }
+
+    private fun ensureMonitoringServicesAlive() {
+        if (com.etrisad.zenith.crash.SafeMode.isEnabled(applicationContext)) return
+        try {
+            AppUsageMonitorService.startMonitorService(
+                applicationContext,
+                action = "com.etrisad.zenith.action.REFRESH_DATA",
+                fromForeground = true
+            )
+        } catch (_: Exception) { }
+        if (ZenithService.isServiceRunning) {
+            try {
+                startService(Intent(applicationContext, ZenithService::class.java).apply {
+                    action = "com.etrisad.zenith.action.REFRESH_DATA"
+                })
+            } catch (_: Exception) { }
+        }
     }
 
     override fun onDestroy() {

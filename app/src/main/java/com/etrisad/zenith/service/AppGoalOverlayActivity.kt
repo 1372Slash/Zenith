@@ -38,7 +38,7 @@ class AppGoalOverlayActivity : ComponentActivity() {
 
         val packageList = intent.getStringArrayListExtra(EXTRA_PACKAGE_NAMES) ?: arrayListOf()
         if (packageList.isEmpty()) {
-            finishAndRemoveTask()
+            finish()
             return
         }
         
@@ -87,7 +87,7 @@ class AppGoalOverlayActivity : ComponentActivity() {
                                 val intent = WebsiteRepository.createLaunchIntent(url)
                                 withContext(Dispatchers.Main) {
                                     startActivity(intent)
-                                    finishAndRemoveTask()
+                                    finish()
                                 }
                             }
                         } else {
@@ -95,7 +95,7 @@ class AppGoalOverlayActivity : ComponentActivity() {
                             if (launchIntent != null) {
                                 startActivity(launchIntent)
                             }
-                            finishAndRemoveTask()
+                            finish()
                         }
                     },
                     onSnooze = {
@@ -112,10 +112,10 @@ class AppGoalOverlayActivity : ComponentActivity() {
                                 }
                             }
                         }
-                        finishAndRemoveTask()
+                        finish()
                     },
                     onHangUp = {
-                        finishAndRemoveTask()
+                        finish()
                     }
                 )
             }
